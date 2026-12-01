@@ -3,6 +3,7 @@
       fil = dépôt officiel / rapport · unv = non vérifié (extrait de recherche seulement)
    Unknown = no value => displayed "—". Nothing is estimated. Checked 28 Nov 2026 (Riyadh time). */
 const SRC={
+ mftTeam:{l:"MA France Trans · Saadia & Faiza · 30/11/2026",u:"../commercial/#contact"},
  s1:{l:"Telecontact — Ma France Trans",u:"https://www.telecontact.ma/annonceur/ma-france-trans/3342695/kenitra.php"},
  s2:{l:"Charika — Ma France Trans",u:"https://www.charika.ma/societe-ma-france-trans-372172"},
  s3:{l:"Optimus (registre) — Group Inter Five",u:"https://optimus.ma/annuaire/group-inter-five"},
@@ -86,7 +87,7 @@ const SRC={
 
 /* Logos: f = file in competitors/logos/ ; u = official source URL ; bg = "dark" for light-on-dark logos ; null = no reliable official logo found -> initials placeholder (nothing invented). */
 const LOGOS={
- mft:{f:"../logo.jpeg",u:"https://almohammdin.github.io/services/ma-france-trans/logo.jpeg",how:"Logo de l'entreprise (tableau de bord)"},
+ mft:{f:"../logo.webp",u:"../logo.webp",how:"MA France Trans · Saadia & Faiza · 30/11/2026"},
  sjl:{f:"logos/sjl.svg",u:"https://sjl-group.com/assets/logo.svg",how:"Logo du site officiel (SVG)"},
  timar:{f:"logos/timar.png",bg:"dark",u:"https://www.ammc.ma/sites/default/files/Timar_RFA_2023.pdf",how:"Extrait de la couverture du rapport annuel 2023 déposé à l'AMMC (page 1, mot-symbole blanc) : le site timar.ma est inaccessible depuis notre machine"},
  sdfm:{f:"logos/sdfm.png",bg:"dark",u:"https://sdfmlogistics.com/assets/img/logos/logo-sdfm.png",how:"Logo du site officiel (PNG, blanc sur fond sombre)"},
@@ -109,6 +110,7 @@ function g(v,t,s,num){return f(v,v,t,s,num)}
 
 const COMPANIES=[
 {id:"mft",me:true,name:"MA France Trans",
+ activity:f("Transport routier international frigorifique","النقل البري الدولي المبرد","self",["mftTeam"]),
  city:f("Kénitra","القنيطرة","reg",["s1","s2"]),
  founded:f("2013 (registre : première immatriculation publiée le 12 juillet 2013, à Tanger) · Telecontact indique 2014","2013 (السجل: أول تسجيل منشور بتاريخ 12 يوليو 2013 في طنجة) · Telecontact يذكر 2014","reg",["n2","s1"],2013),
  legal:f("SARL à associé unique","شركة ذات مسؤولية محدودة بشريك وحيد","reg",["s2"]),

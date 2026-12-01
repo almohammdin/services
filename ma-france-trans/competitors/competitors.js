@@ -17,8 +17,8 @@ const UI={
   hOthers:"Autres acteurs (hors classement)",hListed:"Résultats financiers publiés",hDropped:"Écartées de la liste",hSources:"Toutes les sources",
   src:"Sources",logoSrc:"Source du logo",noLogo:"Logo officiel introuvable : initiales",
   badges:{reg:"Registre / annuaire légal",dir:"Annuaire (fourchette)",self:"Auto-déclaré",fil:"Rapport / dépôt officiel",unv:"Non vérifié"},
-  fields:{city:"Ville",founded:"Création",legal:"Forme juridique",capital:"Capital",ids:"RC / ICE",fleet:"Flotte",employees:"Employés",volume:"Volumes par an",revenue:"Chiffre d'affaires",lanes:"Lignes",loads:"Camion complet / groupage",services:"Services",certs:"Certifications",parent:"Groupe",listed:"Cotée en Bourse ?",web:"Site web",note:"Note"},
-  footer:"Données au 28/11/2026",credit:"Préparé par"},
+  fields:{activity:"Activité confirmée",city:"Ville",founded:"Création",legal:"Forme juridique",capital:"Capital",ids:"RC / ICE",fleet:"Flotte",employees:"Employés",volume:"Volumes par an",revenue:"Chiffre d'affaires",lanes:"Lignes",loads:"Camion complet / groupage",services:"Services",certs:"Certifications",parent:"Groupe",listed:"Cotée en Bourse ?",web:"Site web",note:"Note"},
+  footer:"Comparatif du 28/11/2026 · MA France Trans actualisée le 30/11/2026",credit:"Préparé par"},
  ar:{kicker:"المنافسون · بيانات موثّقة",title:"MA France Trans والمنافسون",
   subtitle:"11 شركة و5 لاعبين آخرين. اضغط على البطاقة لترى التفاصيل والمصادر.",
   crumb:"المنافسون",spaceLabel:"المنافسون",navBack:"→ لوحة القيادة",navHere:"المنافسون",sideNote:"للقراءة فقط",skip:"انتقل إلى المحتوى",
@@ -32,8 +32,8 @@ const UI={
   hOthers:"لاعبون آخرون (خارج الترتيب)",hListed:"النتائج المالية المنشورة",hDropped:"شركات مستبعدة من القائمة",hSources:"كل المصادر",
   src:"المصادر",logoSrc:"مصدر الشعار",noLogo:"لم نجد شعاراً رسمياً: الأحرف الأولى",
   badges:{reg:"السجل / دليل قانوني",dir:"دليل (فئة)",self:"تصريح ذاتي",fil:"تقرير / إيداع رسمي",unv:"غير متحقق منه"},
-  fields:{city:"المدينة",founded:"التأسيس",legal:"الشكل القانوني",capital:"رأس المال",ids:"RC / ICE",fleet:"الأسطول",employees:"المستخدمون",volume:"الحجم السنوي",revenue:"رقم المعاملات",lanes:"الخطوط",loads:"شاحنة كاملة / تجميع",services:"الخدمات",certs:"الشهادات",parent:"المجموعة",listed:"مدرجة في البورصة؟",web:"الموقع",note:"ملاحظة"},
-  footer:"بيانات 28/11/2026",credit:"إعداد"}
+  fields:{activity:"النشاط المؤكد",city:"المدينة",founded:"التأسيس",legal:"الشكل القانوني",capital:"رأس المال",ids:"RC / ICE",fleet:"الأسطول",employees:"المستخدمون",volume:"الحجم السنوي",revenue:"رقم المعاملات",lanes:"الخطوط",loads:"شاحنة كاملة / تجميع",services:"الخدمات",certs:"الشهادات",parent:"المجموعة",listed:"مدرجة في البورصة؟",web:"الموقع",note:"ملاحظة"},
+  footer:"المقارنة بتاريخ 28/11/2026 · تحديث بيانات MA France Trans في 30/11/2026",credit:"إعداد"}
 };
 const T=()=>UI[lang],pick=o=>o?o[lang]:'';
 const esc=s=>String(s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));

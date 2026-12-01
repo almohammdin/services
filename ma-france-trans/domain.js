@@ -1,5 +1,17 @@
 /* Pure data rules: no DOM, network or credentials. */
 const MAFTDomain=(()=>{
+const company = Object.freeze({
+  name: 'MA FRANCE TRANS',
+  activity: Object.freeze({
+    fr: 'Transport routier international frigorifique',
+    ar: 'النقل البري الدولي المبرد',
+    en: 'International refrigerated road transport',
+    es: 'Transporte frigorífico internacional por carretera'
+  }),
+  address: 'Rue Rachid Reda n°14, Résidence El Hannach, 14000 Kenitra, MAROC',
+  phone: '+212 6 61 62 77 48',
+  email: 'mafrance212@gmail.com'
+});
 const kinds=['tasks','leads','returns','finance','quotes','activities','payments'];
 const statuses={tasks:['todo','active','done','blocked'],leads:['new','contacted','qualified','quote','won','lost','optout'],returns:['searching','negotiating','reserved','returned_loaded','returned_empty','cancelled'],finance:['pending','paid'],quotes:['draft','approved','sent','accepted','rejected'],activities:['no_answer','positive','negative','optout'],payments:['recorded']};
 const idOK=s=>typeof s==='string'&&/^[a-zA-Z0-9-]{1,100}$/.test(s);
@@ -14,6 +26,6 @@ function financials(d,tripId,currency){const rows=active(d,'finance').filter(x=>
 function periodDates(now,days){const end=new Date(now+'T12:00:00Z'),start=new Date(end);start.setUTCDate(start.getUTCDate()-days+1);const prevEnd=new Date(start);prevEnd.setUTCDate(prevEnd.getUTCDate()-1);const prevStart=new Date(prevEnd);prevStart.setUTCDate(prevStart.getUTCDate()-days+1);return {start:start.toISOString().slice(0,10),end:now,prevStart:prevStart.toISOString().slice(0,10),prevEnd:prevEnd.toISOString().slice(0,10)}}
 const within=(date,start,end)=>!!date&&date>=start&&date<=end;
 function periodStats(d,start,end,currency){const acts=active(d,'activities').filter(x=>within(x.date,start,end));const trips=active(d,'returns').filter(x=>['returned_loaded','returned_empty'].includes(x.status)&&within(x.completedDate,start,end));const fin=active(d,'finance');const dated=fin.filter(x=>x.currency===currency&&within(x.date,start,end));const payments=active(d,'payments').filter(x=>within(x.date,start,end));const sumKind=(rows,kind)=>rows.filter(x=>x.kind===kind).reduce((n,x)=>n+Number(x.amount||0),0);const cash=kind=>payments.filter(p=>fin.some(x=>x.id===p.financeId&&x.kind===kind&&x.currency===currency)).reduce((n,p)=>n+Number(p.amount||0),0);return {contacted:new Set(acts.map(x=>x.leadId)).size,positive:acts.filter(x=>x.status==='positive').length,negative:acts.filter(x=>x.status==='negative').length,quotes:active(d,'quotes').filter(x=>within(x.sentDate,start,end)&&['sent','accepted','rejected'].includes(x.status)).length,won:active(d,'leads').filter(x=>x.status==='won'&&within(x.wonDate,start,end)).length,loaded:trips.filter(x=>x.status==='returned_loaded').length,empty:trips.filter(x=>x.status==='returned_empty').length,revenue:sumKind(dated,'invoice'),cost:sumKind(dated,'expense'),collected:cash('invoice'),paid:cash('expense')}}
-return {kinds,statuses,idOK,dateOK,num,validate,active,paid,balance,financials,periodDates,periodStats,within};
+return {company,kinds,statuses,idOK,dateOK,num,validate,active,paid,balance,financials,periodDates,periodStats,within};
 })();
 if(typeof module!=='undefined')module.exports=MAFTDomain;

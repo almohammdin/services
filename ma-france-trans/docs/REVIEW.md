@@ -18,7 +18,7 @@ No central database, authentication, enforced per-user permissions, secure serve
 
 Backend activation requires an identified company-owned Firebase project, authorized management access, the three users' email addresses, an approved permission matrix and a selected backup/recovery policy. No passwords are requested. Security rules, identities, cross-device conflicts, backups and restores must be tested before group production use.
 
-A separate commercial draft is retained in commercial/index.html, unlinked and noindex, pending confirmed company identity, contacts, services and owner approval. Its form only prepares copyable text; it does not deliver enquiries. Launch and SEO are deferred so the 90-day execution plan remains the priority.
+A separate commercial draft is retained in commercial/index.html with noindex, pending owner approval for its public launch. The team confirmed international refrigerated road transport, the company logo and its contact details on 30 November 2026. Visitors can copy their quote request and send it to the published email address. The form itself does not transmit it. Launch and SEO are deferred so the 90-day execution plan remains the priority.
 
 ## Verification
 Automated: domain.test.cjs (currency separation, partial payments, trip margin, distinct contacts, period boundaries, dates/IDs/numbers); render.test.cjs (40 localized views, initial 21 tasks); storage.test.cjs (save, soft delete/restore, valid and invalid imports, snapshots, rollback and conflicting tab writes).
@@ -26,4 +26,4 @@ Browser: prospect creation, contact activity, sent quote, linked invoice and par
 No claim of exhaustive device coverage or backend/security verification. Cloud, multi-account and remote restore tests remain pending. QA records are browser-local and are not included in repository data.
 
 ## Design references
-Organizational concepts informed by Frappe CRM, Atomic CRM and Plane. No application source from those repositories was integrated, and no claim of endorsement or accreditation is made. Company logo is the supplied reference. No unconfirmed fleet, certification, insurance or route claims are published.
+Organizational concepts informed by Frappe CRM, Atomic CRM and Plane. No application source from those repositories was integrated, and no claim of endorsement or accreditation is made. The company and Azura logos are supplied originals. Saadia and Faiza confirmed the Azura Group TMS portal (DISMA International, Perpignan) is used by MA France Trans as a transport service provider. The second internal system and former client references are pending. No unconfirmed fleet, certification, insurance or route claims are published.

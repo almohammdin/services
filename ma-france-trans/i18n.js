@@ -59,7 +59,7 @@ const phrases={
 'Sources & méthode':['Sources & method','Fuentes y método'],
 'Références consultées':['References consulted','Referencias consultadas'],
 'Principes adaptés, sans intégrer le code de ces produits.':['Adapted principles; no product code incorporated.','Principios adaptados; sin incorporar código de estos productos.'],
-'Identité juridique, coordonnées et flotte à confirmer par Hassan. Logo fourni par le propriétaire du projet.':['Legal identity, contacts and fleet to be confirmed by Hassan. Logo supplied with the project.','Identidad legal, contactos y flota por confirmar por Hassan. Logotipo facilitado con el proyecto.'],
+'Identité juridique et flotte à confirmer par Hassan.':['Legal registration and fleet details are pending confirmation by Hassan.','Hassan debe confirmar los datos registrales y de la flota.'],
 'Prix de vente':['Selling price','Precio de venta'],
 'Carburant':['Fuel','Combustible'],
 'Péages & ferry':['Tolls & ferry','Peajes y ferry'],
