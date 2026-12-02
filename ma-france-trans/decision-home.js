@@ -157,6 +157,9 @@
   const amount = (value, currency) => `<bdi class="maft-home-money">${new Intl.NumberFormat('fr-FR-u-nu-latn', { maximumFractionDigits: 2 }).format(value)} ${currency}</bdi>`;
   const date = value => dateValid(value) ? `<time datetime="${clean(value)}">${clean(value)}</time>` : `<span class="maft-home-muted">${label('waiting')}</span>`;
   const field = (name, value) => `<div><dt>${label(name)}</dt><dd>${value || label('waiting')}</dd></div>`;
+  // Localize the displayed assignee without rewriting recorded notes or evidence.
+  const ownerLabel = value => /^(?:Hassan|حسن)$/iu.test(String(value ?? '').trim())
+    ? text('Direction', 'الإدارة', 'Management', 'Dirección') : value;
   const evidence = (value, url, linkLabel = 'evidenceLink') => `${hasText(value) ? `<p class="maft-home-evidence">${clean(value)}</p>` : ''}${safeUrl(url) ? `<a href="${clean(safeUrl(url))}" target="_blank" rel="noopener noreferrer">${label(linkLabel)}</a>` : ''}`;
   const title = row => clean(row.ref || row.title || row.company || row.id || label('waiting'));
   const recordedOwner = owner => typeof name === 'function' ? name(owner) : (typeof data !== 'undefined' && data.settings && data.settings[owner]) || owner;
@@ -177,7 +180,7 @@
       const state = gate.status === 'met' && !(hasText(gate.evidence) || safeUrl(gate.url)) ? 'unknown' : gate.status;
       return `<li><strong>${label(key)}</strong><span>${label(['met', 'failed'].includes(state) ? state : 'unknown')}</span>${evidence(gate.evidence, gate.url)}</li>`;
     }).join('');
-    return `<dl class="maft-home-fields">${field('status', label(status))}${field('owner', clean(row.owner))}${field('target', date(row.targetDate))}${field('summary', clean(row.summary))}${field('rationale', clean(row.rationale))}</dl><ul class="maft-home-gates">${gates}</ul>${evidence(row.approvalEvidence, row.approvalUrl)}${evidence(row.sourceLabel, row.sourceUrl, 'sourceLink')}${sourceNote('decisionSource')}`;
+    return `<dl class="maft-home-fields">${field('status', label(status))}${field('owner', clean(ownerLabel(row.owner)))}${field('target', date(row.targetDate))}${field('summary', clean(row.summary))}${field('rationale', clean(row.rationale))}</dl><ul class="maft-home-gates">${gates}</ul>${evidence(row.approvalEvidence, row.approvalUrl)}${evidence(row.sourceLabel, row.sourceUrl, 'sourceLink')}${sourceNote('decisionSource')}`;
   }
   function attention(item) {
     const reason = item.kind === 'invoice' ? label('invoiceDue') : item.ready ? label('ready') : label('decisionDue');
@@ -194,7 +197,7 @@
     } else if (item.kind === 'task') {
       heading = clean(typeof taskTitle === 'function' ? taskTitle(row) : row.title || row.id);
       description = label('taskResult');
-      body = `<dl class="maft-home-fields">${field('owner', clean(recordedOwner(row.owner)))}${field('completed', date(row.completedDate))}${field('evidence', evidence(row.evidence))}</dl>${sourceNote('taskSource')}`;
+      body = `<dl class="maft-home-fields">${field('owner', clean(ownerLabel(recordedOwner(row.owner))))}${field('completed', date(row.completedDate))}${field('evidence', evidence(row.evidence))}</dl>${sourceNote('taskSource')}`;
     } else { description = label('approvalResult'); body = decisionDetail(row); }
     return `<li>${disclosure(`<span class="maft-home-item-title">${heading}</span><span class="maft-home-item-reason">${description}</span><span class="maft-home-meta">${date(item.when)}</span>`, body, 'maft-home-item')}</li>`;
   }

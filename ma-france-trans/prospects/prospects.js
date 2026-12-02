@@ -2,7 +2,7 @@
 
 const words = {
   ar: {
-    title:'زبناء محتملون', home:'لوحة الإدارة', clients:'زبناؤنا', skip:'انتقل إلى المحتوى',
+    title:'زبناء محتملون', home:'الإدارة', clients:'زبناؤنا', skip:'انتقل إلى المحتوى',
     intro:'جهات يمكن للفريق التواصل معها لنقل البضائع المبردة بين المغرب وأوروبا. تعرض كل بطاقة نشاط الجهة وسبب ترشيحها.',
     directions:'اتجاه الحمولة', all:'كل الجهات', export:'من المغرب إلى أوروبا', return:'حمولات العودة إلى المغرب',
     why:'فرصة النقل', similar:'أقرب زبون من قائمتنا', website:'الموقع الرسمي', sources:'المصادر', image:'مصدر الشعار',
@@ -10,7 +10,7 @@ const words = {
     routeInfo:'يخدم طنجة المتوسط شاحنات على خطوط منها الجزيرة الخضراء وبرشلونة وسيت. تحقق مع الجهة من ميناء العبور ومكان التسليم. ولتقدير حصتنا مع زبون حالي، قارن الشحنات التي نقلناها له بإجمالي شحناته على الخط نفسه خلال الفترة نفسها.'
   },
   fr: {
-    title:'Clients potentiels', home:'Tableau de bord', clients:'Nos clients', skip:'Aller au contenu',
+    title:'Clients potentiels', home:'Direction', clients:'Nos clients', skip:'Aller au contenu',
     intro:'Des entreprises à contacter pour le transport frigorifique entre le Maroc et l’Europe. Chaque fiche présente leur activité et une piste commerciale.',
     directions:'Sens du trajet', all:'Toutes les entreprises', export:'Du Maroc vers l’Europe', return:'Retours vers le Maroc',
     why:'Piste de transport', similar:'Client de référence', website:'Site officiel', sources:'Sources', image:'Source du logo',

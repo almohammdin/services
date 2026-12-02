@@ -44,7 +44,7 @@ test('An empty owner overview shows missing data and excludes examples and unfin
   assert.equal(summary.results.length, 0);
   assert.equal(summary.latestUpdate, null);
   const html = api.render();
-  assert.equal((html.match(/مثال — بانتظار أرقام حسن/g)||[]).length, 3);
+  assert.equal((html.match(/مثال — بانتظار أرقام الإدارة/g)||[]).length, 3);
   assert.doesNotMatch(html, /Suggested plan|Example decision|prepare-task/);
   assert.equal((html.match(/data-origin="example"/g) || []).length, 3);
 });
@@ -183,7 +183,7 @@ test('All four languages render escaped read-only disclosures and preserve froze
   data.settings.faiza = 'فايزة <ops>';
   data.tasks = [{ id: 'completed', title: 'Documented task', owner: 'faiza', status: 'done', completedDate: '2026-12-01', evidence: 'Receipt' }];
   data.finance = [{ id: 'f1', ref: '<script>alert(1)</script>', kind: 'invoice', amount: '100', currency: 'EUR', due: '2026-12-01' }];
-  const decisions = [{ id: 'd1', title: '<img src=x onerror=alert(1)>', summary: 'A & B', demo: false, status: 'ready', gates: gates(), sourceUrl: 'https://example.com/source', approvalUrl: 'javascript:alert(1)' }];
+  const decisions = [{ id: 'd1', title: '<img src=x onerror=alert(1)>', summary: 'A & B', owner: 'Hassan', demo: false, status: 'ready', gates: gates(), sourceUrl: 'https://example.com/source', approvalUrl: 'javascript:alert(1)' }];
   const before = JSON.stringify({ data, decisions });
   freeze(data); freeze(decisions);
   const { api, context, calls } = boot(data, decisions);
@@ -191,7 +191,8 @@ test('All four languages render escaped read-only disclosures and preserve froze
     context.lang = language;
     const html = api.render();
     api.mount();
-    assert.match(html, /<h1>/);
+    assert.ok(html.includes('<h1>'+({ar:'الإدارة',fr:'Direction',en:'Management',es:'Dirección'}[language])+'</h1>'));
+    assert.doesNotMatch(html, /Hassan|حسن/i);
     assert.match(html, /<details /);
     assert.match(html, /&lt;script&gt;/);
     assert.match(html, /فايزة &lt;ops&gt;/);
@@ -232,7 +233,7 @@ test('Owner metrics switch independently from examples to actual records and res
   data.payments.push({id:'p', financeId:'paid', amount:'50', date:'2026-12-01'});
   const html=api.render();
   assert.deepEqual(['trips','empty','balance'].map(origin), ['records','records','records']);
-  assert.doesNotMatch(html,/مثال — بانتظار أرقام حسن/);
+  assert.doesNotMatch(html,/مثال — بانتظار أرقام الإدارة/);
   assert.match(html,/data-count="0">0<\/bdi> <small>EUR/);
   assert.match(html,/0 \/ 1/);
 });

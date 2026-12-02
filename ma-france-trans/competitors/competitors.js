@@ -6,7 +6,7 @@ let sortKey='capital',flt={ftl:false,grp:false,bcn:false};
 const UI={
  fr:{kicker:"Concurrents · données sourcées",title:"MA France Trans face à ses concurrents",
   subtitle:"11 sociétés, 5 autres acteurs. Touchez une carte pour voir détails et sources.",
-  crumb:"Concurrents",spaceLabel:"Concurrents",navBack:"← Tableau de pilotage",navHere:"Concurrents",sideNote:"Lecture seule",skip:"Aller au contenu",
+  crumb:"Concurrents",spaceLabel:"Concurrents",navBack:"← Direction",navHere:"Concurrents",sideNote:"Lecture seule",skip:"Aller au contenu",
   kRank:"Rang par capital (sur 11)",kRankS:"Capital 2,1 M MAD",kFleet:"Plus grande flotte publiée",kKen:"Seule société du tableau basée à Kénitra",kKenV:"Kénitra",kList:"Concurrents cotés en Bourse",
   sort:"Trier :",sorts:{capital:"Capital",fleet:"Flotte",revenue:"Chiffre d'affaires",staff:"Employés"},
   chips:{ftl:"Camion complet",grp:"Groupage",bcn:"Barcelone",ken:"Kénitra",del:"Décotée 2024"},
@@ -21,7 +21,7 @@ const UI={
   footer:"Comparatif du 28/11/2026 · MA France Trans actualisée le 30/11/2026",credit:"Préparé par"},
  ar:{kicker:"المنافسون · بيانات موثقة",title:"MA France Trans والمنافسون",
   subtitle:"11 شركة و5 جهات أخرى. افتح البطاقة للاطلاع على التفاصيل والمصادر.",
-  crumb:"المنافسون",spaceLabel:"المنافسون",navBack:"لوحة الإدارة",navHere:"المنافسون",sideNote:"للقراءة فقط",skip:"انتقل إلى المحتوى",
+  crumb:"المنافسون",spaceLabel:"المنافسون",navBack:"الإدارة",navHere:"المنافسون",sideNote:"للقراءة فقط",skip:"انتقل إلى المحتوى",
   kRank:"الترتيب حسب رأس المال (من 11)",kRankS:"رأس المال 2.1 مليون درهم",kFleet:"أكبر أسطول معلن",kKen:"الشركة الوحيدة في الجدول من القنيطرة",kKenV:"القنيطرة",kList:"منافسون مدرجون في البورصة",
   sort:"ترتيب:",sorts:{capital:"رأس المال",fleet:"الأسطول",revenue:"رقم المعاملات",staff:"العاملون"},
   chips:{ftl:"حمولة كاملة",grp:"تجميع",bcn:"برشلونة",ken:"القنيطرة",del:"خرجت من البورصة 2024"},

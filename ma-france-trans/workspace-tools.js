@@ -1,7 +1,7 @@
 'use strict';
 /* 2026-12-02: additive planning tools. Existing v2 operating records stay intact. */
 Object.assign(words, {
-  dashboard: ['Tableau de bord','لوحة الإدارة','Owner dashboard','Panel de dirección'],
+  dashboard: ['Direction','الإدارة','Management','Dirección'],
   workbench: ['Espace de développement','مساحة التطوير','Development workspace','Espacio de desarrollo'],
   activity: ['Résultats détaillés','تفاصيل الأداء','Detailed performance','Resultados detallados'],
   tools: ['Tous les outils','كل الأدوات','All tools','Todas las herramientas'],
@@ -176,7 +176,7 @@ function workspaceToolsView() {
   return heading(q('Choisissez selon votre travail du moment.','اختر الأداة المناسبة لعملك.','Choose the tool for the task at hand.','Elija la herramienta para la tarea actual.'))+workspaceToolCards();
 }
 function workspaceWorkbenchView() {
-  return heading(q('Saisie des données et suivi des actions. Le tableau de bord présente les résultats enregistrés.','إدخال البيانات ومتابعة العمل. تظهر النتائج المسجلة في لوحة الإدارة.','Enter data and follow up work. Recorded results appear in the owner dashboard.','Introduzca datos y siga el trabajo. Los resultados registrados aparecen en el panel de dirección.'))+`<section class="maft-workbench-actions" aria-label="${esc(q('Actions courantes','العمليات المتكررة','Common actions','Acciones habituales'))}">${btn(q('Ajouter un retour','إضافة رحلة عودة','Add a return trip','Añadir un retorno'),"edit('returns')")}${btn(q('Ajouter une facture','إضافة فاتورة','Add an invoice','Añadir una factura'),"edit('finance',null,{kind:'invoice'})",'secondary')}${btn(q('Suivre les actions','متابعة المهام','Track tasks','Seguir tareas'),"go('tasks')",'secondary')}</section>`+workspaceToolCards();
+  return heading(q('Saisie des données et suivi des actions. Les résultats enregistrés apparaissent dans « Direction ».','إدخال البيانات ومتابعة العمل. تظهر النتائج المسجلة في صفحة الإدارة.','Enter data and follow up work. Recorded results appear under Management.','Introduzca datos y siga el trabajo. Los resultados registrados aparecen en Dirección.'))+`<section class="maft-workbench-actions" aria-label="${esc(q('Actions courantes','العمليات المتكررة','Common actions','Acciones habituales'))}">${btn(q('Ajouter un retour','إضافة رحلة عودة','Add a return trip','Añadir un retorno'),"edit('returns')")}${btn(q('Ajouter une facture','إضافة فاتورة','Add an invoice','Añadir una factura'),"edit('finance',null,{kind:'invoice'})",'secondary')}${btn(q('Suivre les actions','متابعة المهام','Track tasks','Seguir tareas'),"go('tasks')",'secondary')}</section>`+workspaceToolCards();
 }
 render = function() {
   document.documentElement.lang = lang;
@@ -190,6 +190,7 @@ render = function() {
   $('#nav').innerHTML = workspaceNavigation();
   $('#spaceLabel').textContent=page==='dashboard'?t('dashboard'):t('workbench'); $('#localLabel').textContent=t('local');
   $('#ownerWorkspaceLink').textContent=t('workbench');
+  document.title = page === 'dashboard' ? 'MA France Trans · '+t('dashboard') : 'MA France Trans · Pilotage';
   $('#crumb').textContent=t(page); $('#footerText').textContent=t('footer');
   $('#credit').textContent=t('credit'); $('#cancel').textContent=t('cancel'); $('#save').textContent=t('save');
   let html = contextualLinks(page) + views[page]();
