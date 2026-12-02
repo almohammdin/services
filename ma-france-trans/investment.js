@@ -1,0 +1,529 @@
+/* MA France Trans — local investment scenarios; no external services or credentials. */
+(function (root, factory) {
+  const api = factory(root);
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  if (root) root.MAFTInvestment = api;
+})(typeof window !== 'undefined' ? window : globalThis, function (root) {
+  'use strict';
+  const KEY = 'maft_investment_v1';
+  const MODES = ['bank', 'creditLease', 'fixedRent', 'management', 'sharing', 'equity'];
+  const clone = value => JSON.parse(JSON.stringify(value));
+  const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const q = (fr, ar, en, es) => ({ fr, ar, en, es }[typeof lang !== 'undefined' ? lang : root.document?.documentElement?.lang || 'fr'] || fr);
+  const L = a => q(...a);
+  const uid = () => root.crypto?.randomUUID?.() || 'inv-' + Date.now() + '-' + Math.random().toString(36).slice(2, 9);
+  const NUMBERS = {
+    horizon: ['Horizon (mois)', 'مدة المقارنة (شهر)', 'Comparison horizon (months)', 'Horizonte (meses)'],
+    units: ['Nombre d’unités documenté', 'عدد الوحدات الموثق', 'Documented unit count', 'Número documentado de unidades'],
+    assetPrice: ['Prix total du lot / actif', 'ثمن كامل الحزمة / الأصل', 'Total package / asset price', 'Precio total del lote / activo'],
+    cycles: ['Cycles aller-retour / mois', 'دورات الذهاب والعودة / شهر', 'Round trips / month', 'Ciclos ida y vuelta / mes'],
+    outbound: ['Recette aller / cycle', 'إيراد الذهاب / دورة', 'Outbound revenue / cycle', 'Ingreso de ida / ciclo'],
+    backhaul: ['Recette retour / cycle', 'إيراد العودة / دورة', 'Backhaul revenue / cycle', 'Ingreso de retorno / ciclo'],
+    cycleCost: ['Coûts variables / cycle', 'تكاليف متغيرة / دورة', 'Variable costs / cycle', 'Costes variables / ciclo'],
+    operating: ['Coûts fixes d’exploitation / mois', 'تكاليف التشغيل الثابتة / شهر', 'Fixed operating costs / month', 'Costes operativos fijos / mes'],
+    collectionDays: ['Délai de paiement client (jours)', 'مهلة تحصيل العميل (يوم)', 'Customer collection delay (days)', 'Plazo de cobro del cliente (días)'],
+    companyCash: ['Trésorerie initiale de la société', 'نقد الشركة في البداية', 'Company opening cash', 'Caja inicial de la empresa'],
+    companySetup: ['Frais initiaux de la société', 'مصاريف تأسيس وتشغيل أولية للشركة', 'Company one-off setup costs', 'Gastos iniciales de la empresa'],
+    companyAdmin: ['Frais de gestion internes / mois', 'مصاريف الشركة الإدارية الإضافية / شهر', 'Additional company overhead / month', 'Gastos administrativos adicionales / mes'],
+    companyTax: ['Impôts et taxes payés par la société / mois', 'ضرائب ورسوم تدفعها الشركة / شهر', 'Company cash taxes / month', 'Impuestos pagados por la empresa / mes'],
+    principal: ['Capital emprunté', 'أصل التمويل المقترض', 'Loan principal', 'Principal del préstamo'],
+    annualRate: ['Taux annuel nominal (%)', 'معدل الفائدة السنوي الاسمي (%)', 'Nominal annual interest rate (%)', 'Tipo anual nominal (%)'],
+    loanMonths: ['Durée du prêt (mois)', 'مدة القرض (شهر)', 'Loan term (months)', 'Plazo del préstamo (meses)'],
+    leaseInitial: ['Premier versement hors loyers mensuels', 'دفعة أولى خارج الأقساط الشهرية', 'Initial payment excluding monthly rentals', 'Pago inicial excluido de cuotas mensuales'],
+    leaseMonthly: ['Loyer mensuel du crédit-bail', 'قسط الائتمان الإيجاري الشهري', 'Monthly finance-lease payment', 'Cuota mensual del arrendamiento financiero'],
+    leaseMonths: ['Durée du crédit-bail (mois)', 'مدة الائتمان الإيجاري (شهر)', 'Finance-lease term (months)', 'Plazo del arrendamiento (meses)'],
+    buyout: ['Prix de l’option d’achat', 'قيمة خيار الشراء', 'Purchase-option payment', 'Importe de opción de compra'],
+    rent: ['Loyer versé au propriétaire / mois', 'إيجار يدفع لمالك الشاحنة / شهر', 'Rent paid to vehicle owner / month', 'Alquiler al propietario / mes'],
+    ownerCash: ['Trésorerie initiale de l’investisseur', 'نقد المستثمر في البداية', 'Investor opening cash', 'Caja inicial del inversor'],
+    ownerSetup: ['Frais initiaux de l’investisseur', 'مصاريف المستثمر الأولية', 'Investor one-off setup costs', 'Gastos iniciales del inversor'],
+    ownerCosts: ['Coûts propres au propriétaire / mois', 'تكاليف يتحملها المالك وحده / شهر', 'Owner-specific costs / month', 'Costes propios del propietario / mes'],
+    ownerTax: ['Impôts payés par l’investisseur / mois', 'ضرائب يدفعها المستثمر / شهر', 'Investor cash taxes / month', 'Impuestos pagados por el inversor / mes'],
+    feeFixed: ['Rémunération de gestion fixe / mois', 'أجر إدارة ثابت للشركة / شهر', 'Fixed operator management fee / month', 'Honorario fijo de gestión / mes'],
+    feePercent: ['Commission sur les encaissements (%)', 'عمولة الشركة من التحصيل (%)', 'Operator fee on collections (%)', 'Comisión del operador sobre cobros (%)'],
+    operatorShare: ['Part de la société de gestion (%)', 'حصة الشركة المشغلة (%)', 'Operating company share (%)', 'Participación del operador (%)'],
+    reserve: ['Réserve mensuelle de trésorerie', 'نقد يحتجز للاحتياطي كل شهر', 'Monthly cash retained as reserve', 'Reserva de caja mensual'],
+    equityCash: ['Apport / prix payé par l’investisseur', 'مبلغ المساهمة / ثمن الحصة للمستثمر', 'Investor contribution / share purchase price', 'Aportación / precio de la participación'],
+    equityStake: ['Part détenue par l’investisseur (%)', 'حصة المستثمر في الشركة (%)', 'Investor ownership stake (%)', 'Participación del inversor (%)'],
+    distribution: ['Part du surplus distribuée à tous les associés (%)', 'نسبة الفائض الموزعة على جميع الشركاء (%)', 'Surplus distributed to all shareholders (%)', 'Excedente distribuido a todos los socios (%)'],
+    resale: ['Prix de vente final documenté', 'ثمن بيع نهائي مسند', 'Supported terminal sale price', 'Precio de venta final respaldado'],
+    saleCosts: ['Frais de vente / sortie', 'مصاريف البيع / الخروج', 'Sale / exit costs', 'Gastos de venta / salida']
+  };
+  const TEXT = ['id', 'title', 'vehicle', 'owner', 'lender', 'corridor', 'currency', 'startMonth', 'date', 'notes', 'sourceId', 'sourceUrl', 'decisionRef', 'dataKind', 'mode', 'shareBasis', 'equityEntry', 'updatedAt'];
+  const percentFields = ['feePercent', 'operatorShare', 'equityStake', 'distribution'];
+  const integerFields = ['horizon', 'loanMonths', 'leaseMonths', 'units'];
+  const MODE_LABELS = {
+    bank: ['Achat financé par prêt', 'شراء بقرض بنكي', 'Purchase with bank loan', 'Compra con préstamo'],
+    creditLease: ['Crédit-bail', 'الائتمان الإيجاري', 'Finance lease', 'Arrendamiento financiero'],
+    fixedRent: ['Véhicule d’investisseur · loyer fixe', 'شاحنة مستثمر · إيجار ثابت', 'Investor vehicle · fixed rent', 'Vehículo de inversor · alquiler fijo'],
+    management: ['Gestion pour le propriétaire', 'إدارة لحساب المالك', 'Management for vehicle owner', 'Gestión para el propietario'],
+    sharing: ['Partage des encaissements / du cash', 'تقاسم التحصيل / النقد المتاح', 'Share of collections / available cash', 'Reparto de cobros / caja disponible'],
+    equity: ['Entrée au capital', 'دخول في رأس المال', 'Equity investment', 'Entrada en el capital']
+  };
+  const SOURCES = {
+    janou: 'https://ebrdgeff.com/morocco/fr/projects/new-refrigeration-equipment-for-a-sme-specialized-in-international-transport/',
+    review: 'https://github.com/almohammdin/services/blob/main/ma-france-trans/docs/REVIEW.md',
+    leasing: 'https://www.creditdumaroc.ma/sites/default/files/notices/Notice_N7_Le_financement_Leasing.pdf',
+    sas: 'https://adala.justice.gov.ma/api/uploads/2024/09/05/%D9%82%D8%A7%D9%86%D9%88%D9%86%20%D8%B1%D9%82%D9%85%205.96%20%20%D8%A8%D8%AA%D9%86%D9%81%D9%8A%D8%B0%20%D8%A7%D9%84%D8%B8%D9%87%D9%8A%D8%B1%20%D8%A7%D9%84%D8%B4%D8%B1%D9%8A%D9%81%20%D8%B1%D9%82%D9%85%201.97.49%20%D8%AD%D8%AF-1725528580192.pdf#page=18',
+    transport: 'https://adala.justice.gov.ma/api/uploads/2025/02/10/%D8%B8%D9%87%D9%8A%D8%B1%20%D8%B4%D8%B1%D9%8A%D9%81%20%D8%B1%D9%82%D9%85%201.63.260%20%D8%A8%D8%B4%D8%A3%D9%86%20%D8%A7%D9%84%D9%86%D9%82%D9%84%20%D8%A8%D9%88%D8%A7%D8%B3%D8%B7%D8%A9%20%D8%A7%D9%84%D8%B3%D9%8A%D8%A7%D8%B1%D8%A7%D8%AA%D8%8C%20%D8%B9%D8%A8%D8%B1%20%D8%A7%D9%84%D8%B7%D8%B1%D9%82-1739199172053.pdf#page=3'
+  };
+  function number(value) {
+    if (value === null || value === undefined || value === '' || (typeof value === 'string' && !value.trim())) return null;
+    if (typeof value !== 'number' && typeof value !== 'string') return NaN;
+    return Number(value);
+  }
+  function blank(overrides = {}) {
+    const input = Object.fromEntries(Object.keys(NUMBERS).map(key => [key, null]));
+    input.horizon = 12; // A comparison window, never an operating or return assumption.
+    return { id: uid(), title: '', vehicle: '', owner: '', lender: '', corridor: '', currency: 'EUR', startMonth: '', date: '', notes: '', sourceId: '', sourceUrl: '', decisionRef: '', dataKind: 'planning', isExample: false, mode: 'bank', shareBasis: 'cash', equityEntry: 'increase', buyOption: false, includeSale: false, updatedAt: '', input, ...overrides };
+  }
+  function seeds() {
+    const a = blank({ id: 'example-janou-2022', title: 'JANOU TRANSPORT · 2022', vehicle: '10 SOR-iberica + 10 Carrier Vector 1550', owner: 'JANOU TRANSPORT', lender: 'Sogelease', corridor: 'Maroc ↔ Europe', date: '2022-10-04', sourceId: 'janou', sourceUrl: SOURCES.janou, dataKind: 'example', isExample: true, mode: 'creditLease' });
+    a.input.assetPrice = 533000; a.input.units = 10;
+    const b = blank({ id: 'example-maft-france', title: 'MA France Trans · Maroc–France', owner: 'MA France Trans', corridor: 'Maroc ↔ France · Perpignan', date: '2026-12-01', sourceId: 'review', sourceUrl: SOURCES.review, dataKind: 'example', isExample: true, mode: 'bank' });
+    return { version: 1, scenarios: [a, b], activeId: a.id, examplesRemoved: false };
+  }
+  function validDate(value, monthOnly = false) {
+    if (!value) return true;
+    if (monthOnly) return /^\d{4}-(0[1-9]|1[0-2])$/.test(value);
+    return /^\d{4}-\d{2}-\d{2}$/.test(value) && new Date(value + 'T00:00:00Z').toISOString().slice(0, 10) === value;
+  }
+  function scenarioValid(s) {
+    if (!s || typeof s !== 'object' || Array.isArray(s) || !TEXT.every(k => typeof s[k] === 'string' && s[k].length <= (k === 'notes' ? 10000 : 2500))) return false;
+    if (!/^[a-zA-Z0-9-]{1,100}$/.test(s.id) || !MODES.includes(s.mode) || !['EUR', 'MAD'].includes(s.currency) || !['example', 'planning', 'actual'].includes(s.dataKind)) return false;
+    if (typeof s.isExample !== 'boolean' || s.isExample !== (s.dataKind === 'example') || typeof s.buyOption !== 'boolean' || typeof s.includeSale !== 'boolean') return false;
+    if (!['cash', 'collections'].includes(s.shareBasis) || !['increase', 'secondary'].includes(s.equityEntry)) return false;
+    if (!validDate(s.date) || !validDate(s.startMonth, true)) return false;
+    if (s.sourceUrl && !/^https?:\/\//i.test(s.sourceUrl)) return false;
+    if (!s.input || typeof s.input !== 'object' || Array.isArray(s.input) || Object.keys(s.input).some(k => !Object.hasOwn(NUMBERS, k))) return false;
+    return Object.keys(NUMBERS).every(k => {
+      const v = s.input[k];
+      if (v === null) return true;
+      if (typeof v !== 'number' || !Number.isFinite(v) || Math.abs(v) > 1e15) return false;
+      if (!['companyCash', 'ownerCash'].includes(k) && v < 0) return false;
+      if (percentFields.includes(k) && v > 100) return false;
+      if (integerFields.includes(k) && !Number.isInteger(v)) return false;
+      if (k === 'horizon' && (v < 1 || v > 120)) return false;
+      if (['loanMonths', 'leaseMonths'].includes(k) && (v < 1 || v > 600)) return false;
+      return true;
+    });
+  }
+  function validate(data) {
+    try {
+      return !!data && data.version === 1 && Array.isArray(data.scenarios) && data.scenarios.length <= 500 && data.scenarios.every(scenarioValid) && new Set(data.scenarios.map(s => s.id)).size === data.scenarios.length && typeof data.activeId === 'string' && (!data.activeId || data.scenarios.some(s => s.id === data.activeId)) && typeof data.examplesRemoved === 'boolean';
+    } catch { return false; }
+  }
+  function amortize(principal, annualRate, months) {
+    const p = number(principal), rate = number(annualRate), n = number(months);
+    if (p === 0) return { payment: 0, totalInterest: 0, rows: [] };
+    if (![p, rate, n].every(Number.isFinite) || p <= 0 || rate < 0 || !Number.isInteger(n) || n < 1 || n > 600) return null;
+    const r = rate / 1200;
+    const payment = r === 0 ? p / n : p * r / -Math.expm1(-n * Math.log1p(r));
+    if (!Number.isFinite(payment)) return null;
+    let balance = p, totalInterest = 0;
+    const rows = [];
+    for (let m = 1; m <= n; m++) {
+      const interest = balance * r;
+      const repaid = m === n ? balance : Math.max(0, Math.min(balance, payment - interest));
+      balance = Math.max(0, balance - repaid);
+      rows.push({ month: m, payment: repaid + interest, principal: repaid, interest, balance });
+      totalInterest += interest;
+    }
+    return { payment, totalInterest, rows };
+  }
+  function required(s) {
+    const keys = ['horizon', 'cycles', 'outbound', 'backhaul', 'cycleCost', 'operating', 'collectionDays', 'companyCash', 'companySetup', 'companyAdmin', 'companyTax'];
+    const ownerMode = ['fixedRent', 'management', 'sharing'].includes(s.mode);
+    if (s.mode === 'bank' || ownerMode) {
+      keys.push('assetPrice', 'principal');
+      if (number(s.input.principal) !== 0) keys.push('annualRate', 'loanMonths');
+    }
+    if (ownerMode) keys.push('ownerCash', 'ownerSetup', 'ownerCosts', 'ownerTax');
+    if (s.mode === 'creditLease') { keys.push('leaseInitial', 'leaseMonthly', 'leaseMonths'); if (s.buyOption) keys.push('buyout'); }
+    if (s.mode === 'fixedRent') keys.push('rent');
+    if (s.mode === 'management') keys.push('feeFixed', 'feePercent');
+    if (s.mode === 'sharing') keys.push('operatorShare', 'reserve');
+    if (s.mode === 'equity') keys.push('assetPrice', 'equityCash', 'equityStake', 'distribution', 'reserve', 'ownerCash', 'ownerSetup', 'ownerTax');
+    if (s.includeSale) keys.push('resale', 'saleCosts');
+    return [...new Set(keys)];
+  }
+  function calculate(s) {
+    const empty = { complete: false, missing: [], errors: [], months: [], company: null, owner: null, loan: null };
+    if (!s || !MODES.includes(s.mode) || !s.input) return { ...empty, errors: ['invalid'] };
+    const x = Object.fromEntries(Object.keys(NUMBERS).map(k => [k, number(s.input[k])]));
+    const needs = required(s), missing = needs.filter(k => x[k] === null);
+    const errors = [];
+    for (const key of needs) {
+      const v = x[key]; if (v === null) continue;
+      if (!Number.isFinite(v) || Math.abs(v) > 1e15 || (!['companyCash', 'ownerCash'].includes(key) && v < 0) || (percentFields.includes(key) && v > 100) || (integerFields.includes(key) && !Number.isInteger(v))) errors.push(key);
+    }
+    if (x.horizon !== null && (x.horizon < 1 || x.horizon > 120)) errors.push('horizon');
+    if (needs.includes('loanMonths') && x.loanMonths !== null && (x.loanMonths < 1 || x.loanMonths > 600)) errors.push('loanMonths');
+    if (needs.includes('leaseMonths') && x.leaseMonths !== null && (x.leaseMonths < 1 || x.leaseMonths > 600)) errors.push('leaseMonths');
+    const ownerMode = ['fixedRent', 'management', 'sharing'].includes(s.mode);
+    const loanMode = ownerMode || s.mode === 'bank';
+    if (loanMode && x.assetPrice !== null && x.principal !== null && x.principal > x.assetPrice) errors.push('principalExceedsAsset');
+    if (s.mode === 'creditLease' && !s.buyOption && x.horizon > x.leaseMonths && x.leaseMonths !== null) errors.push('leaseHorizon');
+    if (s.mode === 'creditLease' && s.includeSale && (!s.buyOption || x.leaseMonths > x.horizon)) errors.push('saleBeforeOwnership');
+    if (missing.length || errors.length) return { ...empty, missing, errors: [...new Set(errors)] };
+    const loan = loanMode ? amortize(x.principal, x.annualRate, x.loanMonths) : null;
+    if (loanMode && !loan) return { ...empty, errors: ['loan'] };
+    const invoiced = x.cycles * (x.outbound + x.backhaul), operating = x.cycles * x.cycleCost + x.operating;
+    const hasOwner = ownerMode || s.mode === 'equity';
+    let companyInitial = x.companySetup;
+    if (s.mode === 'bank') companyInitial += x.assetPrice - x.principal;
+    if (s.mode === 'creditLease') companyInitial += x.leaseInitial;
+    if (s.mode === 'equity') companyInitial += x.assetPrice - (s.equityEntry === 'increase' ? x.equityCash : 0);
+    const ownerInitial = ownerMode ? x.assetPrice - x.principal + x.ownerSetup : s.mode === 'equity' ? x.equityCash + x.ownerSetup : 0;
+    let companyBalance = x.companyCash - companyInitial, ownerBalance = hasOwner ? x.ownerCash - ownerInitial : null;
+    let companyReserve = 0, ownerReserve = 0;
+    const companyStart = companyBalance, ownerStart = ownerBalance;
+    const months = [];
+    for (let m = 1; m <= x.horizon; m++) {
+      // Uniform monthly invoicing, 30-day analytical months, no opening receivables.
+      const receipts = invoiced * Math.max(0, Math.min(1, m - x.collectionDays / 30));
+      const debt = loan?.rows[m - 1] || { payment: 0, principal: 0, interest: 0, balance: 0 };
+      let companyNet = receipts - operating - x.companyAdmin - x.companyTax;
+      let ownerNet = null, fee = 0, dividend = 0, retained = 0, terminal = 0;
+      if (s.mode === 'bank') companyNet -= debt.payment;
+      if (s.mode === 'creditLease') {
+        if (m <= x.leaseMonths) companyNet -= x.leaseMonthly;
+        if (s.buyOption && m === x.leaseMonths) companyNet -= x.buyout;
+      }
+      if (s.mode === 'fixedRent') {
+        companyNet -= x.rent;
+        ownerNet = x.rent - x.ownerCosts - x.ownerTax - debt.payment;
+      }
+      if (s.mode === 'management') {
+        fee = x.feeFixed + receipts * x.feePercent / 100;
+        companyNet = fee - x.companyAdmin - x.companyTax;
+        ownerNet = receipts - operating - fee - x.ownerCosts - x.ownerTax - debt.payment;
+      }
+      if (s.mode === 'sharing') {
+        const pool = receipts - operating - x.ownerCosts - x.ownerTax - debt.payment;
+        if (s.shareBasis === 'cash') {
+          retained = Math.min(x.reserve, Math.max(0, pool));
+          fee = Math.max(0, pool - retained) * x.operatorShare / 100;
+        } else {
+          fee = receipts * x.operatorShare / 100;
+          retained = Math.min(x.reserve, Math.max(0, pool - fee));
+        }
+        companyNet = fee - x.companyAdmin - x.companyTax;
+        ownerNet = pool - fee;
+        ownerReserve += retained;
+      }
+      if (s.mode === 'equity') {
+        retained = Math.min(x.reserve, Math.max(0, companyNet));
+        companyReserve += retained;
+        const freeCash = Math.max(0, companyBalance + companyNet - companyReserve);
+        dividend = Math.min(Math.max(0, companyNet - retained) * x.distribution / 100, freeCash);
+        companyNet -= dividend;
+        ownerNet = dividend * x.equityStake / 100 - x.ownerTax;
+      }
+      const companyOperatingNet = companyNet, ownerOperatingNet = ownerNet;
+      if (s.includeSale && m === x.horizon) {
+        terminal = x.resale - x.saleCosts - (loanMode ? debt.balance : 0);
+        if (ownerMode) ownerNet += terminal; else companyNet += terminal;
+      }
+      companyBalance += companyNet;
+      if (hasOwner) ownerBalance += ownerNet;
+      months.push({ month: m, invoiced, receipts, operating, fee, dividend, retained, companyNet, ownerNet, companyOperatingNet, ownerOperatingNet, companyBalance, ownerBalance, companyAvailable: companyBalance - companyReserve, ownerAvailable: hasOwner ? ownerBalance - ownerReserve : null, debtPayment: debt.payment, principal: debt.principal, interest: debt.interest, debtBalance: s.includeSale && m === x.horizon ? 0 : debt.balance, terminal, companyReserve, ownerReserve });
+    }
+    const total = field => months.reduce((n, row) => n + (row[field] ?? 0), 0);
+    const companyMinimum = Math.min(companyStart, ...months.map(m => m.companyAvailable));
+    const ownerMinimum = hasOwner ? Math.min(ownerStart, ...months.map(m => m.ownerAvailable)) : null;
+    const debtService = total('debtPayment');
+    const coverageNumerator = s.mode === 'bank' ? total('companyOperatingNet') + debtService : ownerMode ? total('ownerOperatingNet') + debtService : null;
+    const result = { complete: true, missing: [], errors: [], months, invoiced, operating, receipts: total('receipts'), outstandingReceivables: invoiced * x.horizon - total('receipts'), loan,
+      company: { initial: companyInitial, start: companyStart, net: total('companyNet'), operatingNet: total('companyOperatingNet'), end: companyBalance, available: months.at(-1).companyAvailable, reserve: companyReserve, minimum: companyMinimum, fundingGap: Math.max(0, -companyMinimum) },
+      owner: hasOwner ? { initial: ownerInitial, start: ownerStart, net: total('ownerNet'), operatingNet: total('ownerOperatingNet'), end: ownerBalance, available: months.at(-1).ownerAvailable, reserve: ownerReserve, minimum: ownerMinimum, fundingGap: Math.max(0, -ownerMinimum) } : null,
+      debtCoverage: debtService > 0 ? coverageNumerator / debtService : null, debtBorrower: s.mode === 'bank' ? 'company' : ownerMode ? 'owner' : null,
+      remainingDebt: months.at(-1).debtBalance, terminal: total('terminal') };
+    if (!Object.values(result.company).every(Number.isFinite) || (result.owner && !Object.values(result.owner).every(Number.isFinite)) || months.some(row => Object.values(row).some(v => v !== null && !Number.isFinite(v)))) return { ...empty, errors: ['overflow'] };
+    return result;
+  }
+
+  // Storage is isolated from maft_dashboard_v2 and only stores explicitly saved scenarios.
+  let state, lastRaw = null, blocked = false, storageMessage = '', activeDraft = null, dirty = false, host = null;
+  function ensure() {
+    if (state) return;
+    state = seeds();
+    try {
+      if (!root.localStorage) return;
+      lastRaw = root.localStorage.getItem(KEY);
+      if (lastRaw) { const parsed = JSON.parse(lastRaw); if (!validate(parsed)) throw Error('invalid'); state = parsed; }
+    } catch { blocked = true; storageMessage = 'read'; }
+  }
+  function commit(next, repair = false) {
+    ensure();
+    if ((blocked && !repair) || !validate(next)) { storageMessage = blocked ? 'read' : 'invalid'; return false; }
+    try {
+      if (!root.localStorage) throw Error('storage');
+      if (root.localStorage.getItem(KEY) !== lastRaw) { storageMessage = 'conflict'; return false; }
+      if (blocked && repair && lastRaw !== null) {
+        const recoveryKey = KEY + '_recovery', previous = root.localStorage.getItem(recoveryKey);
+        let history = [];
+        if (previous) {
+          try { const parsed = JSON.parse(previous); history = Array.isArray(parsed) ? parsed : [{ at: '', raw: previous }]; }
+          catch { history = [{ at: '', raw: previous }]; }
+        }
+        if (!history.some(entry => entry && entry.raw === lastRaw)) history.push({ at: new Date().toISOString(), raw: lastRaw });
+        // Preserve the exact unreadable bytes before an explicit, validated recovery import.
+        root.localStorage.setItem(recoveryKey, JSON.stringify(history));
+      }
+      const raw = JSON.stringify(next); root.localStorage.setItem(KEY, raw); lastRaw = raw; state = clone(next); blocked = false; storageMessage = ''; return true;
+    } catch { storageMessage = 'write'; return false; }
+  }
+  function selected() {
+    ensure();
+    const item = state.scenarios.find(s => s.id === state.activeId) || state.scenarios[0];
+    if (!item) { activeDraft = null; return null; }
+    if (!activeDraft || activeDraft.id !== item.id) { activeDraft = clone(item); dirty = false; }
+    return activeDraft;
+  }
+  function exportData() { ensure(); return clone(state); }
+  function importData(value) {
+    ensure();
+    if (!validate(value)) return { ok: false, error: 'invalid' };
+    if (!commit(clone(value), true)) return { ok: false, error: storageMessage };
+    activeDraft = null; dirty = false; refresh(); return { ok: true };
+  }
+  function stats() {
+    ensure(); const samples = state.scenarios.filter(s => s.isExample).length;
+    return { total: state.scenarios.length, examples: samples, actual: state.scenarios.filter(s => s.dataKind === 'actual').length, planning: state.scenarios.filter(s => s.dataKind === 'planning').length, complete: state.scenarios.filter(s => !s.isExample && calculate(s).complete).length, unsaved: dirty };
+  }
+  function clearExamples() {
+    ensure(); const next = clone(state); next.scenarios = next.scenarios.filter(s => !s.isExample); next.examplesRemoved = true;
+    if (!next.scenarios.some(s => s.id === next.activeId)) next.activeId = next.scenarios[0]?.id || '';
+    if (!commit(next)) return { ok: false, error: storageMessage };
+    if (activeDraft?.isExample) { activeDraft = null; dirty = false; }
+    refresh(); return { ok: true };
+  }
+  function saveDraft() {
+    const s = selected(); if (!s || s.isExample) return true;
+    const clean = clone(s); clean.updatedAt = new Date().toISOString();
+    if (!scenarioValid(clean)) { storageMessage = 'invalid'; paintStatus(); return false; }
+    const next = clone(state), i = next.scenarios.findIndex(x => x.id === clean.id);
+    if (i < 0) return false;
+    next.scenarios[i] = clean;
+    if (!commit(next)) { paintStatus(); return false; }
+    activeDraft = clean; dirty = false; paintStatus(); return true;
+  }
+
+  function modeLabel(mode) { return L(MODE_LABELS[mode]); }
+  function money(value, currency) {
+    if (value === null || !Number.isFinite(value)) return '—';
+    return `<bdi>${new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 }).format(value)} ${escape(currency)}</bdi>`;
+  }
+  function format(value) { return Number.isFinite(value) ? new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 }).format(value) : '—'; }
+  function sampleTitle(s) {
+    return s.id === 'example-maft-france' ? q('Expansion sur le corridor Maroc–France', 'سيناريو توسع على ممر المغرب–فرنسا', 'Growth scenario on Morocco–France corridor', 'Escenario de expansión Marruecos–Francia') : s.title || q('Comparaison sans titre', 'مقارنة دون اسم', 'Untitled comparison', 'Comparación sin título');
+  }
+  function kindLabel(s) { return s.isExample ? q('Exemple documenté', 'مثال مسند', 'Sourced example', 'Ejemplo documentado') : s.dataKind === 'actual' ? q('Données réelles déclarées', 'بيانات فعلية مدخلة', 'User-entered actual data', 'Datos reales introducidos') : q('Hypothèse de travail', 'فرضية عمل', 'Planning scenario', 'Hipótesis de trabajo'); }
+  function a(url, label) { return `<a href="${escape(url)}" target="_blank" rel="noopener noreferrer">${label}</a>`; }
+  function action(key, label, cls = 'secondary', attrs = '') { return `<button type="button" class="${cls}" data-inv-action="${key}" ${attrs}>${label}</button>`; }
+  function storageText() {
+    const messages = {
+      read: ['Le stockage existant est illisible. Exportez la copie brute avant de le réparer.', 'بيانات الاستثمار المحفوظة غير قابلة للقراءة. صدّر النسخة الخام قبل إصلاحها.', 'Existing investment storage is unreadable. Export the raw copy before repairing it.', 'El almacenamiento existente no se puede leer. Exporte la copia original antes de repararlo.'],
+      write: ['Enregistrement impossible. Les modifications restent ouvertes ; exportez votre brouillon.', 'تعذر الحفظ. بقيت التعديلات مفتوحة؛ صدّر مسودة العمل.', 'Save failed. Your changes remain open; export the working draft.', 'No se pudo guardar. Los cambios siguen abiertos; exporte el borrador.'],
+      conflict: ['Une autre fenêtre a changé les données. Exportez votre brouillon puis rechargez.', 'نافذة أخرى عدلت البيانات. صدّر مسودتك ثم أعد تحميل الصفحة.', 'Another tab changed the data. Export your draft, then reload.', 'Otra pestaña cambió los datos. Exporte su borrador y recargue.'],
+      invalid: ['Corrigez les valeurs non valides avant l’enregistrement. Les champs inconnus peuvent rester vides.', 'صحح القيم غير الصالحة قبل الحفظ. يمكن إبقاء المعلومات المجهولة فارغة.', 'Correct invalid values before saving. Unknown fields may stay blank.', 'Corrija los valores no válidos. Los datos desconocidos pueden quedar vacíos.']
+    };
+    return messages[storageMessage] ? L(messages[storageMessage]) : dirty ? q('Modifications non enregistrées', 'تعديلات غير محفوظة', 'Unsaved changes', 'Cambios sin guardar') : q('Version enregistrée sur cet appareil', 'النسخة محفوظة على هذا الجهاز', 'Saved version on this device', 'Versión guardada en este dispositivo');
+  }
+  function sourceBox(s) {
+    const referenceNote = !s.isExample && s.sourceId ? `<p class="small">${q('Référence de départ uniquement ; vos hypothèses modifiées ne sont pas des conditions publiées par cette entreprise.', 'مرجع بداية فقط؛ فرضياتك المعدلة ليست شروطا منشورة عن الشركة المذكورة.', 'Starting reference only; your edited assumptions are not published terms of the named company.', 'Solo referencia inicial; sus hipótesis modificadas no son condiciones publicadas de esa empresa.')}</p>` : '';
+    const supplementary = s.sourceUrl && s.sourceUrl !== SOURCES[s.sourceId] ? `<p class="small">${a(s.sourceUrl, q('Pièce ajoutée à votre comparaison', 'المستند المضاف إلى مقارنتك', 'Evidence added to your comparison', 'Documento añadido a su comparación'))}</p>` : '';
+    if (s.sourceId === 'janou') return `<div class="inv-evidence"><span class="pill amber">${q('Référence historique · 2022', 'مرجع تاريخي · 2022', 'Historical reference · 2022', 'Referencia histórica · 2022')}</span><h3>JANOU TRANSPORT · Agadir</h3><p>${q('10 semi-remorques et 10 groupes Carrier ; investissement total publié : 533 000 € ; financement Sogelease.', '10 مقطورات و10 وحدات Carrier؛ الاستثمار الإجمالي المنشور 533,000 يورو؛ التمويل Sogelease.', '10 semi-trailers and 10 Carrier units; published total investment €533,000; financed by Sogelease.', '10 semirremolques y 10 equipos Carrier; inversión total publicada: 533.000 €; financiación Sogelease.')}</p><p class="small">${q('Montant du lot, sans prix de tracteur ni conditions financières publiées. Le mode affiché sert à comparer.', 'المبلغ للحزمة؛ لا يتضمن المصدر ثمن جرار أو شروط الأقساط. النموذج المعروض اختيار للمقارنة.', 'Package total; tractor prices and finance terms are not published. The displayed mode is a comparison choice.', 'Total del lote; no se publican precios de tractor ni condiciones financieras. El modo es una opción comparativa.')}</p>${a(SOURCES.janou, q('Source GVC / BERD', 'مصدر GVC / البنك الأوروبي', 'GVC / EBRD source', 'Fuente GVC / BERD'))}${referenceNote}${supplementary}</div>`;
+    if (s.sourceId === 'review') return `<div class="inv-evidence"><span class="pill amber">${q('Exemple de structure · pas de contrat', 'مثال هيكلي · ليس عقدا', 'Structural example · not a contract', 'Ejemplo estructural · no es un contrato')}</span><h3>${q('Maroc ↔ France · Perpignan', 'المغرب ↔ فرنسا · بيربينيان', 'Morocco ↔ France · Perpignan', 'Marruecos ↔ Francia · Perpiñán')}</h3><p>${q('Le besoin de capacité vient de l’utilisateur. Le dossier confirme l’usage du portail Azura / DISMA à Perpignan, pas des revenus ni un financement.', 'الحاجة إلى السعة من إفادة المستخدم. يوثق الملف استخدام بوابة Azura / DISMA في بيربينيان، ولا يثبت إيرادا أو تمويلا.', 'Capacity demand comes from the user. The project confirms use of the Azura / DISMA portal in Perpignan, not revenue or financing terms.', 'La demanda de capacidad procede del usuario. El proyecto confirma el portal Azura / DISMA en Perpiñán, no ingresos ni financiación.')}</p>${a(SOURCES.review, q('Confirmation de l’équipe · 01/12/2026', 'تأكيد الفريق · 1 ديسمبر 2026', 'Team confirmation · 1 December 2026', 'Confirmación del equipo · 1 diciembre 2026'))}${referenceNote}${supplementary}</div>`;
+    return s.sourceUrl ? `<div class="inv-evidence">${a(s.sourceUrl, q('Pièce / source de cette comparaison', 'مستند / مصدر هذه المقارنة', 'Evidence / source for this comparison', 'Documento / fuente de esta comparación'))}</div>` : '';
+  }
+
+  function numericField(key, s) {
+    const v = s.input[key], requiredHere = required(s).includes(key), errors = calculate(s).errors;
+    const step = integerFields.includes(key) ? '1' : 'any';
+    const max = percentFields.includes(key) ? '100' : key === 'horizon' ? '120' : ['leaseMonths', 'loanMonths'].includes(key) ? '600' : '';
+    const min = ['companyCash', 'ownerCash'].includes(key) ? '' : ['horizon', 'loanMonths', 'leaseMonths'].includes(key) ? '1' : '0';
+    return `<div class="inv-field"><label for="inv-${key}">${L(NUMBERS[key])}${requiredHere ? '<span class="inv-required" aria-hidden="true"> ·</span>' : ''}</label><input id="inv-${key}" name="${key}" data-inv-number="${key}" type="number" step="${step}" ${min !== '' ? `min="${min}"` : ''} ${max ? `max="${max}"` : ''} value="${v ?? ''}" placeholder="${q('Inconnu', 'غير معلوم', 'Unknown', 'Desconocido')}" ${s.isExample ? 'disabled' : ''} ${errors.includes(key) ? 'aria-invalid="true"' : ''}></div>`;
+  }
+  function textField(key, label, s, type = 'text') {
+    return `<div class="inv-field"><label for="inv-${key}">${label}</label><input id="inv-${key}" data-inv-text="${key}" type="${type}" value="${escape(s[key])}" ${s.isExample ? 'disabled' : ''} maxlength="2500"></div>`;
+  }
+  function selectField(key, label, values, s) {
+    return `<div class="inv-field"><label for="inv-${key}">${label}</label><select id="inv-${key}" data-inv-select="${key}" ${s.isExample ? 'disabled' : ''}>${values.map(([value, text]) => `<option value="${value}" ${s[key] === value ? 'selected' : ''}>${text}</option>`).join('')}</select></div>`;
+  }
+  function checkField(key, label, s) {
+    return `<label class="inv-check"><input type="checkbox" data-inv-check="${key}" ${s[key] ? 'checked' : ''} ${s.isExample ? 'disabled' : ''}>${label}</label>`;
+  }
+  function fields(keys, s) { return keys.map(key => numericField(key, s)).join(''); }
+  function editor(s) {
+    const ownerMode = ['fixedRent', 'management', 'sharing'].includes(s.mode);
+    const base = `<div class="inv-formgrid">${textField('title', q('Nom de la comparaison', 'اسم المقارنة', 'Comparison name', 'Nombre de comparación'), s)}${selectField('mode', q('Mode de financement / exploitation', 'نموذج التمويل / التشغيل', 'Funding / operating model', 'Modelo de financiación / operación'), MODES.map(m => [m, modeLabel(m)]), s)}${selectField('dataKind', q('Nature des données', 'صفة البيانات', 'Data status', 'Tipo de datos'), s.isExample ? [['example', kindLabel(s)]] : [['planning', q('Hypothèse de travail', 'فرضية عمل', 'Planning assumptions', 'Hipótesis de trabajo')], ['actual', q('Données réelles déclarées', 'بيانات فعلية مدخلة', 'User-entered actual data', 'Datos reales introducidos')]], s)}${selectField('currency', q('Devise unique de la comparaison', 'عملة موحدة للمقارنة', 'Single scenario currency', 'Moneda única del escenario'), [['EUR', 'EUR'], ['MAD', 'MAD']], s)}${textField('vehicle', q('Véhicule / lot / immatriculation', 'المركبة / الحزمة / الترقيم', 'Vehicle / package / registration', 'Vehículo / lote / matrícula'), s)}${textField('owner', q('Propriétaire / investisseur', 'المالك / المستثمر', 'Owner / investor', 'Propietario / inversor'), s)}${textField('lender', q('Financeur / bailleur', 'الممول / المؤجر', 'Lender / lessor', 'Financiador / arrendador'), s)}${textField('corridor', q('Corridor', 'ممر النقل', 'Corridor', 'Corredor'), s)}${textField('startMonth', q('Premier mois simulé', 'أول شهر للمحاكاة', 'First simulated month', 'Primer mes simulado'), s, 'month')}${fields(['horizon', 'units', 'assetPrice'], s)}</div>`;
+    let finance = '';
+    if (s.mode === 'bank' || ownerMode) finance += `<p class="inv-help">${s.mode === 'bank' ? q('La société emprunte et rembourse. Un principal de 0 signifie un achat sans dette.', 'الشركة تقترض وتسدد. أصل تمويل 0 يعني شراء دون دين.', 'The company borrows and repays. An explicit principal of 0 means an unfinanced purchase.', 'La empresa pide y devuelve el préstamo. Un principal 0 significa compra sin deuda.') : q('Le propriétaire emprunte. Sa dette est déduite de son flux, jamais une seconde fois du cash de la société.', 'المالك هو المقترض. تخصم أقساطه من نقده، ولا تخصم مرة ثانية من نقد الشركة.', 'The owner borrows. Debt service is deducted from owner cash, never again from company cash.', 'El propietario se endeuda. Las cuotas se restan de su caja, no de nuevo de la empresa.')}</p><div class="inv-formgrid">${fields(['principal', 'annualRate', 'loanMonths'], s)}</div>`;
+    if (s.mode === 'creditLease') finance += `<div class="inv-formgrid">${fields(['leaseInitial', 'leaseMonthly', 'leaseMonths'], s)}</div>${checkField('buyOption', q('Exercer l’option d’achat à la fin du bail', 'تنفيذ خيار الشراء بنهاية الإيجار', 'Exercise purchase option at lease end', 'Ejercer opción de compra al final'), s)}${s.buyOption ? `<div class="inv-formgrid">${fields(['buyout'], s)}</div>` : ''}<p class="inv-help">${q('Le premier versement est distinct des loyers. Sans option d’achat, la simulation s’arrête au plus tard à la fin du bail.', 'الدفعة الأولى مستقلة عن الأقساط. دون خيار شراء، تنتهي المحاكاة بحد أقصى عند نهاية الإيجار.', 'The initial payment is separate from rentals. Without a purchase option, the horizon cannot extend beyond the lease.', 'El pago inicial está separado de las cuotas. Sin opción de compra, el horizonte no supera el arrendamiento.')}</p>`;
+    if (s.mode === 'fixedRent') finance += `<div class="inv-formgrid">${fields(['rent'], s)}</div>`;
+    if (s.mode === 'management') finance += `<div class="inv-formgrid">${fields(['feeFixed', 'feePercent'], s)}</div>`;
+    if (s.mode === 'sharing') finance += `<div class="inv-formgrid">${selectField('shareBasis', q('Assiette du partage', 'وعاء التقاسم', 'Share basis', 'Base del reparto'), [['cash', q('Cash après coûts et dette du propriétaire', 'النقد بعد التكاليف ودين المالك', 'Cash after owner costs and debt', 'Caja tras costes y deuda del propietario')], ['collections', q('Encaissements clients', 'المتحصلات من العملاء', 'Customer collections', 'Cobros de clientes')]], s)}${fields(['operatorShare', 'reserve'], s)}</div>`;
+    if (s.mode === 'equity') finance += `<div class="inv-formgrid">${selectField('equityEntry', q('Entrée des fonds', 'مسار دخول الأموال', 'Where the investment goes', 'Destino de la inversión'), [['increase', q('Augmentation du capital : fonds à la société', 'زيادة رأس المال: الأموال للشركة', 'Capital increase: cash to the company', 'Ampliación: dinero a la empresa')], ['secondary', q('Rachat de titres : fonds au vendeur', 'شراء حصص قائمة: الأموال للبائع', 'Existing shares: cash to the seller', 'Compra de participaciones: dinero al vendedor')]], s)}${fields(['equityCash', 'equityStake', 'distribution', 'reserve'], s)}</div><p class="inv-help">${q('Le dividende est une hypothèse de cash, soumise au bénéfice distribuable et à l’approbation légale. Acheter les titres existants ne finance pas la société.', 'التوزيع فرضية نقدية تتطلب ربحا قابلا للتوزيع واعتمادا نظاميا. شراء الحصص القائمة لا يمول الشركة.', 'Dividends are cash assumptions, subject to distributable profit and legal approval. Buying existing shares does not fund the company.', 'Los dividendos son hipótesis de caja sujetas a beneficio distribuible y aprobación legal. Comprar participaciones existentes no financia la empresa.')}</p>`;
+    const own = ownerMode || s.mode === 'equity' ? `<details class="inv-section" open><summary>${q('3 · Trésorerie de l’investisseur', '3 · نقد المستثمر', '3 · Investor cash', '3 · Caja del inversor')}</summary><p class="inv-help">${q('Coûts propres au propriétaire seulement : ne répétez pas ceux déjà inclus dans l’exploitation.', 'تكاليف تخص المالك وحده؛ لا تكرر المصروفات المحتسبة في التشغيل.', 'Owner-only costs: do not repeat expenses already included in operations.', 'Solo costes del propietario: no repita gastos ya incluidos en operaciones.')}</p><div class="inv-formgrid">${fields(s.mode === 'equity' ? ['ownerCash', 'ownerSetup', 'ownerTax'] : ['ownerCash', 'ownerSetup', 'ownerCosts', 'ownerTax'], s)}</div></details>` : '';
+    return `<form id="inv-form" novalidate><details class="inv-section" open><summary>${q('1 · Actif et scénario', '1 · الأصل والسيناريو', '1 · Asset and scenario', '1 · Activo y escenario')}</summary>${base}<p class="inv-help">${q('Tous les montants portent sur le lot entier dans une seule devise. Le nombre d’unités ne multiplie pas les montants.', 'جميع المبالغ لكامل الحزمة بعملة واحدة. عدد الوحدات لا يضرب في المبالغ.', 'All amounts cover the entire package in one currency. Unit count does not multiply the amounts.', 'Todos los importes son del lote completo en una moneda. El número de unidades no multiplica importes.')}</p></details><details class="inv-section" open><summary>${q('2 · Financement et rémunération', '2 · التمويل والعائد', '2 · Funding and remuneration', '2 · Financiación y remuneración')}</summary>${finance}</details>${own}<details class="inv-section" open><summary>${q('4 · Cycle complet et encaissement', '4 · الدورة الكاملة والتحصيل', '4 · Full cycle and collections', '4 · Ciclo completo y cobro')}</summary><p class="inv-help">${q('Carburant, ferry, conducteur et détour sont dans les coûts variables. Un retour sans recette se saisit 0. Un champ vide reste inconnu.', 'يشمل المتغير الوقود والعبارة والسائق والانحراف. اكتب 0 لعودة بلا إيراد؛ الحقل الفارغ يبقى غير معلوم.', 'Variable costs include fuel, ferry, driver and detours. Enter 0 for a return with no revenue. Blank means unknown.', 'Costes variables: combustible, ferry, conductor y desvíos. Un retorno sin ingreso se introduce 0. Vacío significa desconocido.')}</p><div class="inv-formgrid">${fields(['cycles', 'outbound', 'backhaul', 'cycleCost', 'operating', 'collectionDays'], s)}</div></details><details class="inv-section" open><summary>${q('5 · Trésorerie de la société', '5 · نقد الشركة', '5 · Company cash', '5 · Caja de la empresa')}</summary><div class="inv-formgrid">${fields(['companyCash', 'companySetup', 'companyAdmin', 'companyTax'], s)}</div><p class="inv-help">${q('Saisissez les montants payés, avec un traitement cohérent de TVA. Aucun amortissement comptable n’est déduit du cash.', 'أدخل المبالغ المدفوعة مع معالجة متسقة للضريبة على القيمة المضافة. لا يخصم الاستهلاك المحاسبي من النقد.', 'Enter cash amounts with consistent VAT treatment. Accounting depreciation is not deducted from cash.', 'Introduzca importes de caja con tratamiento coherente del IVA. La depreciación contable no se resta del efectivo.')}</p></details><details class="inv-section"><summary>${q('6 · Sortie, pièces et décision', '6 · الخروج والمستندات والقرار', '6 · Exit, evidence and decision', '6 · Salida, documentos y decisión')}</summary>${checkField('includeSale', q('Inclure une vente de l’actif au dernier mois', 'إدراج بيع الأصل في آخر شهر', 'Include an asset sale in the last month', 'Incluir venta del activo en el último mes'), s)}${s.includeSale ? `<div class="inv-formgrid">${fields(['resale', 'saleCosts'], s)}</div>` : ''}<div class="inv-formgrid">${textField('date', q('Date de la pièce / des données', 'تاريخ المستند / البيانات', 'Evidence / data date', 'Fecha del documento / datos'), s, 'date')}${textField('sourceUrl', q('Lien vers la pièce', 'رابط المستند', 'Evidence link', 'Enlace al documento'), s, 'url')}${textField('decisionRef', q('Référence de décision', 'مرجع القرار', 'Decision reference', 'Referencia de decisión'), s)}</div><label for="inv-notes">${q('Hypothèses et pièces manquantes', 'الفرضيات والمستندات الناقصة', 'Assumptions and missing evidence', 'Hipótesis y documentación pendiente')}</label><textarea id="inv-notes" data-inv-text="notes" maxlength="10000" ${s.isExample ? 'disabled' : ''}>${escape(s.notes)}</textarea></details><div class="inv-savebar"><span id="inv-save-status" role="status">${s.isExample ? q('Dupliquez cet exemple pour travailler sur vos hypothèses.', 'أنشئ نسخة عمل لتعديل الفرضيات مع الحفاظ على المصدر.', 'Create a working copy to edit assumptions while keeping the source.', 'Cree una copia de trabajo para editar las hipótesis y conservar la fuente.') : storageText()}</span>${s.isExample ? action('duplicate', q('Créer une copie de travail', 'إنشاء نسخة عمل', 'Create working copy', 'Crear copia de trabajo'), '') : `<button type="submit">${q('Enregistrer le scénario', 'حفظ السيناريو', 'Save scenario', 'Guardar escenario')}</button>`}</div></form>`;
+  }
+
+  function errorLabel(key) {
+    if (NUMBERS[key]) return L(NUMBERS[key]);
+    const labels = {
+      invalid: ['Scénario invalide', 'سيناريو غير صالح', 'Invalid scenario', 'Escenario no válido'],
+      principalExceedsAsset: ['Le prêt dépasse le prix de l’actif.', 'التمويل يتجاوز ثمن الأصل.', 'Loan principal exceeds the asset price.', 'El préstamo supera el precio del activo.'],
+      leaseHorizon: ['Réduisez l’horizon ou précisez l’option d’achat.', 'قلص مدة المقارنة أو حدد خيار الشراء.', 'Shorten the horizon or enable the purchase option.', 'Reduzca el horizonte o indique opción de compra.'],
+      saleBeforeOwnership: ['Une vente suppose l’acquisition préalable de l’actif.', 'البيع يتطلب تملك الأصل أولا.', 'A sale requires prior ownership of the asset.', 'La venta exige ser propietario previamente.'],
+      loan: ['Vérifiez le prêt et sa durée.', 'راجع أصل القرض ومعدله ومدته.', 'Check loan principal, rate and term.', 'Revise el préstamo, tipo y plazo.'],
+      overflow: ['Valeurs trop élevées pour un calcul fiable.', 'القيم أكبر من نطاق حساب موثوق.', 'Values exceed a reliable calculation range.', 'Los valores superan el rango de cálculo fiable.']
+    }; return labels[key] ? L(labels[key]) : key;
+  }
+  function monthLabel(s, month) {
+    if (!s.startMonth) return q('M', 'ش', 'M', 'M') + month;
+    const [y, m] = s.startMonth.split('-').map(Number), date = new Date(Date.UTC(y, m - 1 + month - 1, 1));
+    return date.toISOString().slice(0, 7);
+  }
+  function chart(s, result) {
+    const series = [{ label: q('Société', 'الشركة', 'Company', 'Empresa'), color: '#173d90', values: [result.company.start, ...result.months.map(r => r.companyAvailable)] }];
+    if (result.owner) series.push({ label: q('Investisseur', 'المستثمر', 'Investor', 'Inversor'), color: '#b55b16', values: [result.owner.start, ...result.months.map(r => r.ownerAvailable)] });
+    const vals = series.flatMap(v => v.values), min = Math.min(0, ...vals), max = Math.max(0, ...vals), range = max - min || 1;
+    const X = i => 65 + i / Math.max(1, result.months.length) * 625, Y = v => 205 - (v - min) / range * 165;
+    const lines = series.map(line => `<polyline points="${line.values.map((v, i) => `${X(i)},${Y(v)}`).join(' ')}" fill="none" stroke="${line.color}" stroke-width="3" vector-effect="non-scaling-stroke"/>${line.values.map((v, i) => `<circle cx="${X(i)}" cy="${Y(v)}" r="3" fill="${line.color}"><title>${escape(line.label)} · ${i ? monthLabel(s, i) : q('Départ', 'البداية', 'Start', 'Inicio')} : ${format(v)} ${s.currency}</title></circle>`).join('')}`).join('');
+    return `<div class="inv-chart"><div class="inv-legend">${series.map(line => `<span><i style="background:${line.color}"></i>${line.label}</span>`).join('')}<span>${q('Cash disponible après réserve', 'النقد المتاح بعد الاحتياطي', 'Cash available after reserve', 'Caja disponible tras reserva')}</span></div><svg viewBox="0 0 730 250" role="img" aria-label="${q('Évolution de la trésorerie disponible', 'تطور النقد المتاح', 'Available cash over time', 'Evolución de caja disponible')}" preserveAspectRatio="xMidYMid meet"><title>${q('Trésorerie, y compris les déficits', 'النقد بما فيه العجز', 'Cash balances including deficits', 'Saldos de caja incluidos déficits')}</title><line x1="65" y1="${Y(0)}" x2="690" y2="${Y(0)}" stroke="#95a4b7" stroke-dasharray="5 4"/><text x="58" y="${Y(max) + 4}" text-anchor="end">${format(max)}</text><text x="58" y="${Y(min) + 4}" text-anchor="end">${format(min)}</text>${lines}<text x="65" y="235">${q('Départ', 'البداية', 'Start', 'Inicio')}</text><text x="690" y="235" text-anchor="end">${escape(monthLabel(s, result.months.length))}</text></svg></div>`;
+  }
+  function metric(label, value, note, cls = '') { return `<div class="inv-metric ${cls}"><div class="small">${label}</div><strong>${value}</strong><p class="small">${note}</p></div>`; }
+  function results(s) {
+    const r = calculate(s);
+    if (!r.complete) return `<section class="card inv-results"><div class="row wrap"><h2>${q('Résultat de la comparaison', 'نتيجة المقارنة', 'Comparison result', 'Resultado de comparación')}</h2><span class="pill amber">${q('Données à compléter', 'بيانات غير مكتملة', 'Incomplete inputs', 'Datos incompletos')}</span></div><p class="inv-help">${s.isExample ? q('Les données publiées ne suffisent pas à calculer un rendement. L’exemple garde les champs non documentés vides.', 'البيانات المنشورة لا تكفي لحساب عائد. يبقي المثال الحقول غير الموثقة فارغة.', 'Published evidence is insufficient to calculate a return. Undocumented fields remain blank.', 'Los datos publicados no permiten calcular una rentabilidad. Los campos no documentados quedan vacíos.') : q('Aucun résultat financier n’est inventé. Saisissez 0 lorsqu’une recette ou un coût est réellement nul.', 'لا تنشأ نتائج مالية افتراضية. أدخل 0 عندما يكون الإيراد أو المصروف صفرا فعلا.', 'Financial results are not fabricated. Enter 0 when a revenue or cost is genuinely zero.', 'No se inventan resultados. Introduzca 0 cuando un ingreso o coste sea realmente cero.')}</p>${r.errors.length ? `<div class="inv-alert" role="alert"><strong>${q('À corriger', 'يحتاج تصحيحا', 'Correct these values', 'Corregir')}</strong><ul>${r.errors.map(k => `<li>${errorLabel(k)}</li>`).join('')}</ul></div>` : ''}${r.missing.length ? `<details ${s.isExample ? '' : 'open'}><summary>${q('Champs nécessaires', 'الحقول اللازمة للحساب', 'Required calculation inputs', 'Campos necesarios')} · ${r.missing.length}</summary><div class="inv-missing">${r.missing.map(k => `<a href="#inv-${k}" data-inv-focus="${k}">${L(NUMBERS[k])}</a>`).join('')}</div></details>` : ''}</section>`;
+    const currency = s.currency;
+    const head = `<div class="row wrap"><h2>${q('Trésorerie du scénario', 'التدفق النقدي للسيناريو', 'Scenario cash flow', 'Flujo de caja del escenario')}</h2><span class="pill ${s.dataKind === 'actual' ? 'green' : 'amber'}">${kindLabel(s)}</span></div><p class="inv-help">${q('Calcul avant validation du contrat et des hypothèses. Un cash positif n’est pas un bénéfice comptable ni une approbation.', 'الحساب يخضع لاعتماد العقد والفرضيات. النقد الموجب ليس ربحا محاسبيا أو موافقة استثمار.', 'Subject to contract and assumption review. Positive cash is not accounting profit or investment approval.', 'Sujeto a revisión de contrato e hipótesis. Caja positiva no equivale a beneficio ni aprobación.')}</p>`;
+    const metrics = `<div class="inv-metrics">${metric(q('Besoin complémentaire · société', 'العجز المطلوب تغطيته · الشركة', 'Additional funding gap · company', 'Déficit adicional · empresa'), money(r.company.fundingGap, currency), q('Après trésorerie initiale et financement', 'بعد نقد البداية والتمويل', 'After opening cash and funding', 'Tras caja inicial y financiación'), r.company.fundingGap > 0 ? 'inv-negative' : '')}${metric(q('Cash final disponible · société', 'النقد المتاح بالنهاية · الشركة', 'Ending available cash · company', 'Caja final disponible · empresa'), money(r.company.available, currency), q('Après réserves retenues', 'بعد النقد المحتجز للاحتياطيات', 'After retained reserves', 'Después de reservas'), r.company.available < 0 ? 'inv-negative' : '')}${metric(q('Cash d’exploitation · société', 'صافي نقد التشغيل · الشركة', 'Operating net cash · company', 'Caja operativa neta · empresa'), money(r.company.operatingNet, currency), q('Cumul de la période, hors vente finale', 'إجمالي الفترة، دون البيع النهائي', 'Period total, excluding terminal sale', 'Total del periodo sin venta final'), r.company.operatingNet < 0 ? 'inv-negative' : '')}${metric(q('Clients non encaissés à la fin', 'تحصيل العملاء المتبقي بالنهاية', 'Uncollected customer invoices at end', 'Facturas pendientes al final'), money(r.outstandingReceivables, currency), q('Hors valeur de revente', 'دون قيمة إعادة البيع', 'Excludes resale value', 'Sin valor de reventa'))}</div>`;
+    const owner = r.owner ? `<div class="inv-owner"><h3>${q('Vue séparée de l’investisseur', 'كشف منفصل للمستثمر', 'Separate investor ledger', 'Libro separado del inversor')}</h3><div class="inv-metrics">${metric(q('Décaissement initial net', 'الخروج النقدي الأولي الصافي', 'Net initial cash outlay', 'Desembolso inicial neto'), money(r.owner.initial, currency), q('Apport personnel et frais', 'المساهمة الشخصية والمصاريف', 'Own contribution and costs', 'Aportación propia y gastos'))}${metric(q('Besoin complémentaire', 'العجز المطلوب تغطيته', 'Additional funding gap', 'Déficit adicional'), money(r.owner.fundingGap, currency), q('Après sa trésorerie initiale', 'بعد نقده المتاح بالبداية', 'After investor opening cash', 'Tras caja inicial del inversor'), r.owner.fundingGap > 0 ? 'inv-negative' : '')}${metric(q('Cash final disponible', 'النقد المتاح بالنهاية', 'Ending available cash', 'Caja final disponible'), money(r.owner.available, currency), q('Dette et réserves séparées', 'الدين والاحتياطي مفصولان', 'Debt and reserves tracked separately', 'Deuda y reservas separadas'), r.owner.available < 0 ? 'inv-negative' : '')}${metric(q('Réserve retenue', 'الاحتياطي المحتجز', 'Retained reserve', 'Reserva retenida'), money(r.owner.reserve, currency), q('Reste du cash ; pas une charge', 'يبقى نقدا؛ ليس مصروفا', 'Still cash; not an expense', 'Sigue siendo caja; no un gasto'))}</div></div>` : '';
+    const debt = r.loan ? `<div class="inv-debt"><strong>${q('Dette de', 'دين', 'Debt belongs to', 'Deuda de')} ${r.debtBorrower === 'company' ? q('la société', 'الشركة', 'the company', 'la empresa') : q('l’investisseur', 'المستثمر', 'the investor', 'el inversor')}</strong><span>${q('Échéance mensuelle', 'قسط شهري', 'Monthly payment', 'Cuota mensual')}: ${money(r.loan.payment, currency)}</span><span>${q('Solde final du prêt', 'رصيد الدين بالنهاية', 'Ending loan balance', 'Saldo final del préstamo')}: ${money(r.remainingDebt, currency)}</span><span>${q('Couverture de la dette', 'تغطية خدمة الدين', 'Debt-service coverage', 'Cobertura de deuda')}: <bdi>${r.debtCoverage === null ? '—' : format(r.debtCoverage) + '×'}</bdi></span></div>` : '';
+    const table = `<details class="inv-section"><summary>${q('Table mensuelle · cash et amortissement', 'جدول شهري · النقد وسداد الدين', 'Monthly cash and loan schedule', 'Tabla mensual de caja y amortización')}</summary><div class="tablewrap"><table><thead><tr>${[q('Mois', 'الشهر', 'Month', 'Mes'), q('Facturé', 'المفوتر', 'Invoiced', 'Facturado'), q('Encaissé', 'المحصل', 'Collected', 'Cobrado'), q('Cash société', 'صافي نقد الشركة', 'Company net cash', 'Caja neta empresa'), ...(r.owner ? [q('Cash investisseur', 'صافي نقد المستثمر', 'Investor net cash', 'Caja neta inversor')] : []), q('Capital remboursé', 'أصل الدين المسدد', 'Loan principal repaid', 'Principal devuelto'), q('Intérêts', 'فوائد', 'Interest', 'Intereses'), q('Dette restante', 'رصيد الدين', 'Remaining debt', 'Deuda restante')].map(label => `<th>${label}</th>`).join('')}</tr></thead><tbody>${r.months.map(row => `<tr><td><bdi>${escape(monthLabel(s, row.month))}</bdi></td><td>${money(row.invoiced, currency)}</td><td>${money(row.receipts, currency)}</td><td class="${row.companyNet < 0 ? 'inv-loss' : ''}">${money(row.companyNet, currency)}</td>${r.owner ? `<td class="${row.ownerNet < 0 ? 'inv-loss' : ''}">${money(row.ownerNet, currency)}</td>` : ''}<td>${money(row.principal, currency)}</td><td>${money(row.interest, currency)}</td><td>${money(row.debtBalance, currency)}</td></tr>`).join('')}</tbody></table></div><div class="controlsline">${action('csv', q('Exporter ce calcul · CSV', 'تصدير الحساب · CSV', 'Export calculation · CSV', 'Exportar cálculo · CSV'))}</div></details>`;
+    return `<section class="card inv-results">${head}${metrics}${owner}${chart(s, r)}${debt}<p class="inv-help">${q('Facturation régulière sur des mois de 30 jours ; encaissement décalé par le délai saisi. Les coûts sont payés le mois d’exploitation. Aucun solde client initial, change, saisonnalité ou impôt automatique. Les réserves restent du cash.', 'فوترة منتظمة في أشهر حسابية من 30 يوما، وتأخير التحصيل حسب المهلة المدخلة. التكاليف تدفع في شهر التشغيل. لا يفترض رصيد عملاء أولي أو صرف عملات أو موسمية أو ضرائب تلقائية. الاحتياطيات تبقى نقدا.', 'Uniform invoicing in 30-day analytical months; receipts follow the entered collection delay. Costs are paid during the operating month. No opening receivables, FX, seasonality or automatic taxes are assumed. Reserves remain cash.', 'Facturación uniforme en meses analíticos de 30 días; cobros según el plazo introducido. Costes pagados en el mes de operación. Sin saldos iniciales de clientes, divisas, estacionalidad ni impuestos automáticos. Las reservas siguen siendo caja.')}</p>${table}</section>`;
+  }
+
+  function comparison() {
+    const list = state.scenarios.filter(s => !s.isExample);
+    if (!list.length) return '';
+    return `<section class="card inv-comparison"><h2>${q('Comparaison des versions enregistrées', 'مقارنة النسخ المحفوظة', 'Compare saved scenarios', 'Comparar escenarios guardados')}</h2><p class="inv-help">${q('Comparez des périmètres, durées et devises identiques. Les devises ne sont jamais additionnées.', 'قارن نطاقا ومدة وعملة متطابقة. لا تجمع العملات المختلفة.', 'Compare the same scope, duration and currency. Different currencies are never added.', 'Compare el mismo alcance, plazo y moneda. Nunca se suman monedas diferentes.')}</p><div class="tablewrap"><table><thead><tr>${[q('Scénario', 'السيناريو', 'Scenario', 'Escenario'), q('Modèle', 'النموذج', 'Model', 'Modelo'), q('Période', 'الفترة', 'Period', 'Periodo'), q('Besoin société', 'عجز الشركة', 'Company gap', 'Déficit empresa'), q('Besoin investisseur', 'عجز المستثمر', 'Investor gap', 'Déficit inversor'), q('Cash exploitation société', 'نقد تشغيل الشركة', 'Company operating cash', 'Caja operativa empresa')].map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${list.map(s => { const r = calculate(s); return `<tr><td>${escape(sampleTitle(s))}<div class="small">${kindLabel(s)}</div></td><td>${modeLabel(s.mode)}</td><td>${s.input.horizon ?? '—'} ${q('mois', 'شهر', 'months', 'meses')}<br><bdi>${s.currency}</bdi></td><td>${r.complete ? money(r.company.fundingGap, s.currency) : q('À compléter', 'غير مكتمل', 'Incomplete', 'Incompleto')}</td><td>${r.complete && r.owner ? money(r.owner.fundingGap, s.currency) : '—'}</td><td>${r.complete ? money(r.company.operatingNet, s.currency) : '—'}</td></tr>`; }).join('')}</tbody></table></div></section>`;
+  }
+  function guidance() {
+    return `<section class="card inv-guidance"><h2>${q('Ce qui fait changer la décision', 'ما يغير القرار', 'What changes the decision', 'Qué cambia la decisión')}</h2><div class="inv-guidegrid"><div><h3>${q('Le retour et le départ suivant', 'العودة والذهاب التالي', 'Backhaul and the next export', 'Retorno y siguiente exportación')}</h3><p>${q('Attendre un retour peut bloquer un départ rentable. Comparez recette supplémentaire, détour, attente et contribution du départ perdu ; ajustez le nombre de cycles.', 'انتظار حمولة عودة قد يفوت رحلة تصدير مربحة. قارن الإيراد الإضافي بالانحراف والانتظار ومساهمة الرحلة التي تفوت؛ ثم عدل عدد الدورات.', 'Waiting for backhaul may displace a profitable export. Compare added revenue with detour, waiting and lost next-trip contribution; adjust cycle count.', 'Esperar un retorno puede impedir una exportación rentable. Compare ingreso adicional, desvío, espera y margen del siguiente viaje perdido; ajuste los ciclos.')}</p></div><div><h3>${q('Un propriétaire n’est pas un associé', 'مالك الشاحنة ليس شريكا تلقائيا', 'Vehicle ownership is not equity', 'Ser dueño del vehículo no otorga capital')}</h3><p>${q('Définissez le loyer ou la gestion, les réparations, assurances, affectations, encaissements et sortie. Le titre du contrat ne remplace pas le statut réglementaire du transporteur.', 'حدد الإيجار أو الإدارة والصيانة والتأمين وتوزيع الرحلات والتحصيل والخروج. اسم العقد لا يغني عن الصفة النظامية للناقل.', 'Define rent or management terms, repairs, insurance, trip allocation, collections and exit. The contract label does not establish licensed carrier status.', 'Defina alquiler o gestión, mantenimiento, seguro, asignación de viajes, cobros y salida. El nombre del contrato no acredita la condición de transportista.')}</p>${a(SOURCES.transport, q('Dahir 1.63.260 · transport', 'الظهير 1.63.260 · النقل', 'Dahir 1.63.260 · transport', 'Dahir 1.63.260 · transporte'))}</div><div><h3>${q('SAS au Maroc', 'شركة الأسهم المبسطة في المغرب', 'Moroccan SAS', 'SAS marroquí')}</h3><p>${q('La SAS organise la gouvernance ; elle n’apporte pas elle-même de fonds. La loi 5.96 interdit l’appel public à l’épargne. Les pouvoirs doivent découler des actes valables.', 'تنظم SAS الملكية والحوكمة ولا توفر التمويل بذاتها. يمنع القانون 5.96 دعوتها الجمهور إلى الاكتتاب. تستند الصلاحيات إلى الوثائق النافذة.', 'A SAS structures ownership and governance; it is not funding by itself. Law 5.96 prohibits public subscription. Authority must come from valid corporate instruments.', 'La SAS organiza propiedad y gobierno; no aporta fondos por sí misma. La ley 5.96 prohíbe la suscripción pública. Los poderes derivan de documentos válidos.')}</p>${a(SOURCES.sas, q('Loi 5.96 · 43-1 à 43-11', 'القانون 5.96 · المواد 43-1 إلى 43-11', 'Law 5.96 · articles 43-1–43-11', 'Ley 5.96 · artículos 43-1–43-11'))}</div></div><div class="controlsline"><a class="inv-linkbutton" href="#governance">${q('Ouvrir décisions et habilitations', 'فتح القرارات والصلاحيات', 'Open decisions and authorities', 'Abrir decisiones y facultades')}</a>${a(SOURCES.leasing, q('Crédit du Maroc · mécanisme du crédit-bail', 'Crédit du Maroc · آلية الائتمان الإيجاري', 'Crédit du Maroc · finance-lease mechanism', 'Crédit du Maroc · arrendamiento financiero'))}</div></section>`;
+  }
+  function render() {
+    ensure(); const s = selected();
+    const cards = state.scenarios.map(row => `<button type="button" data-inv-select-id="${row.id}" class="inv-scenario ${s?.id === row.id ? 'is-active' : ''}" ${s?.id === row.id ? 'aria-current="true"' : ''}><span class="pill ${row.isExample ? 'amber' : ''}">${kindLabel(row)}</span><strong>${escape(sampleTitle(row))}</strong><span class="small">${modeLabel(row.mode)} · ${row.currency}</span>${row.input.assetPrice !== null ? `<span class="inv-scenario-amount">${money(row.input.assetPrice, row.currency)}<small>${q('Actif / lot', 'الأصل / الحزمة', 'Asset / package', 'Activo / lote')}</small></span>` : ''}</button>`).join('');
+    return `<div id="maft-investment"><div class="heading"><div><div class="kicker">${q('FINANCEMENT & CAPACITÉ', 'التمويل والسعة', 'FUNDING & CAPACITY', 'FINANCIACIÓN Y CAPACIDAD')}</div><h1>${q('Investissement et flotte', 'الاستثمار وتوسعة الأسطول', 'Investment and fleet growth', 'Inversión y ampliación de flota')}</h1><p>${q('Le cycle entier, deux trésoreries, une décision documentée.', 'الدورة كاملة، نقد الشركة والمستثمر، وقرار موثق.', 'The full cycle, company and investor cash, and a documented decision.', 'El ciclo completo, caja de empresa e inversor y una decisión documentada.')}</p></div>${action('new', q('+ Nouvelle comparaison', '+ مقارنة جديدة', '+ New comparison', '+ Nueva comparación'), '')}</div><div class="inv-toolbar">${action('export', q('Exporter les scénarios', 'تصدير السيناريوهات', 'Export scenarios', 'Exportar escenarios'))}${action('import', q('Importer', 'استيراد', 'Import', 'Importar'))}${s && !s.isExample ? action('draftExport', q('Exporter le brouillon ouvert', 'تصدير المسودة المفتوحة', 'Export open draft', 'Exportar borrador abierto')) : ''}${state.scenarios.some(row => row.isExample) ? action('clearExamples', q('Retirer tous les exemples', 'حذف الأمثلة فقط', 'Remove examples only', 'Eliminar solo ejemplos'), 'danger') : ''}${blocked ? action('rawExport', q('Exporter le stockage brut', 'تصدير البيانات الخام', 'Export raw storage', 'Exportar almacenamiento original')) : ''}<input id="inv-import" type="file" accept="application/json,.json" hidden></div>${storageMessage ? `<div class="inv-alert" role="alert">${storageText()}</div>` : ''}<div class="inv-layout"><section class="inv-scenarios" aria-label="${q('Comparaisons enregistrées', 'المقارنات المحفوظة', 'Saved comparisons', 'Comparaciones guardadas')}">${cards || `<div class="card empty">${q('Ajoutez votre première comparaison.', 'أضف المقارنة الأولى.', 'Add your first comparison.', 'Añada su primera comparación.')}</div>`}<p class="small">${q('Les exemples sont séparés de vos dossiers. Leur suppression ne retire aucune comparaison de travail.', 'الأمثلة منفصلة عن سجلاتك. حذفها لا يمس مقارنات العمل.', 'Examples are separate from your records. Removing them preserves working scenarios.', 'Los ejemplos están separados. Eliminarlos conserva sus escenarios de trabajo.')}</p></section><div class="inv-workspace">${s ? `<section class="card inv-editor"><div class="row wrap"><div><span class="pill ${s.isExample ? 'amber' : ''}">${kindLabel(s)}</span><h2>${escape(sampleTitle(s))}</h2></div><div class="inv-inline-actions">${action('duplicate', q('Dupliquer', 'نسخ', 'Duplicate', 'Duplicar'))}${!s.isExample ? action('delete', q('Supprimer', 'حذف', 'Delete', 'Eliminar'), 'danger') : ''}</div></div>${sourceBox(s)}${editor(s)}</section><div id="inv-result">${results(s)}</div>` : ''}</div></div><div id="inv-comparison">${comparison()}</div>${guidance()}</div>`;
+  }
+  function paintStatus() {
+    const node = root.document?.getElementById('inv-save-status');
+    if (node && !selected()?.isExample) { node.textContent = storageText(); node.classList.toggle('inv-loss', !!storageMessage); }
+    if (root.dispatchEvent && root.CustomEvent) root.dispatchEvent(new root.CustomEvent('maft-investment-change', { detail: stats() }));
+  }
+  function refresh() {
+    const current = root.document?.getElementById('maft-investment');
+    if (!current) return;
+    current.outerHTML = render(); mount();
+  }
+  function download(value, filename, type = 'application/json') {
+    const blob = new Blob([typeof value === 'string' ? value : JSON.stringify(value, null, 2)], { type });
+    const url = root.URL.createObjectURL(blob), link = root.document.createElement('a');
+    link.href = url; link.download = filename; link.click(); root.setTimeout(() => root.URL.revokeObjectURL(url), 2000);
+  }
+  function notify(text) {
+    if (typeof toast === 'function') toast(text);
+    else { const n = root.document?.getElementById('inv-save-status'); if (n) n.textContent = text; }
+  }
+  function addWorking(copy = false) {
+    if (dirty && !saveDraft()) return;
+    const current = selected();
+    const s = copy && current ? clone(current) : blank();
+    s.id = uid(); s.isExample = false; s.dataKind = 'planning'; s.updatedAt = new Date().toISOString();
+    s.title = copy && current ? sampleTitle(current) + ' · ' + q('copie', 'نسخة', 'copy', 'copia') : q('Nouvelle comparaison', 'مقارنة جديدة', 'New comparison', 'Nueva comparación');
+    const next = clone(state); next.scenarios.push(s); next.activeId = s.id;
+    if (commit(next)) { activeDraft = null; dirty = false; refresh(); } else { paintStatus(); notify(storageText()); }
+  }
+  async function onAction(event) {
+    const button = event.target.closest('[data-inv-action]'); if (!button) return;
+    const key = button.dataset.invAction, s = selected();
+    if (key === 'new') return addWorking(false);
+    if (key === 'duplicate') return addWorking(true);
+    if (key === 'clearExamples') {
+      if (!root.confirm(q('Retirer les exemples documentés ? Vos comparaisons seront conservées.', 'حذف الأمثلة المسندة فقط؟ ستبقى مقارناتك محفوظة.', 'Remove the sourced examples only? Your working comparisons will be preserved.', '¿Eliminar solo los ejemplos? Se conservarán sus comparaciones.'))) return;
+      const result = clearExamples(); if (!result.ok) { paintStatus(); notify(storageText()); } return;
+    }
+    if (key === 'delete' && s && !s.isExample) {
+      if (!root.confirm(q('Supprimer cette comparaison enregistrée ?', 'حذف هذه المقارنة المحفوظة؟', 'Delete this saved comparison?', '¿Eliminar esta comparación guardada?'))) return;
+      const next = clone(state); next.scenarios = next.scenarios.filter(item => item.id !== s.id); next.activeId = next.scenarios[0]?.id || '';
+      if (commit(next)) { activeDraft = null; dirty = false; refresh(); } else notify(storageText()); return;
+    }
+    if (key === 'export') {
+      if (dirty && !saveDraft()) { notify(storageText()); return; }
+      download(exportData(), 'MAFT-investment.json'); return;
+    }
+    if (key === 'draftExport' || key === 'rawExport') {
+      if (key === 'rawExport') return download(lastRaw || '', 'MAFT-investment-raw.json');
+      const next = clone(state); if (s) next.scenarios[next.scenarios.findIndex(row => row.id === s.id)] = clone(s);
+      download(next, 'MAFT-investment-draft.json'); return;
+    }
+    if (key === 'import') { root.document.getElementById('inv-import').click(); return; }
+    if (key === 'csv' && s) {
+      const r = calculate(s); if (!r.complete) return;
+      const columns = ['month', 'invoiced', 'receipts', 'operating', 'companyNet', 'ownerNet', 'companyAvailable', 'ownerAvailable', 'principal', 'interest', 'debtBalance', 'terminal'];
+      const content = [columns.join(','), ...r.months.map(row => columns.map(k => row[k] === null ? '' : row[k]).join(','))].join('\r\n');
+      download('\uFEFF' + content, 'MAFT-investment-' + s.currency + '.csv', 'text/csv;charset=utf-8');
+    }
+  }
+  function mount(container) {
+    host = container || root.document?.getElementById('maft-investment');
+    if (!host || host.dataset.invMounted) return;
+    host.dataset.invMounted = 'true';
+    host.addEventListener('click', event => {
+      const choose = event.target.closest('[data-inv-select-id]');
+      if (choose) {
+        if (dirty && !saveDraft()) return;
+        const next = clone(state); next.activeId = choose.dataset.invSelectId;
+        if (commit(next)) { activeDraft = null; dirty = false; refresh(); } else notify(storageText()); return;
+      }
+      const focus = event.target.closest('[data-inv-focus]');
+      if (focus) { event.preventDefault(); const input = root.document.getElementById('inv-' + focus.dataset.invFocus); if (input) { input.closest('details').open = true; input.focus(); } return; }
+      onAction(event);
+    });
+    host.addEventListener('input', event => {
+      const el = event.target, s = selected(); if (!s || s.isExample) return;
+      if (el.dataset.invNumber) s.input[el.dataset.invNumber] = el.value === '' ? null : number(el.value);
+      else if (el.dataset.invText) s[el.dataset.invText] = el.value;
+      else return;
+      dirty = true; storageMessage = '';
+      const target = root.document.getElementById('inv-result'); if (target) target.innerHTML = results(s);
+      paintStatus();
+    });
+    host.addEventListener('change', async event => {
+      const el = event.target, s = selected();
+      if (el.id === 'inv-import') {
+        const file = el.files?.[0]; if (!file) return;
+        try {
+          if (file.size > 10000000) throw Error('size');
+          const incoming = JSON.parse(await file.text()); if (!validate(incoming)) throw Error('invalid');
+          if (!root.confirm(q('Remplacer les scénarios par cette copie ? Exportez d’abord les données à conserver.', 'استبدال السيناريوهات بهذه النسخة؟ صدّر أولا ما تريد الاحتفاظ به.', 'Replace scenarios with this backup? Export any data you need to keep first.', '¿Sustituir escenarios con esta copia? Exporte primero los datos que desee conservar.'))) return;
+          const outcome = importData(incoming); if (!outcome.ok) throw Error(outcome.error);
+          notify(q('Scénarios importés.', 'تم استيراد السيناريوهات.', 'Scenarios imported.', 'Escenarios importados.'));
+        } catch { notify(q('Import impossible ; données conservées.', 'تعذر الاستيراد؛ بقيت البيانات الحالية.', 'Import failed; current data preserved.', 'Importación fallida; se conservan los datos.')); }
+        finally { el.value = ''; }
+        return;
+      }
+      if (!s || s.isExample) return;
+      if (el.dataset.invSelect) s[el.dataset.invSelect] = el.value;
+      else if (el.dataset.invCheck) s[el.dataset.invCheck] = el.checked;
+      else return;
+      dirty = true; storageMessage = ''; refresh();
+    });
+    host.querySelector('#inv-form')?.addEventListener('submit', event => { event.preventDefault(); if (saveDraft()) { notify(q('Scénario enregistré.', 'تم حفظ السيناريو.', 'Scenario saved.', 'Escenario guardado.')); const target = root.document.getElementById('inv-comparison'); if (target) target.innerHTML = comparison(); } });
+  }
+  root.addEventListener?.('beforeunload', event => { if (dirty) { event.preventDefault(); event.returnValue = ''; } });
+  return { render, mount, exportData, importData, validate, stats, clearExamples, saveDraft, hasUnsaved: () => dirty, calculate, amortize, blank, required, storageKey: KEY };
+});

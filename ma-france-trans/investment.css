@@ -1,0 +1,74 @@
+/* Scoped to the investment module. Uses the existing MAFT type, colors and controls. */
+#maft-investment{min-width:0}
+#maft-investment .inv-toolbar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:0 0 22px}
+#maft-investment .inv-layout{display:grid;grid-template-columns:minmax(200px,250px) minmax(0,1fr);gap:20px;align-items:start}
+#maft-investment .inv-scenarios{display:grid;gap:12px;min-width:0}
+#maft-investment .inv-scenario{display:flex;flex-direction:column;gap:8px;text-align:start;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:17px;white-space:normal;overflow-wrap:anywhere;min-width:0;width:100%}
+#maft-investment .inv-scenario .pill{align-self:flex-start}
+#maft-investment .inv-scenario.is-active{border-color:var(--blue);box-shadow:inset 4px 0 var(--blue);background:#f4f7fe}
+[dir=rtl] #maft-investment .inv-scenario.is-active{box-shadow:inset -4px 0 var(--blue)}
+#maft-investment .inv-scenario strong{font-size:15px;line-height:1.5}
+#maft-investment .inv-scenario-amount{font:600 21px Arial,sans-serif;display:flex;flex-direction:column;gap:5px;padding-top:7px}
+#maft-investment .inv-scenario-amount small{font:12px/1.6 inherit;color:var(--muted)}
+#maft-investment .inv-workspace{min-width:0;display:grid;gap:20px}
+#maft-investment .inv-editor> .row h2{margin-top:8px}
+#maft-investment .inv-inline-actions{display:flex;flex-wrap:wrap;gap:7px}
+#maft-investment .inv-evidence{margin-top:22px;padding:18px;background:#f8f5ee;border:1px solid #e8dfcc;border-radius:10px}
+#maft-investment .inv-evidence h3{margin:10px 0 6px}
+#maft-investment .inv-evidence p{font-size:13px;margin:7px 0}
+#maft-investment .inv-evidence>a{font-size:12px;display:inline-block;margin-top:7px}
+#maft-investment .inv-section{border-top:1px solid var(--line);margin-top:20px;padding-top:10px}
+#maft-investment .inv-section>summary{font-weight:700;font-size:15px;margin-bottom:8px}
+#maft-investment .inv-formgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+#maft-investment .inv-field{min-width:0}
+#maft-investment .inv-field label{font-size:12px;line-height:1.5;min-height:18px}
+#maft-investment input[type=number]{font-family:Arial,sans-serif;font-variant-numeric:tabular-nums;direction:ltr;text-align:start}
+#maft-investment input:disabled,#maft-investment select:disabled,#maft-investment textarea:disabled{opacity:1;background:#f6f8fb;color:#50627a;border-color:#e1e6ed;cursor:default}
+#maft-investment input[aria-invalid=true]{border-color:#b42e3a;box-shadow:0 0 0 1px #b42e3a}
+#maft-investment .inv-required{color:#a66d1c}
+#maft-investment .inv-help{font-size:12px;line-height:1.8;margin:10px 0 17px;color:var(--muted)}
+#maft-investment .inv-check{display:flex;align-items:flex-start;gap:10px;margin:15px 0;font-size:13px;font-weight:500}
+#maft-investment .inv-check input{width:20px;height:20px;min-height:20px;flex-shrink:0;margin-top:3px;accent-color:var(--blue)}
+#maft-investment .inv-savebar{display:flex;justify-content:space-between;align-items:center;gap:12px;position:sticky;bottom:10px;background:#fff;border:1px solid var(--line);box-shadow:0 8px 30px #12263e0d;border-radius:10px;padding:13px;margin-top:20px;z-index:2}
+#maft-investment .inv-savebar>span{font-size:12px;max-width:65%;color:var(--muted)}
+#maft-investment .inv-savebar>button{flex-shrink:0}
+#maft-investment .inv-alert{padding:15px 18px;background:#fff1f2;border:1px solid #edc7cc;color:#922a36;border-radius:10px;font-size:13px;margin:12px 0 20px}
+#maft-investment .inv-alert ul{margin:7px 0;padding-inline-start:18px}
+#maft-investment .inv-missing{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}
+#maft-investment .inv-missing a{font-size:12px;background:#f2f5f9;padding:5px 9px;border-radius:5px;text-decoration:none}
+#maft-investment .inv-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0}
+#maft-investment .inv-metric{background:#f6f8fb;border:1px solid #e5ebf3;border-radius:10px;padding:15px;min-width:0}
+#maft-investment .inv-metric>strong{font:600 23px/1.45 Arial,sans-serif;display:block;margin:10px 0;overflow-wrap:anywhere}
+#maft-investment .inv-metric>strong bdi{white-space:normal}
+#maft-investment .inv-negative{background:#fff7f7;border-color:#efd8dc}
+#maft-investment .inv-negative>strong,#maft-investment .inv-loss{color:#a62537!important}
+#maft-investment .inv-owner{border-top:1px solid var(--line);padding-top:18px;margin-top:22px}
+#maft-investment .inv-chart{padding:15px 0 0;overflow:hidden}
+#maft-investment .inv-chart svg{width:100%;height:auto;display:block;direction:ltr;min-height:180px}
+#maft-investment .inv-chart svg text{font:11px Arial,sans-serif;fill:#52657d}
+#maft-investment .inv-legend{display:flex;align-items:center;gap:15px;flex-wrap:wrap;font-size:12px}
+#maft-investment .inv-legend span{display:flex;align-items:center;gap:6px}
+#maft-investment .inv-legend span:last-child{color:var(--muted)}
+#maft-investment .inv-legend i{width:15px;height:3px;display:inline-block}
+#maft-investment .inv-debt{display:flex;flex-wrap:wrap;gap:10px 18px;padding:15px;border-radius:8px;background:#eff3fa;margin:15px 0;font-size:12px}
+#maft-investment .inv-debt strong{flex-basis:100%}
+#maft-investment .tablewrap{margin-top:12px;border:1px solid var(--line);border-radius:8px}
+#maft-investment .tablewrap table{font-size:12px}
+#maft-investment .tablewrap td:first-child{min-width:80px}
+#maft-investment .tablewrap td{padding:12px 10px}
+#maft-investment .tablewrap td bdi{white-space:nowrap}
+#maft-investment .tablewrap th{font-size:11px;padding:12px 10px}
+#maft-investment .inv-comparison{margin-top:24px}
+#maft-investment .inv-comparison .tablewrap td:first-child{min-width:160px}
+#maft-investment .inv-guidance{margin-top:24px}
+#maft-investment .inv-guidegrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin-top:20px}
+#maft-investment .inv-guidegrid p{font-size:13px;margin:10px 0;line-height:1.9}
+#maft-investment .inv-guidegrid a{font-size:12px}
+#maft-investment .inv-guidance .controlsline{align-items:center;gap:18px;font-size:12px;margin-top:22px}
+#maft-investment .inv-linkbutton{display:inline-flex;align-items:center;min-height:44px;padding:8px 15px;border:1px solid var(--line);border-radius:8px;background:#fff;text-decoration:none;font-size:13px}
+@media(min-width:1450px){#maft-investment .inv-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:1150px){#maft-investment .inv-layout{grid-template-columns:minmax(170px,210px) minmax(0,1fr);gap:16px}#maft-investment .inv-guidegrid{grid-template-columns:1fr}#maft-investment .inv-formgrid{gap:13px}#maft-investment .inv-savebar{flex-wrap:wrap}#maft-investment .inv-savebar>span{max-width:100%}}
+@media(max-width:950px){#maft-investment .inv-layout{grid-template-columns:1fr}#maft-investment .inv-scenarios{grid-template-columns:repeat(2,minmax(0,1fr))}#maft-investment .inv-scenarios>p{grid-column:1/-1}#maft-investment .inv-guidegrid{grid-template-columns:1fr}}
+@media(max-width:540px){#maft-investment .heading{align-items:flex-start;flex-direction:column}#maft-investment h1{font-size:27px}#maft-investment .inv-scenarios{grid-template-columns:1fr}#maft-investment .inv-scenario{padding:14px}#maft-investment .inv-formgrid{grid-template-columns:1fr}#maft-investment .inv-metrics{grid-template-columns:1fr 1fr;gap:8px}#maft-investment .inv-metric{padding:11px}#maft-investment .inv-metric>strong{font-size:20px}#maft-investment .inv-evidence{padding:13px}#maft-investment .inv-savebar{bottom:0;padding:11px}#maft-investment .inv-savebar>button{width:100%}#maft-investment .inv-toolbar button{font-size:12px;padding:8px 11px}}
+@media(prefers-reduced-motion:reduce){#maft-investment *{scroll-behavior:auto;transition:none!important}}
+@media print{#maft-investment .inv-toolbar,#maft-investment .inv-inline-actions,#maft-investment .inv-savebar,#maft-investment .inv-scenarios{display:none}#maft-investment .inv-layout{display:block}#maft-investment .inv-section{break-inside:avoid}#maft-investment .inv-chart{break-inside:avoid}#maft-investment .inv-workspace{display:block}#maft-investment .inv-results{margin-top:20px}#maft-investment .inv-guidegrid{grid-template-columns:1fr}}

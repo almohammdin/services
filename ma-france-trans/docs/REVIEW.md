@@ -1,6 +1,10 @@
-# MA France Trans — review and delivery 2.1
+# MA France Trans — review and delivery 2.2
 
-## Objective
+## Planning tools added on 2 December 2026
+
+The expansion, return-map and governance tools are implemented for data entry over time, with removable sourced examples. See [the planning-tools release notes](PLANNING-TOOLS-20261202.md) for routes, data storage, backup compatibility and evidence boundaries. Existing operating data is preserved.
+
+## Original marketing objective
 Execute and track a 90-day marketing plan to win profitable return loads from Barcelona to Morocco. Madrid is a gated expansion decision; France follows confirmed capacity and owner approval. Operational and financial records support this objective. Targets are proposals, not actual results.
 
 ## Implemented
@@ -33,3 +37,4 @@ The commercial page (`commercial/#clients`) and the dashboard (`#clients`) use t
 No unconfirmed fleet, certification, insurance or route claims are published.
 
 The Arabic/French prospect directory at `prospects/` links each of 30 organizations to its published activity, logo source and comparable customer. Direction filters retain the original numbers. Published routes and product origins are distinguished from suggested pickups and opportunities. No share of a customer's freight has been assumed.
+

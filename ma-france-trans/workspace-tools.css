@@ -1,0 +1,19 @@
+/* Additive layout for planning tools, preserving the established MA France Trans brand. */
+aside #nav{min-height:0;overflow-y:auto;overscroll-behavior:contain;flex:1}
+aside .sidebottom{flex-shrink:0}
+.maft-shortcuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:26px}
+.maft-shortcut{display:flex;gap:13px;align-items:flex-start;padding:18px;background:#fff;border:1px solid var(--line);border-radius:13px;text-decoration:none;color:var(--ink)}
+.maft-shortcut:hover{border-color:var(--blue);background:#f7faff}
+.maft-shortcut strong{font-size:17px;display:block;line-height:1.5}
+.maft-shortcut>span>span{display:block;font-size:14px;color:var(--muted);margin-top:5px}
+.maft-shortcut-icon{padding:9px;border-radius:9px;background:#edf2fb;color:var(--blue);flex-shrink:0}
+.maft-shortcut-icon svg{width:23px;height:23px;display:block}
+.maft-context-nav{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 23px;padding:7px;border:1px solid var(--line);border-radius:11px;background:#fff;width:fit-content;max-width:100%}
+.maft-context-nav a{padding:8px 13px;min-height:44px;display:flex;align-items:center;border-radius:7px;text-decoration:none;font-size:14px;color:var(--muted)}
+.maft-context-nav a[aria-current="page"]{background:var(--ink);color:white}
+.maft-data-card p{font-size:15px;margin-top:10px;max-width:100ch}
+.maft-data-card .note{font-size:14px}
+.maft-data-card .controlsline button{font-size:14px}
+@media(max-width:1100px){.maft-shortcuts{grid-template-columns:1fr}.maft-shortcut{padding:15px}}
+@media(max-width:800px){aside #nav{overflow-y:hidden;flex:initial}.maft-context-nav{width:100%}.maft-context-nav a{flex:1;justify-content:center}}
+@media print{.maft-shortcuts,.maft-context-nav,.maft-data-card{display:none!important}}
