@@ -17,3 +17,48 @@ aside .sidebottom{flex-shrink:0}
 @media(max-width:1100px){.maft-shortcuts{grid-template-columns:1fr}.maft-shortcut{padding:15px}}
 @media(max-width:800px){aside #nav{overflow-y:hidden;flex:initial}.maft-context-nav{width:100%}.maft-context-nav a{flex:1;justify-content:center}}
 @media print{.maft-shortcuts,.maft-context-nav,.maft-data-card{display:none!important}}
+
+/* A short, task-based navigation with the current group's tools kept close. */
+aside #nav{display:block;overflow-x:hidden}
+.maft-primary-nav{display:grid;gap:4px}
+.maft-primary-nav .navitem{margin:0;font-size:15px;min-height:48px}
+.maft-primary-nav .navitem.active{background:var(--ink);color:#fff}
+.maft-subnav{display:grid;gap:3px;margin:20px 0 12px;padding-top:14px;border-top:1px solid var(--line)}
+.maft-subnav-label{color:var(--muted);font-size:14px;padding:0 12px 8px}
+.maft-subnav-link{display:flex;align-items:center;min-height:44px;padding:8px 12px;color:var(--muted);text-decoration:none;border-radius:8px;font-size:14px;line-height:1.55;overflow-wrap:anywhere}
+.maft-subnav-link.is-current{color:var(--blue);background:#edf2fb;font-weight:700;box-shadow:inset 3px 0 var(--blue)}
+[dir=rtl] .maft-subnav-link.is-current{box-shadow:inset -3px 0 var(--blue)}
+.maft-subnav-link:hover,.maft-nav-footer a:hover{background:#f1f4f8;color:var(--blue)}
+.maft-nav-footer{display:grid;gap:4px;border-top:1px solid var(--line);padding-top:12px;margin-top:16px}
+.maft-nav-footer a{display:flex;align-items:center;min-height:44px;padding:8px 12px;border-radius:8px;color:var(--muted);text-decoration:none;font-size:14px}
+.maft-nav-footer .maft-all-tools{color:var(--blue);font-weight:600}
+.maft-nav-footer a.is-current{background:#edf2fb}
+.maft-tool-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}
+.maft-tool-group h2{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.maft-tool-group h2 svg{width:23px;height:23px;color:var(--blue);flex-shrink:0}
+.maft-tool-group>div>a,.maft-directory-link{display:block;padding:15px 0;border-top:1px solid var(--line);text-decoration:none}
+.maft-tool-group a strong{display:block;font-size:17px;color:var(--blue)}
+.maft-tool-group a span,.maft-directory-link p{display:block;font-size:14px;color:var(--muted);margin-top:4px}
+.maft-directory-link>a{font-size:17px;font-weight:600;text-decoration:none}
+.maft-tool-group a:hover strong{text-decoration:underline;text-underline-offset:4px}
+.workspace main label,.workspace main .tablewrap th{font-size:14px}
+.workspace main .tablewrap td{font-size:14px}
+dialog label{font-size:14px}
+dialog .dialogactions{position:sticky;bottom:-25px;margin-inline:-25px;margin-bottom:-25px;padding:14px 25px;background:#fff;border-top:1px solid var(--line);z-index:2}
+@media(max-width:800px){
+  aside{padding:12px 14px 0}
+  aside .logo{padding-bottom:12px}
+  aside .logo img{height:50px}
+  aside #nav{overflow:visible;flex:initial;padding-bottom:10px}
+  .maft-primary-nav{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+  .maft-primary-nav .navitem{flex-direction:column;justify-content:center;gap:5px;padding:8px 2px;min-width:0;min-height:66px;font-size:14px;line-height:1.35;text-align:center}
+  .maft-primary-nav .navitem svg{width:21px;height:21px}
+  .maft-primary-nav .navitem span{overflow-wrap:anywhere;hyphens:auto}
+  .maft-subnav{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0 0;padding-top:10px}
+  .maft-subnav-label{display:none}
+  .maft-subnav-link{padding:8px 10px;background:#f5f7fa;min-height:44px}
+  .maft-nav-footer{display:flex;justify-content:space-between;gap:8px;border:0;margin:5px 0 0;padding:0}
+  .maft-nav-footer a{padding:6px 10px}
+  .maft-tool-groups{grid-template-columns:1fr}
+}
+@media(max-width:430px){dialog .dialogactions{bottom:-18px;margin-inline:-18px;margin-bottom:-18px;padding:12px 18px}}

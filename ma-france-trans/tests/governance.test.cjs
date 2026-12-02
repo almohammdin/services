@@ -22,7 +22,12 @@ function boot(initial = {}, withDOM = false) {
     documentElement: { lang: 'fr' },
     getElementById: id => withDOM && id === 'maft-governance' ? root : null
   };
-  const context = { document, lang: 'fr', URL, Date, Math, JSON, Intl, Set, Object, Array, String, Number, RegExp };
+  class FormData {
+    constructor(form) { this.values = new Map(Object.entries(form.values || {})); }
+    has(key) { return this.values.has(key); }
+    get(key) { return this.values.get(key) ?? null; }
+  }
+  const context = { document, lang: 'fr', URL, Date, Math, JSON, Intl, Set, Object, Array, String, Number, RegExp, FormData };
   context.q = (fr, ar, en, es) => ({ fr, ar, en, es }[context.lang]);
   context.window = {
     document, crypto: webcrypto, confirm: () => true,
@@ -44,6 +49,10 @@ function boot(initial = {}, withDOM = false) {
     action(action, id) {
       assert.equal(typeof listeners.click, 'function', 'mount must register click handling');
       listeners.click({ target: { closest: () => ({ dataset: { govAction: action, id } }) } });
+    },
+    input(values, demo = true) {
+      const form = { id: 'gov-editor-form', values, elements: { demo: { checked: demo } } };
+      listeners.input({ target: { matches: () => false, form } });
     }
   };
 }
@@ -197,4 +206,44 @@ test('Storage failure does not mutate saved or in-memory governance data', () =>
   failWrites(false);
   action('clear-demo');
   assert.equal(api.stats().demoRecords, 0);
+});
+
+test('Dashboard navigation opens existing decisions without creating records or writing approvals', () => {
+  const { api, root, storage, action } = boot({}, true);
+  const before = plain(api.exportData()), raw = storage.get(KEY);
+  assert.equal(api.openDecisions().ok, true);
+  assert.match(root.outerHTML, /id="gov-tab-decisions"[^>]*aria-selected="true"/);
+  const id = before.decisions[1].id;
+  assert.deepEqual(plain(api.openDecision(id)), { ok: true, id });
+  assert.match(root.outerHTML, /id="gov-editor-form"/);
+  assert.ok(root.outerHTML.includes(before.decisions[1].title.fr));
+  action('cancel');
+  const markup = root.outerHTML;
+  for (const invalid of [undefined, '', 'missing-decision', before.matrix[0].id, '<bad>']) {
+    assert.deepEqual(plain(api.openDecision(invalid)), { ok: false, reason: 'not-found' });
+    assert.equal(root.outerHTML, markup, 'invalid targets must leave the current view intact');
+  }
+  assert.deepEqual(plain(api.exportData()), before);
+  assert.equal(storage.get(KEY), raw, 'navigation must not persist any data');
+});
+
+test('Dashboard navigation preserves an open draft and refuses to overwrite it with another decision', () => {
+  const { api, root, storage, input, action } = boot({}, true);
+  const before = plain(api.exportData()), raw = storage.get(KEY);
+  const record = before.decisions[0];
+  api.openDecision(record.id);
+  const fields = { ...record, title: 'Pending review written by Hassan' };
+  for (const [gate, value] of Object.entries(record.gates)) {
+    for (const [key, entry] of Object.entries(value)) fields[`gate-${gate}-${key}`] = entry;
+  }
+  input(fields);
+  assert.deepEqual(plain(api.openDecision(before.decisions[1].id)), { ok: false, reason: 'draft-open' });
+  assert.equal(api.openDecisions().draftPreserved, true);
+  assert.ok(root.outerHTML.includes('Pending review written by Hassan'));
+  assert.equal(api.openDecision(record.id).ok, true);
+  assert.ok(root.outerHTML.includes('Pending review written by Hassan'), 'reopening the same decision must retain its current draft');
+  assert.deepEqual(plain(api.exportData()), before);
+  assert.equal(storage.get(KEY), raw);
+  action('cancel');
+  assert.equal(api.openDecision(before.decisions[1].id).ok, true);
 });

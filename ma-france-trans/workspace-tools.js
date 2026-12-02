@@ -1,6 +1,9 @@
 'use strict';
 /* 2026-12-02: additive planning tools. Existing v2 operating records stay intact. */
 Object.assign(words, {
+  dashboard: ['Aujourd’hui','متابعة اليوم','Today','Hoy'],
+  activity: ['Résultats détaillés','تفاصيل الأداء','Detailed performance','Resultados detallados'],
+  tools: ['Tous les outils','كل الأدوات','All tools','Todas las herramientas'],
   investment: ['Expansion & investissement','التوسع والاستثمار','Expansion & investment','Expansión e inversión'],
   'return-planner': ['Carte & options de retour','الخريطة وخيارات العودة','Map & return options','Mapa y opciones de retorno'],
   governance: ['Décisions & délégations','القرارات والصلاحيات','Decisions & authority','Decisiones y facultades']
@@ -8,6 +11,8 @@ Object.assign(words, {
 icons.investment = 'M3 20h18M5 16V9h4v7M11 16V5h4v11M17 16v-5h4v5M4 5l5-3 5 1 7-2';
 icons['return-planner'] = 'M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2V5zm6-2v16m6-14v16M6 9h.01M18 15h.01M6 9c5 0 6 6 12 6';
 icons.governance = 'M8 3h8v5H8zM3 16h6v5H3zM15 16h6v5h-6zM12 8v4M6 16v-4h12v4';
+icons.activity = icons.marketing;
+icons.tools = 'M3 3h6v6H3zM15 3h6v6h-6zM3 15h6v6H3zM15 15h6v6h-6z';
 const MAFTWorkspace = (() => {
   const RESTORE_KEY = 'maft_workspace_restore_v1';
   let recoveryNeeded = false;
@@ -124,24 +129,70 @@ function contextualLinks(p) {
   if (!ids.length) return '';
   return `<nav class="maft-context-nav" aria-label="${esc(q('Outils liés','الأدوات المرتبطة','Related tools','Herramientas relacionadas'))}">${ids.map(id=>`<a href="#${id}" onclick="event.preventDefault();go('${id}')" ${id===p?'aria-current="page"':''}>${t(id)}</a>`).join('')}</nav>`;
 }
+// Group existing destinations by the job to be done. Routes and records stay intact.
+function workspaceGroups() {
+  return [
+    {id:'today',label:q('Aujourd’hui','اليوم','Today','Hoy'),icon:'dashboard',route:'dashboard',pages:['dashboard','activity']},
+    {id:'operations',label:q('Opérations','التشغيل','Operations','Operaciones'),icon:'returns',route:'returns',pages:['returns','return-planner','tasks']},
+    {id:'customers',label:q('Clients','العملاء','Clients','Clientes'),icon:'clients',route:'leads',pages:['leads','clients','marketing']},
+    {id:'money',label:q('Finances','المالية','Finance','Finanzas'),icon:'finance',route:'finance',pages:['finance','investment']},
+    {id:'management',label:q('Gestion','الإدارة','Management','Gestión'),icon:'governance',route:'governance',pages:['governance','team','plan','diagnosis','settings']}
+  ];
+}
+function workspaceRouteLink(id, css='maft-subnav-link') {
+  return `<a class="${css}${page===id?' is-current':''}" href="#${id}" onclick="event.preventDefault();go('${id}')"${page===id?' aria-current="page"':''}>${t(id)}</a>`;
+}
+function workspaceNavigation() {
+  const groups=workspaceGroups(), selected=groups.find(g=>g.pages.includes(page));
+  const primary=`<div class="maft-primary-nav">${groups.map(g=>`<button type="button" class="navitem maft-group-button${selected?.id===g.id?' active':''}" data-workspace-group="${g.id}" onclick="go('${g.route}')"${selected?.id===g.id?' aria-current="true"':''}>${svg(g.icon)}<span>${g.label}</span></button>`).join('')}</div>`;
+  const sub=selected?`<div class="maft-subnav" aria-label="${esc(selected.label)}"><div class="maft-subnav-label">${selected.label}</div>${selected.pages.map(id=>workspaceRouteLink(id)).join('')}${selected.id==='customers'?prospectLink('prospects/',lang,'maft-subnav-link'):''}</div>`:'';
+  return primary+sub+`<div class="maft-nav-footer">${workspaceRouteLink('tools','maft-all-tools')}${page!=='settings'?workspaceRouteLink('settings','maft-settings-link'):''}</div>`;
+}
+function workspaceToolsView() {
+  const descriptions={
+    dashboard:q('Vos prochaines actions et le premier résultat à préparer.','الخطوة التالية والتجربة التي نتابع نتيجتها.','Your next actions and the first result to prepare.','Próximas acciones y primer resultado a preparar.'),
+    activity:q('Activité, factures et résultats enregistrés.','النشاط والفواتير والنتائج المسجلة.','Recorded activity, invoices and results.','Actividad, facturas y resultados registrados.'),
+    returns:q('Disponibilité, chargement et suivi des retours.','توفر الشاحنات والحمولات ومتابعة العودة.','Availability, loads and return tracking.','Disponibilidad, cargas y seguimiento de retornos.'),
+    'return-planner':q('Comparer les itinéraires avec des exemples sourcés.','مقارنة المسارات بأمثلة مرتبطة بمصادرها.','Compare routes using sourced examples.','Comparar rutas con ejemplos documentados.'),
+    tasks:q('Une action, un responsable et une preuve.','مهمة ومسؤول وموعد ودليل إنجاز.','An action, an owner, a date and evidence.','Una acción, un responsable, una fecha y evidencia.'),
+    leads:q('Contacts, besoins et devis de chaque prospect.','التواصل والاحتياج والعروض لكل جهة.','Contacts, needs and quotes for each prospect.','Contactos, necesidades y presupuestos.'),
+    clients:q('Références clients et sources vérifiées.','مراجع العملاء وروابط المعلومات الموثقة.','Client references and verified sources.','Referencias de clientes y fuentes verificadas.'),
+    marketing:q('Messages et actions commerciales à adapter.','نصوص التواصل وأعمال تطوير العلاقات.','Messages and commercial actions to adapt.','Mensajes y acciones comerciales adaptables.'),
+    finance:q('Factures, paiements et coûts par devise.','الفواتير والتحصيل والمصروفات لكل عملة.','Invoices, payments and costs by currency.','Facturas, cobros y costes por moneda.'),
+    investment:q('Comparer les engagements et la trésorerie.','مقارنة طرق التوسع والالتزامات والسيولة.','Compare expansion, commitments and cash flow.','Comparar expansión, compromisos y caja.'),
+    governance:q('Préparer une décision et préciser les responsabilités.','تجهيز القرار وتحديد من يراجع ويعتمد وينفذ.','Prepare a decision and clarify responsibilities.','Preparar decisiones y aclarar responsabilidades.'),
+    team:q('Répartition des rôles et organisation du travail.','توزيع الأدوار وتنظيم عمل الفريق.','Roles and team organisation.','Funciones y organización del equipo.'),
+    plan:q('Actions proposées pour les 90 jours.','الأعمال المقترحة لخطة 90 يوم.','Proposed actions for the 90-day plan.','Acciones propuestas para el plan de 90 días.'),
+    diagnosis:q('Examiner les moyens et les points à vérifier.','مراجعة الإمكانيات والنقاط التي تحتاج تحقق.','Review capabilities and items to verify.','Revisar capacidades y puntos por verificar.'),
+    settings:q('Coordonnées, sauvegardes et restauration.','بيانات الشركة والنسخ الاحتياطي والاستعادة.','Company details, backups and recovery.','Datos de empresa, copias y restauración.')
+  };
+  return heading(q('Choisissez selon votre travail du moment.','اختر الأداة التي تخدم المهمة التي تعمل عليها.','Choose the tool for the task at hand.','Elija la herramienta para la tarea actual.'))+`<div class="maft-tool-groups">${workspaceGroups().map(g=>`<section class="card maft-tool-group"><h2>${svg(g.icon)}${g.label}</h2><div>${g.pages.map(id=>`<a href="#${id}" onclick="event.preventDefault();go('${id}')"><strong>${t(id)}</strong><span>${descriptions[id]}</span></a>`).join('')}${g.id==='customers'?`<div class="maft-directory-link">${prospectLink('prospects/',lang,'')}<p>${q('Annuaire sourcé pour préparer la prospection.','دليل مرتبط بالمصادر لتجهيز التواصل.','A sourced directory to prepare outreach.','Directorio documentado para preparar contactos.')}</p></div>`:''}</div></section>`).join('')}</div>`;
+}
 render = function() {
   document.documentElement.lang = lang;
   document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
   $('#lang').value = lang;
-  const nav = ['dashboard','plan','tasks','leads','clients','marketing','diagnosis','returns','return-planner','finance','investment','governance','team','settings'];
-  const views = {dashboard,diagnosis,returns:returnsView,tasks,leads,clients:clientsView,finance,marketing,plan,team,settings};
+  const views = {dashboard:()=>window.MAFTHome.render(),activity:dashboard,tools:workspaceToolsView,diagnosis,returns:returnsView,tasks,leads,clients:clientsView,finance,marketing,plan,team,settings};
   const modules = {'investment':window.MAFTInvestment,'return-planner':window.MAFTBackhaul,'governance':window.MAFTGovernance};
   for (const [id, api] of Object.entries(modules)) views[id] = () => api.render();
   if (!views[page]) page = 'dashboard';
-  $('#nav').innerHTML = nav.map(k=>`<button type="button" class="navitem ${page===k?'active':''}" onclick="go('${k}')" ${page===k?'aria-current="page"':''}>${svg(k)}${t(k)}</button>`).join('') + prospectLink('prospects/',lang,'navitem');
+  $('#nav').innerHTML = workspaceNavigation();
   $('#spaceLabel').textContent=t('space'); $('#localLabel').textContent=t('local');
   $('#crumb').textContent=t(page); $('#footerText').textContent=t('footer');
   $('#credit').textContent=t('credit'); $('#cancel').textContent=t('cancel'); $('#save').textContent=t('save');
   let html = contextualLinks(page) + views[page]();
-  if (page === 'dashboard') html = workspaceShortcuts() + html;
   if (['settings','investment','governance'].includes(page)) html += workspaceDataCard();
   $('#main').innerHTML = html;
   if (modules[page]) modules[page].mount();
+  if (page === 'dashboard') window.MAFTHome.mount();
+};
+const workspaceGoBase=go;
+go=function(p) {
+  if (!workspaceGroups().some(g=>g.pages.includes(p)) && p!=='tools') return;
+  if (page==='return-planner' && p!==page) window.MAFTBackhaul.cleanup();
+  if (page!==p && location.hash!=='#'+p && typeof history.pushState==='function') history.pushState(null,'','#'+p);
+  workspaceGoBase(p);
+  $('#main').focus({preventScroll:true});
 };
 // Hash links work from shared URLs, browser back/forward, and contextual links.
 window.addEventListener('hashchange', () => {

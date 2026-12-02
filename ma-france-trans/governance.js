@@ -45,6 +45,7 @@
     deleteConfirm: ['Supprimer cet enregistrement ? Les dossiers qui le citent garderont une référence à une règle supprimée.', 'حذف هذا السجل؟ ستبقى في الملفات المرتبطة إشارة إلى الصلاحية المحذوفة.', 'Delete this record? Linked files will retain a reference to the deleted rule.', '¿Eliminar este registro? Los expedientes vinculados conservarán una referencia a la regla eliminada.'],
     save: ['Enregistrer', 'حفظ', 'Save', 'Guardar'],
     cancel: ['Annuler', 'إلغاء', 'Cancel', 'Cancelar'],
+    finishDraft: ['Enregistrez ou annulez le formulaire ouvert avant de consulter un autre dossier.', 'احفظ الإدخال المفتوح أو ألغِه لفتح ملف قرار آخر.', 'Save or cancel the open form before opening another decision file.', 'Guarde o cancele el formulario abierto antes de abrir otro expediente.'],
     decision: ['Décision / engagement', 'القرار أو الالتزام', 'Decision / commitment', 'Decisión / compromiso'],
     proposer: ['Prépare / propose', 'يجهز ويقترح', 'Prepares / proposes', 'Prepara / propone'],
     reviewer: ['Revue technique et financière', 'المراجعة الفنية والمالية', 'Technical and financial review', 'Revisión técnica y financiera'],
@@ -349,8 +350,32 @@
     const record = state[kind].find(r => r.id === id);
     editing = { kind, existing: !!record, originalDemo: !!record && record.demo, draft: draftOf(record || (kind === 'matrix' ? newRule() : newDecision())) };
     message = ''; refresh();
+    focusEditor();
+  }
+  function focusEditor() {
     const titleNode = document.getElementById('gov-editor-title');
     if (titleNode) { titleNode.focus(); titleNode.scrollIntoView({ block: 'start', behavior: 'auto' }); }
+  }
+  // Dashboard navigation changes the view only. In particular, it must never
+  // fall through to openEditor's new-record path or replace an open draft.
+  function openDecisions() {
+    view = 'decisions'; search = ''; statusFilter = '';
+    refresh();
+    return { ok: true, draftPreserved: !!editing };
+  }
+  function openDecision(id) {
+    if (typeof id !== 'string' || !/^[a-zA-Z0-9-]{1,100}$/.test(id) || !state.decisions.some(record => record.id === id)) {
+      return { ok: false, reason: 'not-found' };
+    }
+    if (editing && (editing.kind !== 'decisions' || editing.draft.id !== id)) {
+      notify('finishDraft', true);
+      focusEditor();
+      return { ok: false, reason: 'draft-open' };
+    }
+    view = 'decisions'; search = ''; statusFilter = '';
+    if (editing) { refresh(); focusEditor(); }
+    else openEditor('decisions', id);
+    return { ok: true, id };
   }
   function capture(form) {
     if (!editing || !form) return;
@@ -453,5 +478,5 @@
     });
     syncLimitFields(root);
   }
-  global.MAFTGovernance = Object.freeze({ render, mount, exportData, importData, validate, stats });
+  global.MAFTGovernance = Object.freeze({ render, mount, exportData, importData, validate, stats, openDecisions, openDecision });
 })(window);

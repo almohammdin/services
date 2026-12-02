@@ -32,7 +32,7 @@ function boot(initial = {}) {
 test('All four languages render existing and new views with complete labels and stable operating data',()=>{
   const {run,elements}=boot();
   const original=run('JSON.stringify(data)');
-  for(const language of ['ar','fr','en','es']) for(const route of ['dashboard','returns','return-planner','finance','investment','governance','team','settings']) {
+  for(const language of ['ar','fr','en','es']) for(const route of ['dashboard','activity','tools','returns','return-planner','tasks','leads','clients','marketing','finance','investment','governance','team','plan','diagnosis','settings']) {
     run(`lang='${language}';page='${route}';render()`);
     const html=elements.get('#main').innerHTML;
     assert.ok(html.length>200,`${language}/${route}`);
@@ -44,6 +44,49 @@ test('All four languages render existing and new views with complete labels and 
   assert.equal(run('data.returns.length'),0,'Planning examples must not become actual operating trips');
   assert.equal(run('MAFTDomain.validate(data)'),true);
   assert.equal(run('Object.values(words).every(x=>x.length===4)'),true);
+});
+
+test('Grouped navigation preserves every destination and opens the current group without altering records',()=>{
+  const {run,elements}=boot();
+  const original=run('JSON.stringify(MAFTWorkspace.pack())');
+  for(const route of ['dashboard','activity','tools','returns','return-planner','tasks','leads','clients','marketing','finance','investment','governance','team','plan','diagnosis','settings']) {
+    run(`go('${route}')`);
+    // The lightweight DOM does not parse the textarea's rendered initial value.
+    if(route==='marketing')run("$('#postText').value=currentMarketingText()");
+    assert.equal(run('page'),route);
+    const nav=elements.get('#nav').innerHTML;
+    assert.equal((nav.match(/data-workspace-group=/g)||[]).length,5);
+    assert.ok(nav.includes(`href="#${route}"`),`${route} has a current destination link`);
+    assert.ok(nav.includes('aria-current="page"'),`${route} is identified for assistive navigation`);
+  }
+  run("go('tools')");
+  const directory=elements.get('#main').innerHTML;
+  for(const route of ['dashboard','activity','returns','return-planner','tasks','leads','clients','marketing','finance','investment','governance','team','plan','diagnosis','settings'])assert.ok(directory.includes(`href="#${route}"`),route);
+  const after=JSON.parse(run('JSON.stringify(MAFTWorkspace.pack())'));
+  const before=JSON.parse(original);delete after.exportedAt;delete before.exportedAt;
+  assert.deepEqual(after,before,'Browsing the simpler interface must not rewrite any records');
+});
+
+test('Navigation creates a back-button entry only for a new in-app destination',()=>{
+  const {run,context}=boot();
+  const pushes=[];
+  context.history.pushState=(_state,_title,url)=>{pushes.push(url);context.location.hash=url;};
+  context.history.replaceState=(_state,_title,url)=>{context.location.hash=url;};
+  run("go('dashboard');go('leads');go('leads')");
+  assert.deepEqual(pushes,['#dashboard','#leads']);
+  context.location.hash='#dashboard';
+  run("go('dashboard')");
+  assert.deepEqual(pushes,['#dashboard','#leads'],'A browser-history navigation must not push another history entry');
+  run("go('nonexistent')");
+  assert.equal(run('page'),'dashboard');
+});
+
+test('Leaving marketing through the simplified navigation retains the edited draft',()=>{
+  const {run}=boot();
+  run("go('marketing');$('#postText').value='Edited draft retained';go('dashboard')");
+  assert.equal(run('data.settings[contentKey()]'),'Edited draft retained');
+  assert.equal(run("data.settings[contentKey()+'_status']"),'draft');
+  assert.equal(run('page'),'dashboard');
 });
 
 test('Unified v3 backup includes all modules and rejects malformed imports without changing them',()=>{

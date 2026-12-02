@@ -1,5 +1,9 @@
 # MA France Trans — review and delivery 2.2
 
+## Focused user experience added on 2 December 2026
+
+The initial screen now focuses on the next action and a bounded improvement case. Five task-based navigation groups keep all prior tools accessible, with an all-tools directory and the detailed dashboard at `#activity`. See [the user-experience notes](UX-20261202.md). Examples remain separate from operating results; this update does not activate a backend or automatic external actions.
+
 ## Planning tools added on 2 December 2026
 
 The expansion, return-map and governance tools are implemented for data entry over time, with removable sourced examples. See [the planning-tools release notes](PLANNING-TOOLS-20261202.md) for routes, data storage, backup compatibility and evidence boundaries. Existing operating data is preserved.
