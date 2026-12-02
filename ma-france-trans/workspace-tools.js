@@ -1,7 +1,8 @@
 'use strict';
 /* 2026-12-02: additive planning tools. Existing v2 operating records stay intact. */
 Object.assign(words, {
-  dashboard: ['Aujourd’hui','متابعة اليوم','Today','Hoy'],
+  dashboard: ['Tableau de bord','لوحة الإدارة','Owner dashboard','Panel de dirección'],
+  workbench: ['Espace de développement','مساحة التطوير','Development workspace','Espacio de desarrollo'],
   activity: ['Résultats détaillés','تفاصيل الأداء','Detailed performance','Resultados detallados'],
   tools: ['Tous les outils','كل الأدوات','All tools','Todas las herramientas'],
   investment: ['Expansion & investissement','التوسع والاستثمار','Expansion & investment','Expansión e inversión'],
@@ -13,6 +14,7 @@ icons['return-planner'] = 'M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2V5zm6-2v16m6-14v16M6 
 icons.governance = 'M8 3h8v5H8zM3 16h6v5H3zM15 16h6v5h-6zM12 8v4M6 16v-4h12v4';
 icons.activity = icons.marketing;
 icons.tools = 'M3 3h6v6H3zM15 3h6v6h-6zM3 15h6v6H3zM15 15h6v6h-6z';
+icons.workbench = icons.tools;
 const MAFTWorkspace = (() => {
   const RESTORE_KEY = 'maft_workspace_restore_v1';
   let recoveryNeeded = false;
@@ -108,16 +110,16 @@ function restoreWorkspaceBackup() {
     if (!confirm(q('Restaurer la copie antérieure au dernier import ?','استعادة النسخة السابقة لآخر استيراد؟','Restore the copy from before the last import?','¿Restaurar la copia anterior a la última importación?'))) return;
     if (!MAFTWorkspace.apply(backup)) throw Error('Storage failed');
     render(); toast(t('saved'));
-  } catch { toast(q('Copie indisponible ou restauration impossible.','النسخة غير متاحة أو تعذرت استعادتها.','Backup unavailable or restoration failed.','Copia no disponible o restauración fallida.')); }
+  } catch { toast(q('Copie indisponible ou restauration impossible.','النسخة غير متوفرة أو تعذرت استعادتها.','Backup unavailable or restoration failed.','Copia no disponible o restauración fallida.')); }
 }
 function workspaceDataCard() {
-  return `<section class="card sectiongap maft-data-card"><h2>${q('Vos données, au fil du travail','بياناتكم تتكامل مع العمل','Your data grows with your work','Sus datos crecen con el trabajo')}</h2><p>${q('Ajoutez les données quand elles sont disponibles. Les exemples identifiés se modifient ou se suppriment dans chaque outil. Le fichier complet réunit opérations, itinéraires, investissements et délégations.','أدخلوا البيانات عند توفرها. الأمثلة موسومة ويمكن تعديلها أو حذفها داخل كل أداة. النسخة الشاملة تجمع التشغيل والمسارات والاستثمار والصلاحيات.','Enter data as it becomes available. Labelled examples can be edited or removed in each tool. The complete backup combines operations, routes, investment and authority records.','Introduzca datos a medida que estén disponibles. Los ejemplos identificados pueden editarse o eliminarse. La copia completa reúne operaciones, rutas, inversión y facultades.')}</p><p class="note">${q('Enregistrement dans ce navigateur. Exportez le fichier pour le transférer ou nous confier une mise à jour.','الحفظ في هذا المتصفح. صدّر الملف لنقله إلى جهاز آخر أو لتزويدنا به عند تحديث الإصدار.','Saved in this browser. Export the file to transfer it to another device or provide it for a later update.','Guardado en este navegador. Exporte el archivo para transferirlo a otro dispositivo o facilitar una actualización.')}</p><div class="controlsline">${btn(q('Exporter tout','تصدير جميع البيانات','Export all data','Exportar todos los datos'),'exportData()')}${btn(q('Importer un fichier','استيراد ملف بيانات','Import a data file','Importar datos'),"document.getElementById('importFile').click()",'secondary')}${btn(q('Récupérer avant import','استعادة ما قبل الاستيراد','Restore pre-import copy','Restaurar copia anterior'),'restoreWorkspaceBackup()','secondary')}</div></section>`;
+  return `<section class="card sectiongap maft-data-card"><h2>${q('Vos données, au fil du travail','البيانات والنسخ الاحتياطي','Your data grows with your work','Sus datos crecen con el trabajo')}</h2><p>${q('Ajoutez les données quand elles sont disponibles. Les exemples identifiés se modifient ou se suppriment dans chaque outil. Le fichier complet réunit opérations, itinéraires, investissements et délégations.','حدث البيانات حسب تقدم العمل. الأمثلة التوضيحية قابلة للتعديل والحذف. النسخة الشاملة تضم سجلات التشغيل والمسارات والاستثمار والصلاحيات.','Enter data as it becomes available. Labelled examples can be edited or removed in each tool. The complete backup combines operations, routes, investment and authority records.','Introduzca datos a medida que estén disponibles. Los ejemplos identificados pueden editarse o eliminarse. La copia completa reúne operaciones, rutas, inversión y facultades.')}</p><p class="note">${q('Enregistrement dans ce navigateur. Exportez le fichier pour le transférer ou nous confier une mise à jour.','البيانات محفوظة في هذا المتصفح. صدر نسخة لنقلها إلى جهاز آخر أو الاحتفاظ بها.','Saved in this browser. Export the file to transfer it to another device or provide it for a later update.','Guardado en este navegador. Exporte el archivo para transferirlo a otro dispositivo o facilitar una actualización.')}</p><div class="controlsline">${btn(q('Exporter tout','تصدير جميع البيانات','Export all data','Exportar todos los datos'),'exportData()')}${btn(q('Importer un fichier','استيراد ملف بيانات','Import a data file','Importar datos'),"document.getElementById('importFile').click()",'secondary')}${btn(q('Récupérer avant import','استعادة النسخة السابقة','Restore pre-import copy','Restaurar copia anterior'),'restoreWorkspaceBackup()','secondary')}</div></section>`;
 }
 function workspaceShortcuts() {
   const cards = [
     ['return-planner',q('Itinéraires et retours','المسارات والعودة','Routes and returns','Rutas y retornos'),q('Explorez les corridors, les options et leurs sources.','استعرض المسارات وخيارات العودة ومصادرها.','Explore corridors, return options and sources.','Explore corredores, opciones y fuentes.')],
     ['investment',t('investment'),q('Comparez les modèles, les engagements et la trésorerie.','قارن طرق التوسع والالتزامات والتدفق النقدي.','Compare expansion models, commitments and cash flow.','Compare modelos, compromisos y flujo de caja.')],
-    ['governance',t('governance'),q('Préparez les décisions et organisez les délégations.','جهز القرارات ونظم التفويضات والمسؤوليات.','Prepare decisions and organise delegated authority.','Prepare decisiones y organice las facultades.')]
+    ['governance',t('governance'),q('Préparez les décisions et organisez les délégations.','أعد القرارات وحدد التفويضات والمسؤوليات.','Prepare decisions and organise delegated authority.','Prepare decisiones y organice las facultades.')]
   ];
   return `<section class="maft-shortcuts" aria-label="${esc(q('Outils de développement','أدوات تطوير الشركة','Business development tools','Herramientas de desarrollo'))}">${cards.map(([id,label,sub])=>`<a class="maft-shortcut" href="#${id}" onclick="event.preventDefault();go('${id}')"><span class="maft-shortcut-icon">${svg(id)}</span><span><strong>${label}</strong><span>${sub}</span></span></a>`).join('')}</section>`;
 }
@@ -132,9 +134,9 @@ function contextualLinks(p) {
 // Group existing destinations by the job to be done. Routes and records stay intact.
 function workspaceGroups() {
   return [
-    {id:'today',label:q('Aujourd’hui','اليوم','Today','Hoy'),icon:'dashboard',route:'dashboard',pages:['dashboard','activity']},
+    {id:'overview',label:q('Suivi','المتابعة','Overview','Seguimiento'),icon:'dashboard',route:'workbench',pages:['workbench','activity']},
     {id:'operations',label:q('Opérations','التشغيل','Operations','Operaciones'),icon:'returns',route:'returns',pages:['returns','return-planner','tasks']},
-    {id:'customers',label:q('Clients','العملاء','Clients','Clientes'),icon:'clients',route:'leads',pages:['leads','clients','marketing']},
+    {id:'customers',label:q('Clients','الزبناء','Clients','Clientes'),icon:'clients',route:'leads',pages:['leads','clients','marketing']},
     {id:'money',label:q('Finances','المالية','Finance','Finanzas'),icon:'finance',route:'finance',pages:['finance','investment']},
     {id:'management',label:q('Gestion','الإدارة','Management','Gestión'),icon:'governance',route:'governance',pages:['governance','team','plan','diagnosis','settings']}
   ];
@@ -143,41 +145,51 @@ function workspaceRouteLink(id, css='maft-subnav-link') {
   return `<a class="${css}${page===id?' is-current':''}" href="#${id}" onclick="event.preventDefault();go('${id}')"${page===id?' aria-current="page"':''}>${t(id)}</a>`;
 }
 function workspaceNavigation() {
+  if(page==='dashboard')return `<div class="maft-owner-nav">${workspaceRouteLink('dashboard')}${workspaceRouteLink('workbench','maft-workbench-entry')}</div>`;
   const groups=workspaceGroups(), selected=groups.find(g=>g.pages.includes(page));
   const primary=`<div class="maft-primary-nav">${groups.map(g=>`<button type="button" class="navitem maft-group-button${selected?.id===g.id?' active':''}" data-workspace-group="${g.id}" onclick="go('${g.route}')"${selected?.id===g.id?' aria-current="true"':''}>${svg(g.icon)}<span>${g.label}</span></button>`).join('')}</div>`;
   const sub=selected?`<div class="maft-subnav" aria-label="${esc(selected.label)}"><div class="maft-subnav-label">${selected.label}</div>${selected.pages.map(id=>workspaceRouteLink(id)).join('')}${selected.id==='customers'?prospectLink('prospects/',lang,'maft-subnav-link'):''}</div>`:'';
-  return primary+sub+`<div class="maft-nav-footer">${workspaceRouteLink('tools','maft-all-tools')}${page!=='settings'?workspaceRouteLink('settings','maft-settings-link'):''}</div>`;
+  return primary+sub+`<div class="maft-nav-footer">${workspaceRouteLink('dashboard','maft-owner-preview')}${workspaceRouteLink('tools','maft-all-tools')}${page!=='settings'?workspaceRouteLink('settings','maft-settings-link'):''}</div>`;
 }
-function workspaceToolsView() {
+function workspaceToolCards() {
   const descriptions={
-    dashboard:q('Vos prochaines actions et le premier résultat à préparer.','الخطوة التالية والتجربة التي نتابع نتيجتها.','Your next actions and the first result to prepare.','Próximas acciones y primer resultado a preparar.'),
+    workbench:q('Saisie des données et suivi du travail.','إدخال البيانات ومتابعة العمل.','Data entry and work follow-up.','Introducción de datos y seguimiento.'),
+    dashboard:q('Situation enregistrée, résultats et décisions à examiner.','وضع الشركة والنتائج والقرارات المعروضة للمراجعة.','Recorded position, results and decisions for review.','Situación registrada, resultados y decisiones.'),
     activity:q('Activité, factures et résultats enregistrés.','النشاط والفواتير والنتائج المسجلة.','Recorded activity, invoices and results.','Actividad, facturas y resultados registrados.'),
-    returns:q('Disponibilité, chargement et suivi des retours.','توفر الشاحنات والحمولات ومتابعة العودة.','Availability, loads and return tracking.','Disponibilidad, cargas y seguimiento de retornos.'),
+    returns:q('Disponibilité, chargement et suivi des retours.','توفر الشاحنات والحمولات ومتابعة رحلات العودة.','Availability, loads and return tracking.','Disponibilidad, cargas y seguimiento de retornos.'),
     'return-planner':q('Comparer les itinéraires avec des exemples sourcés.','مقارنة المسارات بأمثلة مرتبطة بمصادرها.','Compare routes using sourced examples.','Comparar rutas con ejemplos documentados.'),
-    tasks:q('Une action, un responsable et une preuve.','مهمة ومسؤول وموعد ودليل إنجاز.','An action, an owner, a date and evidence.','Una acción, un responsable, una fecha y evidencia.'),
-    leads:q('Contacts, besoins et devis de chaque prospect.','التواصل والاحتياج والعروض لكل جهة.','Contacts, needs and quotes for each prospect.','Contactos, necesidades y presupuestos.'),
-    clients:q('Références clients et sources vérifiées.','مراجع العملاء وروابط المعلومات الموثقة.','Client references and verified sources.','Referencias de clientes y fuentes verificadas.'),
+    tasks:q('Une action, un responsable et une preuve.','المهام والمسؤولون والمواعيد ونتائج العمل.','An action, an owner, a date and evidence.','Una acción, un responsable, una fecha y evidencia.'),
+    leads:q('Contacts, besoins et devis de chaque prospect.','التواصل والاحتياجات وعروض الأثمان لكل زبون محتمل.','Contacts, needs and quotes for each prospect.','Contactos, necesidades y presupuestos.'),
+    clients:q('Références clients et sources vérifiées.','معلومات الزبناء وروابط مصادرها.','Client references and verified sources.','Referencias de clientes y fuentes verificadas.'),
     marketing:q('Messages et actions commerciales à adapter.','نصوص التواصل وأعمال تطوير العلاقات.','Messages and commercial actions to adapt.','Mensajes y acciones comerciales adaptables.'),
-    finance:q('Factures, paiements et coûts par devise.','الفواتير والتحصيل والمصروفات لكل عملة.','Invoices, payments and costs by currency.','Facturas, cobros y costes por moneda.'),
+    finance:q('Factures, paiements et coûts par devise.','الفواتير والتحصيل والمصاريف حسب العملة.','Invoices, payments and costs by currency.','Facturas, cobros y costes por moneda.'),
     investment:q('Comparer les engagements et la trésorerie.','مقارنة طرق التوسع والالتزامات والسيولة.','Compare expansion, commitments and cash flow.','Comparar expansión, compromisos y caja.'),
-    governance:q('Préparer une décision et préciser les responsabilités.','تجهيز القرار وتحديد من يراجع ويعتمد وينفذ.','Prepare a decision and clarify responsibilities.','Preparar decisiones y aclarar responsabilidades.'),
+    governance:q('Préparer une décision et préciser les responsabilités.','إعداد القرارات وتحديد مسؤوليات المراجعة والموافقة والتنفيذ.','Prepare a decision and clarify responsibilities.','Preparar decisiones y aclarar responsabilidades.'),
     team:q('Répartition des rôles et organisation du travail.','توزيع الأدوار وتنظيم عمل الفريق.','Roles and team organisation.','Funciones y organización del equipo.'),
-    plan:q('Actions proposées pour les 90 jours.','الأعمال المقترحة لخطة 90 يوم.','Proposed actions for the 90-day plan.','Acciones propuestas para el plan de 90 días.'),
-    diagnosis:q('Examiner les moyens et les points à vérifier.','مراجعة الإمكانيات والنقاط التي تحتاج تحقق.','Review capabilities and items to verify.','Revisar capacidades y puntos por verificar.'),
+    plan:q('Actions proposées pour les 90 jours.','الأعمال المقترحة لخطة 90 يوما.','Proposed actions for the 90-day plan.','Acciones propuestas para el plan de 90 días.'),
+    diagnosis:q('Examiner les moyens et les points à vérifier.','مراجعة الإمكانيات والنقاط التي تحتاج إلى تحقق.','Review capabilities and items to verify.','Revisar capacidades y puntos por verificar.'),
     settings:q('Coordonnées, sauvegardes et restauration.','بيانات الشركة والنسخ الاحتياطي والاستعادة.','Company details, backups and recovery.','Datos de empresa, copias y restauración.')
   };
-  return heading(q('Choisissez selon votre travail du moment.','اختر الأداة التي تخدم المهمة التي تعمل عليها.','Choose the tool for the task at hand.','Elija la herramienta para la tarea actual.'))+`<div class="maft-tool-groups">${workspaceGroups().map(g=>`<section class="card maft-tool-group"><h2>${svg(g.icon)}${g.label}</h2><div>${g.pages.map(id=>`<a href="#${id}" onclick="event.preventDefault();go('${id}')"><strong>${t(id)}</strong><span>${descriptions[id]}</span></a>`).join('')}${g.id==='customers'?`<div class="maft-directory-link">${prospectLink('prospects/',lang,'')}<p>${q('Annuaire sourcé pour préparer la prospection.','دليل مرتبط بالمصادر لتجهيز التواصل.','A sourced directory to prepare outreach.','Directorio documentado para preparar contactos.')}</p></div>`:''}</div></section>`).join('')}</div>`;
+  return `<div class="maft-tool-groups">${workspaceGroups().map(g=>`<section class="card maft-tool-group"><h2>${svg(g.icon)}${g.label}</h2><div>${(g.id==='overview'?['dashboard','activity']:g.pages).map(id=>`<a href="#${id}" onclick="event.preventDefault();go('${id}')"><strong>${t(id)}</strong><span>${descriptions[id]}</span></a>`).join('')}${g.id==='customers'?`<div class="maft-directory-link">${prospectLink('prospects/',lang,'')}<p>${q('Annuaire sourcé pour préparer la prospection.','دليل الزبناء المحتملين مع مصادر المعلومات.','A sourced directory to prepare outreach.','Directorio documentado para preparar contactos.')}</p></div>`:''}</div></section>`).join('')}</div>`;
+}
+function workspaceToolsView() {
+  return heading(q('Choisissez selon votre travail du moment.','اختر الأداة المناسبة لعملك.','Choose the tool for the task at hand.','Elija la herramienta para la tarea actual.'))+workspaceToolCards();
+}
+function workspaceWorkbenchView() {
+  return heading(q('Saisie des données et suivi des actions. Le tableau de bord présente les résultats enregistrés.','إدخال البيانات ومتابعة العمل. تظهر النتائج المسجلة في لوحة الإدارة.','Enter data and follow up work. Recorded results appear in the owner dashboard.','Introduzca datos y siga el trabajo. Los resultados registrados aparecen en el panel de dirección.'))+`<section class="maft-workbench-actions" aria-label="${esc(q('Actions courantes','العمليات المتكررة','Common actions','Acciones habituales'))}">${btn(q('Ajouter un retour','إضافة رحلة عودة','Add a return trip','Añadir un retorno'),"edit('returns')")}${btn(q('Ajouter une facture','إضافة فاتورة','Add an invoice','Añadir una factura'),"edit('finance',null,{kind:'invoice'})",'secondary')}${btn(q('Suivre les actions','متابعة المهام','Track tasks','Seguir tareas'),"go('tasks')",'secondary')}</section>`+workspaceToolCards();
 }
 render = function() {
   document.documentElement.lang = lang;
   document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
   $('#lang').value = lang;
-  const views = {dashboard:()=>window.MAFTHome.render(),activity:dashboard,tools:workspaceToolsView,diagnosis,returns:returnsView,tasks,leads,clients:clientsView,finance,marketing,plan,team,settings};
+  const views = {dashboard:()=>window.MAFTHome.render(),workbench:workspaceWorkbenchView,activity:dashboard,tools:workspaceToolsView,diagnosis,returns:returnsView,tasks,leads,clients:clientsView,finance,marketing,plan,team,settings};
   const modules = {'investment':window.MAFTInvestment,'return-planner':window.MAFTBackhaul,'governance':window.MAFTGovernance};
   for (const [id, api] of Object.entries(modules)) views[id] = () => api.render();
   if (!views[page]) page = 'dashboard';
+  if(document.documentElement.dataset)document.documentElement.dataset.workspaceView=page==='dashboard'?'owner':'development';
   $('#nav').innerHTML = workspaceNavigation();
-  $('#spaceLabel').textContent=t('space'); $('#localLabel').textContent=t('local');
+  $('#spaceLabel').textContent=page==='dashboard'?t('dashboard'):t('workbench'); $('#localLabel').textContent=t('local');
+  $('#ownerWorkspaceLink').textContent=t('workbench');
   $('#crumb').textContent=t(page); $('#footerText').textContent=t('footer');
   $('#credit').textContent=t('credit'); $('#cancel').textContent=t('cancel'); $('#save').textContent=t('save');
   let html = contextualLinks(page) + views[page]();
@@ -188,7 +200,7 @@ render = function() {
 };
 const workspaceGoBase=go;
 go=function(p) {
-  if (!workspaceGroups().some(g=>g.pages.includes(p)) && p!=='tools') return;
+  if (!workspaceGroups().some(g=>g.pages.includes(p)) && !['dashboard','tools'].includes(p)) return;
   if (page==='return-planner' && p!==page) window.MAFTBackhaul.cleanup();
   if (page!==p && location.hash!=='#'+p && typeof history.pushState==='function') history.pushState(null,'','#'+p);
   workspaceGoBase(p);

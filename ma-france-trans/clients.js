@@ -27,7 +27,7 @@ const formerClients = [
       }
     ],
     "activity": [
-      "تنتج خضارا طازجة وتعبئها وتسوّقها في أوروبا.",
+      "تنتج الخضر الطازجة وتعبئها وتسوقها في أوروبا.",
       "Production, conditionnement et vente de légumes frais en Europe.",
       "Grows, packs and sells fresh vegetables in Europe.",
       "Cultiva, envasa y comercializa hortalizas frescas en Europa."
@@ -101,7 +101,7 @@ const formerClients = [
       "Productos perecederos, material sanitario y piezas de automóvil."
     ],
     "routes": [
-      "يعرض الفرع الشحن البري المجمع والكامل بين المغرب وشبه الجزيرة الإيبيرية وبقية أوروبا.",
+      "يعرض الفرع النقل البري بحمولات كاملة أو مجمعة بين المغرب وشبه الجزيرة الإيبيرية وبقية أوروبا.",
       "L’agence propose du groupage et des camions complets entre le Maroc, la péninsule Ibérique et le reste de l’Europe.",
       "The branch offers groupage and full truckloads between Morocco, the Iberian Peninsula and the rest of Europe.",
       "La agencia ofrece grupaje y camiones completos entre Marruecos, la península ibérica y el resto de Europa."
@@ -133,7 +133,7 @@ const formerClients = [
       }
     ],
     "activity": [
-      "تجمع الفاكهة الطازجة من المزارعين وتصدّر الأفوكادو المغربي.",
+      "تجمع الفواكه الطازجة من الفلاحين وتصدر الأفوكادو المغربي.",
       "Approvisionnement auprès de producteurs et exportation d’avocats marocains.",
       "Sources avocados from growers and exports them from Morocco.",
       "Compra aguacates a productores y los exporta desde Marruecos."
@@ -152,7 +152,7 @@ const formerClients = [
     ],
     "routes": null,
     "logo": [
-      "رسم الأفوكادو والأوراق والاسم باللون الأبيض تطابق شعار الشركة على موقعها.",
+      "رسم الأفوكادو والأوراق والاسم الأبيض تطابق الشعار المنشور في موقع الشركة.",
       "L’avocat, les feuilles et le nom en blanc correspondent au logo publié sur le site officiel.",
       "The avocado, leaves and white lettering match the mark on the company website.",
       "El aguacate, las hojas y las letras blancas coinciden con el logotipo del sitio oficial."
@@ -178,7 +178,7 @@ const formerClients = [
       }
     ],
     "activity": [
-      "تنظم الشحن البري المجمع والكامل، وتوفر مقطورات مبردة.",
+      "تنظم النقل البري بحمولات كاملة أو مجمعة، وتوفر مقطورات مبردة.",
       "Groupage et transport routier en camion complet, avec remorques frigorifiques.",
       "Road groupage and full-truckload transport, with refrigerated trailers.",
       "Grupaje por carretera y cargas completas, con semirremolques frigoríficos."
@@ -360,7 +360,7 @@ const formerClients = [
       }
     ],
     "activity": [
-      "تورّد معدات النظافة المهنية والحماية الشخصية للمصانع وقطاع الأغذية.",
+      "تورد معدات النظافة المهنية والحماية الشخصية للمصانع وقطاع الأغذية.",
       "Fourniture de matériel d’hygiène et de protection pour l’industrie, dont l’agroalimentaire.",
       "Supplies hygiene and protective equipment to industry, including food manufacturers.",
       "Suministra equipos de higiene y protección a la industria, incluida la agroalimentaria."
@@ -413,7 +413,7 @@ const formerClients = [
       "Tánger, Marruecos"
     ],
     "goods": [
-      "لها مركبة مسجلة لدى ONSSA لنقل الأغذية سريعة التلف. نوع البضائع المنقولة فعليًا غير متوفر.",
+      "لها مركبة مسجلة لدى ONSSA لنقل الأغذية سريعة التلف. نوع البضائع المنقولة فعليا غير متوفر.",
       "Un véhicule figure sur la liste ATP de l’ONSSA pour les denrées périssables. Les produits effectivement transportés ne sont pas documentés.",
       "One vehicle appears on ONSSA’s ATP list for perishables. The goods actually carried are not documented.",
       "Un vehículo figura en la lista ATP de la ONSSA para productos perecederos. Las mercancías transportadas no están documentadas."
@@ -543,7 +543,7 @@ const formerClients = [
       }
     ],
     "activity": [
-      "استيراد وتصدير وتوزيع المنتجات الزراعية الغذائية بحسب إعلان تأسيس الشركة.",
+      "استيراد وتصدير وتوزيع المنتجات الفلاحية والغذائية بحسب إعلان تأسيس الشركة.",
       "Importation, exportation et distribution de produits agroalimentaires, selon l’avis de constitution.",
       "Imports, exports and distributes agri-food products, according to its incorporation notice.",
       "Según su anuncio de constitución, importa, exporta y distribuye productos agroalimentarios."
@@ -616,14 +616,14 @@ const formerClients = [
       "Mercancía general. Las cargas concretas de la oficina de Madrid no están documentadas."
     ],
     "routes": [
-      "تنشر شبكة Saner خدمة برية أسبوعية من مدريد إلى المغرب، بالشاحنة الكاملة أو التجميع. ميناء العبور غير متوفر.",
+      "تعلن شبكة Saner عن نقل بري أسبوعي من مدريد إلى المغرب، بحمولات كاملة أو مجمعة. ميناء العبور غير متوفر.",
       "Le réseau Saner annonce des départs routiers hebdomadaires de Madrid vers le Maroc, en groupage ou en camion complet. Le port de passage n’est pas précisé.",
       "The Saner network advertises weekly road departures from Madrid to Morocco by groupage or full truckload. It does not specify a port.",
       "La red Saner anuncia salidas semanales por carretera desde Madrid a Marruecos, en grupaje o carga completa. No indica el puerto de paso."
     ],
     "logoStatus": "different",
     "logo": [
-      "شعار بوابة مكتب مدريد الرسمي يحمل حروف MTS وعبارة Groupe TIMAR. نسخة الفريق تحمل كلمة Madrid وتصميمًا مختلفًا للسهم.",
+      "شعار بوابة مكتب مدريد الرسمي يحمل حروف MTS وعبارة Groupe TIMAR. نسخة الفريق تحمل كلمة Madrid وتصميما مختلفا للسهم.",
       "Le logo du portail de Madrid porte les mentions MTS et Groupe TIMAR. Le visuel transmis comporte le mot Madrid et une flèche différente.",
       "The Madrid office portal displays MTS and Groupe TIMAR. The team’s image used the word Madrid and a different arrow.",
       "El portal de la oficina de Madrid muestra MTS y Groupe TIMAR. La imagen del equipo incluía la palabra Madrid y una flecha distinta."
@@ -633,7 +633,7 @@ const formerClients = [
 ];
 
 const clientLabels = {
-  ar: {prospects:'عملاء محتملون',missing:'غير متوفر',website:'الموقع أو الصفحة الرسمية',goods:'البضائع',ports:'موانئ العبور الموثقة',routes:'المسارات الموثقة',details:'البضائع والمسارات والمصادر',logo:'الشعار',sources:'المصادر'},
+  ar: {prospects:'زبناء محتملون',missing:'غير متوفر',website:'الموقع أو الصفحة الرسمية',goods:'البضائع',ports:'موانئ العبور الموثقة',routes:'المسارات الموثقة',details:'البضائع والمسارات والمصادر',logo:'الشعار',sources:'المصادر'},
   fr: {prospects:'Clients potentiels',missing:'Non disponible',website:'Site ou page officielle',goods:'Marchandises',ports:'Ports de passage documentés',routes:'Liaisons documentées',details:'Marchandises, liaisons et sources',logo:'Logo',sources:'Sources'},
   en: {prospects:'Potential clients',missing:'Unavailable',website:'Official site or page',goods:'Goods',ports:'Documented ports of transit',routes:'Documented routes',details:'Goods, routes and sources',logo:'Logo',sources:'Sources'},
   es: {prospects:'Clientes potenciales',missing:'No disponible',website:'Sitio o página oficial',goods:'Mercancías',ports:'Puertos de tránsito documentados',routes:'Rutas documentadas',details:'Mercancías, rutas y fuentes',logo:'Logo',sources:'Fuentes'}
@@ -676,3 +676,4 @@ function clientLogoList(imageDirectory, language = 'fr') {
   });
   return `<ul class="client-logos">${items.join('')}</ul>`;
 }
+

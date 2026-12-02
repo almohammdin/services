@@ -5,13 +5,13 @@ const assert = require('node:assert/strict');
 const test = require('node:test');
 const root = path.join(__dirname,'..');
 
-function boot(initial = {}) {
+function boot(initial = {}, locationOverride = {}) {
   const storage = new Map(Object.entries(initial)), elements = new Map();
   const element = () => ({innerHTML:'',textContent:'',value:'',style:{},dataset:{},
     addEventListener(){},removeEventListener(){},focus(){},close(){},setAttribute(){},
     querySelector(){return null;},querySelectorAll(){return []},
     classList:{add(){},remove(){},toggle(){}},insertAdjacentHTML(){},isConnected:false});
-  const document = {documentElement:{},activeElement:null,
+  const document = {documentElement:{dataset:{}},activeElement:null,
     querySelector:s=>{if(!elements.has(s))elements.set(s,element());return elements.get(s)},
     getElementById(){return null;},createElement:()=>({...element(),click(){}}),
     addEventListener(){},querySelectorAll:()=>[]};
@@ -19,7 +19,7 @@ function boot(initial = {}) {
     matchMedia:()=>({matches:false,addEventListener(){},removeEventListener(){}})};
   const context = {console,document,window,localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,String(v)),removeItem:k=>storage.delete(k)},
     setTimeout(){},clearTimeout(){},setInterval(){},clearInterval(){},URL,URLSearchParams,Blob,Intl,Date,Math,JSON,Number,String,Boolean,Set,Map,
-    crypto:require('node:crypto').webcrypto,location:{hash:'#investment',search:'?lang=ar'},history:{replaceState(){}},
+    crypto:require('node:crypto').webcrypto,location:{hash:'#investment',search:'?lang=ar',...locationOverride},history:{replaceState(){}},
     confirm:()=>true,navigator:{},FormData,AbortController,requestAnimationFrame:()=>0,cancelAnimationFrame(){},
     performance:{now:()=>0},ResizeObserver:class {observe(){} disconnect(){}}};
   Object.assign(window,{document,localStorage:context.localStorage,location:context.location,matchMedia:window.matchMedia});
@@ -32,7 +32,7 @@ function boot(initial = {}) {
 test('All four languages render existing and new views with complete labels and stable operating data',()=>{
   const {run,elements}=boot();
   const original=run('JSON.stringify(data)');
-  for(const language of ['ar','fr','en','es']) for(const route of ['dashboard','activity','tools','returns','return-planner','tasks','leads','clients','marketing','finance','investment','governance','team','plan','diagnosis','settings']) {
+  for(const language of ['ar','fr','en','es']) for(const route of ['dashboard','workbench','activity','tools','returns','return-planner','tasks','leads','clients','marketing','finance','investment','governance','team','plan','diagnosis','settings']) {
     run(`lang='${language}';page='${route}';render()`);
     const html=elements.get('#main').innerHTML;
     assert.ok(html.length>200,`${language}/${route}`);
@@ -49,13 +49,13 @@ test('All four languages render existing and new views with complete labels and 
 test('Grouped navigation preserves every destination and opens the current group without altering records',()=>{
   const {run,elements}=boot();
   const original=run('JSON.stringify(MAFTWorkspace.pack())');
-  for(const route of ['dashboard','activity','tools','returns','return-planner','tasks','leads','clients','marketing','finance','investment','governance','team','plan','diagnosis','settings']) {
+  for(const route of ['dashboard','workbench','activity','tools','returns','return-planner','tasks','leads','clients','marketing','finance','investment','governance','team','plan','diagnosis','settings']) {
     run(`go('${route}')`);
     // The lightweight DOM does not parse the textarea's rendered initial value.
     if(route==='marketing')run("$('#postText').value=currentMarketingText()");
     assert.equal(run('page'),route);
     const nav=elements.get('#nav').innerHTML;
-    assert.equal((nav.match(/data-workspace-group=/g)||[]).length,5);
+    assert.equal((nav.match(/data-workspace-group=/g)||[]).length,route==='dashboard'?0:5);
     assert.ok(nav.includes(`href="#${route}"`),`${route} has a current destination link`);
     assert.ok(nav.includes('aria-current="page"'),`${route} is identified for assistive navigation`);
   }
@@ -65,6 +65,27 @@ test('Grouped navigation preserves every destination and opens the current group
   const after=JSON.parse(run('JSON.stringify(MAFTWorkspace.pack())'));
   const before=JSON.parse(original);delete after.exportedAt;delete before.exportedAt;
   assert.deepEqual(after,before,'Browsing the simpler interface must not rewrite any records');
+});
+
+test('Default entry is the owner overview; data-entry tools live in the development workspace',()=>{
+  const {run,elements,context}=boot({}, {hash:''});
+  assert.equal(run('page'),'dashboard');
+  assert.equal(context.document.documentElement.dataset.workspaceView,'owner');
+  assert.doesNotMatch(elements.get('#main').innerHTML,/<form\b|<input\b|<select\b|<textarea\b|data-home-action=|data-home-open=|onclick="[^\"]*edit\(/);
+  const nav=elements.get('#nav').innerHTML;
+  assert.ok(nav.includes('href="#workbench"'));
+  assert.doesNotMatch(nav,/href="#(?:returns|tasks|finance|settings|tools)"/);
+  const original=run('JSON.stringify(MAFTWorkspace.pack())');
+  run("go('workbench')");
+  assert.equal(context.document.documentElement.dataset.workspaceView,'development');
+  assert.match(elements.get('#main').innerHTML,/edit\('returns'\)/);
+  assert.match(elements.get('#main').innerHTML,/edit\('finance',null/);
+  run("go('dashboard')");
+  const before=JSON.parse(original),after=JSON.parse(run('JSON.stringify(MAFTWorkspace.pack())'));
+  delete before.exportedAt;delete after.exportedAt;
+  assert.deepEqual(after,before);
+  const direct=boot({}, {hash:'#workbench'});
+  assert.equal(direct.run('page'),'workbench');
 });
 
 test('Navigation creates a back-button entry only for a new in-app destination',()=>{

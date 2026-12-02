@@ -62,3 +62,30 @@ dialog .dialogactions{position:sticky;bottom:-25px;margin-inline:-25px;margin-bo
   .maft-tool-groups{grid-template-columns:1fr}
 }
 @media(max-width:430px){dialog .dialogactions{bottom:-18px;margin-inline:-18px;margin-bottom:-18px;padding:12px 18px}}
+
+/* Owner overview and data-entry workspace share records, with different presentation. */
+.maft-owner-brand,.maft-workbench-link{display:none}
+.maft-workbench-actions{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:26px}
+[data-workspace-view=owner] body>aside{display:none}
+[data-workspace-view=owner] .workspace{margin-inline-start:0;min-height:100dvh}
+[data-workspace-view=owner] .workspace>header{gap:18px;padding:12px 28px}
+[data-workspace-view=owner] .maft-owner-brand{display:flex;align-items:center;flex-shrink:0}
+.maft-owner-brand img{display:block;width:82px;height:56px;object-fit:contain}
+[data-workspace-view=owner] .breadcrumb{margin-inline-end:auto;font-size:14px;letter-spacing:0}
+[data-workspace-view=owner] .breadcrumb>span{display:none}
+[data-workspace-view=owner] .breadcrumb>b{display:none}
+[data-workspace-view=owner] .maft-workbench-link{display:inline-flex;align-items:center;min-height:44px;font-size:14px;color:var(--muted);text-decoration:none;padding:8px 10px;border-radius:8px}
+[data-workspace-view=owner] .maft-workbench-link:hover{background:#f1f4f8;color:var(--blue)}
+[data-workspace-view=owner] .avatar{display:none}
+[data-workspace-view=owner] main{max-width:1320px;padding-top:28px}
+@media(max-width:600px){
+  [data-workspace-view=owner] .workspace>header{padding:8px 14px;gap:10px;flex-wrap:wrap}
+  [data-workspace-view=owner] .breadcrumb{font-size:12px}
+  [data-workspace-view=owner] .controls{gap:4px;margin-inline-start:auto}
+  [data-workspace-view=owner] .maft-workbench-link{font-size:14px;padding:7px}
+  .maft-owner-brand img{width:64px;height:44px}
+  [data-workspace-view=owner] main{padding:22px 14px 36px}
+  .maft-workbench-actions{display:grid;grid-template-columns:1fr;margin-bottom:22px}
+}
+@media(max-width:430px){[data-workspace-view=owner] .breadcrumb{display:none}}
+@media print{.maft-workbench-actions{display:none}}

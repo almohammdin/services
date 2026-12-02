@@ -10,7 +10,7 @@ const prospectCompanies = [
       "Casablanca, Maroc"
     ],
     "activity": [
-      "تنتج طماطم صغيرة وحمضيات وعنبًا وأفوكادو وتورّد لعملاء أوروبيين.",
+      "تنتج طماطم صغيرة وحمضيات وعنبا وأفوكادو وتورد لزبناء أوروبيين.",
       "Produit des tomates de petit calibre, des agrumes, du raisin et des avocats pour des clients européens."
     ],
     "reason": [
@@ -41,7 +41,7 @@ const prospectCompanies = [
       "Maroc · bureau européen à Brest, France"
     ],
     "activity": [
-      "تسوّق الحمضيات والطماطم والشمام والتوت الأزرق والأفوكادو المغربي.",
+      "تسوق الحمضيات والطماطم والشمام والتوت الأزرق والأفوكادو المغربي.",
       "Commercialise des agrumes, tomates, melons, myrtilles et avocats du Maroc."
     ],
     "reason": [
@@ -68,15 +68,15 @@ const prospectCompanies = [
     "official": "https://www.lymouna-matysha.com/",
     "logoUrl": "https://www.lymouna-matysha.com/wp-content/uploads/2016/04/logos-1.png",
     "location": [
-      "منطقة أكادير، المغرب · بربينيان، فرنسا",
+      "منطقة أكادير، المغرب · بيربينيان، فرنسا",
       "Région d’Agadir, Maroc · Perpignan, France"
     ],
     "activity": [
-      "ينتج الحمضيات ويعبئ المحاصيل جنوب أكادير، وله مكتب تجاري في بربينيان.",
+      "ينتج الحمضيات ويعبئ المحاصيل جنوب أكادير، وله مكتب تجاري في بيربينيان.",
       "Produit des agrumes, conditionne les récoltes au sud d’Agadir et dispose d’un bureau commercial à Perpignan."
     ],
     "reason": [
-      "يمكن مخاطبة فريق بربينيان بشأن نقل الحمضيات من محطة التعبئة المغربية.",
+      "يمكن مخاطبة فريق بيربينيان بشأن نقل الحمضيات من محطة التعبئة المغربية.",
       "Proposer au bureau de Perpignan des enlèvements d’agrumes à la station marocaine."
     ],
     "similar": "Azura groupe",
@@ -108,11 +108,11 @@ const prospectCompanies = [
       "Berkane, Maroc"
     ],
     "activity": [
-      "ينتج ويصدّر حمضيات بركان، ومنها الكلمنتين. ويذكر أسواقًا في غرب أوروبا وشمالها.",
+      "ينتج ويصدر حمضيات بركان، ومنها الكلمنتين. ويذكر أسواقا في غرب أوروبا وشمالها.",
       "Produit et exporte les agrumes de Berkane, dont la clémentine. Le groupe cite des débouchés en Europe occidentale et septentrionale."
     ],
     "reason": [
-      "موسم الكلمنتين فرصة لعرض شاحنة مبرّدة من بركان بحسب وجهة الطلب.",
+      "موسم الكلمنتين فرصة لعرض شاحنة مبردة من بركان بحسب وجهة الطلب.",
       "Pendant la campagne des clémentines, proposer un camion frigorifique au départ de Berkane selon la destination commandée."
     ],
     "similar": "Azura groupe",
@@ -139,7 +139,7 @@ const prospectCompanies = [
       "Agadir, Maroc"
     ],
     "activity": [
-      "يصدّر طماطم وفلفلًا وكوسا من سوس ماسة، ويعلن النقل البري المبرد إلى فرنسا وبلجيكا.",
+      "يصدر الطماطم والفلفل والقرع الأخضر (الكوسا) من سوس ماسة، ويعلن النقل البري المبرد إلى فرنسا وبلجيكا.",
       "Exporte tomates, poivrons et courgettes du Souss-Massa et annonce des livraisons frigorifiques par route en France et en Belgique."
     ],
     "reason": [
@@ -166,11 +166,11 @@ const prospectCompanies = [
       "Agadir, Maroc"
     ],
     "activity": [
-      "مصدّر خضار وحمضيات مغربية إلى أسواق أوروبية وأفريقية. تشمل منتجاته الطماطم والفلفل والكوسا.",
+      "مصدر خضر وحمضيات مغربية إلى أسواق أوروبية وأفريقية. تشمل منتجاته الطماطم والفلفل والقرع الأخضر (الكوسا).",
       "Exporte des légumes et agrumes marocains vers l’Europe et l’Afrique, notamment tomates, poivrons et courgettes."
     ],
     "reason": [
-      "يمكن طلب مواعيد الشحنات الأوروبية المقبلة وعرض نقل أحد أصناف الخضار.",
+      "يمكن طلب مواعيد الشحنات الأوروبية المقبلة وعرض نقل أحد أصناف الخضر.",
       "Demander les prochaines dates d’expédition vers l’Europe pour proposer un transport sur une référence maraîchère."
     ],
     "similar": "Azura groupe",
@@ -193,11 +193,11 @@ const prospectCompanies = [
       "Agadir, Maroc"
     ],
     "activity": [
-      "تختار وتعبئ الخضار والفواكه المغربية للسوق الفرنسية، ومن منتجاتها الطماطم والفلفل.",
+      "تختار وتعبئ الخضر والفواكه المغربية للسوق الفرنسية، ومن منتجاتها الطماطم والفلفل.",
       "Sélectionne et conditionne des fruits et légumes marocains, dont tomates et poivrons, pour le marché français."
     ],
     "reason": [
-      "يمكن عرض استلام شحنة من أكادير بعد تحديد سوق الجملة الفرنسي المستلِم.",
+      "يمكن عرض نقل شحنة من أكادير بعد تحديد سوق الجملة المستلم في فرنسا.",
       "Proposer un enlèvement à Agadir après identification du marché de gros français destinataire."
     ],
     "similar": "Azura groupe",
@@ -225,11 +225,11 @@ const prospectCompanies = [
       "Aït Iazza, Taroudant, Maroc"
     ],
     "activity": [
-      "تعاونية تصدّر الحمضيات والخضار المبكرة تحت علامة COPAG Delight، وتذكر بريطانيا والدول الإسكندنافية بين أسواقها.",
+      "تعاونية تصدر الحمضيات والخضر المبكرة تحت علامة COPAG Delight، وتذكر بريطانيا والدول الإسكندنافية بين أسواقها.",
       "Coopérative exportatrice d’agrumes et de primeurs sous la marque COPAG Delight ; elle cite notamment la Grande-Bretagne et la Scandinavie."
     ],
     "reason": [
-      "يمكن تقديم عرض موسمي لنقل الحمضيات إلى مشترٍ أوروبي عبر وحدة التصدير Prim’Atlas.",
+      "يمكن تقديم عرض موسمي لنقل الحمضيات إلى مشتر أوروبي عبر وحدة التصدير Prim’Atlas.",
       "Présenter à Prim’Atlas une offre saisonnière pour acheminer les agrumes vers un acheteur européen."
     ],
     "similar": "Azura groupe",
@@ -256,7 +256,7 @@ const prospectCompanies = [
       "Agadir, Maroc"
     ],
     "activity": [
-      "تجمع مصدّرين للحمضيات والخضار، وتذكر السوق الإسكندنافية واستلام المنصات في ميناء أكادير.",
+      "تجمع مصدرين للحمضيات والخضر، وتذكر السوق الإسكندنافية واستلام المنصات في ميناء أكادير.",
       "Regroupe des exportateurs d’agrumes et de légumes. L’organisation cite le marché scandinave et la réception des palettes au port d’Agadir."
     ],
     "reason": [
@@ -291,7 +291,7 @@ const prospectCompanies = [
       "Agadir, Maroc"
     ],
     "activity": [
-      "تورّد خضارًا وفواكه مغربية إلى أسواق أوروبا وتذكر عبور طنجة المتوسط–الجزيرة الخضراء أو الناظور–ألمرية.",
+      "تورد الخضر والفواكه المغربية إلى أسواق أوروبا وتذكر عبور طنجة المتوسط–الجزيرة الخضراء أو الناظور–ألمرية.",
       "Approvisionne les marchés européens en fruits et légumes marocains via Tanger Med–Algésiras ou Nador–Almería."
     ],
     "reason": [
@@ -322,7 +322,7 @@ const prospectCompanies = [
       "Moulay Bousselham et Agadir, Maroc"
     ],
     "activity": [
-      "تزرع التوت الأزرق في المغرب وتورّده لأسواق أوروبا.",
+      "تزرع التوت الأزرق في المغرب وتورده لأسواق أوروبا.",
       "Cultive des myrtilles au Maroc pour les marchés européens."
     ],
     "reason": [
@@ -357,7 +357,7 @@ const prospectCompanies = [
       "Cultive des myrtilles au Maroc pour compléter son offre dans l’UE et au Royaume-Uni."
     ],
     "reason": [
-      "عرض سعة تبريد في الأسابيع التي يغطي فيها المحصول المغربي نقص الإنتاج من بلدان أخرى.",
+      "اقتراح طاقة نقل مبرد في الأسابيع التي يغطي فيها المحصول المغربي نقص الإنتاج من بلدان أخرى.",
       "Proposer des camions pendant les semaines où la récolte marocaine prend le relais des autres origines."
     ],
     "similar": "Atlantic blue berries maroc",
@@ -381,7 +381,7 @@ const prospectCompanies = [
       "Almonte, Espagne ; production au Maroc"
     ],
     "activity": [
-      "تنتج الفراولة والتوت في المغرب وإسبانيا والبرتغال وتورّد لمتاجر أوروبية.",
+      "تنتج الفراولة والتوت في المغرب وإسبانيا والبرتغال وتورد لمتاجر أوروبية.",
       "Produit des fraises et autres fruits rouges au Maroc, en Espagne et au Portugal pour la distribution européenne."
     ],
     "reason": [
@@ -408,7 +408,7 @@ const prospectCompanies = [
       "Chtouka-Aït Baha, Maroc"
     ],
     "activity": [
-      "تزرع الطماطم والتوت وتصدّرهما. تشمل أسواقها فرنسا وإسبانيا وهولندا.",
+      "تزرع الطماطم والتوت وتصدرهما. تشمل أسواقها فرنسا وإسبانيا وهولندا.",
       "Cultive et exporte tomates et fruits rouges. Sa carte commerciale inclut la France, l’Espagne et les Pays-Bas."
     ],
     "reason": [
@@ -439,7 +439,7 @@ const prospectCompanies = [
       "Kénitra, Maroc ; Laon et Perpignan, France"
     ],
     "activity": [
-      "لها محطة قرب القنيطرة. تستخدم فراولة وتوتًا مغربيين في هريس تصنعه في فرنسا.",
+      "لها محطة قرب القنيطرة. تستخدم فراولة وتوتا مغربيين في هريس تصنعه في فرنسا.",
       "Dispose d’une station près de Kénitra. Une purée fabriquée en France incorpore des fraises et des framboises d’origine marocaine."
     ],
     "reason": [
@@ -470,7 +470,7 @@ const prospectCompanies = [
       "Rotterdam, Pays-Bas"
     ],
     "activity": [
-      "تستورد من المغرب حمضيات وفلفلًا وطماطم وتوتًا، وتوزّعها في أسواق أوروبية.",
+      "تستورد من المغرب حمضيات وفلفلا وطماطم وتوتا، وتوزعها في أسواق أوروبية.",
       "Importe du Maroc agrumes, poivrons, tomates et fruits rouges pour la distribution européenne."
     ],
     "reason": [
@@ -497,7 +497,7 @@ const prospectCompanies = [
       "Larache, Maroc ; Rotterdam, Pays-Bas"
     ],
     "activity": [
-      "مورّد أوروبي للأفوكادو والتوت المغربي. للمجموعة محطة تعبئة وتصدير في العرائش.",
+      "مورد أوروبي للأفوكادو والتوت المغربي. للمجموعة محطة تعبئة وتصدير في العرائش.",
       "Fournit des avocats et des fruits rouges marocains en Europe. Le groupe dispose d’une station d’export à Larache."
     ],
     "reason": [
@@ -528,11 +528,11 @@ const prospectCompanies = [
       "De Lier, Pays-Bas"
     ],
     "activity": [
-      "تستورد فواكه وخضارًا من المغرب وتبيع في أوروبا، منها فرنسا وبلجيكا وهولندا.",
+      "تستورد الفواكه والخضر من المغرب وتبيع في أوروبا، منها فرنسا وبلجيكا وهولندا.",
       "Importe des fruits et légumes du Maroc et vend notamment en France, en Belgique et aux Pays-Bas."
     ],
     "reason": [
-      "تقبل طلبات تبدأ بنصف منصة نقالة وصولًا إلى حمولة كاملة؛ يناسبها عرض شحن مشترك.",
+      "تقبل طلبات تبدأ بنصف منصة نقالة وصولا إلى حمولة كاملة؛ يناسبها عرض شحن مشترك.",
       "Ses commandes vont d’une demi-palette au camion complet ; le groupage est une piste à proposer."
     ],
     "similar": "Azura groupe",
@@ -555,7 +555,7 @@ const prospectCompanies = [
       "Perpignan, France"
     ],
     "activity": [
-      "تستورد الخضار والفاكهة من المغرب وإسبانيا وتوزّعها في أوروبا عبر منصة سان شارل.",
+      "تستورد الخضر والفاكهة من المغرب وإسبانيا وتوزعها في أوروبا عبر منصة سان شارل.",
       "Importe des fruits et légumes du Maroc et d’Espagne et les distribue en Europe depuis Saint-Charles."
     ],
     "reason": [
@@ -582,7 +582,7 @@ const prospectCompanies = [
       "Zouada, Larache, Maroc"
     ],
     "activity": [
-      "تزرع التوت والفراولة في شمال المغرب وتورّدهما طازجين إلى بريطانيا وأسواق أوروبية.",
+      "تزرع التوت والفراولة في شمال المغرب وتوردهما طازجين إلى بريطانيا وأسواق أوروبية.",
       "Cultive des fruits rouges dans le nord du Maroc et les livre frais au Royaume-Uni et en Europe."
     ],
     "reason": [
@@ -609,7 +609,7 @@ const prospectCompanies = [
       "Maroc"
     ],
     "activity": [
-      "سلسلة متاجر تبيع الفواكه والخضار الطازجة.",
+      "سلسلة متاجر تبيع الفواكه والخضر الطازجة.",
       "Enseigne de grande distribution proposant des fruits et légumes frais."
     ],
     "reason": [
@@ -652,7 +652,7 @@ const prospectCompanies = [
       "Entité marocaine de Fresh Del Monte, bénéficiaire d’un contingent d’importation de pommes de l’UE."
     ],
     "reason": [
-      "تتيح حصة ربيع 2026 مدخلًا للتواصل بشأن نقل التفاح في الموسم المقبل. الكمية المشحونة فعليًا غير معلنة.",
+      "يمكن التواصل بشأن نقل التفاح في الموسم المقبل استنادا إلى حصة ربيع 2026. الكمية المشحونة فعليا غير معلنة.",
       "L’attribution du printemps 2026 justifie un contact pour les prochains retours de pommes. Le tonnage réellement transporté n’est pas publié."
     ],
     "similar": "SUN NATURE SARLAU",
@@ -687,7 +687,7 @@ const prospectCompanies = [
       "Importateur de fromages et de charcuteries d’Europe pour les hôtels et restaurants marocains."
     ],
     "reason": [
-      "اطلب نقاط تحميل الأجبان الأوروبية ومواعيدها لعرض رحلة عودة مبرّدة.",
+      "اطلب نقاط تحميل الأجبان الأوروبية ومواعيدها لعرض رحلة عودة مبردة.",
       "Demander les points d’enlèvement européens et les dates des commandes de fromage pour chiffrer un retour au froid."
     ],
     "similar": "ALONSO",
@@ -714,7 +714,7 @@ const prospectCompanies = [
       "Kénitra, Maroc"
     ],
     "activity": [
-      "تصنّع الموزاريلا في المغرب وتستورد أصناف جبن، منها أجبان هولندية في كتالوجها.",
+      "تصنع الموزاريلا في المغرب وتستورد أصناف جبن، منها أجبان هولندية في دليل منتجاتها.",
       "Fabricant marocain de mozzarella et importateur de fromages, dont une gamme néerlandaise dans son catalogue."
     ],
     "reason": [
@@ -753,7 +753,7 @@ const prospectCompanies = [
       "Importateur et distributeur de produits de la mer, dont des bâtonnets de surimi surgelés d’origine espagnole."
     ],
     "reason": [
-      "ملاءمة مباشرة لشاحنة عائدة من إسبانيا إذا طابقت درجة التجميد المطلوبة.",
+      "فرصة لحمولة عودة من إسبانيا إذا كانت الشاحنة تحافظ على درجة التجميد المطلوبة.",
       "Un lot de surimi peut convenir à un retour d’Espagne si la remorque tient la température de congélation demandée."
     ],
     "similar": "Azura groupe",
@@ -819,7 +819,7 @@ const prospectCompanies = [
       "France"
     ],
     "activity": [
-      "شركة فرنسية تصنّع الخبز والمعجنات المجمدة. تعرض Joyfood في المغرب منتجاتها بموجب شراكة توزيع.",
+      "شركة فرنسية تصنع الخبز والمعجنات المجمدة. تعرض Joyfood في المغرب منتجاتها بموجب شراكة توزيع.",
       "Fabricant français de pains et viennoiseries surgelés. Joyfood référence ses produits dans le cadre d’un partenariat de distribution au Maroc."
     ],
     "reason": [
@@ -854,7 +854,7 @@ const prospectCompanies = [
       "Bouskoura, Maroc"
     ],
     "activity": [
-      "علامة مغربية لتجهيز وتوزيع منتجات البحر. تعرض سلمونًا طازجًا مستزرعًا في النرويج.",
+      "علامة مغربية لتجهيز وتوزيع منتجات البحر. تعرض سلمونا طازجا مستزرعا في النرويج.",
       "Marque marocaine de transformation et distribution de produits de la mer. Sa gamme comprend du saumon frais élevé en Norvège."
     ],
     "reason": [
@@ -889,11 +889,11 @@ const prospectCompanies = [
       "Casablanca et Agadir, Maroc"
     ],
     "activity": [
-      "تستورد تقاوي بطاطس معتمدة وتمثّل تعاونية Agrico الهولندية في المغرب.",
+      "تستورد بذور بطاطس معتمدة وتمثل تعاونية Agrico الهولندية في المغرب.",
       "Importateur de plants de pomme de terre certifiés et représentant d’Agrico, coopérative néerlandaise, au Maroc."
     ],
     "reason": [
-      "اطلب موعد دفعة التقاوي وتعليمات الحرارة والتهوية لتحديد ملاءمة شاحنة العودة.",
+      "اطلب موعد دفعة بذور البطاطس وتعليمات الحرارة والتهوية لتحديد ملاءمة شاحنة العودة.",
       "Demander le calendrier des lots et leurs consignes de température et de ventilation avant de proposer le véhicule de retour."
     ],
     "similar": "Azura groupe",
@@ -920,7 +920,7 @@ const prospectCompanies = [
       "Casablanca, Maroc"
     ],
     "activity": [
-      "تستورد منتجات الألبان وتوزعها. يشمل كتالوجها أجبان Quesos El Pastor الإسبانية.",
+      "تستورد منتجات الألبان وتوزعها. يشمل دليل منتجاتها أجبان Quesos El Pastor الإسبانية.",
       "Importateur et distributeur de produits laitiers. Son portefeuille inclut le fromager espagnol Quesos El Pastor."
     ],
     "reason": [
@@ -951,3 +951,4 @@ const prospectCompanies = [
     "similarSlug": "alonso"
   }
 ];
+

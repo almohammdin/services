@@ -1,143 +1,227 @@
-'use strict';
-/* Decision-focused overview. Reads existing records; never creates or changes them. */
+/* Read-only owner overview. Uses recorded data without changing it. */
 (function (global) {
+  'use strict';
   const text = (fr, ar, en, es) => q(fr, ar, en, es);
   const clean = value => esc(String(value == null ? '' : value));
-  const active = (source, kind) => (Array.isArray(source[kind]) ? source[kind] : []).filter(x => !x.deletedAt);
-  const knownAmount = value => value != null && String(value).trim() !== '' && Number.isFinite(Number(value)) && Number(value) >= 0;
-  const dateValid = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value + 'T12:00:00Z')) && new Date(value + 'T12:00:00Z').toISOString().slice(0, 10) === value;
-  const due = (value, day) => dateValid(value) && value <= day;
   const currencies = ['EUR', 'MAD'];
+  const gateKeys = ['demand', 'margin', 'cash', 'permits', 'contract', 'authority'];
   const terminalDecisions = ['approval_recorded', 'declined'];
-  const taskTemplate = x => /^(seed-|plan-|marketing-week-|ops-)/.test(x.id || '');
-  function summarise(source, governance, day) {
-    const candidates = [], finance = active(source, 'finance'), payments = active(source, 'payments');
-    const openInvoices = [], overdue = [], missingDue = [];
-    const byCurrency = Object.fromEntries(currencies.map(c => [c, { amount: 0, count: 0 }]));
-    const balance = x => Math.max(0, Number(x.amount) - payments.filter(p => p.financeId === x.id && knownAmount(p.amount)).reduce((sum, p) => sum + Number(p.amount), 0));
-    for (const invoice of finance.filter(x => x.kind === 'invoice' && currencies.includes(x.currency) && knownAmount(x.amount))) {
-      const remaining = balance(invoice);
+  const words = {
+    title: ['Vue d’ensemble', 'نظرة عامة', 'Overview', 'Resumen'],
+    intro: ['Retours, créances et décisions selon les dossiers disponibles.', 'رحلات العودة، والمستحقات، والقرارات بحسب السجلات المتاحة.', 'Return trips, receivables and decisions from available records.', 'Retornos, cobros pendientes y decisiones según los registros disponibles.'],
+    waiting: ['En attente de données', 'بانتظار البيانات', 'Awaiting data', 'A la espera de datos'],
+    returns: ['Retours enregistrés', 'رحلات العودة المسجلة', 'Recorded return trips', 'Retornos registrados'],
+    cumulative: ['Ensemble des dossiers enregistrés', 'إجمالي السجلات المتاحة', 'All recorded files', 'Todos los registros disponibles'],
+    open: ['En cours', 'رحلات مفتوحة', 'Open trips', 'Viajes abiertos'],
+    loaded: ['Avec chargement', 'عودة بحمولة', 'Returned loaded', 'Retornos con carga'],
+    empty: ['À vide', 'عودة فارغة', 'Returned empty', 'Retornos vacíos'],
+    cancelled: ['Annulés', 'رحلات ملغاة', 'Cancelled trips', 'Viajes cancelados'],
+    ratio: ['Part des retours chargés', 'نسبة العودة بحمولة', 'Share of loaded returns', 'Proporción de retornos con carga'],
+    closed: ['retours terminés, chargés ou à vide', 'رحلات عودة منجزة، بحمولة أو فارغة', 'completed returns, loaded or empty', 'retornos terminados, con carga o vacíos'],
+    tripRegister: ['Détail des retours', 'تفاصيل رحلات العودة', 'Return-trip details', 'Detalle de los retornos'],
+    finance: ['Créances à encaisser', 'المستحقات والتحصيل', 'Receivables', 'Cobros pendientes'],
+    balance: ['Solde restant enregistré', 'الرصيد المتبقي المسجل', 'Recorded outstanding balance', 'Saldo pendiente registrado'],
+    financialNote: ['Soldes actuels après les règlements enregistrés, par devise.', 'الأرصدة الحالية بعد التحصيل المسجل، لكل عملة على حدة.', 'Current balances after recorded payments, by currency.', 'Saldos actuales tras los cobros registrados, por moneda.'],
+    overdue: ['Dont échu', 'المتأخر بحسب تواريخ الاستحقاق', 'Of which overdue', 'De los cuales vencidos'],
+    incompleteInvoices: ['Factures non incluses : montant, devise ou règlement incomplet.', 'فواتير غير محتسبة: بيانات المبلغ أو العملة أو التحصيل غير مكتملة.', 'Invoices excluded: incomplete amount, currency or payment data.', 'Facturas excluidas: datos incompletos de importe, moneda o cobro.'],
+    missingDue: ['Factures ouvertes sans date d’échéance', 'فواتير مفتوحة دون تاريخ استحقاق', 'Open invoices without a due date', 'Facturas abiertas sin fecha de vencimiento'],
+    invoiceRegister: ['Détail des factures', 'تفاصيل الفواتير', 'Invoice details', 'Detalle de facturas'],
+    decisions: ['Dossiers de décision', 'ملفات القرار', 'Decision files', 'Expedientes de decisión'],
+    ready: ['Prêts à examiner selon les conditions saisies', 'جاهزة للمراجعة بحسب الشروط المسجلة', 'Ready for review by recorded conditions', 'Listos para revisión según las condiciones registradas'],
+    needsData: ['Dossiers incomplets', 'ملفات تحتاج استكمالا', 'Incomplete files', 'Expedientes incompletos'],
+    decisionRegister: ['Détail des décisions', 'تفاصيل القرارات', 'Decision details', 'Detalle de decisiones'],
+    review: ['À examiner', 'للمراجعة', 'For review', 'Para revisión'],
+    reviewNote: ['Dossiers prêts et échéances atteintes selon les dates enregistrées.', 'ملفات جاهزة ومواعيد حلت بحسب التواريخ المسجلة.', 'Ready files and dates reached according to recorded dates.', 'Expedientes listos y plazos alcanzados según las fechas registradas.'],
+    noReview: ['Aucun élément correspondant dans les dossiers disponibles.', 'لا تظهر بنود للمراجعة وفق السجلات المتاحة.', 'No matching review items in the available records.', 'No aparecen elementos de revisión en los registros disponibles.'],
+    decisionDue: ['Date de revue atteinte ; dossier encore incomplet', 'حل موعد المراجعة والملف غير مكتمل', 'Review date reached; file still incomplete', 'Fecha de revisión alcanzada; expediente incompleto'],
+    invoiceDue: ['Solde au-delà de la date d’échéance', 'رصيد تجاوز تاريخ الاستحقاق', 'Balance past the due date', 'Saldo posterior al vencimiento'],
+    firstThree: ['Les 3 premiers éléments sur', 'أول 3 بنود من أصل', 'First 3 items of', 'Primeros 3 elementos de'],
+    results: ['Derniers résultats enregistrés', 'آخر النتائج المسجلة', 'Latest recorded results', 'Últimos resultados registrados'],
+    resultsNote: ['Selon les dates d’exécution, de paiement ou d’approbation enregistrées.', 'بحسب تواريخ الإنجاز أو التحصيل أو الاعتماد المسجلة.', 'By recorded completion, payment or approval dates.', 'Según fechas registradas de ejecución, cobro o aprobación.'],
+    paymentResult: ['Encaissement enregistré', 'تحصيل مسجل', 'Collection recorded', 'Cobro registrado'],
+    taskResult: ['Action achevée avec justificatif', 'مهمة منجزة بدليل مسجل', 'Task completed with recorded evidence', 'Tarea terminada con evidencia registrada'],
+    approvalResult: ['Approbation enregistrée', 'اعتماد مسجل', 'Approval recorded', 'Aprobación registrada'],
+    source: ['Source', 'المصدر', 'Source', 'Fuente'],
+    tripSource: ['Registre des retours', 'سجل رحلات العودة', 'Return-trip register', 'Registro de retornos'],
+    invoiceSource: ['Registre des factures et règlements', 'سجل الفواتير والتحصيل', 'Invoice and payment register', 'Registro de facturas y cobros'],
+    decisionSource: ['Registre des décisions', 'سجل القرارات', 'Decision register', 'Registro de decisiones'],
+    taskSource: ['Registre des actions', 'سجل المهام', 'Task register', 'Registro de tareas'],
+    status: ['Statut enregistré', 'الحالة المسجلة', 'Recorded status', 'Estado registrado'],
+    owner: ['Responsable enregistré', 'المسؤول المسجل', 'Recorded owner', 'Responsable registrado'],
+    company: ['Client', 'الزبون', 'Customer', 'Cliente'],
+    route: ['Trajet', 'المسار', 'Route', 'Ruta'],
+    vehicle: ['Véhicule', 'الشاحنة', 'Vehicle', 'Vehículo'],
+    available: ['Disponibilité enregistrée', 'تاريخ التوفر المسجل', 'Recorded availability', 'Disponibilidad registrada'],
+    completed: ['Date d’exécution', 'تاريخ الإنجاز', 'Completion date', 'Fecha de ejecución'],
+    due: ['Date d’échéance', 'تاريخ الاستحقاق', 'Due date', 'Fecha de vencimiento'],
+    target: ['Date de revue prévue', 'موعد المراجعة المسجل', 'Recorded review date', 'Fecha de revisión registrada'],
+    amount: ['Montant enregistré', 'المبلغ المسجل', 'Recorded amount', 'Importe registrado'],
+    paid: ['Règlements enregistrés', 'التحصيل المسجل', 'Recorded payments', 'Cobros registrados'],
+    paymentDate: ['Date du règlement', 'تاريخ التحصيل', 'Payment date', 'Fecha de cobro'],
+    summary: ['Résumé', 'الملخص', 'Summary', 'Resumen'],
+    rationale: ['Motif enregistré', 'مبررات القرار المسجلة', 'Recorded rationale', 'Motivo registrado'],
+    evidence: ['Justificatif enregistré', 'الدليل المسجل', 'Recorded evidence', 'Evidencia registrada'],
+    evidenceLink: ['Lien justificatif', 'رابط الدليل', 'Evidence link', 'Enlace de evidencia'],
+    sourceLink: ['Lien de la source', 'رابط المصدر', 'Source link', 'Enlace de la fuente'],
+    notes: ['Notes enregistrées', 'ملاحظات مسجلة', 'Recorded notes', 'Notas registradas'],
+    lastUpdate: ['Dernière modification enregistrée', 'آخر تعديل مسجل', 'Last recorded update', 'Última modificación registrada'],
+    local: ['Source : dossiers enregistrés dans ce navigateur. Exemples exclus.', 'المصدر: السجلات المحفوظة في هذا المتصفح. الأمثلة غير محتسبة.', 'Source: records saved in this browser. Examples are excluded.', 'Fuente: registros guardados en este navegador. Se excluyen los ejemplos.'],
+    searching: ['Recherche de chargement', 'البحث عن حمولة', 'Searching for a load', 'Búsqueda de carga'],
+    negotiating: ['Négociation en cours', 'تفاوض جار', 'Negotiating', 'En negociación'],
+    reserved: ['Réservé', 'حجز مسجل', 'Reserved', 'Reservado'],
+    returned_loaded: ['Retour chargé enregistré', 'عودة بحمولة مسجلة', 'Loaded return recorded', 'Retorno con carga registrado'],
+    returned_empty: ['Retour à vide enregistré', 'عودة فارغة مسجلة', 'Empty return recorded', 'Retorno vacío registrado'],
+    draft: ['Brouillon', 'مسودة', 'Draft', 'Borrador'],
+    needs_data: ['Données incomplètes', 'بيانات غير مكتملة', 'Incomplete data', 'Datos incompletos'],
+    approval_recorded: ['Approbation enregistrée', 'اعتماد مسجل', 'Approval recorded', 'Aprobación registrada'],
+    declined: ['Refus enregistré', 'رفض مسجل', 'Decline recorded', 'Rechazo registrado'],
+    met: ['Condition renseignée avec preuve', 'شرط مستوفى بحسب الدليل المسجل', 'Condition met by recorded evidence', 'Condición cumplida según la evidencia registrada'],
+    failed: ['Condition non remplie', 'شرط غير مستوفى', 'Condition not met', 'Condición no cumplida'],
+    unknown: ['À vérifier', 'بانتظار التحقق', 'Awaiting verification', 'Pendiente de verificación'],
+    demand: ['Demande', 'الطلب', 'Demand', 'Demanda'],
+    margin: ['Marge', 'الهامش', 'Margin', 'Margen'],
+    cash: ['Trésorerie', 'السيولة', 'Cash flow', 'Tesorería'],
+    permits: ['Autorisations', 'التراخيص', 'Permits', 'Permisos'],
+    contract: ['Contrat', 'العقد', 'Contract', 'Contrato'],
+    authority: ['Autorité', 'الصلاحية', 'Authority', 'Facultad']
+  };
+  const label = key => words[key] ? text(...words[key]) : label('waiting');
+  const hasText = value => typeof value === 'string' && value.trim() !== '';
+  const isExample = row => row.demo === true || row.demo === 'true' || row.isExample === true || row.isExample === 'true' || ['demo', 'example'].includes(row.dataKind);
+  const active = (source, kind) => (Array.isArray(source && source[kind]) ? source[kind] : []).filter(row => row && !row.deletedAt && !isExample(row));
+  const knownAmount = value => ['string', 'number'].includes(typeof value) && String(value).trim() !== '' && Number.isFinite(Number(value)) && Number(value) >= 0;
+  const dateValid = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value + 'T12:00:00Z')) && new Date(value + 'T12:00:00Z').toISOString().slice(0, 10) === value;
+  const stampValid = value => typeof value === 'string' && dateValid(value.slice(0, 10)) && (value.length === 10 || /^\d{4}-\d{2}-\d{2}T/.test(value)) && Number.isFinite(Date.parse(value));
+  const safeUrl = value => {
+    if (!hasText(value)) return '';
+    try { const url = new URL(value); return ['https:', 'http:'].includes(url.protocol) && !url.username && !url.password ? url.href : ''; } catch { return ''; }
+  };
+  const ready = decision => decision.status === 'ready' && gateKeys.every(key => {
+    const gate = decision.gates && decision.gates[key];
+    return gate && gate.status === 'met' && (hasText(gate.evidence) || safeUrl(gate.url));
+  });
+  const completedTask = row => row.status === 'done' && hasText(row.evidence) && dateValid(row.completedDate);
+
+  function summarise(source = {}, governance = {}, day) {
+    const tripRows = active(source, 'returns');
+    const finance = active(source, 'finance').filter(row => row.kind === 'invoice');
+    const payments = active(source, 'payments');
+    const decisions = active(governance, 'decisions').filter(row => row.demo === false);
+    const byCurrency = Object.fromEntries(currencies.map(currency => [currency, { amount: 0, count: 0, invoiceCount: 0, overdueAmount: 0, overdueCount: 0 }]));
+    const candidates = [], invoiceRows = [], missingDue = [], overdue = [];
+    for (const row of finance) {
+      const linkedPayments = payments.filter(payment => payment.financeId === row.id);
+      const complete = knownAmount(row.amount) && currencies.includes(row.currency) && linkedPayments.every(payment => knownAmount(payment.amount));
+      const paid = linkedPayments.filter(payment => knownAmount(payment.amount)).reduce((sum, payment) => sum + Number(payment.amount), 0);
+      const remaining = complete ? Math.max(0, Number(row.amount) - paid) : null;
+      const invoice = { row, remaining, paid: complete ? paid : null };
+      invoiceRows.push(invoice);
+      if (!complete) continue;
+      const group = byCurrency[row.currency];
+      group.invoiceCount++;
+      group.amount += remaining;
       if (remaining <= 0.000001) continue;
-      openInvoices.push(invoice);
-      if (!dateValid(invoice.due)) missingDue.push(invoice);
-      if (dateValid(invoice.due) && invoice.due < day) {
+      group.count++;
+      if (!dateValid(row.due)) missingDue.push(row);
+      if (dateValid(day) && dateValid(row.due) && row.due < day) {
+        group.overdueAmount += remaining;
+        group.overdueCount++;
         overdue.push(invoice);
-        byCurrency[invoice.currency].amount += remaining;
-        byCurrency[invoice.currency].count++;
-        candidates.push({ kind: 'invoice', id: invoice.id, row: invoice, when: invoice.due, rank: 20, remaining });
+        candidates.push({ kind: 'invoice', id: row.id, row, when: row.due, remaining, paid, rank: 20 });
       }
     }
-    const decisions = ((governance && governance.decisions) || []).filter(x => x.demo === false);
-    for (const decision of decisions.filter(x => !terminalDecisions.includes(x.status))) {
-      if (decision.status === 'ready' || due(decision.targetDate, day)) candidates.push({ kind: 'decision', id: decision.id, row: decision, when: decision.targetDate || '', rank: decision.status === 'ready' ? 10 : 30 });
-    }
-    for (const lead of active(source, 'leads').filter(x => !['lost', 'optout'].includes(x.status) && due(x.follow, day))) {
-      candidates.push({ kind: 'lead', id: lead.id, row: lead, when: lead.follow, rank: 40 });
-    }
-    for (const task of active(source, 'tasks').filter(x => x.status !== 'done')) {
-      const untouched = taskTemplate(task) && task.status === 'todo' && !task.updatedAt && !task.createdAt && !task.due;
-      if (!untouched && (task.status === 'blocked' || due(task.due, day))) candidates.push({ kind: 'task', id: task.id, row: task, when: task.due || '', rank: task.status === 'blocked' ? 35 : 50 });
-    }
-    for (const trip of active(source, 'returns').filter(x => ['searching', 'negotiating'].includes(x.status) && due(x.available, day))) {
-      candidates.push({ kind: 'trip', id: trip.id, row: trip, when: trip.available, rank: 60 });
+    for (const row of decisions.filter(row => !terminalDecisions.includes(row.status))) {
+      if (ready(row)) candidates.push({ kind: 'decision', id: row.id, row, when: dateValid(row.targetDate) ? row.targetDate : '', ready: true, rank: 10 });
+      else if (dateValid(day) && dateValid(row.targetDate) && row.targetDate <= day) candidates.push({ kind: 'decision', id: row.id, row, when: row.targetDate, ready: false, rank: 30 });
     }
     candidates.sort((a, b) => a.rank - b.rank || (a.when || '9999').localeCompare(b.when || '9999') || String(a.id).localeCompare(String(b.id)));
-    return { candidates, visible: candidates.slice(0, 5), decisions, overdue, byCurrency, missingDue,
-      openInvoices, invoiceCount: finance.filter(x => x.kind === 'invoice').length,
-      incompleteInvoices: finance.filter(x => x.kind === 'invoice' && (!knownAmount(x.amount) || !currencies.includes(x.currency))).length,
-      tripCount: active(source, 'returns').length,
-      operationalCount: ['returns', 'leads', 'finance', 'quotes', 'activities', 'payments'].reduce((n, k) => n + active(source, k).length, 0),
-      pendingDecisions: decisions.filter(x => !terminalDecisions.includes(x.status)).length };
+    const loaded = tripRows.filter(row => row.status === 'returned_loaded').length;
+    const empty = tripRows.filter(row => row.status === 'returned_empty').length;
+    const closed = loaded + empty;
+    const trips = { rows: tripRows, total: tripRows.length, open: tripRows.filter(row => ['searching', 'negotiating', 'reserved'].includes(row.status)).length, loaded, empty, closed, cancelled: tripRows.filter(row => row.status === 'cancelled').length, loadRatio: closed ? loaded / closed : null };
+    const results = [];
+    const past = value => dateValid(value) && (!dateValid(day) || value <= day);
+    for (const row of tripRows.filter(row => ['returned_loaded', 'returned_empty'].includes(row.status) && past(row.completedDate))) results.push({ kind: 'trip', id: row.id, row, when: row.completedDate });
+    for (const row of payments.filter(row => knownAmount(row.amount) && past(row.date))) {
+      const invoice = finance.find(invoice => invoice.id === row.financeId && currencies.includes(invoice.currency));
+      if (invoice) results.push({ kind: 'payment', id: row.id, row, invoice, currency: invoice.currency, when: row.date });
+    }
+    for (const row of active(source, 'tasks').filter(row => completedTask(row) && past(row.completedDate))) results.push({ kind: 'task', id: row.id, row, when: row.completedDate });
+    for (const row of decisions.filter(row => row.status === 'approval_recorded' && past(row.signedDate) && (hasText(row.approvalEvidence) || safeUrl(row.approvalUrl)))) results.push({ kind: 'approval', id: row.id, row, when: row.signedDate });
+    results.sort((a, b) => b.when.localeCompare(a.when) || String(a.id).localeCompare(String(b.id)));
+    const timestampRows = ['returns', 'finance', 'payments', 'leads', 'quotes', 'activities'].flatMap(kind => active(source, kind)).concat(decisions, active(source, 'tasks').filter(completedTask));
+    const timestamps = timestampRows.flatMap(row => [row.updatedAt, row.createdAt]).filter(stampValid).sort((a, b) => Date.parse(b) - Date.parse(a));
+    return { trips, decisions, readyDecisions: decisions.filter(ready), pendingDecisions: decisions.filter(row => !terminalDecisions.includes(row.status) && !ready(row)), byCurrency, invoiceRows, invoiceCount: finance.length, incompleteInvoices: invoiceRows.filter(invoice => invoice.remaining === null).length, missingDue, overdue, candidates, visible: candidates.slice(0, 3), results, recent: results.slice(0, 3), latestUpdate: timestamps[0] || null };
   }
-  const link = (route, label, className = 'maft-home-link') => `<a class="${className}" href="#${route}" data-home-route="${route}">${label}</a>`;
-  const amount = (n, currency) => `<bdi class="maft-home-money">${new Intl.NumberFormat('fr-FR-u-nu-latn', { maximumFractionDigits: 2 }).format(n)} ${currency}</bdi>`;
-  const owner = row => row.owner ? clean((data.settings || {})[row.owner] || row.owner) : text('Responsable à préciser', 'المسؤول يحدد عند المراجعة', 'Owner to be assigned', 'Responsable por asignar');
-  function rowTitle(item) {
-    if (item.kind === 'task') return clean(typeof taskTitle === 'function' ? taskTitle(item.row) : item.row.title);
-    if (item.kind === 'decision') return clean(item.row.title);
-    if (item.kind === 'lead') return clean(item.row.company);
-    return clean(item.row.ref || item.row.company || text('Dossier enregistré', 'سجل مدخل', 'Saved record', 'Registro guardado'));
+
+  const amount = (value, currency) => `<bdi class="maft-home-money">${new Intl.NumberFormat('fr-FR-u-nu-latn', { maximumFractionDigits: 2 }).format(value)} ${currency}</bdi>`;
+  const date = value => dateValid(value) ? `<time datetime="${clean(value)}">${clean(value)}</time>` : `<span class="maft-home-muted">${label('waiting')}</span>`;
+  const field = (name, value) => `<div><dt>${label(name)}</dt><dd>${value || label('waiting')}</dd></div>`;
+  const evidence = (value, url, linkLabel = 'evidenceLink') => `${hasText(value) ? `<p class="maft-home-evidence">${clean(value)}</p>` : ''}${safeUrl(url) ? `<a href="${clean(safeUrl(url))}" target="_blank" rel="noopener noreferrer">${label(linkLabel)}</a>` : ''}`;
+  const title = row => clean(row.ref || row.title || row.company || row.id || label('waiting'));
+  const recordedOwner = owner => typeof name === 'function' ? name(owner) : (typeof data !== 'undefined' && data.settings && data.settings[owner]) || owner;
+  const sourceNote = key => `<p class="maft-home-source">${label('source')}: ${label(key)}</p>`;
+  const record = (heading, content) => `<div class="maft-home-record"><h3>${heading}</h3>${content}</div>`;
+  const disclosure = (heading, content, className = '') => `<details class="maft-home-details ${className}"><summary>${heading}</summary><div class="maft-home-details-body">${content}</div></details>`;
+  function tripDetail(row) {
+    return `<dl class="maft-home-fields">${field('status', label(row.status))}${field('route', clean([row.origin, row.destination].filter(Boolean).join(' → ')))}${field('vehicle', clean(row.vehicle))}${field('available', date(row.available))}${field('completed', date(row.completedDate))}</dl>${evidence(row.notes)}${sourceNote('tripSource')}`;
   }
-  function rowReason(item) {
-    if (item.kind === 'invoice') return text('Solde à relancer', 'رصيد متأخر يحتاج متابعة', 'Overdue balance to follow up', 'Saldo vencido por reclamar') + ' · ' + amount(item.remaining, item.row.currency);
-    if (item.kind === 'decision') return item.row.status === 'ready'
-      ? text('Dossier prêt selon les données saisies', 'ملف جاهز للمراجعة بحسب الإدخال', 'Ready for review according to entered data', 'Listo para revisión según los datos')
-      : text('Échéance atteinte : compléter ou revoir le dossier', 'حل موعد المراجعة؛ استكمل الملف أو راجع وضعه', 'Review date reached: complete or review the file', 'Fecha alcanzada: completar o revisar expediente');
-    if (item.kind === 'lead') return text('Suivi commercial prévu', 'موعد متابعة مسجل مع العميل', 'Scheduled customer follow-up', 'Seguimiento comercial previsto');
-    if (item.kind === 'trip') return text('Disponibilité enregistrée : chercher ou revoir la charge', 'جاهزية مسجلة؛ متابعة البحث أو عرض الحمولة', 'Recorded availability: follow up the load search or offer', 'Disponibilidad registrada: revisar carga u oferta');
-    return item.row.status === 'blocked'
-      ? text('Action bloquée : préciser ce qui la débloque', 'مهمة متوقفة؛ حدد ما يلزم لاستكمالها', 'Blocked task: identify the next step', 'Tarea bloqueada: definir el siguiente paso')
-      : text('Action arrivée à échéance', 'مهمة حل موعدها', 'Task due for action', 'Tarea pendiente a su fecha');
+  function invoiceDetail(invoice) {
+    const row = invoice.row;
+    return `<dl class="maft-home-fields">${field('company', clean(row.company))}${field('amount', knownAmount(row.amount) && currencies.includes(row.currency) ? amount(Number(row.amount), row.currency) : '')}${field('paid', invoice.paid !== null ? amount(invoice.paid, row.currency) : '')}${field('balance', invoice.remaining !== null ? amount(invoice.remaining, row.currency) : '')}${field('due', date(row.due))}</dl>${evidence(row.notes)}${sourceNote('invoiceSource')}`;
   }
-  function rowAction(kind) {
-    return kind === 'invoice' ? text('Voir la facture', 'مراجعة الفاتورة', 'Review invoice', 'Revisar factura')
-      : kind === 'decision' ? text('Revoir le dossier', 'مراجعة القرار', 'Review decision', 'Revisar decisión')
-      : kind === 'trip' ? text('Voir la tournée', 'مراجعة الرجعة', 'Review return trip', 'Revisar retorno')
-      : kind === 'lead' ? text('Préparer le suivi', 'تجهيز المتابعة', 'Prepare follow-up', 'Preparar seguimiento')
-      : text('Ouvrir l’action', 'فتح المهمة', 'Open task', 'Abrir tarea');
+  function decisionDetail(row) {
+    const status = row.status === 'ready' && !ready(row) ? 'needs_data' : row.status;
+    const gates = gateKeys.map(key => {
+      const gate = (row.gates || {})[key] || {};
+      const state = gate.status === 'met' && !(hasText(gate.evidence) || safeUrl(gate.url)) ? 'unknown' : gate.status;
+      return `<li><strong>${label(key)}</strong><span>${label(['met', 'failed'].includes(state) ? state : 'unknown')}</span>${evidence(gate.evidence, gate.url)}</li>`;
+    }).join('');
+    return `<dl class="maft-home-fields">${field('status', label(status))}${field('owner', clean(row.owner))}${field('target', date(row.targetDate))}${field('summary', clean(row.summary))}${field('rationale', clean(row.rationale))}</dl><ul class="maft-home-gates">${gates}</ul>${evidence(row.approvalEvidence, row.approvalUrl)}${evidence(row.sourceLabel, row.sourceUrl, 'sourceLink')}${sourceNote('decisionSource')}`;
   }
-  function priorityRow(item) {
-    const meta = item.kind === 'invoice'
-      ? clean(item.row.company || '')
-      : owner(item.row);
-    return `<li class="maft-home-priority"><div class="maft-home-priority-body"><h3>${rowTitle(item)}</h3><p>${rowReason(item)}</p><div class="maft-home-meta">${meta}${item.when ? ` <span aria-hidden="true">·</span> <time datetime="${clean(item.when)}">${clean(item.when)}</time>` : ''}</div></div><button type="button" class="secondary" data-home-open="${item.kind}" data-home-id="${clean(item.id)}">${rowAction(item.kind)}</button></li>`;
+  function attention(item) {
+    const reason = item.kind === 'invoice' ? label('invoiceDue') : item.ready ? label('ready') : label('decisionDue');
+    return `<li>${disclosure(`<span class="maft-home-item-title">${title(item.row)}</span><span class="maft-home-item-reason">${reason}${item.kind === 'invoice' ? ` · ${amount(item.remaining, item.row.currency)}` : ''}</span>${item.when ? `<span class="maft-home-meta">${date(item.when)}</span>` : ''}`, item.kind === 'invoice' ? invoiceDetail(item) : decisionDetail(item.row), 'maft-home-item')}</li>`;
   }
-  function focusCard() {
-    const stages = [
-      [text('Contact qualifié', 'تواصل مؤهل', 'Qualified contact', 'Contacto cualificado'), text('Un besoin et une disponibilité précisés.', 'احتياج واضح وتوفر يمكن التحقق منه.', 'A clear need and verifiable availability.', 'Necesidad clara y disponibilidad verificable.')],
-      [text('Offre comparable', 'عرض قابل للمقارنة', 'Comparable quote', 'Oferta comparable'), text('Prix, frais, délai et effet sur la tournée suivante.', 'السعر والتكلفة والوقت وأثرها على الرحلة التالية.', 'Price, costs, time and the impact on the next trip.', 'Precio, costes, tiempo y efecto en el siguiente viaje.')],
-      [text('Résultat documenté', 'نتيجة موثقة', 'Documented result', 'Resultado documentado'), text('Décision, exécution et montants réellement enregistrés.', 'القرار والتنفيذ والمبالغ المسجلة فعليا.', 'Decision, execution and actual recorded amounts.', 'Decisión, ejecución e importes reales registrados.')]
-    ];
-    return `<section class="maft-home-focus" aria-labelledby="maft-home-focus-title"><div class="maft-home-focus-main"><span class="maft-home-tag">${text('PREMIÈRE AMÉLIORATION', 'التركيز الحالي', 'CURRENT FOCUS', 'ENFOQUE ACTUAL')}</span><h2 id="maft-home-focus-title">${text('Une opportunité de retour, un résultat à vérifier.', 'فرصة عودة واحدة يمكن قياس نتيجتها.', 'One return opportunity, a result to verify.', 'Una oportunidad de retorno, un resultado verificable.')}</h2><p>${text('Partez d’une tournée existante. Préparez l’option, comparez-la avec un retour direct, puis consignez la décision et son résultat.', 'ابدأ برجعة قائمة. جهز فرصة مناسبة، وقارنها بالعودة المباشرة، ثم وثق القرار ونتيجته.', 'Start with an existing trip. Prepare a suitable option, compare it with returning directly, then record the decision and result.', 'Parta de un viaje existente. Prepare una opción, compárela con el retorno directo y registre la decisión y su resultado.')}</p><div class="maft-home-focus-actions"><button type="button" data-home-action="prepare-task">${text('Préparer la prochaine action', 'تجهيز الخطوة التالية', 'Prepare the next action', 'Preparar el siguiente paso')}</button>${link('returns', text('Tournées enregistrées', 'الرجعات المسجلة', 'Recorded return trips', 'Retornos registrados'), 'maft-home-quiet-link')}</div><p class="maft-home-draft-note">${text('L’action s’ouvre pour révision et reste un brouillon jusqu’à son enregistrement.', 'تفتح المهمة للمراجعة، وتسجل بعد الضغط على الحفظ.', 'The task opens for review and is recorded only when saved.', 'La tarea se abre para revisión y solo se registra al guardar.')}</p></div><div class="maft-home-guide"><h3>${text('Les éléments à réunir', 'الأدلة التي تجمعها التجربة', 'Evidence to gather', 'Evidencias que reunir')}</h3><p class="maft-home-guide-note">${text('Guide proposé ; les étapes ne sont pas des résultats acquis.', 'مسار عمل مقترح؛ المراحل إرشادية حتى توثق النتائج.', 'Suggested workflow; stages are guidance until results are recorded.', 'Proceso propuesto; las etapas orientan hasta registrar resultados.')}</p><ol>${stages.map(([heading, detail]) => `<li><strong>${heading}</strong><span>${detail}</span></li>`).join('')}</ol></div></section>`;
+  function result(item) {
+    const row = item.row;
+    let heading = title(row), description, body;
+    if (item.kind === 'trip') { description = label(row.status); body = tripDetail(row); }
+    else if (item.kind === 'payment') {
+      heading = title(item.invoice);
+      description = `${label('paymentResult')} · ${amount(Number(row.amount), item.currency)}`;
+      body = `<dl class="maft-home-fields">${field('company', clean(item.invoice.company))}${field('amount', amount(Number(row.amount), item.currency))}${field('paymentDate', date(row.date))}</dl>${evidence(row.notes)}${sourceNote('invoiceSource')}`;
+    } else if (item.kind === 'task') {
+      heading = clean(typeof taskTitle === 'function' ? taskTitle(row) : row.title || row.id);
+      description = label('taskResult');
+      body = `<dl class="maft-home-fields">${field('owner', clean(recordedOwner(row.owner)))}${field('completed', date(row.completedDate))}${field('evidence', evidence(row.evidence))}</dl>${sourceNote('taskSource')}`;
+    } else { description = label('approvalResult'); body = decisionDetail(row); }
+    return `<li>${disclosure(`<span class="maft-home-item-title">${heading}</span><span class="maft-home-item-reason">${description}</span><span class="maft-home-meta">${date(item.when)}</span>`, body, 'maft-home-item')}</li>`;
+  }
+  function returnCard(summary) {
+    const trips = summary.trips;
+    const numbers = `<dl class="maft-home-trip-counts">${[['open', trips.open], ['loaded', trips.loaded], ['empty', trips.empty]].map(([key, value]) => `<div><dt>${label(key)}</dt><dd>${value}</dd></div>`).join('')}</dl>`;
+    const ratio = trips.loadRatio === null ? `<p class="maft-home-pending">${label('waiting')}</p>` : `<div class="maft-home-stat"><strong>${Math.round(trips.loadRatio * 100)}<span>%</span></strong><span>${label('ratio')}</span></div><p class="maft-home-caption"><bdi>${trips.loaded} / ${trips.closed}</bdi> · ${label('closed')}</p>`;
+    return `<section id="home-returns" class="maft-home-card" aria-labelledby="home-returns-title"><h2 id="home-returns-title">${label('returns')}</h2><p class="maft-home-caption">${label('cumulative')}</p>${ratio}${trips.total ? numbers : ''}${trips.cancelled ? `<p class="maft-home-caption">${label('cancelled')}: ${trips.cancelled}</p>` : ''}${trips.total ? disclosure(label('tripRegister'), trips.rows.map(row => record(title(row), tripDetail(row))).join('')) : ''}</section>`;
+  }
+  function financeCard(summary) {
+    const balances = currencies.map(currency => {
+      const group = summary.byCurrency[currency];
+      return `<div class="maft-home-currency"><h3><bdi>${currency}</bdi></h3>${group.invoiceCount ? `<div class="maft-home-balance">${amount(group.amount, currency)}</div>${group.overdueCount ? `<p class="maft-home-caption">${label('overdue')}: ${amount(group.overdueAmount, currency)}</p>` : ''}` : `<p class="maft-home-pending">${label('waiting')}</p>`}</div>`;
+    }).join('');
+    return `<section id="home-finance" class="maft-home-card" aria-labelledby="home-finance-title"><h2 id="home-finance-title">${label('finance')}</h2><p class="maft-home-caption">${label('financialNote')}</p>${balances}${summary.incompleteInvoices ? `<p class="maft-home-note">${summary.incompleteInvoices} · ${label('incompleteInvoices')}</p>` : ''}${summary.missingDue.length ? `<p class="maft-home-note">${label('missingDue')}: ${summary.missingDue.length}</p>` : ''}${summary.invoiceRows.length ? disclosure(label('invoiceRegister'), summary.invoiceRows.map(invoice => record(title(invoice.row), invoiceDetail(invoice))).join('')) : ''}</section>`;
+  }
+  function decisionCard(summary) {
+    return `<section id="home-decisions" class="maft-home-card" aria-labelledby="home-decisions-title"><h2 id="home-decisions-title">${label('decisions')}</h2><p class="maft-home-caption">${label('cumulative')}</p>${summary.decisions.length ? `<div class="maft-home-stat"><strong>${summary.readyDecisions.length}</strong><span>${label('ready')}</span></div><p class="maft-home-caption">${label('needsData')}: ${summary.pendingDecisions.length}</p>${disclosure(label('decisionRegister'), summary.decisions.map(row => record(title(row), decisionDetail(row))).join(''))}` : `<p class="maft-home-pending">${label('waiting')}</p>`}</section>`;
   }
   function render() {
-    let gov = { decisions: [] };
-    try { if (global.MAFTGovernance) gov = global.MAFTGovernance.exportData(); } catch {}
-    const summary = summarise(data, gov, today());
-    const hasWork = summary.operationalCount > 0 || summary.decisions.length > 0 || summary.candidates.length > 0;
-    const empty = `<div class="maft-home-empty"><h3>${hasWork
-      ? text('Suivi des dossiers saisis', 'متابعة السجلات المدخلة', 'Follow-up of entered records', 'Seguimiento de registros introducidos')
-      : text('Votre premier dossier peut commencer ici', 'ابدأ بملف عمل واحد', 'Start with one work file', 'Empiece con un expediente')}</h3><p>${hasWork
-      ? text('Aucune alerte selon les dates et statuts saisis. Les dossiers sans échéance restent accessibles dans leurs rubriques.', 'لم يظهر إجراء مستحق بحسب التواريخ والحالات المدخلة. تبقى السجلات غير المؤرخة متاحة في أقسامها.', 'No due action was found from the entered dates and statuses. Undated files remain available in their sections.', 'No hay acciones vencidas según fechas y estados registrados. Los expedientes sin fecha siguen disponibles en sus secciones.')
-      : text('Les données s’ajoutent au fil du travail. Préparez une action ou explorez un exemple sourcé pour vous familiariser avec les outils.', 'تدخل البيانات مع تقدم العمل. جهز الخطوة التالية، أو استكشف مثالًا موثقًا للتعرف على الأدوات.', 'Add data as work progresses. Prepare the next action or explore a sourced example to learn the tools.', 'Añada datos a medida que avanza el trabajo. Prepare el siguiente paso o explore un ejemplo documentado.')}</p>${link(hasWork ? 'tasks' : 'return-planner', hasWork ? text('Voir les actions', 'عرض المهام', 'View tasks', 'Ver tareas') : text('Explorer un exemple', 'استكشاف مثال موثق', 'Explore a sourced example', 'Explorar un ejemplo documentado'))}</div>`;
-    const overdueLines = currencies.filter(c => summary.byCurrency[c].count).map(c => `<div class="maft-home-balance">${amount(summary.byCurrency[c].amount, c)}<span>${summary.byCurrency[c].count} ${text('facture(s)', 'فاتورة', 'invoice(s)', 'factura(s)')}</span></div>`).join('');
-    const cashBody = summary.invoiceCount === 0
-      ? `<p>${text('Les montants apparaîtront après l’ajout des factures et des règlements.', 'تظهر المبالغ بعد إدخال الفواتير والتحصيل.', 'Amounts will appear after invoices and payments are entered.', 'Los importes aparecerán al introducir facturas y cobros.')}</p>`
-      : overdueLines || `<p>${text('Aucun solde en retard selon les factures datées.', 'لا يظهر رصيد متأخر في الفواتير المؤرخة.', 'No overdue balance appears in dated invoices.', 'No hay saldo vencido en facturas con fecha.')}</p>`;
-    const tools = [
-      ['return-planner', text('Préparer le retour', 'رتب رحلة العودة', 'Plan the return trip', 'Planificar el retorno'), text('Carte, dates et options sourcées.', 'خريطة وتواريخ وخيارات بمصادرها.', 'Map, dates and sourced options.', 'Mapa, fechas y opciones documentadas.')],
-      ['investment', text('Comparer une expansion', 'قارن خيارات التوسع', 'Compare expansion options', 'Comparar expansión'), text('Engagements et trésorerie de chaque modèle.', 'الالتزامات والسيولة لكل نموذج.', 'Commitments and cash flow for each model.', 'Compromisos y caja de cada modelo.')],
-      ['governance', text('Préparer une décision', 'جهز قرارا للمراجعة', 'Prepare a decision', 'Preparar una decisión'), text('Recommandation, preuves et responsables.', 'التوصية والأدلة والمسؤولون.', 'Recommendation, evidence and owners.', 'Recomendación, evidencias y responsables.')]
-    ];
-    return `<div id="maft-home" class="maft-home"><div class="maft-home-heading"><div><h1>${text('Le suivi du jour', 'متابعة اليوم', 'Today’s follow-up', 'Seguimiento de hoy')}</h1><p>${text('La prochaine action, les dossiers à revoir et les éléments pour décider.', 'الخطوة التالية، وما يحتاج مراجعة، والأدلة اللازمة للقرار.', 'The next action, files to review and evidence for a decision.', 'El siguiente paso, expedientes a revisar y evidencias para decidir.')}</p></div><time datetime="${today()}">${today()}</time></div>${focusCard()}<div class="maft-home-main-grid"><section class="card maft-home-action-card" aria-labelledby="maft-home-priority-title"><div class="maft-home-section-head"><h2 id="maft-home-priority-title">${text('À examiner maintenant', 'ما يحتاج متابعة الآن', 'Needs attention now', 'Requiere seguimiento ahora')}</h2>${summary.candidates.length ? `<span class="maft-home-count">${summary.candidates.length}</span>` : ''}</div><p class="maft-home-section-note">${text('Selon vos dossiers enregistrés. Les exemples sont exclus.', 'بحسب سجلات العمل المدخلة. الأمثلة مستبعدة من هذه القائمة.', 'Based on recorded work files. Examples are excluded.', 'Según los expedientes registrados. Se excluyen los ejemplos.')}</p>${summary.visible.length ? `<ul class="maft-home-priorities">${summary.visible.map(priorityRow).join('')}</ul>` : empty}${summary.candidates.length > 5 ? `<p class="maft-home-section-note">${text('5 éléments prioritaires affichés sur', 'تعرض أول 5 متابعات من أصل', 'Showing the first 5 priorities of', 'Se muestran las primeras 5 prioridades de')} ${summary.candidates.length}. ${text('Ouvrez la rubrique pour poursuivre.', 'افتح القسم لاستكمال بقية المتابعات.', 'Open the relevant section to continue.', 'Abra la sección para continuar.')}</p>` : ''}<div class="maft-home-record-links">${link('tasks', text('Actions', 'المهام', 'Tasks', 'Tareas'))}${link('leads', text('Suivis clients', 'متابعة العملاء', 'Customer follow-ups', 'Seguimiento de clientes'))}${link('governance', text('Décisions', 'القرارات', 'Decisions', 'Decisiones'))}</div></section><aside class="maft-home-finance" aria-labelledby="maft-home-cash-title"><h2 id="maft-home-cash-title">${text('Recouvrements à suivre', 'متابعة التحصيل', 'Collections to follow up', 'Seguimiento de cobros')}</h2><span class="maft-home-caption">${text('Soldes échus, après paiements saisis', 'الأرصدة المتأخرة بعد التحصيل المسجل', 'Overdue balances after recorded payments', 'Saldos vencidos tras cobros registrados')}</span>${cashBody}${summary.incompleteInvoices ? `<p class="maft-home-missing">${summary.incompleteInvoices} ${text('facture(s) avec montant ou devise à compléter.', 'فاتورة تحتاج استكمال المبلغ أو العملة.', 'invoice(s) need an amount or currency.', 'factura(s) necesitan importe o moneda.')}</p>` : ''}${summary.missingDue.length ? `<p class="maft-home-missing">${summary.missingDue.length} ${text('facture(s) ouverte(s) sans échéance : compléter les dates.', 'فاتورة مفتوحة تحتاج تاريخ استحقاق.', 'open invoice(s) need a due date.', 'factura(s) abierta(s) necesitan fecha de vencimiento.')}</p>` : ''}${link('finance', text('Ouvrir les factures', 'فتح الفواتير والتحصيل', 'Open invoices and payments', 'Abrir facturas y cobros'))}<p class="maft-home-caption">${text('EUR et MAD restent séparés. Ces soldes ne représentent pas le solde bancaire.', 'اليورو والدرهم منفصلان. هذه الأرصدة لا تمثل رصيد البنك.', 'EUR and MAD remain separate. These balances are not the bank balance.', 'EUR y MAD se muestran separados. No representan el saldo bancario.')}</p></aside></div><section class="maft-home-tools" aria-labelledby="maft-home-tools-title"><div class="maft-home-section-head"><h2 id="maft-home-tools-title">${text('Les outils au bon moment', 'أدوات تساعدك عند الحاجة', 'Tools when you need them', 'Herramientas cuando las necesite')}</h2>${link('activity', text('Détail de l’activité', 'تفاصيل النشاط والنتائج', 'Activity and results', 'Detalle de actividad'))}</div><div class="maft-home-tool-grid">${tools.map(([route, heading, note]) => `<a href="#${route}" data-home-route="${route}" class="maft-home-tool"><span class="maft-home-tool-icon">${typeof svg === 'function' ? svg(route) : ''}</span><span><strong>${heading}</strong><span>${note}</span></span></a>`).join('')}</div><p class="maft-home-caption">${text('Les exemples sourcés des outils peuvent être adaptés ou supprimés. Ils ne comptent pas comme activité réelle.', 'أمثلة الأدوات موثقة وقابلة للتخصيص والحذف، وتبقى منفصلة عن نشاط الشركة الفعلي.', 'Sourced tool examples can be adapted or removed and remain separate from actual company activity.', 'Los ejemplos documentados se pueden adaptar o eliminar y se mantienen separados de la actividad real.')}</p></section><div class="maft-home-bottom"><span>${text('Données enregistrées dans ce navigateur.', 'البيانات محفوظة في هذا المتصفح.', 'Data is saved in this browser.', 'Datos guardados en este navegador.')}</span>${link('settings', text('Données et sauvegardes', 'البيانات والنسخ الاحتياطية', 'Data and backups', 'Datos y copias'))}</div></div>`;
+    const source = typeof data === 'undefined' ? {} : data;
+    let governance = {};
+    try { if (global.MAFTGovernance) governance = global.MAFTGovernance.exportData(); } catch {}
+    const summary = summarise(source, governance, typeof today === 'function' ? today() : new Date().toISOString().slice(0, 10));
+    return `<div id="maft-home" class="maft-home"><div class="maft-home-heading"><h1>${label('title')}</h1><p>${label('intro')}</p></div><div class="maft-home-summary">${returnCard(summary)}${financeCard(summary)}${decisionCard(summary)}</div><div class="maft-home-review-grid"><section id="home-review" class="maft-home-section" aria-labelledby="home-review-title"><h2 id="home-review-title">${label('review')}</h2><p class="maft-home-caption">${label('reviewNote')}</p>${summary.visible.length ? `<ul class="maft-home-list">${summary.visible.map(attention).join('')}</ul>` : `<p class="maft-home-empty">${summary.invoiceCount || summary.decisions.length ? label('noReview') : label('waiting')}</p>`}${summary.candidates.length > 3 ? `<p class="maft-home-caption">${label('firstThree')} ${summary.candidates.length}.</p>` : ''}</section><section id="home-updates" class="maft-home-section" aria-labelledby="home-updates-title"><h2 id="home-updates-title">${label('results')}</h2><p class="maft-home-caption">${label('resultsNote')}</p>${summary.recent.length ? `<ul class="maft-home-list">${summary.recent.map(result).join('')}</ul>` : `<p class="maft-home-empty">${label('waiting')}</p>`}</section></div><footer class="maft-home-bottom"><span>${label('local')}</span>${summary.latestUpdate ? `<span>${label('lastUpdate')}: <time datetime="${clean(summary.latestUpdate)}">${clean(summary.latestUpdate.slice(0, 10))}</time></span>` : ''}</footer></div>`;
   }
-  function prepareTask() {
-    edit('tasks', null, {
-      title: text('Préparer une opportunité de retour pour une tournée existante', 'تجهيز فرصة حمولة عودة لرحلة قائمة', 'Prepare a return-load opportunity for an existing trip', 'Preparar una oportunidad de retorno para un viaje existente'),
-      owner: 'faiza', phase: 'ongoing', priority: 'high', status: 'todo', due: '',
-      notes: text('Choisir une tournée existante et documenter : contact qualifié ; offre (prix, frais, temps et effet sur la tournée suivante) ; recommandation et décision ; résultat réel. Renseigner la date et le responsable avant enregistrement.', 'حدد رحلة قائمة، ووثق: جهة التواصل والاحتياج؛ عرض الحمولة وسعره وتكلفته ووقته وأثره على الرحلة التالية؛ التوصية والقرار؛ ثم النتيجة الفعلية. حدد المسؤول والموعد عند حفظ المهمة.', 'Choose an existing trip and document: qualified contact and need; the offer, price, costs, timing and impact on the next trip; recommendation and decision; then the actual result. Set the owner and date when saving.', 'Elija un viaje existente y documente: contacto cualificado y necesidad; oferta, precio, costes, tiempo y efecto en el siguiente viaje; recomendación y decisión; resultado real. Defina responsable y fecha al guardar.'), evidence: ''
-    });
-  }
-  function openRecord(kind, id) {
-    if (kind === 'decision') { go('governance'); if (global.MAFTGovernance && typeof global.MAFTGovernance.openDecision === 'function') global.MAFTGovernance.openDecision(id); return; }
-    const types = { invoice: 'finance', task: 'tasks', lead: 'leads', trip: 'returns' };
-    const type = types[kind];
-    if (type && active(data, type).some(x => x.id === id)) edit(type, id);
-  }
-  function mount() {
-    const root = document.getElementById('maft-home');
-    if (!root) return;
-    root.addEventListener('click', event => {
-      const control = event.target.closest('[data-home-route],[data-home-action],[data-home-open]');
-      if (!control || !root.contains(control)) return;
-      if (control.tagName === 'A' && (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0)) return;
-      event.preventDefault();
-      if (control.dataset.homeRoute) {
-        go(control.dataset.homeRoute);
-        if (control.dataset.homeRoute === 'governance' && global.MAFTGovernance && typeof global.MAFTGovernance.openDecisions === 'function') global.MAFTGovernance.openDecisions();
-      } else if (control.dataset.homeAction === 'prepare-task') prepareTask();
-      else if (control.dataset.homeOpen) openRecord(control.dataset.homeOpen, control.dataset.homeId);
-    });
-  }
+  // Native details elements provide read-only disclosure without application actions.
+  function mount() {}
   global.MAFTHome = Object.freeze({ render, mount, summarise });
 })(window);

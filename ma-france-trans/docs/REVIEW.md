@@ -1,8 +1,10 @@
 # MA France Trans — review and delivery 2.2
 
-## Focused user experience added on 2 December 2026
+## Owner dashboard and development workspace — 2 December 2026
 
-The initial screen now focuses on the next action and a bounded improvement case. Five task-based navigation groups keep all prior tools accessible, with an all-tools directory and the detailed dashboard at `#activity`. See [the user-experience notes](UX-20261202.md). Examples remain separate from operating results; this update does not activate a backend or automatic external actions.
+The default `#dashboard` is a read-only owner overview of recorded return trips, outstanding receivables, decision files and recent dated results. It contains no entry forms, task-creation prompts or links that open record editors. `#workbench` is the development workspace for entering data, following up work and maintaining the planning tools. All earlier routes remain available there, including the detailed activity report at `#activity`. This is a presentation distinction, not authenticated access control. See [the user-experience notes](UX-20261202.md).
+
+Arabic interface copy and built-in templates were reviewed for simple formal Arabic with familiar Moroccan business vocabulary. Customer, competitor, prospect and commercial pages were included. See [the terminology notes](ARABIC-20261202.md). Examples remain separate from actual operating results; this update does not activate a backend or automatic external actions.
 
 ## Planning tools added on 2 December 2026
 
@@ -12,7 +14,7 @@ The expansion, return-map and governance tools are implemented for data entry ov
 Execute and track a 90-day marketing plan to win profitable return loads from Barcelona to Morocco. Madrid is a gated expansion decision; France follows confirmed capacity and owner approval. Operational and financial records support this objective. Targets are proposals, not actual results.
 
 ## Implemented
-- Marketing-first home, 13 weekly action groups, 19 plan tasks plus two ongoing operations tasks; adjustable owners, dates, status and completion evidence.
+- Read-only owner home, with the prior marketing and activity tools retained in the development workspace: 13 weekly action groups, 19 plan tasks plus two ongoing operations tasks; adjustable owners, dates, status and completion evidence.
 - Hassan oversees priorities and commercial decisions; Faiza prioritizes drivers and vehicle availability, with approved time for prospecting; Saadia maintains financial follow-up.
 - Extended prospects, dated contact history and quotes; editable multilingual copy. No automatic outreach or invented company contacts.
 - Extended return-trip details, status and completion dates, load and equipment fields, total/empty distance, quote and booking references.
