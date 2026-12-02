@@ -205,7 +205,7 @@
     return `<section id="home-returns" class="maft-home-card" aria-labelledby="home-returns-title"><h2 id="home-returns-title">${label('returns')}</h2><p class="maft-home-caption">${label('cumulative')}</p>${ratio}${trips.total ? numbers : ''}${trips.cancelled ? `<p class="maft-home-caption">${label('cancelled')}: ${trips.cancelled}</p>` : ''}${trips.total ? disclosure(label('tripRegister'), trips.rows.map(row => record(title(row), tripDetail(row))).join('')) : ''}</section>`;
   }
   function financeCard(summary) {
-    const balances = currencies.map(currency => {
+    const balances = currencies.filter(currency => summary.byCurrency[currency].invoiceCount).map(currency => {
       const group = summary.byCurrency[currency];
       return `<div class="maft-home-currency"><h3><bdi>${currency}</bdi></h3>${group.invoiceCount ? `<div class="maft-home-balance">${amount(group.amount, currency)}</div>${group.overdueCount ? `<p class="maft-home-caption">${label('overdue')}: ${amount(group.overdueAmount, currency)}</p>` : ''}` : `<p class="maft-home-pending">${label('waiting')}</p>`}</div>`;
     }).join('');
@@ -218,10 +218,28 @@
     const source = typeof data === 'undefined' ? {} : data;
     let governance = {};
     try { if (global.MAFTGovernance) governance = global.MAFTGovernance.exportData(); } catch {}
-    const summary = summarise(source, governance, typeof today === 'function' ? today() : new Date().toISOString().slice(0, 10));
-    return `<div id="maft-home" class="maft-home"><div class="maft-home-heading"><h1>${label('title')}</h1><p>${label('intro')}</p></div><div class="maft-home-summary">${returnCard(summary)}${financeCard(summary)}${decisionCard(summary)}</div><div class="maft-home-review-grid"><section id="home-review" class="maft-home-section" aria-labelledby="home-review-title"><h2 id="home-review-title">${label('review')}</h2><p class="maft-home-caption">${label('reviewNote')}</p>${summary.visible.length ? `<ul class="maft-home-list">${summary.visible.map(attention).join('')}</ul>` : `<p class="maft-home-empty">${summary.invoiceCount || summary.decisions.length ? label('noReview') : label('waiting')}</p>`}${summary.candidates.length > 3 ? `<p class="maft-home-caption">${label('firstThree')} ${summary.candidates.length}.</p>` : ''}</section><section id="home-updates" class="maft-home-section" aria-labelledby="home-updates-title"><h2 id="home-updates-title">${label('results')}</h2><p class="maft-home-caption">${label('resultsNote')}</p>${summary.recent.length ? `<ul class="maft-home-list">${summary.recent.map(result).join('')}</ul>` : `<p class="maft-home-empty">${label('waiting')}</p>`}</section></div><footer class="maft-home-bottom"><span>${label('local')}</span>${summary.latestUpdate ? `<span>${label('lastUpdate')}: <time datetime="${clean(summary.latestUpdate)}">${clean(summary.latestUpdate.slice(0, 10))}</time></span>` : ''}</footer></div>`;
+    const summary = summarise(source, governance, typeof today === 'function' ? today() : new Date().toISOString().slice(0,10));
+    const display = global.MAFTOwnerDisplay;
+    const drilldowns = [
+      summary.trips.total ? returnCard(summary) : '',
+      summary.invoiceCount ? financeCard(summary) : '',
+      summary.decisions.length ? decisionCard(summary) : ''
+    ].join('');
+    const records = drilldowns ? `<div class="hd-records">${disclosure(text('Détail des registres','تفاصيل السجلات','Record details','Detalle de los registros'),`<div class="maft-home-summary">${drilldowns}</div>`)}</div>` : '';
+    function recordList(titleKey, noteKey, items, formatter, tail='') {
+      if(!items.length) return '';
+      return `<section class="maft-home-section"><h2>${label(titleKey)}</h2><p class="maft-home-caption">${label(noteKey)}</p><ul class="maft-home-list">${items.map(formatter).join('')}</ul>${tail}</section>`;
+    }
+    const reviews = recordList('review','reviewNote',summary.visible,attention,summary.candidates.length>3?`<p class="maft-home-caption">${label('firstThree')} ${summary.candidates.length}.</p>`:'');
+    const updates = recordList('results','resultsNote',summary.recent,result);
+    const stamp = summary.latestUpdate ? `<p class="hd-fine">${label('lastUpdate')}: <time datetime="${clean(summary.latestUpdate)}">${clean(summary.latestUpdate.slice(0,10))}</time></p>` : '';
+    return `<div id="maft-home" class="maft-home">${display.hero()}${display.operational(summary)}${stamp}${records}<div class="maft-home-review-grid">${reviews}${updates}</div>${display.commercial()}${display.sector()}${display.backhauls()}</div>`;
   }
-  // Native details elements provide read-only disclosure without application actions.
-  function mount() {}
+  function mount() { global.MAFTOwnerDisplay.mount(); }
+  // The development workspace can be open in a second tab on the same origin.
+  global.addEventListener?.('storage', event => {
+    if (typeof page !== 'undefined' && page === 'dashboard' && event.storageArea === global.localStorage &&
+        (event.key === null || event.key === KEY || event.key === 'maft_governance_v1')) global.location.reload();
+  });
   global.MAFTHome = Object.freeze({ render, mount, summarise });
 })(window);

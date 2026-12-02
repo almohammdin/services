@@ -3,6 +3,8 @@
 const formerClients = [
   {
     "name": "Azura groupe",
+    "sector": "food",
+    "market": "MA-FR",
     "official": "https://www.azura-snacking.com/",
     "sources": [
       {
@@ -67,6 +69,8 @@ const formerClients = [
   },
   {
     "name": "ALONSO",
+    "sector": "forwarding",
+    "market": "MA",
     "official": "https://alonsoforwarding.com/en/sede/morocco/",
     "sources": [
       {
@@ -117,6 +121,8 @@ const formerClients = [
   },
   {
     "name": "AFRICAN GREEN MOROCCO",
+    "sector": "food",
+    "market": "MA",
     "official": "https://www.africangreen.ma/",
     "sources": [
       {
@@ -162,6 +168,8 @@ const formerClients = [
   },
   {
     "name": "JCL-LOGISTICA LDA",
+    "sector": "road",
+    "market": "PT",
     "official": "https://www.jcllogistica.net/",
     "sources": [
       {
@@ -212,6 +220,8 @@ const formerClients = [
   },
   {
     "name": "TLS CARGO",
+    "sector": "road",
+    "market": "MA",
     "official": "https://tlscargo.ma/",
     "sources": [
       {
@@ -258,6 +268,8 @@ const formerClients = [
   },
   {
     "name": "ROUND TRIP LOGISTICS",
+    "sector": "forwarding",
+    "market": "MA",
     "official": "https://rtlmaroc.com/",
     "sources": [
       {
@@ -308,6 +320,8 @@ const formerClients = [
   },
   {
     "name": "SAFI EURO TRANS SARL",
+    "sector": "road",
+    "market": "MA",
     "official": null,
     "sources": [
       {
@@ -344,6 +358,8 @@ const formerClients = [
   },
   {
     "name": "Bio & Eco Solutions",
+    "sector": "hygiene",
+    "market": "MA",
     "official": "https://www.bio-eco-solutions.ma/fr/qui-sommes-nous",
     "sources": [
       {
@@ -389,6 +405,8 @@ const formerClients = [
   },
   {
     "name": "HAVAL TRANS",
+    "sector": "road",
+    "market": "MA",
     "official": null,
     "sources": [
       {
@@ -430,6 +448,8 @@ const formerClients = [
   },
   {
     "name": "IDYAS SHIPPING",
+    "sector": "forwarding",
+    "market": "MA",
     "official": "https://www.idyashipping.ma/fr",
     "sources": [
       {
@@ -475,6 +495,8 @@ const formerClients = [
   },
   {
     "name": "Atlantic blue berries maroc",
+    "sector": "food",
+    "market": "MA",
     "official": "https://www.hortifrut.com/",
     "officialLabel": [
       "موقع المجموعة الأم",
@@ -535,6 +557,8 @@ const formerClients = [
   },
   {
     "name": "SUN NATURE SARLAU",
+    "sector": "food",
+    "market": "MA",
     "official": null,
     "sources": [
       {
@@ -572,6 +596,8 @@ const formerClients = [
   },
   {
     "name": "MAGHREB TRANSPORT SERVICE MADRID S.L.",
+    "sector": "forwarding",
+    "market": "ES",
     "official": "https://www.saner.es/nosotros/donde-estamos",
     "officialLabel": [
       "صفحة مكتب مدريد لدى شبكة Saner",

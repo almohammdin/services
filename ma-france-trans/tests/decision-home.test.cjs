@@ -21,7 +21,11 @@ function boot(data = empty(), decisions = []) {
     edit: (...args) => calls.push(['edit', ...args]), go: route => calls.push(['go', route]),
     save: () => calls.push(['save']), localStorage: { setItem: (...args) => calls.push(['storage', ...args]) } };
   context.window.MAFTGovernance = { exportData: () => ({ decisions }), openDecision: id => calls.push(['decision', id]) };
-  vm.createContext(context); vm.runInContext(source, context);
+  vm.createContext(context);
+  for (const file of ['clients.js', 'prospects/data.js', 'route-geography.js', 'owner-display.js']) {
+    vm.runInContext(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'), context);
+  }
+  vm.runInContext(source, context);
   return { api: context.window.MAFTHome, context, calls };
 }
 
@@ -40,9 +44,9 @@ test('An empty owner overview shows missing data and excludes examples and unfin
   assert.equal(summary.results.length, 0);
   assert.equal(summary.latestUpdate, null);
   const html = api.render();
-  assert.match(html, /بانتظار البيانات/);
-  assert.doesNotMatch(html, /0 EUR|0 MAD|<strong>0|Suggested plan|Example decision|prepare-task|ابدأ|جهز|اختر/);
-  assert.equal((html.match(/class="maft-home-card"/g) || []).length, 3);
+  assert.equal((html.match(/مثال — بانتظار أرقام حسن/g)||[]).length, 3);
+  assert.doesNotMatch(html, /Suggested plan|Example decision|prepare-task/);
+  assert.equal((html.match(/data-origin="example"/g) || []).length, 3);
 });
 
 test('The return-load ratio uses only completed loaded and empty returns, without a capacity inference', () => {
@@ -214,4 +218,35 @@ test('The last recorded update comes from actual source timestamps and never fro
   assert.match(html, /datetime="2026-11-30T14:00:00Z"/);
   assert.doesNotMatch(html, /datetime="2026-12-02/);
   assert.equal(api.summarise(empty(), {}, '2026-12-02').latestUpdate, null);
+});
+
+test('Owner metrics switch independently from examples to actual records and respect recorded zero balances', () => {
+  const data = empty();
+  const {api} = boot(data);
+  const origin = key => api.render().match(new RegExp('data-metric="'+key+'" data-origin="([^"]+)"'))[1];
+  assert.deepEqual(['trips','empty','balance'].map(origin), ['example','example','example']);
+  data.returns.push({id:'trip', status:'searching'});
+  assert.deepEqual(['trips','empty','balance'].map(origin), ['records','example','example']);
+  data.returns[0].status='returned_loaded';
+  data.finance.push({id:'paid', kind:'invoice', amount:'50', currency:'EUR'});
+  data.payments.push({id:'p', financeId:'paid', amount:'50', date:'2026-12-01'});
+  const html=api.render();
+  assert.deepEqual(['trips','empty','balance'].map(origin), ['records','records','records']);
+  assert.doesNotMatch(html,/مثال — بانتظار أرقام حسن/);
+  assert.match(html,/data-count="0">0<\/bdi> <small>EUR/);
+  assert.match(html,/0 \/ 1/);
+});
+
+test('Portfolio charts reconcile with all directory rows; missing official logos stay identified',()=>{
+  const {context,api}=boot();
+  const count=expr=>vm.runInContext(expr,context);
+  assert.equal(count('formerClients.length'),13);
+  assert.deepEqual(plain(count("['food','road','forwarding','hygiene'].map(key=>formerClients.filter(c=>c.sector===key).length)")),[4,4,4,1]);
+  assert.deepEqual(plain(count("['MA','MA-FR','PT','ES'].map(key=>formerClients.filter(c=>c.market===key).length)")),[10,1,1,1]);
+  assert.deepEqual(plain(count("['export','return'].map(key=>prospectCompanies.filter(c=>c.direction===key).length)")),[20,10]);
+  const html=api.render();
+  assert.equal((html.match(/src="client-logos\//g)||[]).length,12);
+  assert.match(html,/SUN NATURE SARLAU<\/span><small>الشعار غير متوفر/);
+  assert.match(html,/−64%/);
+  assert.match(html,/40\.3/);
 });
