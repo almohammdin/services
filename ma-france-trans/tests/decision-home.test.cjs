@@ -198,7 +198,8 @@ test('All four languages render escaped read-only disclosures and preserve froze
     assert.match(html, /فايزة &lt;ops&gt;/);
     assert.doesNotMatch(html, />faiza</);
     assert.match(html, /href="https:\/\/example.com\/source"/);
-    assert.doesNotMatch(html, /\bundefined\b|\bNaN\b|<script>|<img src=x|<button|<form|<input|<select|<textarea|data-home-route|data-home-action|data-home-open|href="#|href="javascript:/);
+    assert.deepEqual([...html.matchAll(/<button type="button" class="([^"]+)"/g)].map(match => match[1]), ['has-map-play', 'has-map-close']);
+    assert.doesNotMatch(html, /\bundefined\b|\bNaN\b|<script>|<img src=x|<button(?! type="button" class="has-map-(?:play|close)")|<form|<input|<select|<textarea|data-home-route|data-home-action|data-home-open|href="#|href="javascript:/);
     const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map(match => match[1]);
     assert.equal(ids.length, new Set(ids).size);
   }

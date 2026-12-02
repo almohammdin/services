@@ -9,7 +9,7 @@ function hassanRouteMap(labels, geography = window.MAFTGeography) {
     +(166 + longitude * 9.4).toFixed(2),
     +(274 - (latitude - 33) * 12.6).toFixed(2)
   ];
-  const corridor = new Set(['MAR', 'ESP', 'FRA', 'NLD']);
+  const markets = {MAR:'morocco', ESP:'spain', FRA:'france', NLD:'netherlands'};
   const land = geography.features.map(({properties, geometry}) => {
     const polygons = geometry.type === 'MultiPolygon' ? geometry.coordinates : [geometry.coordinates];
     const path = polygons.flatMap(rings => {
@@ -18,8 +18,8 @@ function hassanRouteMap(labels, geography = window.MAFTGeography) {
       return rings.map(ring => 'M' + ring.map(point => project(point).join(' ')).join('L') + 'Z');
     }).join('');
     if (!path) return '';
-    return '<path class="has-map-land' + (corridor.has(properties.id) ? ' has-map-market' : '') +
-      '" d="' + path + '"/>';
+    const place=markets[properties.id];
+    return '<path class="has-map-land' + (place ? ' has-map-market" data-place="'+place : '') + '" d="' + path + '"/>';
   }).join('');
   const [kx, ky] = project(geography.places.kenitra.xy);
   const [px, py] = project(geography.places.perpignan.xy);
@@ -27,28 +27,146 @@ function hassanRouteMap(labels, geography = window.MAFTGeography) {
   const [nx, ny] = project([5.25, 52.2]);
   const main = 'M' + kx + ' ' + ky + ' C106 242 116 237 120 222 S144 197 156 182 S177 155 ' + px + ' ' + py;
   const extension = 'M' + px + ' ' + py + ' C200 132 195 114 202 94 S213 55 ' + nx + ' ' + ny;
-  const text = (key, x, y, className) =>
-    '<text x="' + x + '" y="' + y + '" class="' + className +
-    '" text-anchor="middle">' + escape(labels[key]) + '</text>';
+  const tr=(ar,fr,en,es)=>q(fr,ar,en,es);
+  const facts=routePlaceFacts();
+  const placeLabel=(key,x,y,width,city=false)=>
+    `<g class="has-map-marker" transform="translate(${x} ${y})" role="button" tabindex="0" data-place="${key}" aria-label="${escape(labels[key])}" aria-expanded="false" aria-controls="has-route-fact">
+      <rect class="has-map-hit" x="${-width/2}" y="-25" width="${width}" height="50" rx="8"/>
+      <rect class="has-map-tag" x="${-width/2}" y="-12" width="${width}" height="24" rx="9"/>
+      <text class="${city?'has-map-city':'has-map-country'}" text-anchor="middle" y="4.5">${escape(labels[key])}</text></g>`;
+  const factsHtml=Object.entries(facts).map(([key,[fact,href,source]])=>
+    `<div data-fact="${key}" hidden><strong>${escape(labels[key])}</strong><p>${escape(fact)}</p><a href="${escape(href)}">${escape(source)}</a></div>`).join('');
+  const hint=tr('اضغط على اسم مدينة أو دولة.','Touchez le nom d’une ville ou d’un pays.','Select a city or country.','Pulsa una ciudad o un país.');
+  const play=tr('تشغيل المسار','Lire le trajet','Play route','Reproducir ruta');
+  const pause=tr('إيقاف مؤقت','Mettre en pause','Pause','Pausar');
+  const resume=tr('متابعة المسار','Reprendre le trajet','Resume route','Reanudar la ruta');
+  const out=tr('الذهاب إلى بيربينيان','Aller vers Perpignan','Outbound to Perpignan','Ida a Perpiñán');
+  const back=tr('العودة إلى القنيطرة','Retour vers Kénitra','Return to Kénitra','Vuelta a Kenitra');
+  const done=tr('اكتمل الذهاب والعودة','Aller-retour terminé','Round trip complete','Ida y vuelta completadas');
   return `<figure class="has-route-art">
-    <svg xmlns="http://www.w3.org/2000/svg" class="has-map-svg" viewBox="0 0 348 285"
-         role="img" aria-label="${escape(labels.title)}" focusable="false">
+    <svg xmlns="http://www.w3.org/2000/svg" class="has-map-svg" viewBox="0 0 348 294" role="group" aria-label="${escape(labels.title)}">
       <title>${escape(labels.title)}</title><desc>${escape(labels.description)}</desc>
       <metadata>Land geometry: D3 Maps Atlas 1.0.0, https://www.npmjs.com/package/@d3-maps/atlas. City coordinates: GeoNames (https://www.geonames.org/), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).</metadata>
-      <g fill-rule="evenodd">${land}</g>
-      <path class="has-map-extension" d="${extension}"/>
+      <g fill-rule="evenodd" aria-hidden="true">${land}</g>
+      <g class="has-map-lines" aria-hidden="true"><path class="has-map-extension" d="${extension}"/>
       <path class="has-map-track-shadow" d="${main}"/><path class="has-map-track" pathLength="1" d="${main}"/>
-      <circle class="has-map-origin-glow" cx="${kx}" cy="${ky}" r="6.5"/>
-      <circle class="has-map-stop" cx="${kx}" cy="${ky}" r="3.7"/>
-      <circle class="has-map-stop" cx="${px}" cy="${py}" r="3"/>
-      <path class="has-map-leader" d="M${kx - 6} ${ky}h-17 M${px + 5} ${py}h11 M${nx + 3} ${ny - 1}l9 -6h12"/>
-      ${text('morocco', 54, 248, 'has-map-country')}${text('kenitra', 54, 265, 'has-map-city')}
-      ${text('spain', 104, 187, 'has-map-country')}${text('france', 159, 109, 'has-map-country')}
-      ${text('perpignan', 250, py + 4, 'has-map-city')}
-      ${text('netherlands', 280, ny - 4, 'has-map-country')}
+      <path class="has-map-leader" d="M${kx+4} ${ky}l16 4 M${px+5} ${py}h14 M${nx+3} ${ny-1}l9 -6h12"/></g>
+      <circle class="has-map-stop" data-place="kenitra" cx="${kx}" cy="${ky}" r="5"/><circle class="has-map-stop" data-place="perpignan" cx="${px}" cy="${py}" r="4"/>
+      <g class="has-map-truck" aria-hidden="true" transform="translate(${kx} ${ky}) rotate(-55)">
+        <path d="M-11 -6h13v10h-13z M2 -3h5l4 4v3H2z" fill="#fff" stroke="#0c2453" stroke-width="1.4"/>
+        <path d="M4 -2h2l3 3H4z" fill="#267486"/><path d="M-9 -2h8" stroke="#d62442" stroke-width="2.5"/>
+        <circle cx="-7" cy="4" r="2.5" fill="#0c2453" stroke="#fff"/><circle cx="7" cy="4" r="2.5" fill="#0c2453" stroke="#fff"/></g>
+      ${placeLabel('morocco',43,233,78)}${placeLabel('kenitra',150,269,90,true)}
+      ${placeLabel('spain',91,178,84)}${placeLabel('france',145,107,77)}
+      ${placeLabel('perpignan',256,py,85,true)}${placeLabel('netherlands',270,ny-8,100)}
     </svg>
-    <figcaption>${escape(labels.caption)}</figcaption>
+    <div class="has-map-controls"><button type="button" class="has-map-play" data-play="${play}" data-pause="${pause}" data-resume="${resume}" data-playing="false">${play}</button><span class="has-map-phase" role="status" data-out="${out}" data-back="${back}" data-done="${done}">${tr('محاكاة الذهاب والعودة','Simulation aller-retour','Round-trip simulation','Simulación de ida y vuelta')}</span></div>
+    <figcaption>${escape(hint)} ${escape(labels.caption)}</figcaption>
+    <div class="has-map-fact" id="has-route-fact" hidden><div aria-live="polite" aria-atomic="true">${factsHtml}</div><button type="button" class="has-map-close" aria-label="${tr('إغلاق المعلومة','Fermer la fiche','Close information','Cerrar la ficha')}">×</button></div>
   </figure>`;
+}
+
+function routePlaceFacts() {
+  const tr=(ar,fr,en,es)=>q(fr,ar,en,es);
+  const locale=lang==='ar'?'ar':'fr';
+  const contact=`commercial/?lang=${locale}#contact`;
+  const azura=`commercial/?lang=${locale}#client-azura-groupe`;
+  const ports=`prospects/?lang=${locale}#routes-heading`;
+  const directory=`prospects/?lang=${locale}`;
+  const clientSource=tr('ملف أزورا','Fiche Azura','Azura profile','Ficha de Azura');
+  const prospectSource=tr('دليل الزبناء المحتملين','Répertoire des prospects','Prospect directory','Directorio de clientes potenciales');
+  return {
+    kenitra:[tr('عنوان الشركة في القنيطرة، 14 شارع رشيد رضا، إقامة الحناش.','L’adresse de la société à Kénitra est le 14, rue Rachid Reda, résidence El Hannach.','The company’s Kénitra address is 14 Rue Rachid Reda, Résidence El Hannach.','La dirección de la empresa en Kenitra es 14, rue Rachid Reda, Résidence El Hannach.'),contact,tr('بيانات التواصل','Coordonnées de la société','Company contact details','Datos de contacto')],
+    morocco:[tr('تجمع African Green Morocco الفواكه الطازجة من الفلاحين وتصدر الأفوكادو المغربي.','African Green Morocco s’approvisionne auprès de producteurs et exporte des avocats marocains.','African Green Morocco sources fruit from growers and exports Moroccan avocados.','African Green Morocco se abastece de productores y exporta aguacates marroquíes.'),`commercial/?lang=${locale}#client-african-green-morocco`,tr('ملف الزبون','Fiche client','Customer profile','Ficha del cliente')],
+    spain:[tr('الجزيرة الخضراء وبرشلونة من الموانئ الإسبانية التي تربطها خطوط للشاحنات بطنجة المتوسط.','Algésiras et Barcelone font partie des ports espagnols reliés à Tanger Med pour le passage des camions.','Algeciras and Barcelona are among the Spanish ports linked to Tanger Med for truck crossings.','Algeciras y Barcelona están entre los puertos españoles conectados con Tánger Med para el paso de camiones.'),ports,tr('موانئ العبور','Ports de passage','Crossing ports','Puertos de paso')],
+    france:[tr('تستورد Marquillanes الخضر والفواكه من المغرب وإسبانيا وتوزعها في أوروبا عبر منصة سان شارل.','Marquillanes importe des fruits et légumes du Maroc et d’Espagne et les distribue en Europe depuis Saint-Charles.','Marquillanes imports fruit and vegetables from Morocco and Spain and distributes them in Europe from Saint-Charles.','Marquillanes importa frutas y hortalizas de Marruecos y España y las distribuye en Europa desde Saint-Charles.'),directory+'#:~:text=MARQUILLANES',prospectSource+' · Marquillanes'],
+    perpignan:[tr('تستقبل منصة أزورا في بيربينيان منتجات محطة التعبئة التابعة لها في أكادير.','La plateforme d’Azura à Perpignan reçoit les produits de sa station de conditionnement d’Agadir.','Azura’s Perpignan hub receives produce from its packing station in Agadir.','La plataforma de Azura en Perpiñán recibe los productos de su central de envasado en Agadir.'),azura,clientSource],
+    netherlands:[tr('تستورد Fruttica في دي لير الخضر والفواكه من المغرب. ترد الشركة ضمن الزبناء المحتملين.','À De Lier, Fruttica importe des fruits et légumes du Maroc. Elle figure parmi les clients potentiels.','Fruttica in De Lier imports fruit and vegetables from Morocco and is listed as a prospect.','Fruttica, en De Lier, importa frutas y hortalizas de Marruecos y figura entre los clientes potenciales.'),directory+'#:~:text=Fruttica',prospectSource+' · Fruttica']
+  };
+}
+
+function mountRouteMap(figure, motion) {
+  if (!figure) return;
+  const svg=figure.querySelector('.has-map-svg');
+  const route=svg.querySelector('.has-map-track');
+  const truck=svg.querySelector('.has-map-truck');
+  const button=figure.querySelector('.has-map-play');
+  const status=figure.querySelector('.has-map-phase');
+  const close=figure.querySelector('.has-map-close');
+  const panel=figure.querySelector('.has-map-fact');
+  const markers=[...svg.querySelectorAll('[role="button"][data-place]')];
+  let selected=null;
+  function select(key, returnFocus=false) {
+    const previous=selected;
+    selected=key;
+    for (const marker of markers) marker.setAttribute('aria-expanded',String(marker.dataset.place===key));
+    for (const area of svg.querySelectorAll('.has-map-market')) area.classList.toggle('is-selected',area.dataset.place===key);
+    for (const fact of panel.querySelectorAll('[data-fact]')) fact.hidden=fact.dataset.fact!==key;
+    panel.hidden=!key;
+    if(returnFocus) markers.find(m=>m.dataset.place===previous)?.focus();
+  }
+  svg.addEventListener('click',event=>{
+    const target=event.target.closest('[data-place]');
+    if(target) select(target.dataset.place);
+  });
+  svg.addEventListener('keydown',event=>{
+    const key=event.target.dataset.place;
+    if(key && (event.key==='Enter'||event.key===' ')) {
+      event.preventDefault();
+      select(key);
+    }
+  });
+  close.addEventListener('click',()=>select(null,true));
+  figure.addEventListener('keydown',event=>{
+    if(event.key==='Escape'&&selected){event.preventDefault(); select(null,true);}
+  });
+
+  const legMs=5500, totalMs=2*legMs, length=route.getTotalLength();
+  let elapsed=0, frame=null, previousTime=null, reduced=motion.matches;
+  function draw() {
+    const returning=elapsed>=legMs;
+    const fraction=returning?2-elapsed/legMs:elapsed/legMs;
+    // With reduced motion, show discrete stops on request instead of travelling between them.
+    const position=(reduced?Math.round(fraction*2)/2:fraction)*length;
+    const point=route.getPointAtLength(position);
+    const before=route.getPointAtLength(Math.max(0,position-0.5));
+    const after=route.getPointAtLength(Math.min(length,position+0.5));
+    const dx=(after.x-before.x)*(returning?-1:1), dy=(after.y-before.y)*(returning?-1:1);
+    const angle=Math.atan2(dy,dx)*180/Math.PI;
+    truck.setAttribute('transform',`translate(${point.x} ${point.y}) rotate(${angle}) scale(1 ${dx<0?-1:1})`);
+    const message=elapsed===totalMs?status.dataset.done:returning?status.dataset.back:status.dataset.out;
+    if(status.textContent!==message) status.textContent=message;
+  }
+  function pause() {
+    if(frame!==null) window.cancelAnimationFrame(frame);
+    frame=null;
+    previousTime=null;
+    document.removeEventListener('visibilitychange',visibility);
+    motion.removeEventListener?.('change',preference);
+    button.textContent=elapsed>0&&elapsed<totalMs?button.dataset.resume:button.dataset.play;
+    button.dataset.playing='false';
+  }
+  function visibility() { if(document.hidden) pause(); }
+  function preference() { reduced=motion.matches; pause(); draw(); }
+  function tick(now) {
+    if(!figure.isConnected||document.hidden){pause();return;}
+    if(previousTime!==null) elapsed=Math.min(totalMs,elapsed+now-previousTime);
+    previousTime=now;
+    draw();
+    if(elapsed>=totalMs){pause();return;}
+    frame=window.requestAnimationFrame(tick);
+  }
+  button.addEventListener('click',()=>{
+    if(frame!==null){pause();return;}
+    if(elapsed>=totalMs) elapsed=0;
+    reduced=motion.matches;
+    button.dataset.playing='true';
+    button.textContent=button.dataset.pause;
+    draw();
+    document.addEventListener('visibilitychange',visibility);
+    motion.addEventListener?.('change',preference);
+    frame=window.requestAnimationFrame(tick);
+  });
 }
 
 (function ownerDisplay(global) {
@@ -138,9 +256,10 @@ function hassanRouteMap(labels, geography = window.MAFTGeography) {
   function mount() {
     if (!global.requestAnimationFrame || !global.matchMedia) return;
     const reduce=global.matchMedia('(prefers-reduced-motion: reduce)');
-    if (reduce.matches) return;
     const root=document.getElementById('maft-home');
     if (!root) return;
+    mountRouteMap(root.querySelector('.has-route-art'),reduce);
+    if (reduce.matches) return;
     const counters=[...root.querySelectorAll('.hd-count[data-count]')].map(el=>({el, value:Number(el.dataset.count), final:el.textContent}));
     let start;
     function tick(time) {
