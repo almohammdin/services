@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>السنع الخليجي</title>
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./app.js"></script>
+</head>
+<body>
+<header><div class="brand"><span class="mark" aria-hidden="true">س</span><span data-t="brand">السنع الخليجي</span></div>
+<label><span data-t="language">اللغة</span> <select id="language" autocomplete="off"><option value="ar">العربية</option><option value="en">English</option><option value="hi">हिन्दी</option></select></label>
+<button id="logout" data-t="logout" hidden></button></header>
+<main>
+<section id="gate" class="gate"><h1 data-t="title">لوحة متابعة الشركة</h1>
+<p id="gate-state" role="status">جارٍ التحقق من الإعدادات…</p>
+<button id="login" data-t="login" disabled>الدخول بحساب Google</button></section>
+<div id="workspace" hidden>
+<div class="hero"><h1 data-t="title"></h1><p id="account" dir="ltr"></p></div>
+<div class="grid">
+<section class="panel"><h2 data-t="company"></h2><dl id="company" class="company"></dl></section>
+<section class="panel"><h2 data-t="alerts"></h2><div id="alerts"></div></section>
+</div>
+<section class="panel"><h2 data-t="tasks"></h2><div class="table"><table>
+<thead><tr><th data-t="task"></th><th data-t="owner"></th><th data-t="status"></th><th data-t="priority"></th></tr></thead><tbody id="tasks"></tbody></table></div></section>
+<div class="grid">
+<section class="panel"><h2 data-t="dates"></h2><ul id="dates" class="dates"></ul></section>
+<section class="panel"><h2 data-t="links"></h2><div class="links">
+<a href="https://e2.business.sa/" data-t="business"></a><a href="https://qiwa.sa/" data-t="qiwa"></a><a href="https://muqeem.sa/" data-t="muqeem"></a><a href="https://balady.gov.sa/" data-t="balady"></a></div></section>
+</div>
+<section class="panel"><h2 data-t="documents"></h2>
+<form id="upload"><label><span data-t="category"></span><select id="category" required></select></label>
+<label><span data-t="file"></span><input id="file" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" required></label>
+<button type="submit" data-t="upload"></button></form>
+<p id="docs-status" role="status"></p><div id="documents" class="documents"></div></section>
+<section id="admin" class="panel" hidden><h2 data-t="dataAdmin"></h2>
+<p data-t="adminHelp"></p><form id="import"><label><span data-t="jsonFile"></span><input id="seed" type="file" accept=".json,application/json" required></label><button type="submit" data-t="saveData"></button></form><p id="data-status" role="status"></p></section>
+</div>
+</main></body></html>

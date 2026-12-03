@@ -1,0 +1,25 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function google() {
+      return request.auth != null && request.auth.token.email_verified == true
+        && request.auth.token.firebase.sign_in_provider == 'google.com';
+    }
+    function owner() {
+      return google() && request.auth.token.email == 'almohammdin@gmail.com';
+    }
+    function allowed() {
+      return owner() || (google() && request.auth.token.email in
+        get(/databases/$(database)/documents/access/allowlist).data.emails);
+    }
+    match /company/dashboard {
+      allow get: if allowed();
+      allow create, update: if owner()
+        && request.resource.data.keys().hasOnly(['company','alerts','tasks','dates'])
+        && request.resource.data.company is map
+        && request.resource.data.alerts is list && request.resource.data.alerts.size() <= 50
+        && request.resource.data.tasks is list && request.resource.data.tasks.size() <= 150
+        && request.resource.data.dates is list && request.resource.data.dates.size() <= 50;
+    }
+  }
+}

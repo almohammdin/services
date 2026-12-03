@@ -1,0 +1,27 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function allowed() {
+      return request.auth != null && request.auth.token.email_verified == true
+        && request.auth.token.firebase.sign_in_provider == 'google.com'
+        && (request.auth.token.email == 'almohammdin@gmail.com' || request.auth.token.email in
+          firestore.get(/databases/(default)/documents/access/allowlist).data.emails);
+    }
+    function validCategory(category) {
+      return category in ['register', 'articles', 'identities', 'residencies'];
+    }
+    match /documents/{category}/{file} {
+      allow get, list: if allowed() && validCategory(category);
+      allow create: if allowed() && validCategory(category)
+        && file.matches('^[a-f0-9-]{36}$')
+        && request.resource.size > 0 && request.resource.size <= 15 * 1024 * 1024
+        && request.resource.contentType in ['application/pdf','image/jpeg','image/png','image/webp']
+        && request.resource.metadata.keys().hasOnly(['originalName'])
+        && request.resource.metadata.originalName.size() > 0
+        && request.resource.metadata.originalName.size() <= 180;
+    }
+    match /documents/{category} {
+      allow list: if allowed() && validCategory(category);
+    }
+  }
+}
