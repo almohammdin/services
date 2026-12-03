@@ -6,10 +6,10 @@ service cloud.firestore {
         && request.auth.token.firebase.sign_in_provider == 'google.com';
     }
     function owner() {
-      return google() && request.auth.token.email == 'almohammdin@gmail.com';
+      return google() && request.auth.token.email.lower() == 'almohammdin@gmail.com';
     }
     function allowed() {
-      return owner() || (google() && request.auth.token.email in
+      return owner() || (google() && request.auth.token.email.lower() in
         get(/databases/$(database)/documents/access/allowlist).data.emails);
     }
     match /company/dashboard {

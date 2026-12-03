@@ -7,7 +7,7 @@
 1. أنشئ مشروع Firebase، ثم سجّل تطبيق Web من Project settings. انسخ قيمة firebaseConfig ككائن JSON صالح في firebase-config.json وانشر هذا التعديل على main. إعداد Web عام بطبيعته. مفاتيح حسابات الخدمة وملفات اعتماد الإدارة تبقى خارج المستودع.
 2. من Authentication → Sign-in method فعّل Google وحدد بريد الدعم. من Authentication → Settings → Authorized domains أضف almohammdin.github.io.
 3. أنشئ Firestore باسم (default) بوضع Production. انشر firestore.rules من تبويب Rules في قاعدة مخصصة لهذه الشركة.
-4. من تبويب Data أنشئ المستند access/allowlist وأضف حقل emails من النوع array. اتركه فارغا حتى تحصل على بريد نوشاد في Google ثم أضف بريده بالنص المطابق. بريد المالك محدد في القواعد. لا يحتاج أي مستخدم إلى صلاحية في Firebase Console كي يستخدم اللوحة.
+4. من تبويب Data أنشئ المستند access/allowlist وأضف حقل emails من النوع array. انسخ عنصري القائمة من ملف إعداد الوصول الخاص. اكتب عناوين Google بأحرف إنجليزية صغيرة. بريد المالك محدد في القواعد. لا يحتاج أي مستخدم إلى صلاحية في Firebase Console كي يستخدم اللوحة.
 5. أنشئ Storage في المشروع نفسه. يتطلب Cloud Storage خطة Blaze. انشر storage.rules من تبويب Rules، ووافق على ربط قواعد Storage بقاعدة Firestore عند ظهور الطلب. احفظ الحاوية خاصة وتحقق من عدم وجود صلاحيات عامة في Cloud IAM.
 6. من Cloud Shell طبّق إعداد CORS على اسم الحاوية المكتوب في storageBucket عبر الأمر التالي، بعد نسخ cors.json إلى Cloud Shell. هذا يضبط السماح لواجهة Pages بطلب التنزيل من المتصفح.
 

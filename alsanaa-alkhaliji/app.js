@@ -190,7 +190,7 @@ function validBoard(value) {
 }
 byId('import').addEventListener('submit', async event => {
   event.preventDefault();
-  if (activeUser?.email !== ownerEmail) return;
+  if (activeUser?.email?.toLowerCase() !== ownerEmail) return;
   const seed = byId('seed').files[0];
   let data;
   try { if (seed?.size <= 256000) data = JSON.parse(await seed.text()); } catch {}
@@ -241,7 +241,7 @@ async function init() {
       board = initial.exists() ? initial.data() : null;
       byId('workspace').hidden = false; byId('gate').hidden = true;
       byId('logout').hidden = false; byId('account').textContent = user.email;
-      byId('admin').hidden = user.email !== ownerEmail;
+      byId('admin').hidden = user.email?.toLowerCase() !== ownerEmail;
       renderBoard(); refreshFiles();
       stopBoard = db.onSnapshot(firebase.boardRef,snapshot => {
         if (current !== session) return;
