@@ -527,3 +527,186 @@
   root.addEventListener?.('beforeunload', event => { if (dirty) { event.preventDefault(); event.returnValue = ''; } });
   return { render, mount, exportData, importData, validate, stats, clearExamples, saveDraft, hasUnsaved: () => dirty, calculate, amortize, blank, required, storageKey: KEY };
 });
+
+/* Source data for the bilingual IPO scenarios. Offer ratios use the offer-year forecasts as published. */
+(function (root) {
+  'use strict';
+  root.MAFTIpoEvidence = {
+    "offers": [
+      {
+        "name": "Disty Technologies",
+        "year": 2022,
+        "price": 284,
+        "pe": 11.8,
+        "ev": 8.4,
+        "source": "https://www.ammc.ma/sites/default/files/Prospectus_Disty%20Technologies_017_2022.pdf#page=28",
+        "logo": "",
+        "ar": "توزيع تجهيزات معلوماتية. مضاعفا سنة 2022 مقدران في النشرة. على أرقام 2021 المحققة: ربحية 12.1× وقيمة منشأة إلى فائض الاستغلال 7.5×. قيمة الأسهم المستخدمة 221.5 مليون درهم.",
+        "fr": "Distribution informatique. Ratios sur les prévisions 2022 du prospectus. Sur 2021 réalisé : P/E 12,1× et VE/EBE 7,5×. Fonds propres retenus : 221,5 M MAD."
+      },
+      {
+        "name": "CMGP Group",
+        "year": 2024,
+        "price": 200,
+        "pe": 17.4,
+        "ev": 9.6,
+        "source": "https://www.ammc.ma/sites/default/files/CMGP%20Group_IPO_NO_035_2024_0.pdf#page=39",
+        "logo": "https://cmgp-group.servermdz.com/wp-content/themes/cmgpgroup/assets/images/CMGP-group-logo%20weight.png",
+        "ar": "تجهيز زراعي وري. مضاعفا 2024 مقدران. قيمة الأسهم 3,100 مليون درهم. في توقعات 2025: ربحية 15.5× وقيمة منشأة إلى فائض الاستغلال 8.8×.",
+        "fr": "Agroéquipement et irrigation. Ratios sur 2024 estimé. Fonds propres : 3 100 M MAD. Sur les prévisions 2025 : P/E 15,5× et VE/EBE 8,8×.",
+        "logoSource": "https://cmgp-group.com/"
+      },
+      {
+        "name": "Vicenne",
+        "year": 2025,
+        "price": 236,
+        "pe": 14.6,
+        "ev": 8.7,
+        "source": "https://www.ammc.ma/sites/default/files/IPO_Vicenne_NO_023_2025.pdf#page=36",
+        "logo": "",
+        "ar": "تجهيزات صحية. تقديرات 2025. قيمة الأسهم بالسعر المعتمد 1,921 مليون درهم. استبعدت النشرة من البسط أثر زيادة مارس 2025 البالغة 220 مليوناً، وعدّلت فائض الاستغلال للإيجار التمويلي.",
+        "fr": "Équipements de santé. Prévisions 2025. Fonds propres au prix retenu : 1 921 M MAD. Les numérateurs sont retraités de la levée de mars 2025 de 220 M MAD et l’EBE du crédit-bail."
+      },
+      {
+        "name": "Cash Plus",
+        "year": 2025,
+        "price": 200,
+        "pe": 19,
+        "ev": null,
+        "source": "https://www.ammc.ma/sites/default/files/NO_CASHPLUS_036_2025.pdf#page=33",
+        "logo": "",
+        "ar": "مؤسسة أداء. 2025 مقدرة عند الطرح، وقيمة الأسهم 4,511 مليون درهم. تستثني النشرة خصم المستخدمين في السعر المرجعي. لم ينشر جدول التسعير مضاعف قيمة المنشأة إلى فائض الاستغلال.",
+        "fr": "Établissement de paiement. Prévisions 2025. Fonds propres : 4 511 M MAD. Prix hors remise aux salariés éligibles. Le tableau de prix ne présente pas de VE/EBE."
+      },
+      {
+        "name": "SGTM",
+        "year": 2025,
+        "price": 420,
+        "pe": 23,
+        "ev": 11,
+        "source": "https://www.ammc.ma/sites/default/files/NO_IPO_SGTM_037_2025_1.pdf#page=39",
+        "logo": "",
+        "ar": "أشغال عمومية. المضاعفان على 2025 المقدرة بسعر 420 درهماً قبل الخصومات الخاصة ببعض الأوامر. قيمة الأسهم 25,200 مليون درهم. استعملت النشرة EBITDA.",
+        "fr": "Travaux publics. Ratios sur 2025 estimé au prix de 420 MAD, avant décotes propres à certains types d’ordres. Fonds propres : 25 200 M MAD. Le prospectus emploie l’EBITDA."
+      },
+      {
+        "name": "T2S Group Holding",
+        "year": 2026,
+        "price": 223,
+        "pe": 18.7,
+        "ev": 11.1,
+        "source": "https://www.ammc.ma/sites/default/files/T2S_IPO_NO_021_2026.pdf#page=38",
+        "logo": "",
+        "ar": "تجهيزات طبية. تقديرات 2026 عند سعر 223 درهماً، وقيمة أسهم 4,508 ملايين درهم. في 2025 المحققة: ربحية 22× وقيمة منشأة إلى فائض الاستغلال 12.4×.",
+        "fr": "Équipements médicaux. Ratios 2026 estimés au prix de 223 MAD, soit 4 508 M MAD de fonds propres. Sur 2025 réalisé : P/E 22× et VE/EBE 12,4×."
+      },
+      {
+        "name": "Jet Energy",
+        "year": 2026,
+        "price": 143,
+        "pe": 16.2,
+        "ev": 9.4,
+        "source": "https://www.ammc.ma/sites/default/files/JETENERGY_IPO_NO_030_2026.pdf#page=32",
+        "logo": "",
+        "ar": "طاقة. السعر النهائي 143 درهماً، أعلى نطاق 125–143 درهماً. عند هذا السعر، قيمة الأسهم قبل الزيادة 1,501.5 مليون درهم والمضاعفان على توقعات 2026.",
+        "fr": "Énergie. Prix définitif de 143 MAD au sommet de la fourchette 125–143 MAD. À ce prix, fonds propres pré-money de 1 501,5 M MAD et ratios calculés sur 2026 estimé.",
+        "priceSource": "https://www.casablanca-bourse.com/sites/default/files/communiques-officiels/2026/11/dp-jet-energy-deff_0.pdf#page=5"
+      },
+      {
+        "name": "Laprophan",
+        "year": 2026,
+        "price": 341,
+        "pe": 27.8,
+        "ev": 12.3,
+        "source": "https://www.ammc.ma/sites/default/files/LAPROPHAN_IPO_NO_033_2026.pdf#page=43",
+        "logo": "https://cdn.sanity.io/images/vlrqzjx8/production/71b388e1229edd4eeaf7deb0cbbd0e8fd6158294-47x35.png?auto=format&fit=max&q=80&w=80",
+        "ar": "صناعة دوائية. مضاعفا 2026 مقدران. قيمة الأسهم 4,505 ملايين درهم بسعر 341 درهماً قبل خصم المستخدمين. في توقعات 2027: ربحية 16.4× وقيمة منشأة إلى فائض الاستغلال 9.4×.",
+        "fr": "Industrie pharmaceutique. Ratios sur 2026 estimé. Fonds propres : 4 505 M MAD au prix de 341 MAD hors remise aux salariés. Prévisions 2027 : P/E 16,4× et VE/EBE 9,4×.",
+        "logoSource": "https://laprophan.com/"
+      }
+    ],
+    "precedents": [
+      {
+        "ar": "في مارس 2025 دخل 219.98 مليون درهم نقداً مقابل 11.46% بعد الزيادة. ساهمت Best Financière بـ184.994 مليوناً وعديل بناني بـ34.986 مليوناً. السعر المكافئ 236 درهماً، وهو سعر الطرح اللاحق. لم يتحقق ارتفاع سعري للمستثمر بين العمليتين.",
+        "fr": "En mars 2025, Best Financière et Adil Bennani ont souscrit 219,98 M MAD pour 11,46 % post-money, dont respectivement 184,994 et 34,986 M MAD. Le prix équivalent de 236 MAD correspond au prix de l’IPO. Aucune plus-value de prix entre les deux opérations.",
+        "source": "https://www.ammc.ma/sites/default/files/IPO_Vicenne_NO_023_2025.pdf#page=35",
+        "titleAr": "Vicenne · زيادة نقدية",
+        "titleFr": "Vicenne · augmentation en numéraire"
+      },
+      {
+        "ar": "في 2024 استثمر MC IV MONEY مبلغ 600 مليون درهم مقابل 23.5% بعد العملية. حصل الملاك على 400 مليون، ودخل الشركة 200 مليون على دفعتين. عند الإدراج باعت مركبتا المستثمر 1.8 مليون سهم بعد التقسيم مقابل 350 مليون درهم إجمالاً مع خصم المستخدمين. وأصبحت حصة مجموعة المستثمر 14.3%.",
+        "fr": "En 2024, MC IV MONEY a engagé 600 M MAD pour 23,5 % post-money : 400 M MAD aux actionnaires cédants et deux apports de 100 M MAD à la société. À l’IPO, les deux véhicules ont cédé 1,8 million d’actions après division, pour 350 M MAD au total après la remise aux salariés. La participation du groupe investisseur est passée à 14,3 %.",
+        "source": "https://www.ammc.ma/sites/default/files/NO_CASHPLUS_036_2025.pdf#page=32",
+        "titleAr": "Cash Plus · للملاك وللنمو",
+        "titleFr": "Cash Plus · cession et financement",
+        "additionalSource": "https://www.ammc.ma/sites/default/files/NO_CASHPLUS_036_2025.pdf#page=39"
+      },
+      {
+        "ar": "باعت PME Croissance عند الطرح 354,999 سهماً بسعر 284 درهماً، أي 100.82 مليون درهم إجمالاً بالحساب. التزمت بالاحتفاظ بالرصيد البالغ 99,811 سهماً 6 أشهر وفق شروط صفقتها. تخص هذه الحالة سوق الدار البيضاء البديلة.",
+        "fr": "À l’IPO sur le marché alternatif, PME Croissance a cédé 354 999 actions à 284 MAD, soit 100,82 M MAD bruts par calcul. Le fonds a accepté de conserver son solde de 99 811 titres pendant six mois selon les conditions de sa transaction.",
+        "source": "https://www.ammc.ma/sites/default/files/Prospectus_Disty%20Technologies_017_2022.pdf#page=32",
+        "titleAr": "Disty · بيع جزء عند الإدراج",
+        "titleFr": "Disty · sortie partielle à l’IPO"
+      },
+      {
+        "ar": "اشترت Fipar Holding التابعة لـCDG Invest حصة 14.8% من ملاك قائمين في سبتمبر 2022. يعادل سعرها بعد تعديل القيمة الاسمية 174.18 درهماً للسهم مقابل 200 درهم عند الإدراج. ذهبت حصيلة الشراء إلى البائعين.",
+        "fr": "En septembre 2022, Fipar Holding, filiale de CDG Invest, a acquis 14,8 % auprès d’actionnaires existants. Le prix ajusté du nominal était de 174,18 MAD contre 200 MAD à l’IPO. Le prix d’acquisition a été versé aux cédants.",
+        "source": "https://www.ammc.ma/sites/default/files/CMGP%20Group_IPO_NO_035_2024_0.pdf#page=37",
+        "titleAr": "CMGP · شراء حصة قائمة",
+        "titleFr": "CMGP · acquisition secondaire"
+      }
+    ],
+    "rules": [
+      {
+        "ar": "رأس مال محرر بالكامل، وآخر سنة مدققة، وأسهم موزعة على الجمهور بقيمة 5 ملايين درهم على الأقل. تشمل قيمة التوزيع الأسهم الجديدة والمبيعة. يكفي للمجموعة أحد حدود الحجم: متوسط أقل من 300 أجير في 6 أشهر، أو مجموع ميزانية حتى 200 مليون درهم، أو رقم معاملات حتى 500 مليون درهم. عند السيطرة تُعد حسابات مجمعة. بعد تجاوز 9 أشهر من الإقفال عند القبول المتوقع يلزم نصف سنوي خاضع لفحص محدود.",
+        "fr": "Capital entièrement libéré, dernier exercice certifié et diffusion d’au moins 5 M MAD dans le public, par émission ou cession. Un seul critère PME au niveau du groupe suffit : moyenne de moins de 300 salariés sur six mois, bilan au plus égal à 200 M MAD ou chiffre d’affaires au plus égal à 500 M MAD. Comptes consolidés en cas de contrôle. Au-delà de neuf mois entre la clôture et l’admission prévue, situation semestrielle avec examen limité.",
+        "source": "https://www.ammc.ma/sites/default/files/pieces-jointes/Recueil_AMMC_VF_%20Mars%202026.pdf#page=374",
+        "titleAr": "السوق البديلة · القسم البديل أ",
+        "titleFr": "Marché alternatif · compartiment Alternatif A"
+      },
+      {
+        "ar": "يلتزم المساهمون الذين يحوزون معاً أغلبية رأس المال و/أو التصويت وقت القبول بحفظ تلك الأغلبية سنتين، وتقيد الأسهم المعنية في حساب مجمّد. اتفاقية مواكبة وعقد سيولة لسنتين على الأقل. يفحص المستشار الأسهم التي يبيعها حسن عند الطرح وأي التزامات خاصة بالمستثمر. نسبة 50% بالضبط لا تحقق شرط حسن الشخصي.",
+        "fr": "Les actionnaires détenant ensemble la majorité du capital et/ou des droits de vote à l’admission la conservent pendant deux ans. Les titres concernés sont inscrits en compte bloqué. Convention d’assistance et contrat de liquidité d’au moins deux ans. Le conseil vérifie les titres cédés à l’IPO et les engagements propres à chaque investisseur. Exactement 50 % ne remplit pas l’objectif personnel de Hassan.",
+        "source": "https://www.ammc.ma/sites/default/files/pieces-jointes/Recueil_AMMC_VF_%20Mars%202026.pdf#page=374",
+        "titleAr": "الأغلبية والبيع في البديل أ",
+        "titleFr": "Bloc de contrôle et cessions sur Alternatif A"
+      },
+      {
+        "ar": "لرسملة دون 5 مليارات درهم: رأس مال محرر، ثلاث سنوات مدققة وتوزيع 25% من رأس المال على الأقل. المادة 2.2.2 لا تنص على حجز أغلبية سنتين مماثل للبديل أ. تُراجع تعهدات نشرة العرض واتفاق المساهمين قبل احتساب الأسهم المتاحة للبيع.",
+        "fr": "Pour une capitalisation inférieure à 5 milliards MAD : capital libéré, trois exercices certifiés et diffusion d’au moins 25 % du capital. L’article 2.2.2 ne prévoit pas le maintien de majorité de deux ans propre à Alternatif A. Vérifier les engagements du prospectus et du pacte avant de compter les titres cessibles.",
+        "source": "https://www.ammc.ma/sites/default/files/pieces-jointes/Recueil_AMMC_VF_%20Mars%202026.pdf#page=372",
+        "titleAr": "السوق الرئيسية · القسم الرئيسي ب",
+        "titleFr": "Marché principal · compartiment Principal B",
+        "additionalSource": "https://www.casablanca-bourse.com/sites/default/files/bulletins/2026-06/en/Instructions_20191225.pdf#page=37"
+      },
+      {
+        "ar": "يشترط ثلاث سنوات مدققة وتوزيع ما لا يقل عن 100 مليون درهم و10% من رأس المال. يمكن تخفيض نسبة التوزيع بموافقة AMMC حتى 5%، ويظل الحد الأدنى للقيمة قائماً. قارن ذلك بقيمة الأسهم التي سيشتريها الجمهور فعلاً.",
+        "fr": "Trois exercices certifiés, diffusion d’au moins 100 M MAD et de 10 % du capital. La Bourse peut abaisser le pourcentage avec l’accord de l’AMMC, sans descendre sous 5 %. Le plancher en valeur demeure. Comparer ce montant à la diffusion effective prévue.",
+        "source": "https://media.casablanca-bourse.com/sites/default/files/BourseWeb/Documents/Divers/fr/IN_006_20_fr_fr.pdf",
+        "titleAr": "السوق الرئيسية · القسم الرئيسي و (F)",
+        "titleFr": "Marché principal · compartiment Principal F"
+      },
+      {
+        "ar": "تسمح المادة 2.4.13 وما يليها بالتسعير المباشر إذا تحققت شروط الانتشار لدى الجمهور. هذا الإجراء وحده لا يدفع لحسن ثمن أسهم ولا يضيف نقداً إلى الشركة. خصص مسار تمويل أو بيع مستقلاً إذا اختيرت هذه الطريقة.",
+        "fr": "La cotation directe est soumise aux conditions de diffusion dans le public prévues aux articles 2.4.13 et suivants. Elle n’apporte à elle seule ni produit de cession à Hassan ni fonds nouveaux à la société. Prévoir une opération distincte si un financement ou une liquidité sont recherchés.",
+        "source": "https://www.ammc.ma/sites/default/files/pieces-jointes/Recueil_AMMC_VF_%20Mars%202026.pdf#page=380",
+        "titleAr": "التسعير المباشر",
+        "titleFr": "Cotation directe"
+      },
+      {
+        "ar": "إن استُخدمت المادة 3 من القانون 44-12 للطرح الخاص، يلزم مستثمرون مؤهلون بالمعنى القانوني، عدد محدود، اكتتاب لحسابهم، ودون إشهار، وسجل خاص. البيع اللاحق محصور في المؤهلين وتُراعى الشروط 24 شهراً على الأقل. تُرسل المعاملة إلى الهيئة قبل إطلاقها. وصف الصديق بأنه تاجر أو ثري لا يثبت له تلك الصفة. تفحص الصفقة الخاصة الثنائية قانونياً بحسب هيكلها وأطرافها.",
+        "fr": "Si le placement invoque l’article 3 de la loi 44-12, il doit réunir des investisseurs qualifiés au sens du texte, en nombre restreint, agissant pour leur propre compte, sans publicité, avec registre spécial. Cessions limitées aux investisseurs qualifiés et respect des conditions pendant au moins 24 mois. Le dossier est communiqué à l’autorité avant le lancement. Le patrimoine d’un commerçant ne suffit pas à lui conférer cette qualité. Examiner séparément la structure juridique d’un investissement bilatéral.",
+        "source": "https://www.ammc.ma/sites/default/files/pieces-jointes/Recueil_AMMC_VF_%20Mars%202026.pdf#page=34",
+        "titleAr": "صفة المستثمر قبل الإدراج",
+        "titleFr": "Qualification de l’investisseur avant l’IPO"
+      },
+      {
+        "ar": "اللائحة العامة لمرفقات النشرة تطلب إقرارات وتقارير تدقيق ثلاث سنوات. إذا لم تعد الحسابات التاريخية تمثل نطاق المجموعة، تُطلب حسابات افتراضية تاريخية لثلاث سنوات مع فحص محدود. تُحسم أي ملاءمة مسبقاً مع الهيئة. وثّق ملكية الناقل الفرنسي وتاريخ إدخاله في نطاق المجموعة.",
+        "fr": "La liste générale des pièces du prospectus prévoit trois exercices de liasses fiscales et de rapports de certification. Si les comptes historiques ne représentent plus le périmètre, trois exercices pro forma avec examen limité sont demandés. Tout aménagement doit être examiné en amont avec l’AMMC. Documenter la propriété et la date d’intégration du transporteur français.",
+        "source": "https://www.ammc.ma/sites/default/files/Circulaire%20AMMC%20n%C2%B0%2003-19%20_op%C3%A9rations_%20et%20_informations_%20financi%C3%A8res.pdf#page=31",
+        "titleAr": "ملف الهيئة والتاريخ المالي للمجموعة",
+        "titleFr": "Dossier AMMC et historique du groupe"
+      }
+    ]
+  };
+})(typeof window === 'undefined' ? globalThis : window);
