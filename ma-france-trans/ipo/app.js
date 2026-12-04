@@ -444,7 +444,7 @@ $('language').addEventListener('click',()=>{language=language==='ar'?'fr':'ar';r
 $('to-top').addEventListener('click',()=>window.scrollTo({top:0,behavior:'smooth'}));
 window.addEventListener('scroll',()=>{const max=document.documentElement.scrollHeight-innerHeight;$('progress').style.width=(max>0?scrollY/max*100:0)+'%';$('to-top').hidden=scrollY<800;},{passive:true});
 try {
- const responses=await Promise.all([fetch('content.json'),fetch('datasets.json')]);
+ const responses=await Promise.all([fetch('content.json?v=20261204-r9'),fetch('datasets.json?v=20261204-r9')]);
  if(responses.some(r=>!r.ok))throw Error('content');
  [study,data]=await Promise.all(responses.map(r=>r.json()));
  render();
