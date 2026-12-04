@@ -129,6 +129,448 @@
       ]
     },
     {
+      "id": "valuation-levers",
+      "title": {
+        "ar": "محركات التقييم وخطوات رفعه",
+        "fr": "Leviers de valorisation et trajectoire"
+      },
+      "blocks": [
+        {
+          "type": "p",
+          "text": {
+            "ar": "احتفظوا بـ200 مليون درهم هدفا للطرح في 2030، واعتمدوا 173 مليون درهم قيمة أساسية تخطيطية إلى أن تثبت المجموعة هامشها وتدفقها النقدي. مبيعات 303.75 وEBITDA 29.95 وربح 14.36 مليون درهم تقدير تشغيلي، وليست نتائج الشركة. إفادة الإدارة: تركّز كبير في أزور وملكية مستقلة للشركة الفرنسية. الحصة الفعلية وربحية الرحلات والحسابات لم تقدم.",
+            "fr": "Retenir 200 MDH comme objectif d’introduction en 2030 et 173 MDH comme estimation centrale de travail. Le scénario central estime 303,75 MDH de CA externe, 29,95 MDH d’EBITDA et 14,36 MDH de résultat net part du groupe. La Direction signale une concentration importante sur Azour et une société française détenue séparément. Parts, marges et comptes restent à documenter."
+          },
+          "sources": [
+            "r9-timar"
+          ],
+          "estimate": true
+        },
+        {
+          "type": "r9Decision"
+        },
+        {
+          "type": "h3",
+          "text": {
+            "ar": "مرجع التقييم وحدوده",
+            "fr": "Références et limites"
+          }
+        },
+        {
+          "type": "table",
+          "headers": [
+            {
+              "ar": "المرجع",
+              "fr": "Référence"
+            },
+            {
+              "ar": "البيانات واستخدامها",
+              "fr": "Données et usage"
+            }
+          ],
+          "estimate": true,
+          "rows": [
+            {
+              "ar": [
+                "TIMAR · 2024",
+                "عينة 7 شركات؛ أرباح 2022 ورسملة 8 نوفمبر 2023. متوسط ووسيط P/E 11؛ نطاق 7.7–14.9. مرجع تاريخي؛ عرض السحب له غرض وعلاوة مختلفان."
+              ],
+              "fr": [
+                "TIMAR · 2024",
+                "7 sociétés, bénéfices 2022 et capitalisations au 8 novembre 2023. P/E moyen et médian 11 ; intervalle 7,7–14,9. Référence historique, offre de retrait distincte d’une IPO."
+              ],
+              "sources": [
+                "r9-timar"
+              ]
+            },
+            {
+              "ar": [
+                "STEF",
+                "EV 2,433.6 ÷ EBITDA 336.9 = 7.22 مرة. تحقق 27 نوفمبر 2026: رسملة 1.568 مليار يورو ÷ ربح 124.4 مليون = نحو 12.6 مرة. الربح = 84.3 − 15.8 + 55.9. تطبيقه يعطي نحو 196 مليون درهم بعد الزيادة، تقدير."
+              ],
+              "fr": [
+                "STEF",
+                "EV 2 433,6 / EBITDA 336,9 = 7,22×. Vérification du 27 novembre 2026 : 1,568 Md€ / 124,4 M€ ≈ 12,6×. RN = 84,3 − 15,8 + 55,9. Application au central : environ 196 MDH post-money, estimation."
+              ],
+              "sources": [
+                "r9-timar",
+                "r9-stef",
+                "r9-stef25",
+                "r9-stef26"
+              ]
+            },
+            {
+              "ar": [
+                "Disty / CMGP",
+                "Disty: 12.1× الربح و7.5× EBITDA على 2021؛ CMGP: 17.4× و9.6× على 2024 التقديرية. CMGP: تكلفة رأس المال 9.19% ونمو نهائي 2.5%. Jet Energy: علاوة خاصة 1.50 نقطة."
+              ],
+              "fr": [
+                "Disty / CMGP",
+                "Disty : P/E 12,1× et EV/EBITDA 7,5× sur 2021 ; CMGP : 17,4× et 9,6× sur 2024 estimé. CMGP : WACC 9,19 %, g 2,5 %. Jet Energy : prime spécifique 1,50 point."
+              ],
+              "sources": [
+                "r9-disty",
+                "r9-cmgp",
+                "r9-jet",
+                "r9-kpmg"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "p",
+          "text": {
+            "ar": "استبعد مقيّم TIMAR التدفقات المخصومة لعدم اليقين في الاستثمار ورأس المال العامل وغياب خطة معتمدة محدثة. وأوقف النقل المبرد في أكتوبر 2023. اربطوا التوسع بعقد وطاقة وهامش رحلة وتمويل تحصيل.",
+            "fr": "L’évaluateur TIMAR a écarté le DCF faute de visibilité sur les investissements, le BFR et un plan approuvé actualisé. TIMAR a arrêté le frigorifique en octobre 2023. Relier chaque expansion aux contrats, à la capacité, à la marge par rotation et au financement du recouvrement."
+          },
+          "sources": [
+            "r9-timar"
+          ],
+          "estimate": false
+        },
+        {
+          "type": "h3",
+          "text": {
+            "ar": "أزور وسياسة العملاء",
+            "fr": "Azour et politique commerciale"
+          }
+        },
+        {
+          "type": "p",
+          "text": {
+            "ar": "10% عتبة إفصاح AMMC وليست سقفا تجاريا. السياسة الداخلية المقترحة، تقدير: أكبر عميل ≤15%، أكبر خمسة ≤50%، المتعاقد ≥65%، والمضمون بحد أدنى قابل للإنفاذ ≥40% من إجمالي الإيراد. القياس حسب المجموعة الاقتصادية وحصتها من المساهمة والذمم أيضا. Jet Energy أفصحت عن 46% مع OGE و48% مع MASEN؛ Marten عن نحو 20% مع Walmart باستبعاد بدلات الوقود.",
+            "fr": "10 % est un seuil de déclaration AMMC, pas un plafond commercial. Objectifs internes estimatifs : premier client ≤15 %, cinq premiers ≤50 %, CA sous contrat ≥65 %, minimum opposable ≥40 % du CA total. Mesurer aussi contribution et encours par groupe économique. Jet Energy : OGE 46 %, MASEN 48 % ; Marten : Walmart environ 20 % hors surcharges carburant."
+          },
+          "sources": [
+            "r9-disclosure",
+            "r9-jetclients",
+            "r9-marten",
+            "r9-risk"
+          ],
+          "estimate": true
+        },
+        {
+          "type": "table",
+          "headers": [
+            {
+              "ar": "مسار توضيحي · تقدير",
+              "fr": "Trajectoire illustrative · estimation"
+            },
+            {
+              "ar": "إجمالي الإيراد",
+              "fr": "CA total"
+            },
+            {
+              "ar": "أزور",
+              "fr": "Azour"
+            },
+            {
+              "ar": "باقي العملاء",
+              "fr": "Autres"
+            },
+            {
+              "ar": "الحصة",
+              "fr": "Part"
+            }
+          ],
+          "estimate": true,
+          "rows": [
+            {
+              "ar": [
+                "نقطة اختبار",
+                "100",
+                "40",
+                "60",
+                "40.0%"
+              ],
+              "fr": [
+                "Point initial",
+                "100",
+                "40",
+                "60",
+                "40.0%"
+              ],
+              "sources": [
+                "r9-risk"
+              ]
+            },
+            {
+              "ar": [
+                "بعد 6 أشهر",
+                "110",
+                "30",
+                "80",
+                "27.3%"
+              ],
+              "fr": [
+                "Après 6 mois",
+                "110",
+                "30",
+                "80",
+                "27.3%"
+              ],
+              "sources": [
+                "r9-risk"
+              ]
+            },
+            {
+              "ar": [
+                "بعد 12 شهرا",
+                "125",
+                "22.5",
+                "102.5",
+                "18.0%"
+              ],
+              "fr": [
+                "Après 12 mois",
+                "125",
+                "22.5",
+                "102.5",
+                "18.0%"
+              ],
+              "sources": [
+                "r9-risk"
+              ]
+            },
+            {
+              "ar": [
+                "بعد 18 شهرا",
+                "145",
+                "18",
+                "127",
+                "12.4%"
+              ],
+              "fr": [
+                "Après 18 mois",
+                "145",
+                "18",
+                "127",
+                "12.4%"
+              ],
+              "sources": [
+                "r9-risk"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "p",
+          "text": {
+            "ar": "اختبار تقديري: 303.75 مليون مبيعات × حصة 40% × مساهمة 15% × نشاط غير محال 25–50% = خسارة EBITDA سنوية 4.56–9.11 ملايين؛ نصف سنة 2.28–4.56، قبل الانتقال. 40% فرضية وليست الحصة الفعلية. تراجع الإدارة سنة فواتير رحلة برحلة والعودة والتلف والتحصيل والإشعار. لا تحرر شريحة طاقة حتى يغطي البديل مساهمتها وتكلفة الانتقال. عقود Marten المخصصة عادة 3–5 سنوات ومراجعة سنوية؛ التقليدية غالبا سنة وقد لا تضمن حجما.",
+            "fr": "Test estimatif : 303,75 MDH × 40 % × 15 % × 25–50 % non remplacés = perte annuelle d’EBITDA de 4,56–9,11 MDH ; sur six mois 2,28–4,56 avant transition. 40 % est une hypothèse. Revoir factures, retours, sinistres, encours et préavis sur un an. Signer une contribution de remplacement couvrant la transition avant de libérer la capacité. Marten : contrats dédiés généralement 3–5 ans avec révision annuelle ; transport classique généralement un an sans volume garanti."
+          },
+          "sources": [
+            "r9-risk",
+            "r9-marten"
+          ],
+          "estimate": true
+        },
+        {
+          "type": "h3",
+          "text": {
+            "ar": "سجل محركات القيمة",
+            "fr": "Registre des leviers"
+          }
+        },
+        {
+          "type": "p",
+          "text": {
+            "ar": "كل أثر وتكلفة ومدة في السجل تقدير قابل للاستبدال بعرض سعر أو بيانات فعلية. الأثر بمليون درهم، والتكلفة بألف درهم. الآثار حساسيات منفردة متداخلة؛ تخصم المصاريف المتكررة. الوضع الحالي لكل محرك: بيانات تطلبها الإدارة، عدا التركز والاعتماد على شخص وفق إفادتها.",
+            "fr": "Impacts en MDH, coûts en milliers de MAD, délais estimatifs à remplacer par devis ou réalisations. Sensibilités individuelles pouvant se recouper ; déduire les charges récurrentes. Situation actuelle à documenter, sauf concentration et dépendance signalées par la Direction."
+          },
+          "sources": [
+            "model"
+          ],
+          "estimate": true
+        },
+        {
+          "type": "r9Levers"
+        },
+        {
+          "type": "h3",
+          "text": {
+            "ar": "نموذج 2030 وشروط الوصول إلى الهدف",
+            "fr": "Modèle 2030 et conditions de l’objectif"
+          }
+        },
+        {
+          "type": "r9Scenarios"
+        },
+        {
+          "type": "p",
+          "text": {
+            "ar": "تقدير: المبيعات الخارجية = (المكافئات المباشرة + مكافئات الشركاء) × مبيعات المكافئ. الأساسي: 60.75×24% +243×9% −6.50 =29.95 EBITDA؛ الربح =(29.95−8−2.8)×75%=14.3625. الضريبة 25% افتراض مجمع؛ تخصم الأقلية إن وجدت، وتوحد معالجة الإيجار. الإيراد إجمالي بافتراض تحكم المجموعة بالخدمة، وإلا يعرض صافي العمولة.",
+            "fr": "Estimation : CA externe = (équivalents directs + partenaires) × CA unitaire. Central : 60,75×24 % +243×9 % −6,50 =29,95 EBITDA ; RN =(29,95−8−2,8)×75 %=14,3625. Impôt groupé supposé 25 %, minoritaires à déduire et loyers à harmoniser. CA brut si contrôle du service, sinon commission nette."
+          },
+          "sources": [
+            "r9-ifrs",
+            "r9-leases"
+          ],
+          "estimate": true
+        },
+        {
+          "type": "p",
+          "text": {
+            "ar": "DCF تقدير في نهاية 2030: نمو 2031–2035 بمعدل 4% /6% /8% ثم2.5%؛ خصم10.5%=80%×12%+20%×6%×75%. الدين32/40/45؛ الزيادة15 مرة واحدة واستخداماتها خارج التدفقات المقيمة، قبل المصاريف. القيمة النهائية نحو70% من المنشأة الأساسية. إحلال إضافي2 مستدام يخفض DCF نحو29.7؛ خصم9.5% أو11.5% يعطي197 أو147 بدل169.",
+            "fr": "DCF estimatif à fin 2030 : croissance 2031–2035 de 4 %/6 %/8 %, puis 2,5 % ; WACC10,5 %=80 %×12 %+20 %×6 %×75 %. Dette32/40/45 ; émission15 ajoutée une fois, emplois hors flux valorisés, avant frais. Terminal ≈70 % de l’EV centrale. Capex récurrent +2 réduit DCF ≈29,7 ; WACC9,5 %/11,5 % donne197/147 au lieu de169."
+          },
+          "sources": [
+            "r9-dcf",
+            "r9-kpmg"
+          ],
+          "estimate": true
+        },
+        {
+          "type": "p",
+          "text": {
+            "ar": "200 مليون مرتفع على الأساسي عند11×: فجوة27 مليون ومضاعف مطلوب12.88×. هامش4.73% طموح مقابل STEF 2025 نحو1.65% مع بنود استثنائية ودمج. الجسر التقديري:243×1% +30×3%=3.33 EBITDA إضافي متكرر وصاف من التنفيذ؛ EBITDA33.28، ربح16.86 وFCFF15.56. النتائج: الربح200.46، DCF205.74، EBITDA215.40. يحسب النظام دون تقريب وسيط. الحالة العليا تبرر261–278؛ تعذر إحلال العميل أو ارتفاع الإحلال قد يخفض القيمة دون100.",
+            "fr": "200 MDH dépasse le central à11× : écart27 et P/E requis12,88×. Marge4,73 % ambitieuse face à STEF2025 ≈1,65 %, affecté par exceptionnels et intégration. Pont estimatif :243×1 %+30×3 %=3,33 EBITDA net récurrent ; EBITDA33,28, RN16,86, FCFF15,56. Valeurs : P/E200,46, DCF205,74, EBITDA215,40. Calcul sans arrondi intermédiaire. Haut :261–278 ; remplacement client ou capex défavorables peuvent ramener sous100."
+          },
+          "sources": [
+            "r9-timar",
+            "r9-stef25"
+          ],
+          "estimate": true
+        },
+        {
+          "type": "h3",
+          "text": {
+            "ar": "القابضة والتخارج والسيطرة",
+            "fr": "Holding, cession et contrôle"
+          }
+        },
+        {
+          "type": "p",
+          "text": {
+            "ar": "معطيات الإدارة: طرح60، منه45 للمساهم المؤسس و15 للقابضة؛ عند200 بعد الزيادة يبقى70% وقيمة140 إذا امتلك100% من المصدر قبل الطرح. عند173 يبقى65.32%؛ للحفاظ على70% يمكن بيع36.90. منح مالكي فرنسا10% أو20% قبل طرح200/45/15 يخفض الحصة إلى60.75% أو51.50%. يلزم أكثر من78.38% قبل الطرح للبقاء فوق50%. الدين يحفظ عدد الأسهم ويرفع الدين والفائدة؛ المقابل بالأسهم يخفض الحصة.",
+            "fr": "Paramètres Direction : offre60, cession45 et émission15 ; à200 post-money,70 % et140 conservés si100 % détenus avant offre. À173 :65,32 % ; pour conserver70 %, cession36,90. Apport France10 %/20 % avant200/45/15 :60,75 %/51,50 %. Détention préalable >78,38 % pour rester >50 %. Dette préserve le nombre de titres et accroît dette et intérêts ; rémunération en titres dilue."
+          },
+          "sources": [
+            "r9-synergy",
+            "r9-consolidation",
+            "r9-exchange"
+          ],
+          "estimate": true
+        },
+        {
+          "type": "h3",
+          "text": {
+            "ar": "أولويات التنفيذ",
+            "fr": "Priorités d’exécution"
+          }
+        },
+        {
+          "type": "table",
+          "headers": [
+            {
+              "ar": "الأولوية",
+              "fr": "Priorité"
+            },
+            {
+              "ar": "القرار ومعيار الإنجاز · تقدير",
+              "fr": "Décision et jalon · estimation"
+            }
+          ],
+          "estimate": true,
+          "rows": [
+            {
+              "ar": [
+                "1 · أزور والتحصيل",
+                "30 يوما: مساهمة الرحلة والاتجاه وأعمار الذمم والإنهاء؛ نقد4.11–8.22 عند انطباق فرضية300 و5–10 أيام"
+              ],
+              "fr": [
+                "1 · Azour et encaissement",
+                "30 jours : contribution par rotation/sens, balance âgée et préavis ; cash4,11–8,22 sous hypothèse300 et5–10 jours"
+              ],
+              "sources": [
+                "r9-disclosure"
+              ]
+            },
+            {
+              "ar": [
+                "2 · هامش الشركاء والتسعير",
+                "2–4 أشهر: فصل المحفظتين واختبار EBITDA إضافي3.33"
+              ],
+              "fr": [
+                "2 · Sous-traitance et prix",
+                "2–4 mois : portefeuilles distincts, tester EBITDA additionnel3,33"
+              ],
+              "sources": [
+                "r9-timar23"
+              ]
+            },
+            {
+              "ar": [
+                "3 · الإقفال والبديل",
+                "3–6 أشهر: نتائج شهرية قابلة للفحص واختبار غياب"
+              ],
+              "fr": [
+                "3 · Clôture et continuité",
+                "3–6 mois : reporting vérifiable et test d’absence"
+              ],
+              "sources": [
+                "r9-disclosure"
+              ]
+            },
+            {
+              "ar": [
+                "4 · التنويع والعودة",
+                "6–18 شهرا: أكبر عميل≤15% ومتعاقد≥65%؛ هولندا عند ربحية الاتجاهين"
+              ],
+              "fr": [
+                "4 · Diversification et retours",
+                "6–18 mois : premier client≤15 %, contrats≥65 % ; Pays-Bas si aller-retour rentable"
+              ],
+              "sources": [
+                "r9-risk"
+              ]
+            },
+            {
+              "ar": [
+                "5 · التقنية والشهادة",
+                "2–9 أشهر: تجربة TMS وشهادة مطلوبة بعقد؛ قياس الكم والمطالبات والهامش بعد التكلفة"
+              ],
+              "fr": [
+                "5 · Technologie et certification",
+                "2–9 mois : pilote TMS et certification demandée ; km, sinistres et marge nette"
+              ],
+              "sources": [
+                "r9-tms"
+              ]
+            },
+            {
+              "ar": [
+                "6 · القابضة والطرح",
+                "2030 نافذة تخطيطية؛ ربح≈16.8 وEBITDA>31.1 وFCFF≈15.2؛ فحص فرنسا والحوكمة بالتوازي"
+              ],
+              "fr": [
+                "6 · Holding et IPO",
+                "2030 fenêtre estimative ; RN≈16,8, EBITDA>31,1, FCFF≈15,2 ; revue France et gouvernance en parallèle"
+              ],
+              "sources": [
+                "r9-timar"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "r9French"
+        }
+      ]
+    },
+    {
+      "id": "valuation-simulator",
+      "title": {
+        "ar": "حاسبة التقييم التفاعلية",
+        "fr": "Simulateur de valorisation"
+      },
+      "blocks": [
+        {
+          "type": "r9Calculator"
+        }
+      ]
+    },
+    {
       "id": "multiples",
       "title": {
         "ar": "مضاعفات الإدراجات المغربية",
@@ -1748,6 +2190,170 @@
     "rights": {
       "title": "FIFA · droits des marques",
       "url": "https://inside.fifa.com/organisation/contact-fifa/legal-branding-and-rights"
+    },
+    "r9-timar": {
+      "title": "TIMAR · الجولة 9 / étude 9",
+      "url": "https://www.ammc.ma/sites/default/files/NI_TIMAR_004_2024.pdf#page=25"
+    },
+    "r9-disclosure": {
+      "title": "DISCLOSURE · الجولة 9 / étude 9",
+      "url": "https://www.ammc.ma/sites/default/files/Circulaire%20AMMC%20n%C2%B0%2003-19%20_op%C3%A9rations_%20et%20_informations_%20financi%C3%A8res.pdf#page=60"
+    },
+    "r9-dcf": {
+      "title": "DCF · الجولة 9 / étude 9",
+      "url": "https://pages.stern.nyu.edu/~adamodar/pdfiles/eqnotes/valpacket1spr22.pdf#page=21"
+    },
+    "r9-risk": {
+      "title": "RISK · الجولة 9 / étude 9",
+      "url": "https://doi.org/10.1016/j.jacceco.2015.03.005"
+    },
+    "r9-marten": {
+      "title": "MARTEN · الجولة 9 / étude 9",
+      "url": "https://www.sec.gov/Archives/edgar/data/799167/000143774926005971/mrtn20251231_10k.htm"
+    },
+    "r9-kpmg": {
+      "title": "KPMG · الجولة 9 / étude 9",
+      "url": "https://assets.kpmg.com/content/dam/kpmgsites/ch/pdf/cost-of-capital-study-2026.pdf.coredownload.inline.pdf#page=25"
+    },
+    "r9-audit": {
+      "title": "AUDIT · الجولة 9 / étude 9",
+      "url": "https://deepblue.lib.umich.edu/bitstream/handle/2027.42/77814/minnis_1.pdf?sequence=1#page=55"
+    },
+    "r9-key": {
+      "title": "KEY · الجولة 9 / étude 9",
+      "url": "https://pages.stern.nyu.edu/~adamodar/pdfiles/country/PvtCoValuations.pdf#page=18"
+    },
+    "r9-tms": {
+      "title": "TMS · الجولة 9 / étude 9",
+      "url": "https://www.aeaweb.org/articles?id=10.1257%2F000282803769206322"
+    },
+    "r9-synergy": {
+      "title": "SYNERGY · الجولة 9 / étude 9",
+      "url": "https://pages.stern.nyu.edu/~adamodar/pdfiles/AcqValn.pdf#page=21"
+    },
+    "r9-ifrs": {
+      "title": "IFRS · الجولة 9 / étude 9",
+      "url": "https://www.ifrs.org/content/dam/ifrs/project/pir-ifrs-15/rfi-iasb-2023-4-pir-ifrs-15.pdf#page=20"
+    },
+    "r9-atp": {
+      "title": "ATP · الجولة 9 / étude 9",
+      "url": "https://www.onssa.gov.ma/controle-des-produits-alimentaires/produits-animaux-et-d-origine-animale/transport-des-denrees-perissables-atp/"
+    },
+    "r9-timar22": {
+      "title": "TIMAR22 · الجولة 9 / étude 9",
+      "url": "https://www.ammc.ma/sites/default/files/Timar_RFA_2022.pdf#page=42"
+    },
+    "r9-eurostat": {
+      "title": "EUROSTAT · الجولة 9 / étude 9",
+      "url": "https://ec.europa.eu/eurostat/statistics-explained/index.php?stable=1&title=Road_freight_transport_by_journey_characteristics"
+    },
+    "r9-payment": {
+      "title": "PAYMENT · الجولة 9 / étude 9",
+      "url": "https://www.economie.gouv.fr/dgccrf/les-fiches-pratiques/delais-de-paiement-les-regles-connaitre"
+    },
+    "r9-governance": {
+      "title": "GOVERNANCE · الجولة 9 / étude 9",
+      "url": "https://www.ammc.ma/fr/publications/code-de-bonne-gouvernance-specifique-aux-entreprises-faisant-appel-public-lepargne"
+    },
+    "r9-imanor": {
+      "title": "IMANOR · الجولة 9 / étude 9",
+      "url": "https://www.imanor.gov.ma/wp-content/uploads/2025/12/RGCSM-V6-Dec25.pdf#page=32"
+    },
+    "r9-exchange": {
+      "title": "EXCHANGE · الجولة 9 / étude 9",
+      "url": "https://www.oc.gov.ma/fr/personnes-morales/investissements-a-l-etranger"
+    },
+    "r9-stef": {
+      "title": "STEF · الجولة 9 / étude 9",
+      "url": "https://live.euronext.com/fr/product/equities/FR0000064271-XPAR"
+    },
+    "r9-stef25": {
+      "title": "STEF25 · الجولة 9 / étude 9",
+      "url": "https://www.stef.com/corporate/fr/newsroom/communique-de-presse/resultats-annuels-2025"
+    },
+    "r9-stef26": {
+      "title": "STEF26 · الجولة 9 / étude 9",
+      "url": "https://www.stef.com/corporate/sites/stef_com/files/2026-09/STEF-RFS-2026-CERTIDOX_0.pdf#page=16"
+    },
+    "r9-disty": {
+      "title": "DISTY · الجولة 9 / étude 9",
+      "url": "https://www.ammc.ma/sites/default/files/Prospectus_Disty%20Technologies_017_2022.pdf#page=28"
+    },
+    "r9-cmgp": {
+      "title": "CMGP · الجولة 9 / étude 9",
+      "url": "https://www.ammc.ma/sites/default/files/CMGP%20Group_IPO_NO_035_2024_1.pdf#page=36"
+    },
+    "r9-jet": {
+      "title": "JET · الجولة 9 / étude 9",
+      "url": "https://www.ammc.ma/sites/default/files/JETENERGY_IPO_NO_030_2026.pdf#page=28"
+    },
+    "r9-jetclients": {
+      "title": "JETCLIENTS · الجولة 9 / étude 9",
+      "url": "https://www.ammc.ma/sites/default/files/JETENERGY_IPO_DR_036_2026_0.pdf#page=69"
+    },
+    "r9-liquidity": {
+      "title": "LIQUIDITY · الجولة 9 / étude 9",
+      "url": "https://www.casablanca-bourse.com/sites/default/files/editionstatistique/2026-10/les-statistiques-2025.pdf#page=3"
+    },
+    "r9-board": {
+      "title": "BOARD · الجولة 9 / étude 9",
+      "url": "https://www.iasplus.com/content/460dc028-e349-46b7-84e2-40d0a4df62e4#page=1"
+    },
+    "r9-leases": {
+      "title": "LEASES · الجولة 9 / étude 9",
+      "url": "https://www.ifrs.org/content/dam/ifrs/project/leases/ifrs/published-documents/ifrs16-effects-analysis.pdf#page=44"
+    },
+    "r9-truxelo": {
+      "title": "TRUXELO · الجولة 9 / étude 9",
+      "url": "https://truxelo.com/tarifs"
+    },
+    "r9-consolidation": {
+      "title": "CONSOLIDATION · الجولة 9 / étude 9",
+      "url": "https://www.ifrs.org/issued-standards/list-of-standards/ifrs-10-consolidated-financial-statements/"
+    },
+    "r9-recueil": {
+      "title": "RECUEIL · الجولة 9 / étude 9",
+      "url": "https://www.ammc.ma/sites/default/files/pieces-jointes/Recueil_AMMC_VF_%20Mars%202026.pdf#page=762"
+    },
+    "r9-timar23": {
+      "title": "TIMAR23 · الجولة 9 / étude 9",
+      "url": "https://www.ammc.ma/sites/default/files/Timar_RFA_2023.pdf#page=11"
+    },
+    "r9-fleet": {
+      "title": "FLEET · الجولة 9 / étude 9",
+      "url": "https://www.marten.com/wp-content/uploads/2026/02/2025-Form-10-K.pdf#page=6"
+    },
+    "r9-link-1": {
+      "title": "الجولة 9 · lien conservé · deepblue.lib.umich.edu · 2",
+      "url": "https://deepblue.lib.umich.edu/bitstream/handle/2027.42/77814/minnis_1.pdf?sequence=1&utm_source=chatgpt.com#page=55"
+    },
+    "r9-link-3": {
+      "title": "الجولة 9 · lien conservé · ec.europa.eu · 4",
+      "url": "https://ec.europa.eu/eurostat/statistics-explained/index.php?stable=1&title=Road_freight_transport_by_journey_characteristics&utm_source=chatgpt.com"
+    },
+    "r9-link-5": {
+      "title": "الجولة 9 · lien conservé · live.euronext.com · 6",
+      "url": "https://live.euronext.com/fr/product/equities/FR0000064271-XPAR?tblci=GiDhiNkIUqPLjQhAU58jg22VISjLVkqMODs4NUAD7FffUSC560UomOuU8sO_vqsRMPXBRQ&utm_source=chatgpt.com"
+    },
+    "r9-link-10": {
+      "title": "الجولة 9 · lien conservé · www.aeaweb.org · 11",
+      "url": "https://www.aeaweb.org/articles?id=10.1257%2F000282803769206322&utm_source=chatgpt.com"
+    },
+    "r9-link-13": {
+      "title": "الجولة 9 · lien conservé · www.ammc.ma · 14",
+      "url": "https://www.ammc.ma/sites/default/files/CMGP%20Group_IPO_NO_035_2024_1.pdf#page=39"
+    },
+    "r9-link-17": {
+      "title": "الجولة 9 · lien conservé · www.ammc.ma · 18",
+      "url": "https://www.ammc.ma/sites/default/files/NI_TIMAR_004_2024.pdf#page=24"
+    },
+    "r9-link-26": {
+      "title": "الجولة 9 · lien conservé · www.ifrs.org · 27",
+      "url": "https://www.ifrs.org/content/dam/ifrs/project/leases/ifrs/published-documents/ifrs16-effects-analysis.pdf?hash=D98249891FC17AE12EA6914632EFD062A003480C&la=en&utm_source=chatgpt.com#page=44"
+    },
+    "r9-link-33": {
+      "title": "الجولة 9 · lien conservé · www.sciencedirect.com · 34",
+      "url": "https://www.sciencedirect.com/science/article/pii/S0165410115000336"
     }
   },
   "assets": {
@@ -1794,5 +2400,44 @@
       "page": "https://www.ammc.ma/espace-emetteurs/liste-operations-financieres",
       "credit": "Couvertures des prospectus AMMC ; Vicenne : vicenne.com ; Cash Plus : cashplus.ma"
     }
-  }
+  },
+  "valuationFrench": [
+    {
+      "title": "Décision d’investissement",
+      "text": "Retenir 200 MDH comme objectif d’introduction en 2030 et 173 MDH comme estimation centrale de travail. Le scénario central repose sur 303,75 MDH de chiffre d’affaires externe, 29,95 MDH d’EBITDA et 14,36 MDH de résultat net part du groupe, tous trois estimés. La valeur estimée des capitaux propres après augmentation ressort à 169 MDH par les flux actualisés, 173 MDH par le résultat net et 191 MDH par l’EBITDA. La sensibilité au périmètre français, au renouvellement de la flotte et à la marge des transports sous-traités justifie de présenter les trois résultats.",
+      "sources": [
+        "r9-timar"
+      ]
+    },
+    {
+      "title": "Portefeuille et qualité du chiffre d’affaires",
+      "text": "La Direction signale une concentration importante sur Azour et souhaite réduire progressivement cette exposition. La part exacte, la marge par rotation, les encours clients et le préavis contractuel sont à documenter. La circulaire de l’AMMC demande d’identifier chaque client représentant au moins 10% du chiffre d’affaires. Jet Energy a déclaré 46% avec OGE en 2025. La politique proposée à MA France Trans retient, à titre d’estimation et d’objectif interne, un premier client à 15% au plus, 65% de chiffre d’affaires sous contrat et 40% du chiffre d’affaires total couvert par un minimum opposable. Chaque réduction des volumes Azour devrait être précédée de la signature d’une contribution de remplacement suffisante, retour chargé compris.",
+      "sources": [
+        "r9-disclosure",
+        "r9-jetclients"
+      ]
+    },
+    {
+      "title": "Création de valeur mesurable",
+      "text": "Le levier prioritaire est la marge des transports sous-traités. Dans le scénario central, un point supplémentaire sur une activité sous-traitée estimée à 243 MDH crée 2,43 MDH d’EBITDA annuel estimé. Une amélioration nette de trois points sur un portefeuille direct distinct de 30 MDH ajoute 0,90 MDH estimé. L’ensemble porte le résultat net estimé à 16,86 MDH et la valeur post-money estimée à 200,46 MDH sur la base de onze fois le bénéfice. La validation repose sur le rapprochement des factures clients, des coûts transporteurs et des encaissements.",
+      "sources": [
+        "r9-timar"
+      ]
+    },
+    {
+      "title": "Gouvernance et exécution",
+      "text": "Le conseil, le comité d’audit, la délégation opérationnelle et les clôtures fiables permettent de vérifier la continuité de cette marge. Le TMS s’évalue par les kilomètres évités, les litiges et le coût d’exploitation. Les certifications s’évaluent par les marchés effectivement accessibles et la marge remportée. Pour la société française, il faut isoler la rentabilité autonome, les flux intragroupe, le prix de l’apport et la valeur actuelle des synergies nettes.",
+      "sources": [
+        "r9-governance"
+      ]
+    },
+    {
+      "title": "Simulateur et répartition du capital",
+      "text": "Le simulateur s’ouvre sur l’exercice 2025, avec des champs vides réservés aux réalisations. La Direction peut ajouter chaque exercice clôturé et construire une projection 2030 séparée. L’écran affiche les marges, la croissance annuelle comparable, le multiple de marché, le multiple effectif après prise en compte des leviers, la fourchette de valeur, l’écart à l’objectif et le bénéfice requis. Le graphique annuel suit l’activité et les résultats. Le pont de valorisation attribue à chaque action son effet financier une seule fois. Dans l’opération de référence communiquée par la Direction, 45 MDH reviennent à l’actionnaire fondateur et 15 MDH entrent dans le groupe. À 200 MDH post-money, l’actionnaire fondateur conserve 70% s’il détient 100% de la holding émettrice immédiatement avant l’offre. Si les apporteurs de la société française reçoivent 10% de la holding avant l’offre, hypothèse estimative, sa participation individuelle ressort à 60,75%. Le simulateur affiche les deux conséquences de chaque structure envisagée, la valeur créée pour le groupe et la part de cette valeur conservée par l’actionnaire fondateur.",
+      "sources": [
+        "model",
+        "r9-synergy"
+      ]
+    }
+  ]
 }

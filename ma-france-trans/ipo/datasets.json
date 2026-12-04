@@ -1,1 +1,934 @@
-{"growth":[[2027,10,35,45,12,60.75,4.86,1.22],[2028,20,80,100,28,135,13.5,5.4],[2029,35,165,200,42,270,30,15.3],[2030,45,180,225,48,303.75,34,17]],"multiples":[["Disty",2022,284,11.8,8.4,"disty",28],["CMGP",2024,200,17.4,9.6,"cmgp",39],["Vicenne",2025,236,14.6,8.7,"vicenne",36],["Cash Plus",2025,200,19,null,"cashplus",33],["SGTM",2025,420,23,11,"sgtm",39],["T2S",2026,223,18.7,11.1,"t2s",38],["Jet Energy",2026,143,16.2,9.4,"jet",32],["Laprophan",2026,341,27.8,12.3,"laprophan",43]],"timeline":[[2027,1,null,{"ar":"جرد الملكية والديون والضمانات والتراخيص","fr":"Inventaire des titres, dettes, garanties et autorisations"}],[2027,2,null,{"ar":"فحص القوائم والعقود في البلدين","fr":"Revue des comptes et contrats dans les deux pays"}],[2027,3,null,{"ar":"اختبار هامش الرحلة والعودة والتحصيل","fr":"Test de marge par rotation, retours et encaissement"}],[2027,4,{"ar":"تثبيت نطاق المجموعة والملكية","fr":"Fixer le périmètre et la détention"},{"ar":"تقييم إسهامات المساهمين","fr":"Évaluer les apports des actionnaires"}],[2027,5,{"ar":"تقييم الشركتين ونسبة المبادلة","fr":"Évaluer les deux sociétés et la parité"},{"ar":"حسم القابضة ومسار الصرف","fr":"Choisir la holding et le parcours de change"}],[2027,6,{"ar":"اتفاق المساهمين والصرف والضريبة","fr":"Pacte, change et fiscalité"},{"ar":"اعتماد الهيكل واتفاق المساهمين","fr":"Adopter la structure et le pacte"}],[2027,7,{"ar":"اعتماد الهيكل وتعيين المراقبين","fr":"Structure et nomination des commissaires"},{"ar":"الإدارة المالية ومراقبو الحسابات","fr":"Direction financière et commissaires aux comptes"}],[2027,8,{"ar":"دليل الحسابات وإلغاء المعاملات الداخلية","fr":"Plan comptable et éliminations intragroupe"},{"ar":"التقارير وربحية كل خط","fr":"Reporting et rentabilité par ligne"}],[2027,9,{"ar":"المجلس ولجنة التدقيق والمستشار المالي","fr":"Conseil, comité d’audit et conseil financier"},{"ar":"العقود والناقلون والتركيز","fr":"Contrats, transporteurs et concentration"}],[2027,10,{"ar":"أهلية البديل A والرئيسي","fr":"Éligibilité Alternatif A et Principal"},{"ar":"اختبار هولندا وحمولة العودة","fr":"Tester les Pays-Bas et les retours chargés"}],[2027,11,{"ar":"التسعير وشريحتا الطرح","fr":"Prix et tranches primaire/secondaire"},{"ar":"عروض تمويل الأسطول والتأجير","fr":"Devis de financement du parc et crédit-bail"}],[2027,12,{"ar":"إقفال أولي وقرار استمرار أو تأجيل","fr":"Clôture préliminaire et décision de poursuite"},{"ar":"إقفال حسابات 2027","fr":"Clôture des comptes 2027"}],[2028,1,{"ar":"التدقيق والبيانات الافتراضية عند اللزوم","fr":"Audit et pro forma si nécessaires"},{"ar":"تدقيق الحسابات الموحدة","fr":"Audit consolidé"}],[2028,2,{"ar":"مراجعة الملف والسعر والطلب","fr":"Revoir dossier, prix et demande"},{"ar":"لجنة التدقيق والإفصاحات","fr":"Comité d’audit et informations financières"}],[2028,3,{"ar":"قرار الطرح عند استيفاء الشروط","fr":"Décision d’offre si conditions satisfaites"},{"ar":"السوق وهيكل الطرح","fr":"Marché et structure d’offre"}],[2028,4,null,{"ar":"النشرة وتبرير التقييم","fr":"Prospectus et justification du prix"}],[2028,5,null,{"ar":"ملف البورصة والهيئة والتوزيع","fr":"Dossiers Bourse/AMMC et diffusion"}],[2028,6,null,{"ar":"قرار الطرح أو تمويل نمو خاص","fr":"Décider IPO ou financement privé de croissance"}]],"advisers":[["chart","cif","المستشار المالي","Conseil financier","الاستشارة في الإدراج ضمن الفئة الثانية في نظام CIF. تتحقق الإدارة من التسجيل ونطاق النشاط وتأهيل الممارسين، مع مراعاة النظام القطاعي الخاص.","Le conseil à l’émetteur pour l’IPO relève de la catégorie II des CIF. Vérifier inscription, activités et qualifications, ainsi que le régime des professions sectorielles."],["exchange","sdb","شركة البورصة","Société de bourse","شركة معتمدة للتنفيذ والتسجيل، مع فحص أنشطة الاعتماد الصادر عن AMMC.","Intermédiaire agréé pour exécution et enregistrement ; vérifier les activités effectivement autorisées."],["users","circulaire","مجموعة التوظيف","Syndicat de placement","وسيط واحد أو اتحاد حسب الجمهور والحجم. يوثق الاتفاق ويرسل إلى الهيئة قبل التأشيرة؛ المواد 1.36–1.39 من التعميم 03/19.","Un ou plusieurs placeurs selon taille et public. Convention et rôles transmis avant visa ; articles 1.36–1.39 de la circulaire 03/19."],["shield","oec","مراقبو الحسابات","Commissaires aux comptes","اثنان على الأقل عند دعوة الجمهور للاكتتاب، مقيدان في OEC ومستقلان ومن مكتبين مختلفين. التعيين المعتاد لثلاثة تمارين.","Au moins deux en appel public à l’épargne, inscrits à l’OEC, indépendants et de cabinets distincts. Mandat usuel de trois exercices."],["law","avocat","المستشار القانوني","Conseil juridique et avocat","شهادة بمطابقة العملية للقانون والنظام الأساسي. يتحقق من قيد المحامي في الجدول المهني.","Attestation de conformité au droit et aux statuts ; vérifier l’inscription professionnelle de l’avocat."],["scale","timar-opr","المقيّم","Évaluateur","يبرر السعر والمناهج والافتراضات. للإسهام مهمة مراقب الإسهامات. في عرض السحب مقيّم مستقل بموافقة مسبقة وأجر مستقل عن النجاح.","Justifier méthodes et hypothèses ; commissariat aux apports en nature. Pour le retrait, évaluateur indépendant préalablement approuvé, rémunération indépendante du succès."],["layers","maroclearsite","Maroclear","Maroclear","قيد الإصدار وحساباته والتسوية والتسليم من خلال المشاركين.","Admission des titres, tenue centrale et règlement-livraison via les participants."],["shield","ammc","AMMC","AMMC","فحص المعلومات والوثائق وتأشيرة النشرة. يتحمل أطراف العملية مسؤولية السعر والمستثمر قرار الاكتتاب.","Examen de l’information et visa ; prix sous la responsabilité des parties, souscription sous celle de l’investisseur."],["building","bourse","بورصة الدار البيضاء","Bourse de Casablanca","دراسة طلب القبول، وتحديد الجدول وتمركز الطلبات وإعلان النتائج. للبديل A عقود مرافقة وسيولة.","Admission, calendrier, centralisation et résultats ; contrats d’assistance et de liquidité à l’Alternatif A."]],"timarEvents":[["1980–2006","timar2007","بدأت بتنظيم النقل الدولي؛ نهاية 2006 كانت تملك 9 جرارات و16 مقطورة مع خدمات التنظيم.","Organisation du transport international ; fin 2006, 9 tracteurs et 16 remorques, en complément de l’organisation et des services."],["2007","timar2007","إصدار 45,000 سهم جديد بسعر 350 درهمًا؛ 15.75 مليون للشركة. أصبح الإجمالي 195,000 سهم، توزيع 23.08% وقيمة ضمنية 68.25 مليون. بقي للمساهم المؤسس 61.43%.","45 000 actions nouvelles à 350 MAD ; 15,75 M MAD pour la société. Total de 195 000 titres, diffusion de 23,08 %, valeur implicite de 68,25 M MAD ; actionnaire fondateur à 61,43 %."],["03/2023","timar2023opa","كتلة 191,273 سهمًا تمثل 63.52% بسعر 450 درهمًا؛ 86.073 مليون درهم لعدة بائعين مقابل انتقال السيطرة.","Bloc de 191 273 titres, soit 63,52 %, à 450 MAD ; 86,073 M MAD pour plusieurs vendeurs en contrepartie du contrôle."],["06/2023","timar2023opa","عرض شراء إلزامي بسعر 385 درهمًا. قدم 19 مساهمًا 5,329 سهمًا. يشرح الملف علاوة السيطرة وضمان الأصول والخصوم.","OPA obligatoire à 385 MAD : 19 actionnaires et 5 329 titres apportés. Le dossier explique prime de contrôle et garantie d’actif/passif."],["11/2023","timar-opr","شراء 90,132 سهمًا بسعر 600 درهم وتجاوز 95%. عند إيداع السحب بلغت الحصة المباشرة 95.85%، ومجموعة Clasquin 96.15%.","Acquisition de 90 132 titres à 600 MAD et franchissement de 95 %. Au dépôt du retrait : 95,85 % directement, 96,15 % pour le groupe Clasquin."],["03–06/2024","timar-opr","عرض سحب 12,486 سهمًا بسعر 660 درهمًا. قدم 33 مساهمًا 5,361 سهمًا، أي 42.94% بقيمة محسوبة 3.538 ملايين. الشطب في 10 يونيو 2024.","Retrait visant 12 486 titres à 660 MAD. Apports de 33 actionnaires : 5 361 titres, soit 42,94 %, valeur calculée de 3,538 M MAD. Radiation le 10 juin 2024."]],"comparables":[["CTM","ctm","1993 · Casablanca","نقل ركاب وإرساليات؛ بيع 40% مقابل 94.30 مليون درهم وسعر عام 250 درهمًا، وقيمة ضمنية 235.75 مليونًا.","Voyageurs et messagerie ; cession de 40 % à 94,30 M MAD, prix public 250 MAD ; valeur implicite 235,75 M MAD."],["Marsa Maroc","maramarsa","2016 · Casablanca","بيع 40% و29,358,240 سهمًا بسعر مرجعي 65 درهمًا. قيمة ضمنية نحو 4.77 مليارات درهم؛ مرجع لبنية النشرة ومخاطر الحركة.","Cession de 40 %, soit 29 358 240 titres, à un prix de référence de 65 MAD. Valeur implicite d’environ 4,77 Md MAD ; structure du prospectus et risques des flux."],["STEF","steflisting","1998 · Euronext Paris","متخصص في الحرارة المضبوطة؛ الدخول في 30 يونيو 1998 عند 227 فرنكًا فرنسيًا. مرجع التخصص التشغيلي والتوسع.","Température dirigée ; introduction le 30 juin 1998 à 227 FRF. Référence opérationnelle et d’expansion."],["ID Logistics","idlog","2012 · Euronext Paris","سعر 21 يورو ورسملة نحو 115 مليونًا. إصدار 28.7 مليونًا، 25% قبل الخيار الإضافي؛ المسيطر 54.10% رأس مال و61.18% أصوات.","Prix 21€, capitalisation d’environ 115 M€. Émission de 28,7 M€, 25 % avant option ; contrôle à 54,10 % du capital et 61,18 % des votes."],["Waberer’s","waberers","2017 · Budapest","سعر 5,100 فورنت ورسملة نحو 291 مليون يورو. طرح نحو 80 مليونًا، أي 27.5% تقريبًا، بمزيج إصدار وبيع. استُعمل 32 مليونًا من صافي الجديد لشراء Link.","Prix 5 100 HUF, capitalisation d’environ 291 M€. Offre proche de 80 M€, soit environ 27,5 %, mixant émission et cession. 32 M€ nets primaires affectés à Link."]],"global":[["Knight-Swift / Knight","knight","1994 · NYSE","Knight الأصلية: 200 شاحنة في 1993، وإيراد 1994 نحو 37.5 مليون دولار دون رسوم الوقود. طرح 1.8 مليون سهم بسعر 12 دولارًا، نصفه إصدار ونصفه بيع، 10.8 ملايين لكل شريحة. نشأت الشركة الحالية باندماج 2017.","Knight : 200 camions en 1993, CA 1994 d’environ 37,5 M$ hors surcharge carburant. Offre de 1,8 million de titres à 12$, moitié primaire et moitié secondaire, soit 10,8 M$ chacune. Groupe actuel issu de la fusion de 2017."],["Werner","werner","1986 · Nasdaq","بدأت بشاحنة واحدة، ووصلت إلى 632 شاحنة في فبراير 1986 قبل إدراج يونيو.","Départ avec un camion, puis 632 unités en février 1986 avant l’introduction de juin."],["Heartland Express","heartland","1986 · Nasdaq","إيراد سنة الإدراج نحو 21.6 مليون دولار.","CA de l’année d’introduction d’environ 21,6 M$."],["Marten Transport","marten","1986 · Nasdaq","نقل مضبوط الحرارة، بدأ بتوزيع الألبان؛ مرجع لتخصص سلسلة التبريد.","Transport à température dirigée issu de la distribution laitière ; référence chaîne du froid."],["Schneider","schneider","2017 · NYSE","28.947 مليون سهم بسعر 19 دولارًا = 549.99 مليون دولار؛ 16.842 مليون جديد و12.105 مليون بائع. إيراد 2016 نحو 4.046 مليارات، ومتوسط شاحنات 11,722، منها 2,696 لملاك متعهدين. صندوق التصويت احتفظ بنحو 90.2% من الأصوات.","28,947 millions de titres à 19$, soit 549,99 M$ ; 16,842 millions nouveaux et 12,105 millions secondaires. CA 2016 de 4,046 Md$, parc moyen de 11 722 dont 2 696 sous-traitants propriétaires. Environ 90,2 % des votes conservés par le voting trust."],["PAMT","pamt","1986 · Nasdaq","يوثق أرشيف SEC ملف الطرح الأول للشركة المعروفة سابقًا باسم P.A.M. Transportation.","Les archives SEC documentent la première offre de l’entreprise historiquement nommée P.A.M. Transportation."],["Covenant Logistics","covenant","1994 · États-Unis","بداية 1986 بـ25 جرارًا و50 مقطورة؛ إيراد سنة الطرح نحو 131 مليون دولار. صافي طرح 50.5 مليونًا للدين ومعدات التشغيل.","Début en 1986 avec 25 tracteurs et 50 remorques ; CA de l’année d’IPO d’environ 131 M$. Produit net de 50,5 M$ pour dette et équipements."],["Full Truck Alliance","ymm","2021 · NYSE","82.5 مليون شهادة بسعر 19 دولارًا، أي 1.5675 مليار دولار قبل الخيار. نفذ أكثر من 2.8 مليون ناقل طلبات في 2020، واحتفظ المسيطر بـ83.4% من التصويت وفق الافتراضات. يميز النموذج شبكة الناقلين عن الأسطول المباشر.","82,5 millions d’ADS à 19$, soit 1,5675 Md$ avant option. Plus de 2,8 millions de transporteurs actifs en 2020 ; 83,4 % des votes au contrôleur selon hypothèses. Distinguer réseau exécutant et parc direct."],["Mahindra Logistics","mahindra","2017 · NSE / BSE","بيع 19.33 مليون سهم قائم بسعر 429 روبية مع خصم الموظفين؛ نحو 4.14 مليارات روبية للشركة الأم، مع احتفاظها بـ58.8%.","Cession de 19,33 millions de titres existants à 429 INR avec remise salariés ; environ 4,14 Md INR à la société mère, qui conserve 58,8 %."]],"timarLocal":[[2007,111.95,3.15],[2008,134.44,5.31],[2009,132.95,8.1],[2010,154.12,8.35],[2011,183.12,8.1],[2012,212.17,9.3],[2013,222.41,7.38],[2014,236.14,1.93],[2015,236.07,-14.04],[2016,258.39,2.31]],"timarGroup":[[2017,471.96,8.52],[2018,464.9,5.34],[2019,496.72,5.91],[2020,440.15,-1.67],[2021,542.43,12.29],[2022,663.81,12.48],[2023,627.31,23.25]]}
+{
+  "growth": [
+    [
+      2027,
+      10,
+      35,
+      45,
+      12,
+      60.75,
+      4.86,
+      1.22
+    ],
+    [
+      2028,
+      20,
+      80,
+      100,
+      28,
+      135,
+      13.5,
+      5.4
+    ],
+    [
+      2029,
+      35,
+      165,
+      200,
+      42,
+      270,
+      30,
+      15.3
+    ],
+    [
+      2030,
+      45,
+      180,
+      225,
+      48,
+      303.75,
+      34,
+      17
+    ]
+  ],
+  "multiples": [
+    [
+      "Disty",
+      2022,
+      284,
+      11.8,
+      8.4,
+      "disty",
+      28
+    ],
+    [
+      "CMGP",
+      2024,
+      200,
+      17.4,
+      9.6,
+      "cmgp",
+      39
+    ],
+    [
+      "Vicenne",
+      2025,
+      236,
+      14.6,
+      8.7,
+      "vicenne",
+      36
+    ],
+    [
+      "Cash Plus",
+      2025,
+      200,
+      19,
+      null,
+      "cashplus",
+      33
+    ],
+    [
+      "SGTM",
+      2025,
+      420,
+      23,
+      11,
+      "sgtm",
+      39
+    ],
+    [
+      "T2S",
+      2026,
+      223,
+      18.7,
+      11.1,
+      "t2s",
+      38
+    ],
+    [
+      "Jet Energy",
+      2026,
+      143,
+      16.2,
+      9.4,
+      "jet",
+      32
+    ],
+    [
+      "Laprophan",
+      2026,
+      341,
+      27.8,
+      12.3,
+      "laprophan",
+      43
+    ]
+  ],
+  "timeline": [
+    [
+      2027,
+      1,
+      null,
+      {
+        "ar": "جرد الملكية والديون والضمانات والتراخيص",
+        "fr": "Inventaire des titres, dettes, garanties et autorisations"
+      }
+    ],
+    [
+      2027,
+      2,
+      null,
+      {
+        "ar": "فحص القوائم والعقود في البلدين",
+        "fr": "Revue des comptes et contrats dans les deux pays"
+      }
+    ],
+    [
+      2027,
+      3,
+      null,
+      {
+        "ar": "اختبار هامش الرحلة والعودة والتحصيل",
+        "fr": "Test de marge par rotation, retours et encaissement"
+      }
+    ],
+    [
+      2027,
+      4,
+      {
+        "ar": "تثبيت نطاق المجموعة والملكية",
+        "fr": "Fixer le périmètre et la détention"
+      },
+      {
+        "ar": "تقييم إسهامات المساهمين",
+        "fr": "Évaluer les apports des actionnaires"
+      }
+    ],
+    [
+      2027,
+      5,
+      {
+        "ar": "تقييم الشركتين ونسبة المبادلة",
+        "fr": "Évaluer les deux sociétés et la parité"
+      },
+      {
+        "ar": "حسم القابضة ومسار الصرف",
+        "fr": "Choisir la holding et le parcours de change"
+      }
+    ],
+    [
+      2027,
+      6,
+      {
+        "ar": "اتفاق المساهمين والصرف والضريبة",
+        "fr": "Pacte, change et fiscalité"
+      },
+      {
+        "ar": "اعتماد الهيكل واتفاق المساهمين",
+        "fr": "Adopter la structure et le pacte"
+      }
+    ],
+    [
+      2027,
+      7,
+      {
+        "ar": "اعتماد الهيكل وتعيين المراقبين",
+        "fr": "Structure et nomination des commissaires"
+      },
+      {
+        "ar": "الإدارة المالية ومراقبو الحسابات",
+        "fr": "Direction financière et commissaires aux comptes"
+      }
+    ],
+    [
+      2027,
+      8,
+      {
+        "ar": "دليل الحسابات وإلغاء المعاملات الداخلية",
+        "fr": "Plan comptable et éliminations intragroupe"
+      },
+      {
+        "ar": "التقارير وربحية كل خط",
+        "fr": "Reporting et rentabilité par ligne"
+      }
+    ],
+    [
+      2027,
+      9,
+      {
+        "ar": "المجلس ولجنة التدقيق والمستشار المالي",
+        "fr": "Conseil, comité d’audit et conseil financier"
+      },
+      {
+        "ar": "العقود والناقلون والتركيز",
+        "fr": "Contrats, transporteurs et concentration"
+      }
+    ],
+    [
+      2027,
+      10,
+      {
+        "ar": "أهلية البديل A والرئيسي",
+        "fr": "Éligibilité Alternatif A et Principal"
+      },
+      {
+        "ar": "اختبار هولندا وحمولة العودة",
+        "fr": "Tester les Pays-Bas et les retours chargés"
+      }
+    ],
+    [
+      2027,
+      11,
+      {
+        "ar": "التسعير وشريحتا الطرح",
+        "fr": "Prix et tranches primaire/secondaire"
+      },
+      {
+        "ar": "عروض تمويل الأسطول والتأجير",
+        "fr": "Devis de financement du parc et crédit-bail"
+      }
+    ],
+    [
+      2027,
+      12,
+      {
+        "ar": "إقفال أولي وقرار استمرار أو تأجيل",
+        "fr": "Clôture préliminaire et décision de poursuite"
+      },
+      {
+        "ar": "إقفال حسابات 2027",
+        "fr": "Clôture des comptes 2027"
+      }
+    ],
+    [
+      2028,
+      1,
+      {
+        "ar": "التدقيق والبيانات الافتراضية عند اللزوم",
+        "fr": "Audit et pro forma si nécessaires"
+      },
+      {
+        "ar": "تدقيق الحسابات الموحدة",
+        "fr": "Audit consolidé"
+      }
+    ],
+    [
+      2028,
+      2,
+      {
+        "ar": "مراجعة الملف والسعر والطلب",
+        "fr": "Revoir dossier, prix et demande"
+      },
+      {
+        "ar": "لجنة التدقيق والإفصاحات",
+        "fr": "Comité d’audit et informations financières"
+      }
+    ],
+    [
+      2028,
+      3,
+      {
+        "ar": "قرار الطرح عند استيفاء الشروط",
+        "fr": "Décision d’offre si conditions satisfaites"
+      },
+      {
+        "ar": "السوق وهيكل الطرح",
+        "fr": "Marché et structure d’offre"
+      }
+    ],
+    [
+      2028,
+      4,
+      null,
+      {
+        "ar": "النشرة وتبرير التقييم",
+        "fr": "Prospectus et justification du prix"
+      }
+    ],
+    [
+      2028,
+      5,
+      null,
+      {
+        "ar": "ملف البورصة والهيئة والتوزيع",
+        "fr": "Dossiers Bourse/AMMC et diffusion"
+      }
+    ],
+    [
+      2028,
+      6,
+      null,
+      {
+        "ar": "قرار الطرح أو تمويل نمو خاص",
+        "fr": "Décider IPO ou financement privé de croissance"
+      }
+    ]
+  ],
+  "advisers": [
+    [
+      "chart",
+      "cif",
+      "المستشار المالي",
+      "Conseil financier",
+      "الاستشارة في الإدراج ضمن الفئة الثانية في نظام CIF. تتحقق الإدارة من التسجيل ونطاق النشاط وتأهيل الممارسين، مع مراعاة النظام القطاعي الخاص.",
+      "Le conseil à l’émetteur pour l’IPO relève de la catégorie II des CIF. Vérifier inscription, activités et qualifications, ainsi que le régime des professions sectorielles."
+    ],
+    [
+      "exchange",
+      "sdb",
+      "شركة البورصة",
+      "Société de bourse",
+      "شركة معتمدة للتنفيذ والتسجيل، مع فحص أنشطة الاعتماد الصادر عن AMMC.",
+      "Intermédiaire agréé pour exécution et enregistrement ; vérifier les activités effectivement autorisées."
+    ],
+    [
+      "users",
+      "circulaire",
+      "مجموعة التوظيف",
+      "Syndicat de placement",
+      "وسيط واحد أو اتحاد حسب الجمهور والحجم. يوثق الاتفاق ويرسل إلى الهيئة قبل التأشيرة؛ المواد 1.36–1.39 من التعميم 03/19.",
+      "Un ou plusieurs placeurs selon taille et public. Convention et rôles transmis avant visa ; articles 1.36–1.39 de la circulaire 03/19."
+    ],
+    [
+      "shield",
+      "oec",
+      "مراقبو الحسابات",
+      "Commissaires aux comptes",
+      "اثنان على الأقل عند دعوة الجمهور للاكتتاب، مقيدان في OEC ومستقلان ومن مكتبين مختلفين. التعيين المعتاد لثلاثة تمارين.",
+      "Au moins deux en appel public à l’épargne, inscrits à l’OEC, indépendants et de cabinets distincts. Mandat usuel de trois exercices."
+    ],
+    [
+      "law",
+      "avocat",
+      "المستشار القانوني",
+      "Conseil juridique et avocat",
+      "شهادة بمطابقة العملية للقانون والنظام الأساسي. يتحقق من قيد المحامي في الجدول المهني.",
+      "Attestation de conformité au droit et aux statuts ; vérifier l’inscription professionnelle de l’avocat."
+    ],
+    [
+      "scale",
+      "timar-opr",
+      "المقيّم",
+      "Évaluateur",
+      "يبرر السعر والمناهج والافتراضات. للإسهام مهمة مراقب الإسهامات. في عرض السحب مقيّم مستقل بموافقة مسبقة وأجر مستقل عن النجاح.",
+      "Justifier méthodes et hypothèses ; commissariat aux apports en nature. Pour le retrait, évaluateur indépendant préalablement approuvé, rémunération indépendante du succès."
+    ],
+    [
+      "layers",
+      "maroclearsite",
+      "Maroclear",
+      "Maroclear",
+      "قيد الإصدار وحساباته والتسوية والتسليم من خلال المشاركين.",
+      "Admission des titres, tenue centrale et règlement-livraison via les participants."
+    ],
+    [
+      "shield",
+      "ammc",
+      "AMMC",
+      "AMMC",
+      "فحص المعلومات والوثائق وتأشيرة النشرة. يتحمل أطراف العملية مسؤولية السعر والمستثمر قرار الاكتتاب.",
+      "Examen de l’information et visa ; prix sous la responsabilité des parties, souscription sous celle de l’investisseur."
+    ],
+    [
+      "building",
+      "bourse",
+      "بورصة الدار البيضاء",
+      "Bourse de Casablanca",
+      "دراسة طلب القبول، وتحديد الجدول وتمركز الطلبات وإعلان النتائج. للبديل A عقود مرافقة وسيولة.",
+      "Admission, calendrier, centralisation et résultats ; contrats d’assistance et de liquidité à l’Alternatif A."
+    ]
+  ],
+  "timarEvents": [
+    [
+      "1980–2006",
+      "timar2007",
+      "بدأت بتنظيم النقل الدولي؛ نهاية 2006 كانت تملك 9 جرارات و16 مقطورة مع خدمات التنظيم.",
+      "Organisation du transport international ; fin 2006, 9 tracteurs et 16 remorques, en complément de l’organisation et des services."
+    ],
+    [
+      "2007",
+      "timar2007",
+      "إصدار 45,000 سهم جديد بسعر 350 درهمًا؛ 15.75 مليون للشركة. أصبح الإجمالي 195,000 سهم، توزيع 23.08% وقيمة ضمنية 68.25 مليون. بقي للمساهم المؤسس 61.43%.",
+      "45 000 actions nouvelles à 350 MAD ; 15,75 M MAD pour la société. Total de 195 000 titres, diffusion de 23,08 %, valeur implicite de 68,25 M MAD ; actionnaire fondateur à 61,43 %."
+    ],
+    [
+      "03/2023",
+      "timar2023opa",
+      "كتلة 191,273 سهمًا تمثل 63.52% بسعر 450 درهمًا؛ 86.073 مليون درهم لعدة بائعين مقابل انتقال السيطرة.",
+      "Bloc de 191 273 titres, soit 63,52 %, à 450 MAD ; 86,073 M MAD pour plusieurs vendeurs en contrepartie du contrôle."
+    ],
+    [
+      "06/2023",
+      "timar2023opa",
+      "عرض شراء إلزامي بسعر 385 درهمًا. قدم 19 مساهمًا 5,329 سهمًا. يشرح الملف علاوة السيطرة وضمان الأصول والخصوم.",
+      "OPA obligatoire à 385 MAD : 19 actionnaires et 5 329 titres apportés. Le dossier explique prime de contrôle et garantie d’actif/passif."
+    ],
+    [
+      "11/2023",
+      "timar-opr",
+      "شراء 90,132 سهمًا بسعر 600 درهم وتجاوز 95%. عند إيداع السحب بلغت الحصة المباشرة 95.85%، ومجموعة Clasquin 96.15%.",
+      "Acquisition de 90 132 titres à 600 MAD et franchissement de 95 %. Au dépôt du retrait : 95,85 % directement, 96,15 % pour le groupe Clasquin."
+    ],
+    [
+      "03–06/2024",
+      "timar-opr",
+      "عرض سحب 12,486 سهمًا بسعر 660 درهمًا. قدم 33 مساهمًا 5,361 سهمًا، أي 42.94% بقيمة محسوبة 3.538 ملايين. الشطب في 10 يونيو 2024.",
+      "Retrait visant 12 486 titres à 660 MAD. Apports de 33 actionnaires : 5 361 titres, soit 42,94 %, valeur calculée de 3,538 M MAD. Radiation le 10 juin 2024."
+    ]
+  ],
+  "comparables": [
+    [
+      "CTM",
+      "ctm",
+      "1993 · Casablanca",
+      "نقل ركاب وإرساليات؛ بيع 40% مقابل 94.30 مليون درهم وسعر عام 250 درهمًا، وقيمة ضمنية 235.75 مليونًا.",
+      "Voyageurs et messagerie ; cession de 40 % à 94,30 M MAD, prix public 250 MAD ; valeur implicite 235,75 M MAD."
+    ],
+    [
+      "Marsa Maroc",
+      "maramarsa",
+      "2016 · Casablanca",
+      "بيع 40% و29,358,240 سهمًا بسعر مرجعي 65 درهمًا. قيمة ضمنية نحو 4.77 مليارات درهم؛ مرجع لبنية النشرة ومخاطر الحركة.",
+      "Cession de 40 %, soit 29 358 240 titres, à un prix de référence de 65 MAD. Valeur implicite d’environ 4,77 Md MAD ; structure du prospectus et risques des flux."
+    ],
+    [
+      "STEF",
+      "steflisting",
+      "1998 · Euronext Paris",
+      "متخصص في الحرارة المضبوطة؛ الدخول في 30 يونيو 1998 عند 227 فرنكًا فرنسيًا. مرجع التخصص التشغيلي والتوسع.",
+      "Température dirigée ; introduction le 30 juin 1998 à 227 FRF. Référence opérationnelle et d’expansion."
+    ],
+    [
+      "ID Logistics",
+      "idlog",
+      "2012 · Euronext Paris",
+      "سعر 21 يورو ورسملة نحو 115 مليونًا. إصدار 28.7 مليونًا، 25% قبل الخيار الإضافي؛ المسيطر 54.10% رأس مال و61.18% أصوات.",
+      "Prix 21€, capitalisation d’environ 115 M€. Émission de 28,7 M€, 25 % avant option ; contrôle à 54,10 % du capital et 61,18 % des votes."
+    ],
+    [
+      "Waberer’s",
+      "waberers",
+      "2017 · Budapest",
+      "سعر 5,100 فورنت ورسملة نحو 291 مليون يورو. طرح نحو 80 مليونًا، أي 27.5% تقريبًا، بمزيج إصدار وبيع. استُعمل 32 مليونًا من صافي الجديد لشراء Link.",
+      "Prix 5 100 HUF, capitalisation d’environ 291 M€. Offre proche de 80 M€, soit environ 27,5 %, mixant émission et cession. 32 M€ nets primaires affectés à Link."
+    ]
+  ],
+  "global": [
+    [
+      "Knight-Swift / Knight",
+      "knight",
+      "1994 · NYSE",
+      "Knight الأصلية: 200 شاحنة في 1993، وإيراد 1994 نحو 37.5 مليون دولار دون رسوم الوقود. طرح 1.8 مليون سهم بسعر 12 دولارًا، نصفه إصدار ونصفه بيع، 10.8 ملايين لكل شريحة. نشأت الشركة الحالية باندماج 2017.",
+      "Knight : 200 camions en 1993, CA 1994 d’environ 37,5 M$ hors surcharge carburant. Offre de 1,8 million de titres à 12$, moitié primaire et moitié secondaire, soit 10,8 M$ chacune. Groupe actuel issu de la fusion de 2017."
+    ],
+    [
+      "Werner",
+      "werner",
+      "1986 · Nasdaq",
+      "بدأت بشاحنة واحدة، ووصلت إلى 632 شاحنة في فبراير 1986 قبل إدراج يونيو.",
+      "Départ avec un camion, puis 632 unités en février 1986 avant l’introduction de juin."
+    ],
+    [
+      "Heartland Express",
+      "heartland",
+      "1986 · Nasdaq",
+      "إيراد سنة الإدراج نحو 21.6 مليون دولار.",
+      "CA de l’année d’introduction d’environ 21,6 M$."
+    ],
+    [
+      "Marten Transport",
+      "marten",
+      "1986 · Nasdaq",
+      "نقل مضبوط الحرارة، بدأ بتوزيع الألبان؛ مرجع لتخصص سلسلة التبريد.",
+      "Transport à température dirigée issu de la distribution laitière ; référence chaîne du froid."
+    ],
+    [
+      "Schneider",
+      "schneider",
+      "2017 · NYSE",
+      "28.947 مليون سهم بسعر 19 دولارًا = 549.99 مليون دولار؛ 16.842 مليون جديد و12.105 مليون بائع. إيراد 2016 نحو 4.046 مليارات، ومتوسط شاحنات 11,722، منها 2,696 لملاك متعهدين. صندوق التصويت احتفظ بنحو 90.2% من الأصوات.",
+      "28,947 millions de titres à 19$, soit 549,99 M$ ; 16,842 millions nouveaux et 12,105 millions secondaires. CA 2016 de 4,046 Md$, parc moyen de 11 722 dont 2 696 sous-traitants propriétaires. Environ 90,2 % des votes conservés par le voting trust."
+    ],
+    [
+      "PAMT",
+      "pamt",
+      "1986 · Nasdaq",
+      "يوثق أرشيف SEC ملف الطرح الأول للشركة المعروفة سابقًا باسم P.A.M. Transportation.",
+      "Les archives SEC documentent la première offre de l’entreprise historiquement nommée P.A.M. Transportation."
+    ],
+    [
+      "Covenant Logistics",
+      "covenant",
+      "1994 · États-Unis",
+      "بداية 1986 بـ25 جرارًا و50 مقطورة؛ إيراد سنة الطرح نحو 131 مليون دولار. صافي طرح 50.5 مليونًا للدين ومعدات التشغيل.",
+      "Début en 1986 avec 25 tracteurs et 50 remorques ; CA de l’année d’IPO d’environ 131 M$. Produit net de 50,5 M$ pour dette et équipements."
+    ],
+    [
+      "Full Truck Alliance",
+      "ymm",
+      "2021 · NYSE",
+      "82.5 مليون شهادة بسعر 19 دولارًا، أي 1.5675 مليار دولار قبل الخيار. نفذ أكثر من 2.8 مليون ناقل طلبات في 2020، واحتفظ المسيطر بـ83.4% من التصويت وفق الافتراضات. يميز النموذج شبكة الناقلين عن الأسطول المباشر.",
+      "82,5 millions d’ADS à 19$, soit 1,5675 Md$ avant option. Plus de 2,8 millions de transporteurs actifs en 2020 ; 83,4 % des votes au contrôleur selon hypothèses. Distinguer réseau exécutant et parc direct."
+    ],
+    [
+      "Mahindra Logistics",
+      "mahindra",
+      "2017 · NSE / BSE",
+      "بيع 19.33 مليون سهم قائم بسعر 429 روبية مع خصم الموظفين؛ نحو 4.14 مليارات روبية للشركة الأم، مع احتفاظها بـ58.8%.",
+      "Cession de 19,33 millions de titres existants à 429 INR avec remise salariés ; environ 4,14 Md INR à la société mère, qui conserve 58,8 %."
+    ]
+  ],
+  "timarLocal": [
+    [
+      2007,
+      111.95,
+      3.15
+    ],
+    [
+      2008,
+      134.44,
+      5.31
+    ],
+    [
+      2009,
+      132.95,
+      8.1
+    ],
+    [
+      2010,
+      154.12,
+      8.35
+    ],
+    [
+      2011,
+      183.12,
+      8.1
+    ],
+    [
+      2012,
+      212.17,
+      9.3
+    ],
+    [
+      2013,
+      222.41,
+      7.38
+    ],
+    [
+      2014,
+      236.14,
+      1.93
+    ],
+    [
+      2015,
+      236.07,
+      -14.04
+    ],
+    [
+      2016,
+      258.39,
+      2.31
+    ]
+  ],
+  "timarGroup": [
+    [
+      2017,
+      471.96,
+      8.52
+    ],
+    [
+      2018,
+      464.9,
+      5.34
+    ],
+    [
+      2019,
+      496.72,
+      5.91
+    ],
+    [
+      2020,
+      440.15,
+      -1.67
+    ],
+    [
+      2021,
+      542.43,
+      12.29
+    ],
+    [
+      2022,
+      663.81,
+      12.48
+    ],
+    [
+      2023,
+      627.31,
+      23.25
+    ]
+  ],
+  "valuationLevers": [
+    {
+      "ar": [
+        "تركيز العملاء",
+        "خطر EBITDA 4.56–9.11 سنويا في اختبار الخروج",
+        "عقد بديل يغطي المساهمة قبل تحرير الطاقة",
+        "150–450؛ حملة 25–75 شهريا × 6؛ أثر 3–6 أشهر"
+      ],
+      "fr": [
+        "Concentration",
+        "EBITDA à risque 4,56–9,11/an dans le test de sortie",
+        "Signer la contribution de remplacement avant de libérer la capacité",
+        "150–450 ; campagne 25–75/mois × 6 ; effet 3–6 mois"
+      ],
+      "sources": [
+        "r9-risk"
+      ],
+      "estimate": true
+    },
+    {
+      "ar": [
+        "العقود والتسعير",
+        "محفظة 30 × تحسين 1–3 نقاط = 0.30–0.90 سنويا",
+        "تصنيف الحد الأدنى والإنهاء والوقود والعبارة والانتظار والعملة؛ ضمان الإطار بلا حد أدنى = صفر",
+        "40–120؛ 1–3 أشهر"
+      ],
+      "fr": [
+        "Contrats et prix",
+        "Portefeuille 30 × 1–3 points = 0,30–0,90/an",
+        "Classer minimum, préavis, carburant, ferry, attente et change ; garantie nulle sans minimum opposable",
+        "40–120 ; 1–3 mois"
+      ],
+      "sources": [
+        "r9-marten"
+      ],
+      "estimate": true
+    },
+    {
+      "ar": [
+        "البلدان والعودة",
+        "100–200 عودة × 6,000 درهم = 0.60–1.20 سنويا",
+        "تجربة ممر وموسم وعميلين وقياس الفراغ؛ Eurostat: 12.9% فراغ دولي 2025، جميع السلع",
+        "60–180؛ 2–6 أشهر"
+      ],
+      "fr": [
+        "Diversification et retours",
+        "100–200 retours × 6 000 MAD = 0,60–1,20/an",
+        "Tester corridor, saison, deux secteurs ; Eurostat : 12,9 % de kilomètres à vide en international 2025, toutes marchandises",
+        "60–180 ; 2–6 mois"
+      ],
+      "sources": [
+        "r9-eurostat"
+      ],
+      "estimate": true
+    },
+    {
+      "ar": [
+        "الأسطول والتمويل",
+        "إحلال إضافي 1–2 يخفض النقد بنفس المبلغ؛ 2 مستدامة تخفض DCF نحو 29.7",
+        "مقارنة الملكية والإيجار والتوقف والصيانة والقيمة المتبقية؛ توحيد معالجة الإيجار",
+        "40–100 للدراسة؛ 1–2 شهر؛ المركبات مستقلة"
+      ],
+      "fr": [
+        "Flotte et financement",
+        "Capex additionnel 1–2 réduit le cash autant ; 2 récurrents réduisent le DCF d’environ 29,7",
+        "Comparer propriété, location, immobilisation, entretien et valeur résiduelle ; harmoniser les loyers",
+        "40–100 étude ; 1–2 mois ; véhicules séparés"
+      ],
+      "sources": [
+        "r9-fleet"
+      ],
+      "estimate": true
+    },
+    {
+      "ar": [
+        "طاقة الشركاء",
+        "243 × تحسن 0.5–1 نقطة = EBITDA 1.22–2.43؛ قيمة ربح +10–20 بضريبة 25% و11×",
+        "عقود موسمية وأسعار اتجاهين ومطالبات وتدقيق الشركاء؛ IFRS 15 أصيل أم وكيل",
+        "60–180؛ 2–4 أشهر"
+      ],
+      "fr": [
+        "Sous-traitance",
+        "243 × 0,5–1 point = EBITDA 1,22–2,43 ; valeur P/E +10–20 à 25 % et 11×",
+        "Capacité saisonnière, aller-retour, sinistres, qualification ; IFRS 15 principal ou agent",
+        "60–180 ; 2–4 mois"
+      ],
+      "sources": [
+        "r9-ifrs"
+      ],
+      "estimate": true
+    },
+    {
+      "ar": [
+        "الهامش والتحصيل",
+        "نقطة على 303.75 = 3.04 قبل الضريبة وقيمة +25.1؛ 300 × 5–10 أيام ÷365 = نقد 4.11–8.22 مرة واحدة",
+        "هامش الرحلة وربط التسليم بالفاتورة؛ أجل النقل البري الفرنسي المشمول أقصاه 30 يوما من الفاتورة",
+        "30–90؛ 1–3 أشهر"
+      ],
+      "fr": [
+        "Marge et recouvrement",
+        "1 point sur 303,75 = 3,04 avant impôt et valeur +25,1 ; 300 × 5–10 j/365 = cash 4,11–8,22 ponctuel",
+        "Marge par rotation, preuve de livraison et facture ; plafond français applicable : 30 jours date de facture",
+        "30–90 ; 1–3 mois"
+      ],
+      "sources": [
+        "r9-payment"
+      ],
+      "estimate": true
+    },
+    {
+      "ar": [
+        "الحوكمة والمجلس",
+        "علاوة مستقلة صفر؛ وفر مثبت 0–0.30 بعد تكلفة الرقابة",
+        "مجلس ومستقلون وتفويض وتعارض ولجنة تدقيق؛ المادة 106 مكرر. استطلاع 2002: 41% المغرب و13% فرنسا ليس سعر صفقة",
+        "200–450 سنويا؛ 3–6 أشهر؛ TIMAR دفع 350 في 2022"
+      ],
+      "fr": [
+        "Gouvernance",
+        "Prime autonome nulle ; économies prouvées 0–0,30 nettes du contrôle",
+        "Conseil, indépendants, délégations, conflits et audit ; art.106 bis. Enquête 2002 : 41 % Maroc, 13 % France, pas un prix observé",
+        "200–450/an ; 3–6 mois ; TIMAR : 350 en 2022"
+      ],
+      "sources": [
+        "r9-board"
+      ],
+      "estimate": true
+    },
+    {
+      "ar": [
+        "التدقيق والإقفال",
+        "دين 40 × تخفيض 0–0.50 نقطة = 0–0.20 قبل الضريبة؛ دراسة خاصة أمريكية 64 نقطة أساس",
+        "إقفال شهري ومصالحة وربط الرحلات وتدقيق مجمع؛ اختيار IFRS نهائي وفق 2.7 و2.8",
+        "300–550 سنويا؛ 3–6 أشهر؛ TIMAR أتعاب 432 في 2022"
+      ],
+      "fr": [
+        "Audit et clôture",
+        "Dette 40 × baisse de 0–0,50 point = 0–0,20 avant impôt ; étude américaine : 64 pb",
+        "Clôture mensuelle, rapprochements, audit consolidé ; choix IFRS définitif selon 2.7 et 2.8",
+        "300–550/an ; 3–6 mois ; TIMAR : honoraires 432 en 2022"
+      ],
+      "sources": [
+        "r9-audit"
+      ],
+      "estimate": true
+    },
+    {
+      "ar": [
+        "الشخص الرئيسي",
+        "6 أسابيع × تعرض 20–40% ×303.75 ×20%÷52 = خطر مساهمة 1.40–2.80 للحادثة",
+        "نائب تشغيل وتجاري وتوثيق ثم اختبار غياب؛ تطبيق احتمال الحادثة",
+        "300–600 سنويا؛ 25–50 شهريا؛ 3–6 أشهر"
+      ],
+      "fr": [
+        "Personne clé",
+        "6 semaines × exposition 20–40 % ×303,75 ×20 %/52 = risque 1,40–2,80 par incident",
+        "Adjoints exploitation et commerce, documentation et test d’absence ; pondérer par probabilité",
+        "300–600/an ; 25–50/mois ; 3–6 mois"
+      ],
+      "sources": [
+        "r9-key"
+      ],
+      "estimate": true
+    },
+    {
+      "ar": [
+        "TMS والتتبع",
+        "0–300 ألف كم ×1.8 درهم = 0–0.54 قبل الاشتراك؛ دراسة 1997 تحسن استغلال 13%",
+        "تجربة مسارين وحرارة ومطالبات؛ اللائحة 37/2005 تحفظ سجل السلع المشمولة سنة على الأقل",
+        "80–250؛ 2–4 أشهر؛ فصل الأجهزة والتكامل"
+      ],
+      "fr": [
+        "TMS et traçabilité",
+        "0–300 000 km ×1,8 MAD = 0–0,54 avant abonnement ; étude 1997 : utilisation +13 %",
+        "Test comparatif, température et sinistres ; règlement 37/2005 : conservation des relevés concernés au moins un an",
+        "80–250 ; 2–4 mois ; matériel et intégration distincts"
+      ],
+      "sources": [
+        "r9-tms"
+      ],
+      "estimate": true
+    },
+    {
+      "ar": [
+        "المنصة والعلامة",
+        "علاوة مباشرة صفر؛ مبيعات 0–1 ×15% = 0–0.15 قبل الاكتساب",
+        "بوابة سعر وربط العميل بالعقد والتحصيل؛ منهج ISO للعلامة يحتاج بيانات",
+        "30–100؛ 1–3 أشهر"
+      ],
+      "fr": [
+        "Plateforme et marque",
+        "Prime directe nulle ; CA 0–1 ×15 % = 0–0,15 avant acquisition",
+        "Devis en ligne, suivi jusqu’au contrat et encaissement ; méthode ISO de marque fondée sur données",
+        "30–100 ; 1–3 mois"
+      ],
+      "sources": [
+        "r9-kpmg"
+      ],
+      "estimate": true
+    },
+    {
+      "ar": [
+        "ATP وIFS وISO",
+        "علاوة آلية صفر؛ عقد أو عقدان ×3 ×15% =0.45–0.90 قبل المتكرر",
+        "ATP أولا حسب المعدات والسلع؛ IFS حسب المشتري؛ ISO 9001/14001/22000 حسب المناقصة؛ IFS Food 4.15.7",
+        "80–250؛ 3–9 أشهر؛ تجهيز المركبات والاختبار مستقل"
+      ],
+      "fr": [
+        "Certifications",
+        "Prime automatique nulle ; 1–2 contrats ×3 ×15 % =0,45–0,90 avant récurrents",
+        "ATP selon équipements et denrées ; IFS selon acheteur ; ISO 9001/14001/22000 selon marché ; IFS Food 4.15.7",
+        "80–250 ; 3–9 mois ; véhicules et tests séparés"
+      ],
+      "sources": [
+        "r9-atp"
+      ],
+      "estimate": true
+    },
+    {
+      "ar": [
+        "الحجم والسيولة",
+        "تغير مضاعف الربح مرة = ±14.36؛ حساسية سعر",
+        "اختبار الطلب والأوامر والفارق؛ التداول الحر 26.94% والسيولة 14.23% في 2025 مقياسان مختلفان؛ عقد سيولة البديل سنتان",
+        "60–150؛ 1–2 شهر؛ أتعاب الإدراج والسيولة بعرض مستقل"
+      ],
+      "fr": [
+        "Taille et liquidité",
+        "Variation de P/E de 1× = ±14,36 ; sensibilité de prix",
+        "Tester demande, carnet et spread ; flottant 26,94 % et liquidité 14,23 % en 2025 distincts ; contrat de liquidité alternatif ≥2 ans",
+        "60–150 ; 1–2 mois ; cotation et liquidité sur devis séparés"
+      ],
+      "sources": [
+        "r9-liquidity"
+      ],
+      "estimate": true
+    },
+    {
+      "ar": [
+        "دمج فرنسا",
+        "وفر 0.6–1.2 لخمس سنوات بخصم 10.5% ناقص دمج 1 = قيمة 1.25–3.49 فوق المستقلتين",
+        "تقييم مستقل وحذف البيني والسيطرة؛ مقارنة النقد بالأسهم وفحص الصرف",
+        "300–1,000؛ 3–9 أشهر؛ مثال الوفر يستخدم تكلفة 1 مليون مرة واحدة"
+      ],
+      "fr": [
+        "Intégration France",
+        "Économies 0,6–1,2 sur 5 ans à 10,5 %, moins coût 1 = valeur 1,25–3,49 au-delà des sociétés autonomes",
+        "Valorisations autonomes, éliminations, contrôle ; comparer numéraire et titres, vérifier change",
+        "300–1 000 ; 3–9 mois ; exemple : coût ponctuel 1 MDH"
+      ],
+      "sources": [
+        "r9-synergy"
+      ],
+      "estimate": true
+    }
+  ],
+  "valuation2030": [
+    {
+      "id": "low",
+      "title": {
+        "ar": "أدنى",
+        "fr": "Prudent"
+      },
+      "direct": 35,
+      "partners": 125,
+      "unit": 1.25,
+      "directMargin": 22,
+      "partnerMargin": 8,
+      "overhead": 6,
+      "depreciation": 6,
+      "interest": 2.5,
+      "capex": 6.9,
+      "bfr": 1.2,
+      "debt": 32,
+      "growth": 4
+    },
+    {
+      "id": "central",
+      "title": {
+        "ar": "أساسي",
+        "fr": "Central"
+      },
+      "direct": 45,
+      "partners": 180,
+      "unit": 1.35,
+      "directMargin": 24,
+      "partnerMargin": 9,
+      "overhead": 6.5,
+      "depreciation": 8,
+      "interest": 2.8,
+      "capex": 9.2,
+      "bfr": 2.2,
+      "debt": 40,
+      "growth": 6
+    },
+    {
+      "id": "high",
+      "title": {
+        "ar": "أعلى",
+        "fr": "Haut"
+      },
+      "direct": 50,
+      "partners": 220,
+      "unit": 1.4,
+      "directMargin": 25,
+      "partnerMargin": 10.5,
+      "overhead": 7.5,
+      "depreciation": 9.5,
+      "interest": 3,
+      "capex": 12,
+      "bfr": 3,
+      "debt": 45,
+      "growth": 8
+    }
+  ]
+}
