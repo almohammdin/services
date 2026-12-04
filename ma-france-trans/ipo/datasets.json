@@ -130,8 +130,8 @@
       2,
       null,
       {
-        "ar": "فحص القوائم والعقود في البلدين",
-        "fr": "Revue des comptes et contrats dans les deux pays"
+        "ar": "فحص حسابات وعقود الشركة المغربية",
+        "fr": "Revoir les comptes et contrats de la société marocaine"
       }
     ],
     [
@@ -147,56 +147,56 @@
       2027,
       4,
       {
-        "ar": "تثبيت نطاق المجموعة والملكية",
-        "fr": "Fixer le périmètre et la détention"
+        "ar": "توثيق ملكية الشركة المغربية وعقودها",
+        "fr": "Documenter le capital et les contrats marocains"
       },
       {
-        "ar": "تقييم إسهامات المساهمين",
-        "fr": "Évaluer les apports des actionnaires"
+        "ar": "تقييم النشاط المغربي والديون",
+        "fr": "Évaluer l’activité marocaine et la dette"
       }
     ],
     [
       2027,
       5,
       {
-        "ar": "تقييم الشركتين ونسبة المبادلة",
-        "fr": "Évaluer les deux sociétés et la parité"
+        "ar": "تقييم النشاط المغربي والديون",
+        "fr": "Évaluer l’activité marocaine et la dette"
       },
       {
-        "ar": "حسم القابضة ومسار الصرف",
-        "fr": "Choisir la holding et le parcours de change"
+        "ar": "اختيار الشركة المصدرة",
+        "fr": "Choisir la société émettrice"
       }
     ],
     [
       2027,
       6,
       {
-        "ar": "اتفاق المساهمين والصرف والضريبة",
-        "fr": "Pacte, change et fiscalité"
+        "ar": "اختيار المصدر وفحص التحول القانوني",
+        "fr": "Choisir l’émetteur et examiner la transformation"
       },
       {
-        "ar": "اعتماد الهيكل واتفاق المساهمين",
-        "fr": "Adopter la structure et le pacte"
+        "ar": "اعتماد الهيكل المحلي واتفاق المساهمين",
+        "fr": "Adopter la structure locale et le pacte"
       }
     ],
     [
       2027,
       7,
       {
-        "ar": "اعتماد الهيكل وتعيين المراقبين",
-        "fr": "Structure et nomination des commissaires"
+        "ar": "تعيين مراقبي الحسابات",
+        "fr": "Nommer les commissaires aux comptes"
       },
       {
-        "ar": "الإدارة المالية ومراقبو الحسابات",
-        "fr": "Direction financière et commissaires aux comptes"
+        "ar": "المسؤول المالي ومراقبو الحسابات",
+        "fr": "Responsable financier et commissaires aux comptes"
       }
     ],
     [
       2027,
       8,
       {
-        "ar": "دليل الحسابات وإلغاء المعاملات الداخلية",
-        "fr": "Plan comptable et éliminations intragroupe"
+        "ar": "تنظيم الإقفال ودليل الحسابات",
+        "fr": "Organiser la clôture et le plan comptable"
       },
       {
         "ar": "التقارير وربحية كل خط",
@@ -259,8 +259,8 @@
         "fr": "Audit et pro forma si nécessaires"
       },
       {
-        "ar": "تدقيق الحسابات الموحدة",
-        "fr": "Audit consolidé"
+        "ar": "تدقيق حسابات المصدر، وموحدة عند الاقتضاء",
+        "fr": "Auditer les comptes de l’émetteur, consolidés le cas échéant"
       }
     ],
     [
@@ -470,7 +470,7 @@
       "knight",
       "1994 · NYSE",
       "Knight الأصلية: 200 شاحنة في 1993، وإيراد 1994 نحو 37.5 مليون دولار دون رسوم الوقود. طرح 1.8 مليون سهم بسعر 12 دولارًا، نصفه إصدار ونصفه بيع، 10.8 ملايين لكل شريحة. نشأت الشركة الحالية باندماج 2017.",
-      "Knight : 200 camions en 1993, CA 1994 d’environ 37,5 M$ hors surcharge carburant. Offre de 1,8 million de titres à 12$, moitié primaire et moitié secondaire, soit 10,8 M$ chacune. Groupe actuel issu de la fusion de 2017."
+      "Knight : 200 camions en 1993, CA 1994 d’environ 37,5 M$ hors surcharge carburant. Offre de 1,8 million de titres à 12$, moitié primaire et moitié secondaire, soit 10,8 M$ chacune. Groupe actuel issu de la rapprochement de 2017."
     ],
     [
       "Werner",
@@ -629,7 +629,7 @@
       "fr": [
         "Concentration",
         "EBITDA à risque 4,56–9,11/an dans le test de sortie",
-        "Signer la contribution de remplacement avant de libérer la capacité",
+        "Avant de réduire les rotations pour Azour, signer des contrats dont la marge couvre la marge perdue et le coût de transition",
         "150–450 ; campagne 25–75/mois × 6 ; effet 3–6 mois"
       ],
       "sources": [
@@ -855,13 +855,13 @@
     },
     {
       "ar": [
-        "دمج فرنسا",
+        "الاندماج الافتراضي مع الشركة الفرنسية",
         "وفر 0.6–1.2 لخمس سنوات بخصم 10.5% ناقص دمج 1 = قيمة 1.25–3.49 فوق المستقلتين",
         "تقييم مستقل وحذف البيني والسيطرة؛ مقارنة النقد بالأسهم وفحص الصرف",
         "300–1,000؛ 3–9 أشهر؛ مثال الوفر يستخدم تكلفة 1 مليون مرة واحدة"
       ],
       "fr": [
-        "Intégration France",
+        "Rapprochement hypothétique avec la société française",
         "Économies 0,6–1,2 sur 5 ans à 10,5 %, moins coût 1 = valeur 1,25–3,49 au-delà des sociétés autonomes",
         "Valorisations autonomes, éliminations, contrôle ; comparer numéraire et titres, vérifier change",
         "300–1 000 ; 3–9 mois ; exemple : coût ponctuel 1 MDH"
@@ -869,7 +869,8 @@
       "sources": [
         "r9-synergy"
       ],
-      "estimate": true
+      "estimate": true,
+      "franceOnly": true
     }
   ],
   "valuation2030": [
