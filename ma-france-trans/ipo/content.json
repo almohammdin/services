@@ -1,0 +1,1798 @@
+{
+  "sections": [
+    {
+      "id": "decision",
+      "title": {
+        "ar": "بطاقات القرار",
+        "fr": "Chiffres clés"
+      },
+      "blocks": [
+        {
+          "type": "p",
+          "text": {
+            "ar": "التوصية اعتماد بورصة الدار البيضاء مسارًا رئيسيًا، واستهداف النصف الثاني من 2030 لأول طرح يجمع بين تخارج المساهم المؤسس وتمويل المجموعة واحتفاظه بالسيطرة. قرار الطرح مرهون بالنتائج الموحدة وصافي الدين وطلب المستثمرين.",
+            "fr": "Retenir Casablanca comme place de référence et viser le second semestre 2030 pour une offre associant cession, financement de la holding et maintien du contrôle. La décision dépend des résultats consolidés, de la dette nette et de la demande des investisseurs."
+          },
+          "sources": [
+            "model"
+          ],
+          "estimate": true
+        },
+        {
+          "type": "p",
+          "text": {
+            "ar": "الصفقة المرجعية مبنية على ملكية المساهم المؤسس 100% قبل الطرح، وقيمة حقوق ملكية 185 مليون درهم قبل الزيادة، وصافي دين 40 مليونًا، وأسهم عادية متساوية التصويت. جميع أرقام النموذج تقديرات للمجموعة بعد نموها.",
+            "fr": "Le cas de référence suppose 100 % détenus initialement par l’actionnaire fondateur, 185 M MAD de fonds propres avant augmentation, 40 M MAD de dette nette et une voix par action. Les chiffres du modèle sont des estimations du groupe après croissance."
+          },
+          "sources": [
+            "model"
+          ],
+          "estimate": true
+        },
+        {
+          "type": "kpis"
+        },
+        {
+          "type": "p",
+          "text": {
+            "ar": "حد التسعير الحسابي يقارب 15.29 مليون درهم ربحًا و30 مليونًا EBITDA عند مضاعفي 12.1× و7.5×. فحص الاتساق مع STEF يرفع الهدف إلى 16.82 مليون ربح و31.15 مليون EBITDA. تعتمد الخطة التشغيلية هدف 16–17 مليون ربح ونحو 31 مليون EBITDA.",
+            "fr": "Le seuil calculé est de 15,29 M MAD de résultat net et 30 M MAD d’EBITDA aux multiples de 12,1× et 7,5×. Le contrôle sectoriel STEF porte ces seuils à 16,82 et 31,15 M MAD. Le plan vise donc 16–17 M MAD de résultat net et environ 31 M MAD d’EBITDA."
+          },
+          "sources": [
+            "model",
+            "disty",
+            "timar-opr"
+          ],
+          "estimate": true
+        },
+        {
+          "type": "p",
+          "text": {
+            "ar": "تقدم Waberer’s سابقة لطرح مختلط في النقل بالشاحنات الكاملة، بقيمة تقارب 80 مليون يورو، منها 50 مليونًا أموال جديدة و30 مليونًا للمساهم البائع، مع بقاء نحو 72% للمساهم الرئيسي.",
+            "fr": "Waberer’s illustre une offre mixte dans le transport de lots complets, d’environ 80 M€, dont 50 M€ de fonds nouveaux et 30 M€ pour le vendeur, avec environ 72 % conservés par l’actionnaire principal."
+          },
+          "sources": [
+            "waberers"
+          ],
+          "estimate": false
+        },
+        {
+          "type": "p",
+          "text": {
+            "ar": "أما TIMAR فأوقفت المبرّد في أكتوبر 2023 رغم ربحية المجموعة. يجب إثبات ربحية كل رحلة وعميل.",
+            "fr": "TIMAR a arrêté le frigorifique en octobre 2023 malgré la rentabilité du groupe. La marge par rotation et par client doit être démontrée."
+          },
+          "sources": [
+            "timar2023"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "valuation",
+      "title": {
+        "ar": "التقييم العكسي والسيطرة",
+        "fr": "Valorisation inversée et contrôle"
+      },
+      "blocks": [
+        {
+          "type": "calculator"
+        },
+        {
+          "type": "p",
+          "text": {
+            "ar": "تُحسب الملكية النهائية من حصة المساهم المؤسس في الأسهم القديمة بعد خصم قيمة الأسهم المبيعة، مقسومة على قيمة المجموعة بعد الزيادة. حصيلة بيع الأسهم القائمة تذهب إلى البائع، وتدخل أموال الإصدار الجديد وحدها خزينة القابضة. توحّد معالجة الإيجار التمويلي قبل مقارنة مضاعفات النقل.",
+            "fr": "La participation finale correspond à la quote-part dans les fonds propres pré-opération, moins les titres cédés, divisée par la capitalisation post-opération. La cession revient au vendeur ; seule l’émission nouvelle alimente la holding. Harmoniser le traitement du crédit-bail avant toute comparaison sectorielle."
+          },
+          "sources": [
+            "model",
+            "disty"
+          ],
+          "estimate": true
+        },
+        {
+          "type": "valuationTable"
+        },
+        {
+          "type": "p",
+          "text": {
+            "ar": "عند تثبيت الملكية الأولية عند 100%، وقيمة 200 مليون، وزيادة 15 مليونًا وتخارج 45 مليونًا، تبقى الحصة 70%. للحفاظ على أكثر من 50% يجب أن تتجاوز القيمة بعد الزيادة 120 مليونًا عند تثبيت 45/15. وعند قيمة 200 وزيادة 15، فإن بيع 85 مليونًا يترك 50% بالضبط.",
+            "fr": "À 100 % initialement, une capitalisation de 200 M MAD, une émission de 15 M MAD et une cession de 45 M MAD laissent 70 %. Avec 45/15 fixes, le maintien de plus de 50 % suppose une valeur post-opération supérieure à 120 M MAD. À 200 M MAD et 15 M MAD d’émission, céder 85 M MAD laisse exactement 50 %."
+          },
+          "sources": [
+            "model"
+          ],
+          "estimate": true
+        },
+        {
+          "type": "p",
+          "text": {
+            "ar": "إذا تغير هيكل الملكية مستقبلًا بسبب إسهامات أخرى، يعاد الحساب. في الصفقة المرجعية تحتاج الملكية قبل الطرح إلى أكثر من 78.38%. والبدء عند 70% في سيناريو تفاوضي مختلف يترك 42.25% بعد الصفقة. هذه حساسية حسابية، والملكية المعتمدة اليوم 100%.",
+            "fr": "Toute modification ultérieure du capital impose un nouveau calcul. Le cas 45/15 exige plus de 78,38 % avant l’offre. Une participation initiale hypothétique de 70 % laisserait 42,25 %. Il s’agit d’une sensibilité ; le cas de base approuvé reste 100 %."
+          },
+          "sources": [
+            "model"
+          ],
+          "estimate": true
+        },
+        {
+          "type": "p",
+          "text": {
+            "ar": "مثال سعر السهم. عند 1.85 مليون سهم قبل الطرح وسعر 100 درهم، تصدر القابضة 150 ألف سهم ويبيع المساهم المؤسس 450 ألفًا. يصبح الإجمالي مليوني سهم، يبقى منها 1.4 مليون للمساهم المؤسس و600 ألف للجمهور. يحدد الهيكل القانوني الفعلي العدد والقيمة الاسمية عند التنفيذ.",
+            "fr": "Exemple de prix. Avec 1,85 million de titres avant offre à 100 MAD, la holding émet 150 000 actions et l’actionnaire fondateur en cède 450 000. Le total atteint 2 millions, dont 1,4 million conservé et 600 000 dans le public. Le nombre définitif et le nominal dépendent du montage juridique."
+          },
+          "sources": [
+            "model"
+          ],
+          "estimate": true
+        }
+      ]
+    },
+    {
+      "id": "multiples",
+      "title": {
+        "ar": "مضاعفات الإدراجات المغربية",
+        "fr": "Multiples des introductions marocaines"
+      },
+      "blocks": [
+        {
+          "type": "p",
+          "text": {
+            "ar": "مضاعفات سنة الطرح في النشرات مبنية على نتائج كانت تقديرية عند التسعير. تختلف القطاعات والمعالجة المحاسبية. آخر عمود هو ربح المجموعة الذي يبرر 185 مليون درهم قبل الزيادة، بتطبيق مضاعف كل شركة، وهو تقدير.",
+            "fr": "Les multiples de l’année d’offre reposent sur des résultats alors estimés. Les secteurs et traitements comptables diffèrent. La dernière colonne estime le résultat net du groupe justifiant 185 M MAD pré-opération au multiple de chaque émetteur."
+          },
+          "sources": [
+            "model",
+            "disty",
+            "cmgp",
+            "vicenne"
+          ],
+          "estimate": false
+        },
+        {
+          "type": "multiples"
+        },
+        {
+          "type": "p",
+          "text": {
+            "ar": "مرجع Disty التاريخي المستخدم في الحساب العكسي هو 12.1× ربح و7.5× قيمة منشأة إلى EBITDA، قياسًا إلى السنة السابقة؛ ويختلف عن 11.8× و8.4× لسنة التسعير المقدرة. وفي جدول TIMAR تظهر STEF عند 11.0× ربح 2022. نسبة 2,433.6 إلى 336.9 تعطي نحو 7.22× قيمة منشأة إلى EBITDA.",
+            "fr": "Le calcul inversé utilise les multiples historiques Disty de 12,1× et 7,5×, fondés sur l’exercice précédent, distincts des 11,8× et 8,4× de l’année d’offre estimée. Le tableau TIMAR présente STEF à 11,0× le résultat 2022 ; 2 433,6 divisés par 336,9 donnent environ 7,22× EV/EBITDA."
+          },
+          "sources": [
+            "disty",
+            "timar-opr"
+          ],
+          "estimate": false
+        },
+        {
+          "type": "p",
+          "text": {
+            "ar": "عند ربح 15.30 مليون درهم وتسعير 11×، تكون القيمة قبل الزيادة 168.30 مليونًا وبعدها 183.30 مليونًا. في هيكل 100% المعتمد، يحتفظ المساهم المؤسس بعد 45/15 بنحو 67.27%. يبقى التحكم بالأغلبية، لكن السعر يقل عن هدف 200 مليون. رفع الربح المتكرر إلى نحو 17 مليونًا يدعم هدف التسعير.",
+            "fr": "À 15,30 M MAD de résultat net et 11×, la valeur pré-opération atteint 168,30 M MAD puis 183,30 M MAD après émission. Avec 100 % initialement et 45/15, l’actionnaire fondateur conserve environ 67,27 %. La majorité subsiste, mais la valorisation est inférieure à 200 M MAD. Un résultat récurrent proche de 17 M MAD soutient l’objectif de prix."
+          },
+          "sources": [
+            "model",
+            "timar-opr"
+          ],
+          "estimate": true
+        }
+      ]
+    },
+    {
+      "id": "growth",
+      "title": {
+        "ar": "خطة النمو والتمويل",
+        "fr": "Trajectoire opérationnelle et financement"
+      },
+      "blocks": [
+        {
+          "type": "h3",
+          "text": {
+            "ar": "اقتصاديات الرحلة",
+            "fr": "Économie d’une rotation"
+          }
+        },
+        {
+          "type": "p",
+          "text": {
+            "ar": "يفترض النموذج 28 دورة ذهاب وعودة لكل مكافئ شاحنة سنويًا، وسعر ذهاب 34 ألف درهم، واحتمال عودة مدفوعة 65% بسعر 22 ألف درهم. الإيراد الحسابي 1.3524 مليون درهم، ويستخدم النموذج قيمة مدورة 1.35 مليون. مكافئ الشاحنة وحدة طاقة سنوية تشمل التشغيل المباشر والناقلين المتعاقدين.",
+            "fr": "Le modèle retient 28 rotations annuelles, 34 000 MAD à l’aller, 65 % de retours payants à 22 000 MAD. Le calcul donne 1,3524 M MAD, arrondis à 1,35 M MAD. L’équivalent camion mesure une capacité annuelle, en propre ou confiée à des transporteurs."
+          },
+          "sources": [
+            "model"
+          ],
+          "estimate": true
+        },
+        {
+          "type": "p",
+          "text": {
+            "ar": "تعد الإدارة حساب ربح وتحصيل لخط المغرب–إسبانيا–بيربينيان، ثم تختبر هولندا. يفصل الكشف أجرة الذهاب والعودة، والعبّارة والوقود والطرق والسائق والتبريد والانتظار والتعويضات وتاريخ التحصيل. ويُفحص عرض الأجرة الإجمالية أو صافي العمولة بحسب السيطرة على الخدمة، مع إلغاء الفواتير الداخلية من حسابات المجموعة.",
+            "fr": "La Direction prépare un compte de marge et d’encaissement Maroc–Espagne–Perpignan, puis teste les Pays-Bas. Séparer aller et retour, ferry, carburant, péages, conducteur, froid, attente, litiges et encaissement. Examiner la présentation brute ou nette des recettes selon le contrôle de la prestation, puis éliminer les opérations intragroupe."
+          },
+          "sources": [
+            "ifrs"
+          ],
+          "estimate": false
+        },
+        {
+          "type": "h3",
+          "text": {
+            "ar": "النمو سنة بسنة",
+            "fr": "Plan annuel"
+          }
+        },
+        {
+          "type": "growthCharts"
+        },
+        {
+          "type": "p",
+          "text": {
+            "ar": "أرقام التشغيل تقديرية، بقاعدة افتراضية 8 وحدات مباشرة، وإيراد 1.35 مليون درهم لكل مكافئ. في 2029 يأتي 222.75 مليون درهم من المتعاقدين و47.25 مليونًا من المباشر. عند مساهمة 25% للمباشر ومصاريف مركزية 4 ملايين، يحتاج المتعاقدون إلى نحو 10% مساهمة لبلوغ EBITDA قدره 30 مليونًا. نمو الإيراد من 60.75 إلى 270 مليونًا يعادل نحو 111% سنويًا خلال سنتين.",
+            "fr": "Hypothèses : 8 unités directes de départ et 1,35 M MAD par équivalent. En 2029, 222,75 M MAD proviennent des partenaires et 47,25 M MAD du direct. Avec 25 % de contribution du direct et 4 M MAD de charges centrales, les partenaires doivent dégager environ 10 % pour atteindre 30 M MAD d’EBITDA. Passer de 60,75 à 270 M MAD représente environ 111 % de croissance annuelle sur deux ans."
+          },
+          "sources": [
+            "model"
+          ],
+          "estimate": true
+        },
+        {
+          "type": "table",
+          "headers": [
+            {
+              "ar": "هامش صافٍ",
+              "fr": "Marge nette"
+            },
+            {
+              "ar": "رقم المعاملات المطلوب",
+              "fr": "CA nécessaire"
+            },
+            {
+              "ar": "المكافئات",
+              "fr": "Équivalents"
+            }
+          ],
+          "rows": [
+            {
+              "ar": [
+                "خطة المجموعة · 5.67%",
+                "270 M MAD",
+                "200"
+              ],
+              "fr": [
+                "Plan du groupe · 5,67 %",
+                "270 M MAD",
+                "200"
+              ],
+              "sources": [
+                "model"
+              ]
+            },
+            {
+              "ar": [
+                "TIMAR 2023 · 3.71%",
+                "≈ 413 M MAD",
+                "306"
+              ],
+              "fr": [
+                "TIMAR 2023 · 3,71 %",
+                "≈ 413 M MAD",
+                "306"
+              ],
+              "sources": [
+                "model",
+                "timar2023"
+              ]
+            },
+            {
+              "ar": [
+                "ضغط افتراضي · 2%",
+                "≈ 764 M MAD",
+                "567"
+              ],
+              "fr": [
+                "Stress hypothétique · 2 %",
+                "≈ 764 M MAD",
+                "567"
+              ],
+              "sources": [
+                "model"
+              ]
+            }
+          ],
+          "estimate": true
+        },
+        {
+          "type": "p",
+          "text": {
+            "ar": "اختبار الحساسية يستهدف ربحًا يقارب 15.29 مليون درهم وإيرادًا ثابتًا قدره 1.35 مليون للمكافئ. هامش TIMAR مستخرج من 23.25 مليون ربح للمجموعة و627.31 مليون رقم معاملات. لا يضمن التعاقد على 200 مكافئ ربحًا كافيًا إذا انخفضت مساهمة الرحلة.",
+            "fr": "La sensibilité vise environ 15,29 M MAD de résultat net à 1,35 M MAD par équivalent. La marge TIMAR est calculée sur 23,25 M MAD de RNPG et 627,31 M MAD de CA. Une capacité de 200 équivalents ne suffit pas si la contribution par rotation se dégrade."
+          },
+          "sources": [
+            "model",
+            "timar2023"
+          ],
+          "estimate": true
+        },
+        {
+          "type": "p",
+          "text": {
+            "ar": "في 2025 بلغ هامش STEF الصافي نحو 1.65%، محسوبًا من ربح المجموعة 84.3 مليون يورو على إيراد 5,119.5 مليون يورو. يوضح المرجع حساسية القيمة لهامش النقل المحقق.",
+            "fr": "En 2025, la marge nette STEF ressort à environ 1,65 %, calculée sur 84,3 M€ de RNPG et 5 119,5 M€ de CA. Ce repère souligne la sensibilité de la valeur à la marge effectivement réalisée."
+          },
+          "sources": [
+            "stef2025"
+          ]
+        },
+        {
+          "type": "h3",
+          "text": {
+            "ar": "تمويل الأسطول ودورة التحصيل",
+            "fr": "Parc et besoin en fonds de roulement"
+          }
+        },
+        {
+          "type": "p",
+          "text": {
+            "ar": "تكلفة الوحدة المباشرة المفترضة 1.95 مليون درهم للجرار والمقطورة المبردة، بسعر صرف تخطيطي 10.75 درهم لليورو. القرار الفعلي يعتمد عروضًا مغربية ومقارنة التكلفة الكاملة للشراء والتأجير؛ مسح CNR مرجع للتكلفة وليس عرض تمويل للمجموعة.",
+            "fr": "Hypothèse : 1,95 M MAD par tracteur et semi-remorque frigorifique, au taux budgétaire de 10,75 MAD/€. La décision repose sur des devis marocains et un coût complet achat/location ; l’enquête CNR sert de repère, sans constituer une offre de financement au groupe."
+          },
+          "sources": [
+            "model",
+            "cnr"
+          ],
+          "estimate": true
+        },
+        {
+          "type": "table",
+          "headers": [
+            {
+              "ar": "المرحلة",
+              "fr": "Étape"
+            },
+            {
+              "ar": "الأسطول",
+              "fr": "Parc"
+            },
+            {
+              "ar": "زيادة BFR",
+              "fr": "Hausse BFR"
+            },
+            {
+              "ar": "مساهمات",
+              "fr": "Apports"
+            },
+            {
+              "ar": "تمويل صافٍ",
+              "fr": "Dette nette"
+            },
+            {
+              "ar": "نقد تشغيلي",
+              "fr": "Flux exploitation"
+            },
+            {
+              "ar": "صافي الطرح",
+              "fr": "IPO net"
+            }
+          ],
+          "rows": [
+            {
+              "ar": [
+                "التجهيز الأولي",
+                15.6,
+                3,
+                6.6,
+                12,
+                0,
+                0
+              ],
+              "fr": [
+                "Initial",
+                15.6,
+                3,
+                6.6,
+                12,
+                0,
+                0
+              ],
+              "sources": [
+                "model"
+              ]
+            },
+            {
+              "ar": [
+                2027,
+                7.8,
+                4.2,
+                5,
+                6,
+                1,
+                0
+              ],
+              "fr": [
+                2027,
+                7.8,
+                4.2,
+                5,
+                6,
+                1,
+                0
+              ],
+              "sources": [
+                "model"
+              ]
+            },
+            {
+              "ar": [
+                2028,
+                31.2,
+                6.8,
+                12,
+                18,
+                8,
+                0
+              ],
+              "fr": [
+                2028,
+                31.2,
+                6.8,
+                12,
+                18,
+                8,
+                0
+              ],
+              "sources": [
+                "model"
+              ]
+            },
+            {
+              "ar": [
+                2029,
+                27.3,
+                8.7,
+                12,
+                4,
+                20,
+                0
+              ],
+              "fr": [
+                2029,
+                27.3,
+                8.7,
+                12,
+                4,
+                20,
+                0
+              ],
+              "sources": [
+                "model"
+              ]
+            },
+            {
+              "ar": [
+                2030,
+                11.7,
+                9.3,
+                0,
+                -10,
+                16.75,
+                14.25
+              ],
+              "fr": [
+                2030,
+                11.7,
+                9.3,
+                0,
+                -10,
+                16.75,
+                14.25
+              ],
+              "sources": [
+                "model"
+              ]
+            }
+          ],
+          "estimate": true
+        },
+        {
+          "type": "p",
+          "text": {
+            "ar": "المبالغ بملايين الدراهم. حتى نهاية 2029 يتطلب المسار 35.6 مليون تمويل مساهمين و40 مليونًا صافي اقتراض وتأجير متراكم. في حالة ملكية 100%، تُهيكل مساهمات الممولين الآخرين كقروض موثقة أو يعاد حساب الملكية إذا مُنحوا أسهمًا. يفترض النموذج بقاء الملكية المعتمدة حتى الطرح.",
+            "fr": "Montants en M MAD. Jusqu’à fin 2029 : 35,6 M MAD d’apports et 40 M MAD de dette et crédit-bail nets cumulés. Avec 100 % détenus par l’actionnaire fondateur, les apports d’autres financeurs prennent la forme de prêts documentés, ou la détention est recalculée si des actions sont attribuées. Le modèle suppose la détention initiale maintenue jusqu’à l’offre."
+          },
+          "sources": [
+            "model"
+          ],
+          "estimate": true
+        },
+        {
+          "type": "p",
+          "text": {
+            "ar": "تخصم مصاريف طرح مفترضة 0.75 مليون من زيادة 15 مليونًا، فيبقى 14.25 مليونًا. يخصص 11.70 مليونًا لست وحدات و2.55 مليون للسيولة. إيرادها السنوي عند التشغيل الكامل 8.10 ملايين داخل الخطة. يعاد قياس الدين والتأجير والنقد عند التسعير.",
+            "fr": "Une charge estimée de 0,75 M MAD réduit l’émission de 15 M MAD à 14,25 M MAD nets : 11,70 M MAD pour six unités et 2,55 M MAD de liquidité. Leur CA annuel à pleine capacité de 8,10 M MAD est déjà inclus dans la trajectoire. Recalculer dette, crédit-bail et trésorerie au prix d’offre."
+          },
+          "sources": [
+            "model"
+          ],
+          "estimate": true
+        },
+        {
+          "type": "h3",
+          "text": {
+            "ar": "الطلب وهولندا وأفق 2030",
+            "fr": "Flux, Pays-Bas et horizon 2030"
+          }
+        },
+        {
+          "type": "p",
+          "text": {
+            "ar": "سجل طنجة المتوسط 535,203 شاحنات في 2025، بزيادة 3.6%. تختبر الإدارة خط هولندا بحسب السلع والمسارات والأشهر والعملاء وحمولة العودة، ثم تربط الطاقة المضافة بعقود وتدفقات محددة.",
+            "fr": "Tanger Med a traité 535 203 camions en 2025, en hausse de 3,6 %. Tester le corridor néerlandais par produit, trajet, saison, client et retour chargé, puis rattacher toute capacité nouvelle à des flux et contrats identifiés."
+          },
+          "sources": [
+            "tanger"
+          ],
+          "estimate": false
+        },
+        {
+          "type": "p",
+          "text": {
+            "ar": "المغرب وإسبانيا والبرتغال تستضيف كأس العالم 2030. الإيراد المباشر المفترض من البطولة في الخطة الأساسية صفر. يضاف مشروع بعد توقيع عقد يحدد الحمولة والسعر والمدة.",
+            "fr": "Le Maroc, l’Espagne et le Portugal accueillent la Coupe du Monde 2030. Le scénario central retient zéro recette directement attribuée à la compétition. Un projet entre dans le plan après signature d’un contrat précisant volume, prix et durée."
+          },
+          "sources": [
+            "model",
+            "fifa"
+          ],
+          "estimate": true
+        },
+        {
+          "type": "worldcup"
+        }
+      ]
+    },
+    {
+      "id": "structure",
+      "title": {
+        "ar": "هيكل المجموعة والملكية والضريبة",
+        "fr": "Périmètre, détention et fiscalité"
+      },
+      "blocks": [
+        {
+          "type": "table",
+          "headers": [
+            {
+              "ar": "الخيار",
+              "fr": "Option"
+            },
+            {
+              "ar": "آلية التنفيذ",
+              "fr": "Mise en œuvre"
+            },
+            {
+              "ar": "التقييم الاستشاري",
+              "fr": "Appréciation"
+            }
+          ],
+          "rows": [
+            {
+              "ar": [
+                "قابضة مغربية SA",
+                "إسهام بأسهم النشاطين المغربي والفرنسي مقابل أسهم القابضة، بعد تقييم مستقل ونسبة مبادلة. تحتفظ الشركات بعقودها ودفاترها.",
+                "الخيار الموصى به للدار البيضاء، مع فحص الصرف وتغير السيطرة والتمويل."
+              ],
+              "fr": [
+                "Holding marocaine SA",
+                "Apport des titres des deux exploitants contre actions de la holding, après évaluation indépendante et parité. Chaque exploitant conserve contrats et comptes.",
+                "Option de référence pour Casablanca ; vérifier change, changement de contrôle et financements."
+              ],
+              "sources": [
+                "loisa",
+                "officechange"
+              ]
+            },
+            {
+              "ar": [
+                "قابضة فرنسية",
+                "إسهام أسهم النشاطين في كيان فرنسي، مع تحديد إقامة كل مساهم.",
+                "تُدرس إذا كان المستثمر أو السوق المستهدف أوروبيًا، مع فحص فرنسي ومغربي متكامل."
+              ],
+              "fr": [
+                "Holding française",
+                "Apport des titres dans un véhicule français, en documentant la résidence de chaque apporteur.",
+                "À étudier si la demande de financement ou de cotation est européenne ; double analyse juridique et fiscale."
+              ],
+              "sources": [
+                "franceapport",
+                "officechange"
+              ]
+            },
+            {
+              "ar": [
+                "تبادل أسهم أو إسهام عيني",
+                "تقييم كل نشاط وصافي دينه ثم تحديد المبادلة والأسهم والأصوات.",
+                "وسيلة لتنفيذ القابضة دون تمويل كامل ثمن شراء نقدي. السيطرة تتبع التقييم وحقوق الإسهام."
+              ],
+              "fr": [
+                "Échange ou apport de titres",
+                "Évaluer chaque activité et sa dette nette, puis fixer parité, titres et votes.",
+                "Instrument de constitution de la holding sans financer intégralement un achat comptant ; le contrôle dépend de la parité."
+              ],
+              "sources": [
+                "loisa",
+                "cgi",
+                "franceapport"
+              ]
+            },
+            {
+              "ar": [
+                "اندماج عابر للحدود",
+                "انتقال الشخصية والعقود والتراخيص والالتزامات وحقوق الغير.",
+                "أقل جاذبية لهذه الخطة؛ مسار L236-31 الفرنسي ذو نطاق أوروبي محدد ويتطلب تأسيس صلاحية العملية المغربية–الفرنسية."
+              ],
+              "fr": [
+                "Fusion transfrontalière",
+                "Transfert des contrats, autorisations, engagements et droits des tiers.",
+                "Moins adapté au plan ; L236-31 vise un périmètre européen déterminé et ne suffit pas à valider une opération franco-marocaine."
+              ],
+              "sources": [
+                "francefusion"
+              ]
+            }
+          ],
+          "estimate": false
+        },
+        {
+          "type": "p",
+          "text": {
+            "ar": "تحويل SARL إلى SA. حصص SARL المغربية لا تمثلها سندات قابلة للتداول. يمكن إبقاء شركة التشغيل SARL عند إدراج قابضة SA. أما اختيار الشركة القائمة مُصدرًا فيتطلب قرار التحول بأغلبية ثلاثة أرباع رأس المال على الأقل والتقارير والتقييم. يوضع تقرير مراقب التحول بالمقر قبل الجمعية بثمانية أيام على الأقل.",
+            "fr": "Transformation SARL–SA. Les parts de SARL marocaine ne sont pas représentées par des titres négociables. Une exploitation peut rester SARL sous une holding SA cotée. Si l’exploitant devient émetteur, le changement exige au moins trois quarts du capital et les rapports et évaluations requis. Le rapport du commissaire à la transformation est déposé au siège au moins huit jours avant l’assemblée."
+          },
+          "sources": [
+            "loisarl",
+            "loisa"
+          ],
+          "estimate": false
+        },
+        {
+          "type": "p",
+          "text": {
+            "ar": "الحد الأدنى لرأسمال SA هو 300 ألف درهم، ويرتفع إلى 3 ملايين عند دعوة الجمهور إلى الاكتتاب. ثم تعتمد الجمعية النظام وأجهزة الشركة وتستكمل إجراءات القيد والإشهار. مدة تخطيطية 2–3 أشهر لملف محلي مكتمل باتفاق الشركاء وجاهزية التقييم؛ الموافقات العابرة للحدود تبرمج على حدة.",
+            "fr": "Le capital minimum d’une SA est de 300 000 MAD, porté à 3 M MAD en cas d’appel public à l’épargne. L’assemblée adopte statuts et organes, suivis des formalités. Estimation de préparation locale : 2–3 mois si l’accord et les évaluations sont disponibles ; traiter séparément les autorisations transfrontalières."
+          },
+          "sources": [
+            "loisa",
+            "model"
+          ],
+          "estimate": true
+        },
+        {
+          "type": "h3",
+          "text": {
+            "ar": "الآثار المالية والقانونية على المساهمين",
+            "fr": "Points déterminants pour les actionnaires"
+          }
+        },
+        {
+          "type": "p",
+          "text": {
+            "ar": "ضريبة الشركات. يحدد النظام المغربي المعدل العادي 20% و35% عند بلوغ الربح الخاضع 100 مليون درهم في نطاق الحالات والاستثناءات القانونية. المعدل العادي الفرنسي 25%. يحسب الربح الموحد بعد ضريبة كل كيان وتسوية التعاملات الداخلية.",
+            "fr": "IS. Le cadre marocain prévoit un taux de droit commun de 20 % et 35 % à partir de 100 M MAD de bénéfice imposable, selon son champ et ses exceptions. Le taux normal français est de 25 %. Consolider après impôt dans chaque entité et élimination des opérations internes."
+          },
+          "sources": [
+            "cgi",
+            "franceis"
+          ],
+          "estimate": false
+        },
+        {
+          "type": "p",
+          "text": {
+            "ar": "ضريبة المساهم. التخارج 45 مليون درهم هو سعر بيع إجمالي. أساس التكلفة والإقامة وطبيعة الأصل تحدد ضريبة الربح. يورد النظام المغربي للأفراد 15% من صافي ربح الأسهم المدرجة ومعاملة مختلفة لغير المدرجة، وتفحص الاتفاقية المغربية–الفرنسية. لا تُطبّق النسبة مباشرة على كامل حصيلة البيع.",
+            "fr": "Fiscalité de l’actionnaire. Les 45 M MAD sont un produit brut. Coût d’acquisition, résidence et nature de l’actif déterminent la plus-value imposable. Le régime marocain des personnes physiques prévoit 15 % sur le gain net de titres cotés et un traitement distinct pour les titres non cotés ; examiner la convention franco-marocaine. Le taux ne s’applique pas mécaniquement au prix total."
+          },
+          "sources": [
+            "cgi",
+            "tax-treaty"
+          ],
+          "estimate": false
+        },
+        {
+          "type": "p",
+          "text": {
+            "ar": "الإسهام والرسوم. يفحص تأجيل الضريبة المغربي المشروط لبعض إسهامات كامل الأسهم في قابضة مقيمة خاضعة للضريبة، والنظام الفرنسي 150-0 B ter عند السيطرة. بيع القابضة للأسهم المقدمة يختلف عن بيع المساهم أسهم القابضة. وتفحص شروط إعفاء التسجيل المغربي والصفة العقارية، ورسم 0.1% على بيع أسهم SAS الفرنسية ضمن نطاقه واستثناءاته.",
+            "fr": "Apports et droits. Vérifier le report marocain conditionnel pour certains apports de l’intégralité des titres à une holding résidente et l’article français 150-0 B ter en cas de contrôle. La cession par la holding diffère de celle de ses propres titres par l’apporteur. Vérifier les conditions d’exonération au Maroc, la prépondérance immobilière et le droit de 0,1 % sur les actions de SAS en France dans son champ."
+          },
+          "sources": [
+            "cgi",
+            "franceapport"
+          ],
+          "estimate": false
+        },
+        {
+          "type": "p",
+          "text": {
+            "ar": "الصرف والتراخيص. تشمل تعليمات مكتب الصرف استثمارات القوابض المغربية المقيمة في الخارج ضمن حالات الترخيص المسبق؛ يُكيَّف الإسهام العيني بحسب بنيته. تراجع تراخيص النقل والتأمين والتمويل عند تغير السيطرة. يعالج اتفاق المساهمين التصويت والتفويت والوفاة واستمرار الإدارة والنزاع، مع فحص قانون التركة لكل مساهم.",
+            "fr": "Change et autorisations. Les investissements à l’étranger des holdings marocaines résidentes relèvent de cas d’autorisation préalable ; qualifier précisément l’apport en nature. Revoir transport, assurances et garanties en cas de changement de contrôle. Le pacte traite votes, cessions, décès, continuité de direction et conflits, avec analyse successorale de chaque actionnaire."
+          },
+          "sources": [
+            "officechange",
+            "loisa"
+          ],
+          "estimate": false
+        }
+      ]
+    },
+    {
+      "id": "preipo",
+      "title": {
+        "ar": "التمويل قبل الطرح والبدائل",
+        "fr": "Financement pré-IPO et alternatives"
+      },
+      "blocks": [
+        {
+          "type": "p",
+          "text": {
+            "ar": "عند سعر صرف تخطيطي 10.75 درهم لليورو، تساوي تذكرة 10 ملايين يورو 107.5 ملايين درهم. دخولها كلها كأسهم جديدة بأقل من 50% يستلزم تقييمًا بعد الاستثمار أعلى من 215 مليونًا؛ الطرح لاحقًا بسقف 200 مليون يضع المستثمر أمام انخفاض في قيمة حصته قبل أثر إصدار الطرح.",
+            "fr": "Au taux budgétaire de 10,75 MAD/€, 10 M€ valent 107,5 M MAD. Une souscription entièrement primaire contre moins de 50 % exige une valeur post-money supérieure à 215 M MAD. Une IPO plafonnée ensuite à 200 M MAD implique une baisse de valeur avant même la dilution de l’émission."
+          },
+          "sources": [
+            "model"
+          ],
+          "estimate": true
+        },
+        {
+          "type": "table",
+          "headers": [
+            {
+              "ar": "حصة المستثمر",
+              "fr": "Part investisseur"
+            },
+            {
+              "ar": "قبل الاستثمار",
+              "fr": "Pré-money"
+            },
+            {
+              "ar": "بعد الاستثمار",
+              "fr": "Post-money"
+            },
+            {
+              "ar": "قيمة الحصة على 185",
+              "fr": "Valeur sur 185"
+            }
+          ],
+          "rows": [
+            {
+              "ar": [
+                "20%",
+                "430",
+                "537.5",
+                "37"
+              ],
+              "fr": [
+                "20%",
+                "430",
+                "537.5",
+                "37"
+              ],
+              "sources": [
+                "model"
+              ]
+            },
+            {
+              "ar": [
+                "25%",
+                "322.5",
+                "430",
+                "46.25"
+              ],
+              "fr": [
+                "25%",
+                "322.5",
+                "430",
+                "46.25"
+              ],
+              "sources": [
+                "model"
+              ]
+            },
+            {
+              "ar": [
+                "40%",
+                "161.25",
+                "268.75",
+                "74"
+              ],
+              "fr": [
+                "40%",
+                "161.25",
+                "268.75",
+                "74"
+              ],
+              "sources": [
+                "model"
+              ]
+            }
+          ],
+          "estimate": true
+        },
+        {
+          "type": "p",
+          "text": {
+            "ar": "عند منح مستثمر ما قبل الطرح 25%، تنخفض حصة المساهم المؤسس من 100% إلى 75%. وبعد صفقة 200 مليون بصيغة 45/15، يبقى له 46.875% وللمستثمر 23.125% وللجمهور 30%. إذا باع المستثمر كل حصته أيضًا، يصبح حجم التوزيع 106.25 ملايين درهم. للحفاظ على أكثر من 50% للمساهم المؤسس في هذا السيناريو يجب أن تتجاوز القيمة بعد الطرح 225 مليونًا.",
+            "fr": "Avec 25 % accordés au pré-IPO, la participation initiale passe de 100 % à 75 %. Après une opération à 200 M MAD en 45/15 : 46,875 % pour l’actionnaire fondateur, 23,125 % pour l’investisseur et 30 % pour le public. Une sortie intégrale de l’investisseur porterait l’offre à 106,25 M MAD. Conserver plus de 50 % nécessite alors une valeur post-opération supérieure à 225 M MAD."
+          },
+          "sources": [
+            "model"
+          ],
+          "estimate": true
+        },
+        {
+          "type": "p",
+          "text": {
+            "ar": "بديل قابل للتفاوض. 5 ملايين درهم مقابل 5% تعني 95 مليونًا قبل الاستثمار و100 بعده، إذا دعمت النتائج السعر. تصبح حصة المساهم المؤسس 95%. في إدراج بقيمة 200 مليون وزيادة 10 ملايين وبيع 40 مليونًا، تبقى له 70.25%. قيمة حصة المستثمر 9.5 ملايين، ويمكن التفاوض على بيع نصفها بـ4.75 ملايين وفق الطلب والحجز. يمول الباقي مرحليًا أو بالتأجير مقابل أعمال متعاقد عليها ويُدرج في صافي الدين.",
+            "fr": "Alternative négociable : 5 M MAD contre 5 % impliquent 95 M MAD pré-money et 100 M MAD post-money, si les résultats le justifient. L’actionnaire fondateur conserve 95 %. À une IPO de 200 M MAD, 10 M MAD primaires et 40 M MAD secondaires, il conserve 70,25 %. La participation investisseur vaut 9,5 M MAD ; la cession de sa moitié à 4,75 M MAD dépend de la demande et du blocage. Financer le solde par tranches ou crédit-bail adossés aux contrats, inclus dans la dette nette."
+          },
+          "sources": [
+            "model"
+          ],
+          "estimate": true
+        },
+        {
+          "type": "table",
+          "headers": [
+            {
+              "ar": "البديل",
+              "fr": "Option"
+            },
+            {
+              "ar": "متى يخدم المجموعة؟",
+              "fr": "Pertinence"
+            },
+            {
+              "ar": "السيطرة والتخارج",
+              "fr": "Contrôle et liquidité"
+            }
+          ],
+          "rows": [
+            {
+              "ar": [
+                "التمويل الذاتي والتأجير",
+                "عند توفر السيولة وقدرة السداد.",
+                "يحمي الملكية، مع تمويل مساهمين تقديري 35.6 مليونًا حتى 2029."
+              ],
+              "fr": [
+                "Autofinancement et crédit-bail",
+                "Liquidité et capacité de remboursement démontrées.",
+                "Protège la détention ; apports estimés à 35,6 M MAD jusqu’à 2029."
+              ],
+              "sources": [
+                "model"
+              ]
+            },
+            {
+              "ar": [
+                "مستثمر ما قبل الطرح",
+                "مرحلة نمو محددة وسعر قابل للتبرير.",
+                "يضبط الاتفاق التخفيف والقرارات المحجوزة وترتيب البيع وتأجيل الإدراج."
+              ],
+              "fr": [
+                "Investisseur pré-IPO",
+                "Étape définie et prix justifiable.",
+                "Pacte sur dilution, décisions réservées, ordre des cessions et report."
+              ],
+              "sources": [
+                "model"
+              ]
+            },
+            {
+              "ar": [
+                "شريك استراتيجي",
+                "عقد شحن أو حمولة عودة أو شبكة تبريد.",
+                "تبدأ العلاقة بعقد وقياس أثره قبل منح الأسهم."
+              ],
+              "fr": [
+                "Partenaire industriel",
+                "Flux récurrent, retours chargés ou réseau froid.",
+                "Commencer par le contrat commercial et mesurer sa contribution avant l’equity."
+              ],
+              "sources": [
+                "timar-opr"
+              ]
+            },
+            {
+              "ar": [
+                "استثمار خاص أو OPCC",
+                "استحواذ مربح يحتاج التمويل وإدارة الانتقال.",
+                "تحديد أفق التخارج والحوكمة وحقوق البيع."
+              ],
+              "fr": [
+                "Capital-investissement ou OPCC",
+                "Acquisition rentable et transition financée.",
+                "Fixer horizon, gouvernance et droits de cession."
+              ],
+              "sources": [
+                "cif"
+              ]
+            },
+            {
+              "ar": [
+                "الإدراج المباشر",
+                "توزيع سابق مستوفٍ أو أسهم تُعرض بأول جلسة بموافقة البورصة.",
+                "تخارج البائع مرتبط بالطلب؛ الزيادة النقدية تتطلب معاملة إصدار."
+              ],
+              "fr": [
+                "Cotation directe",
+                "Diffusion déjà satisfaite ou titres offerts lors de la première séance avec accord de la Bourse.",
+                "Liquidité dépendante de la demande ; l’apport primaire nécessite une émission."
+              ],
+              "sources": [
+                "reglement"
+              ]
+            },
+            {
+              "ar": [
+                "قابضة خاصة",
+                "ربحية جيدة وتسعير سوقي منخفض.",
+                "قوائم مدققة لتفاوض البنوك وبيع حصة خاصة لاحقًا."
+              ],
+              "fr": [
+                "Holding non cotée",
+                "Croissance rentable et prix public insuffisant.",
+                "Comptes audités pour négocier dette et opération privée."
+              ],
+              "sources": [
+                "model"
+              ]
+            }
+          ],
+          "estimate": false
+        },
+        {
+          "type": "h3",
+          "text": {
+            "ar": "سوابق مغربية لمستثمر ما قبل الطرح",
+            "fr": "Précédents marocains pré-IPO"
+          }
+        },
+        {
+          "type": "table",
+          "headers": [
+            {
+              "ar": "الشركة",
+              "fr": "Émetteur"
+            },
+            {
+              "ar": "الهيكل المعلن",
+              "fr": "Structure publiée"
+            }
+          ],
+          "rows": [
+            {
+              "ar": [
+                "Cash Plus",
+                "600 مليون درهم، منها 400 مليون بيع قائم و200 مليون زيادتان، بحصة 23.5%."
+              ],
+              "fr": [
+                "Cash Plus",
+                "600 M MAD : 400 M MAD secondaires et 200 M MAD via deux émissions ; participation de 23,5 %."
+              ],
+              "sources": [
+                "cashplus"
+              ]
+            },
+            {
+              "ar": [
+                "Disty",
+                "الصندوق عرض 354,999 سهمًا بنحو 100.82 مليون درهم وحجز 99,811 سهمًا متبقيًا لستة أشهر."
+              ],
+              "fr": [
+                "Disty",
+                "354 999 titres proposés, environ 100,82 M MAD ; blocage du solde de 99 811 titres pendant six mois."
+              ],
+              "sources": [
+                "disty"
+              ]
+            },
+            {
+              "ar": [
+                "Vicenne",
+                "219.98 مليون درهم مقابل 11.46%، وسعر مكافئ 236 درهمًا يساوي سعر الإدراج."
+              ],
+              "fr": [
+                "Vicenne",
+                "219,98 M MAD contre 11,46 %, au prix équivalent de 236 MAD, identique au prix d’offre."
+              ],
+              "sources": [
+                "vicenne"
+              ]
+            },
+            {
+              "ar": [
+                "CMGP",
+                "Fipar بحصة 14.8% وسعر مكافئ 174.18 درهمًا قبل طرح 200 درهم."
+              ],
+              "fr": [
+                "CMGP",
+                "Fipar : 14,8 % à 174,18 MAD équivalents avant une IPO à 200 MAD."
+              ],
+              "sources": [
+                "cmgp"
+              ]
+            }
+          ],
+          "estimate": false
+        }
+      ]
+    },
+    {
+      "id": "markets",
+      "title": {
+        "ar": "اختيار السوق وشروط القبول",
+        "fr": "Marchés et conditions d’admission"
+      },
+      "blocks": [
+        {
+          "type": "institutions"
+        },
+        {
+          "type": "table",
+          "headers": [
+            {
+              "ar": "السوق",
+              "fr": "Marché"
+            },
+            {
+              "ar": "الحسابات ورأس المال",
+              "fr": "Comptes et capital"
+            },
+            {
+              "ar": "التوزيع والحوكمة والمستشار",
+              "fr": "Diffusion, gouvernance et conseil"
+            }
+          ],
+          "rows": [
+            {
+              "ar": [
+                "البديل A · الدار البيضاء",
+                "رأسمال محرر بالكامل؛ آخر سنة مصادق عليها، وحسابات موحدة مدققة عند السيطرة. تكفي أهلية واحدة: أقل من 300 أجير في المتوسط لآخر 6 أشهر، أو ميزانية ≤200 مليون، أو رقم معاملات ≤500 مليون، على مستوى المجموعة.",
+                "توزيع ≥5 ملايين درهم؛ مرافقة وسيولة بعقدين لسنتين على الأقل؛ الحفاظ على الأغلبية المشتركة سنتين وحجز الأسهم المعنية؛ لجنة تدقيق."
+              ],
+              "fr": [
+                "Alternatif A · Casablanca",
+                "Capital libéré ; dernier exercice certifié et consolidation auditée en cas de contrôle. Un critère suffit au niveau groupe : moins de 300 salariés en moyenne sur 6 mois, bilan ≤200 M MAD ou CA ≤500 M MAD.",
+                "Diffusion ≥5 M MAD ; assistance et liquidité via deux contrats pour au moins deux ans ; majorité conjointe préservée deux ans et blocage des titres ; comité d’audit."
+              ],
+              "sources": [
+                "reglement"
+              ]
+            },
+            {
+              "ar": [
+                "الرئيسي B · الدار البيضاء",
+                "رأسمال محرر و3 سنوات مصادق عليها، وتوحيد عند الاقتضاء. القسم B مناسب للتقييم المستهدف دون 5 مليارات.",
+                "دون 5 مليارات: 25% توزيع. 5–<10 مليارات: 20% وحد 1.25 مليار. 10–<40: 15% وحد ملياري درهم. من 40: 10% وحد 6 مليارات. مستقل ثانٍ بلجنة التدقيق."
+              ],
+              "fr": [
+                "Principal B · Casablanca",
+                "Capital libéré et 3 exercices certifiés, consolidation le cas échéant. Le compartiment B correspond à la cible sous 5 Md MAD.",
+                "Sous 5 Md : diffusion 25 %. De 5 à <10 Md : 20 %, minimum 1,25 Md. De 10 à <40 : 15 %, minimum 2 Md. Dès 40 : 10 %, minimum 6 Md. Deuxième indépendant au comité d’audit."
+              ],
+              "sources": [
+                "reglement"
+              ]
+            },
+            {
+              "ar": [
+                "البديل B",
+                "سندات دين، وسنتان مصادق عليهما.",
+                "إصدار ≥20 مليونًا و≥10 ملايين لكل شريحة وأجل ≥سنتين؛ التخارج في الأسهم معاملة أخرى."
+              ],
+              "fr": [
+                "Alternatif B",
+                "Titres de dette ; deux exercices certifiés.",
+                "Émission ≥20 M MAD, tranche ≥10 M MAD, durée ≥2 ans ; cession d’actions distincte."
+              ],
+              "sources": [
+                "reglement"
+              ]
+            },
+            {
+              "ar": [
+                "Euronext Growth Paris",
+                "سنتان مدققتان ومعايير أو مطابقة خاصة للمصدر خارج المنطقة الاقتصادية الأوروبية.",
+                "توزيع 2.5 مليون يورو، وListing Sponsor، وتقارير سنوية ونصف سنوية؛ عرض عام أو خاص أو قبول مباشر بحسب شروطه."
+              ],
+              "fr": [
+                "Euronext Growth Paris",
+                "Deux exercices audités ; exigences de normes ou de rapprochement pour un émetteur hors EEE.",
+                "Diffusion 2,5 M€, Listing Sponsor, rapports annuels et semestriels ; offre publique, placement privé ou admission directe selon la voie."
+              ],
+              "sources": [
+                "growth",
+                "markets"
+              ]
+            },
+            {
+              "ar": [
+                "Euronext Access Paris",
+                "سنتان حسابات؛ لا تدقيق عام في Access، وآخر سنة مدققة في Access+.",
+                "Listing Sponsor عند القبول؛ Access+ يتطلب تداولًا حرًا بمليون يورو واستمرار المرافقة."
+              ],
+              "fr": [
+                "Euronext Access Paris",
+                "Deux exercices ; pas d’obligation générale d’audit en Access, dernier exercice audité en Access+.",
+                "Listing Sponsor à l’admission ; Access+ exige 1 M€ de flottant et accompagnement continu."
+              ],
+              "sources": [
+                "markets"
+              ]
+            },
+            {
+              "ar": [
+                "Euronext Paris · المنظم",
+                "3 سنوات مدققة، وIFRS للمجموعة بحسب نظام المصدر، وListing Agent.",
+                "قاعدة 25% كافية، ونسبة أدنى بتقدير البورصة مع حدي 5% و5 ملايين يورو؛ تُحسم القاعدة المطبقة بملف القبول."
+              ],
+              "fr": [
+                "Euronext Paris · réglementé",
+                "Trois exercices audités, IFRS consolidées selon le régime de l’émetteur et Listing Agent.",
+                "Diffusion de 25 % suffisante ; dérogation possible avec seuils de 5 % et 5 M€ ; confirmer le régime applicable au dossier."
+              ],
+              "sources": [
+                "euronext-rules",
+                "euronextforms"
+              ]
+            }
+          ],
+          "estimate": false
+        },
+        {
+          "type": "p",
+          "text": {
+            "ar": "توزيع 60 مليون درهم من قيمة 200 مليون يساوي 30%، وهو مستوفٍ حسابيًا لحد الرئيسي المغربي وللحد النقدي للبديل A، بشرط تصنيف المكتتبين ضمن الجمهور المؤهل. تراجع الأسهم المحجوزة لدى ماسك الحساب وتعهدات البيع والسيولة. لا يثبت الاستيفاء الحسابي وحده طلبًا على الشريحة المبيعة.",
+            "fr": "Une offre de 60 M MAD sur 200 M MAD représente 30 %, au-delà des seuils calculés du Principal et de l’Alternatif A, sous réserve d’investisseurs éligibles au public. Vérifier blocages auprès du teneur de compte et engagements de cession et de liquidité. Le respect arithmétique ne démontre pas la demande."
+          },
+          "sources": [
+            "model",
+            "reglement"
+          ],
+          "estimate": true
+        },
+        {
+          "type": "p",
+          "text": {
+            "ar": "القبول والتوظيف الخاص والإدراج المباشر إجراءات مستقلة. ينظم الإدراج المباشر المغربي بالمادتين 2.4.13 و2.4.14. ويخضع التوظيف الخاص للمؤهلين لشروطهم وعددهم وغياب الإشهار والسجل وقيود تداول خلال 24 شهرًا في نظامه. يدرس كل استثمار قبل الطرح بحسب البنية والصفة.",
+            "fr": "Admission, placement privé et cotation directe sont des procédures distinctes. Les articles 2.4.13 et 2.4.14 encadrent la cotation directe au Maroc. Le placement privé aux investisseurs qualifiés impose ses propres conditions, registre, absence de publicité et restrictions de circulation pendant 24 mois. Qualifier chaque investissement pré-IPO."
+          },
+          "sources": [
+            "reglement",
+            "circulaire"
+          ],
+          "estimate": false
+        },
+        {
+          "type": "p",
+          "text": {
+            "ar": "يبدأ الاختبار بالبديل A، مع مقارنة تكلفة وشروط الرئيسي B عند توافر ثلاثة تمارين موحدة مدققة. يصبح Euronext Growth Paris ذا جدوى عند وجود طلب أوروبي محدد، وتُفحص شروط المصدر المغربي مع البورصة والمستشار.",
+            "fr": "Tester d’abord l’Alternatif A, puis comparer coût et conditions du Principal B dès que trois exercices consolidés audités sont disponibles. Euronext Growth Paris devient pertinent avec une demande européenne identifiable ; valider le dossier d’un émetteur marocain avec la place et le conseil."
+          },
+          "sources": [
+            "reglement",
+            "growth"
+          ],
+          "estimate": false
+        }
+      ]
+    },
+    {
+      "id": "calendar",
+      "title": {
+        "ar": "الجدول التنفيذي ونوافذ الإدراج",
+        "fr": "Calendrier de décision"
+      },
+      "blocks": [
+        {
+          "type": "p",
+          "text": {
+            "ar": "مسار 12 شهرًا من أبريل 2027 إلى مارس 2028، ومسار 18 شهرًا من يناير 2027 إلى يونيو 2028. يفترضان تعاون المساهمين وإتاحة السجلات. تبدأ المدد التنظيمية حسب اكتمال الملف واستجابة الجهات. تجاوز إقفال السنة بأكثر من 9 أشهر يستدعي نصف سنوي بفحص محدود في السوقين المغربيين المعنيين، مع بيانات افتراضية إذا لم تمثل الحسابات القديمة نطاق المجموعة.",
+            "fr": "Parcours de 12 mois d’avril 2027 à mars 2028, ou 18 mois de janvier 2027 à juin 2028, sous réserve de coopération et d’accès aux registres. Les délais réglementaires dépendent du dossier complet. Au-delà de neuf mois après clôture, prévoir un semestre revu pour les marchés marocains concernés et des données pro forma si l’historique ne représente pas le périmètre."
+          },
+          "sources": [
+            "model",
+            "reglement",
+            "circulaire"
+          ],
+          "estimate": true
+        },
+        {
+          "type": "timeline"
+        },
+        {
+          "type": "scenarios"
+        },
+        {
+          "type": "p",
+          "text": {
+            "ar": "الربع الأول 2028 محطة جاهزية. ربح 2027 المفترض 1.22 مليون يدعم نحو 14.8 مليون درهم قبل الزيادة عند 12.1×؛ وربح 2028 الكامل 5.4 ملايين يدعم نحو 65.3 مليونًا، بينما منتصف السنة يسبق إثباته.",
+            "fr": "Le premier trimestre 2028 est un jalon de préparation. Un résultat estimé 2027 de 1,22 M MAD justifie environ 14,8 M MAD pré-opération à 12,1×. Le résultat annuel 2028 estimé à 5,4 M MAD justifie environ 65,3 M MAD, avant même sa démonstration à mi-année."
+          },
+          "sources": [
+            "model"
+          ],
+          "estimate": true
+        },
+        {
+          "type": "p",
+          "text": {
+            "ar": "النافذة الاستثنائية أواخر 2029 تتطلب استحواذًا مربحًا قائمًا، وتدقيق مساهمته واحتساب دين الشراء. النافذة العضوية المرجعية النصف الثاني من 2030 بشرط إثبات الربحية بحسابات 2029 ونتائج 2030 المتاحة. إذا تطلب ربح 17 مليونًا إقفال 2030 كاملًا، ينتقل التنفيذ إلى 2031.",
+            "fr": "Une fenêtre exceptionnelle fin 2029 suppose une acquisition rentable déjà documentée, auditée et intégrant sa dette de financement. En organique, retenir le second semestre 2030 si les comptes 2029 et résultats disponibles 2030 démontrent les seuils. Si 17 M MAD exigent les comptes annuels 2030 certifiés, reporter à 2031."
+          },
+          "sources": [
+            "model"
+          ],
+          "estimate": true
+        }
+      ]
+    },
+    {
+      "id": "advisers",
+      "title": {
+        "ar": "الجهات المطلوبة في الإدراج المغربي",
+        "fr": "Intervenants et habilitations"
+      },
+      "blocks": [
+        {
+          "type": "advisers"
+        },
+        {
+          "type": "p",
+          "text": {
+            "ar": "لجنة التدقيق ثلاثة أعضاء على الأقل من غير التنفيذيين، برئاسة مستقل ذي خبرة مالية أو محاسبية، ومستقل ثانٍ على الأقل في الرئيسي. توصي الخطة بمدير مالي للمجموعة يضبط الإقفال والتقارير، ومدير تشغيل يتابع ربحية الخطوط وجودة الناقلين، مع تقارير للمجلس.",
+            "fr": "Le comité d’audit compte au moins trois non-exécutifs, présidé par un indépendant compétent en finance ou comptabilité, avec un second indépendant au Principal. Le plan recommande une direction financière groupe pour clôture et reporting, et une direction des opérations pour marges par ligne et qualité des transporteurs, sous suivi du conseil."
+          },
+          "sources": [
+            "reglement",
+            "loisa"
+          ],
+          "estimate": false
+        }
+      ]
+    },
+    {
+      "id": "timar",
+      "title": {
+        "ar": "حالة TIMAR من الإدراج إلى الشطب",
+        "fr": "TIMAR, de l’introduction à la radiation"
+      },
+      "blocks": [
+        {
+          "type": "p",
+          "text": {
+            "ar": "نشرة TIMAR1 توثق إصدار النمو في 2007، ونشرة عرض السحب 2024 توثق انتقال السيطرة وشراء الأقلية. Financière Clasquin Euromed هي المبادر والمسيطر، وHdid & Associés المقيّم المستقل.",
+            "fr": "TIMAR1 documente l’émission de croissance de 2007 ; la note de retrait 2024 décrit le contrôle et le rachat des minoritaires. Financière Clasquin Euromed est l’initiateur et actionnaire de contrôle ; Hdid & Associés intervient comme évaluateur indépendant."
+          },
+          "sources": [
+            "timar2007",
+            "timar-opr"
+          ],
+          "estimate": false
+        },
+        {
+          "type": "timarEvents"
+        },
+        {
+          "type": "timarCharts"
+        },
+        {
+          "type": "p",
+          "text": {
+            "ar": "سعر السحب 660 درهمًا يزيد 10% على 600، و15% على المتوسط المرجح لستة أشهر، و103.7% على متوسط سنة. تقييم الخبير 527.52 درهمًا بوزنين متساويين للمقارنات والمعاملة المرجعية، وعلاوة العرض عليه 25.11%. ضرب 660 في 301,100 سهم يعطي 198.73 مليون درهم قيمة ضمنية لكامل رأس المال.",
+            "fr": "Le retrait à 660 MAD présente une prime de 10 % sur 600, de 15 % sur le cours moyen pondéré six mois et de 103,7 % sur un an. L’expert retient 527,52 MAD avec deux méthodes pondérées à parts égales ; prime d’offre de 25,11 %. Les 301 100 titres à 660 MAD impliquent une valeur globale de 198,73 M MAD."
+          },
+          "sources": [
+            "timar-opr"
+          ],
+          "estimate": false
+        },
+        {
+          "type": "p",
+          "text": {
+            "ar": "الأسعار نقاط مؤرخة وليست سلسلة يومية مستمرة. سعر طرح 2007 بلغ 350 درهمًا. تعرض نقاط الرسم إقفال 2020 عند 129، و2021 عند 137.90، و2022 عند 180، وآخر 2023 عند 600. سعر كتلة مارس 2023 البالغ 450 وعرض 385 وعرض السحب 660 معاملات منفصلة عن سعر السوق.",
+            "fr": "Les prix sont des points datés, pas une série quotidienne continue. Prix d’offre 2007 : 350 MAD. Le graphique distingue les clôtures 2020 à 129, 2021 à 137,90, 2022 à 180 et le dernier cours 2023 à 600. Le bloc de mars 2023 à 450, l’OPA à 385 et le retrait à 660 sont des transactions distinctes du cours."
+          },
+          "sources": [
+            "timar-opr",
+            "timar2009",
+            "stats2022",
+            "stats2023"
+          ],
+          "estimate": false
+        },
+        {
+          "type": "p",
+          "text": {
+            "ar": "السيولة توجه طريقة التخارج. السوق المركزي في 2022 لم يتجاوز مليون درهم، بينما صفقة الكتلة في 2023 تجاوزت 86 مليونًا عند وجود مشترٍ محدد. تخطط الإدارة شريحة 45 مليونًا داخل الطرح وتختبر الطلب عليها قبل تثبيت السعر.",
+            "fr": "La liquidité détermine la sortie : moins de 1 M MAD sur le marché central en 2022, contre un bloc de plus de 86 M MAD en 2023 face à un acquéreur identifié. Préparer la tranche secondaire de 45 M MAD et tester sa demande avant fixation du prix."
+          },
+          "sources": [
+            "stats2022",
+            "stats2023",
+            "model"
+          ],
+          "estimate": false
+        },
+        {
+          "type": "p",
+          "text": {
+            "ar": "ربح TIMAR الموحد 23.25 مليونًا في 2023 تزامن مع وقف المبرّد. القرار التشغيلي يقاس بهامش الخدمة بعد العودة والانتظار والتعويضات. ونص اكتتاب 2007 على تقوية السيولة ودورة التشغيل؛ ارتفعت حصة أكبر ثلاثة عملاء من 13% في 2004 إلى 30% في 2006، ما يستدعي قياس أثر تأخر أكبر عميل أو انخفاض طلباته.",
+            "fr": "Le RNPG 2023 de 23,25 M MAD coïncide avec l’arrêt du frigorifique. Évaluer chaque service après retours, attentes et litiges. L’émission 2007 visait notamment la trésorerie et le cycle d’exploitation ; les trois premiers clients sont passés de 13 % en 2004 à 30 % en 2006. Mesurer l’effet d’un retard du principal client ou d’une baisse de ses volumes."
+          },
+          "sources": [
+            "timar2023",
+            "timar2007"
+          ],
+          "estimate": false
+        }
+      ]
+    },
+    {
+      "id": "comparables",
+      "title": {
+        "ar": "الشركات المقارنة ودراسات القطاع",
+        "fr": "Comparables et études sectorielles"
+      },
+      "blocks": [
+        {
+          "type": "comparables"
+        },
+        {
+          "type": "h3",
+          "text": {
+            "ar": "إعادة استخدام دراسة القطاع",
+            "fr": "Réemploi d’une étude sectorielle"
+          }
+        },
+        {
+          "type": "p",
+          "text": {
+            "ar": "تسند نشرة Marsa Maroc تحليلها إلى جهات مسماة، منها Drewry Maritime Research ووكالة الموانئ والاستراتيجية المينائية الوطنية. وتشرح نشرة SGTM حدود بيانات الحصص السوقية. يستفاد من بنية الدراسة والمصادر ومنهج الإفصاح، وتعد دراسة أصلية للسوق القابل للخدمة: السلع المبردة والأطنان والمسارات والمواسم والأسعار والعملاء وحمولة العودة.",
+            "fr": "Le prospectus Marsa Maroc identifie notamment Drewry Maritime Research, l’agence portuaire et la stratégie portuaire nationale. Celui de SGTM précise les limites des parts de marché. Réutiliser la structure et la méthode de présentation, puis produire une étude propre du marché adressable : produits sous température, tonnages, routes, saisons, prix, clients et retours chargés."
+          },
+          "sources": [
+            "maramarsa",
+            "sgtm"
+          ],
+          "estimate": false
+        },
+        {
+          "type": "p",
+          "text": {
+            "ar": "تسند كل فقرة إلى منتج البيانات الأصلي. تأشيرة النشرة تتعلق بالمعلومات والإفصاح، وتظل مستقلة عن صفة معد الدراسة وعن قرار سعر الطرح.",
+            "fr": "Attribuer chaque paragraphe au producteur des données. Le visa du prospectus porte sur l’information et la cohérence de sa présentation ; il reste distinct de l’identité de l’auteur de l’étude et de la responsabilité du prix."
+          },
+          "sources": [
+            "circulaire"
+          ],
+          "estimate": false
+        },
+        {
+          "type": "h3",
+          "text": {
+            "ar": "الشاحنات عالميًا",
+            "fr": "Transport routier international"
+          }
+        },
+        {
+          "type": "global"
+        },
+        {
+          "type": "p",
+          "text": {
+            "ar": "توثق AB Trucking مسار نشاط عائلي بدأ في 1988 قبل تأسيس الناقل في 1996، ثم التوسع في خدمة الناقلين. وتوثق Artur Express بداية مؤسسيها بجرار ومقطورة في 1998. الدرس القابل للتطبيق تحويل معرفة الرحلة إلى خدمة متكررة يحتاجها العملاء والناقلون.",
+            "fr": "AB Trucking décrit une activité familiale lancée en 1988 puis un transporteur créé en 1996 et des services aux transporteurs. Artur Express situe ses débuts avec un tracteur et une remorque en 1998. La connaissance de la rotation peut devenir une prestation récurrente pour chargeurs et transporteurs."
+          },
+          "sources": [
+            "abtrucking",
+            "artur"
+          ],
+          "estimate": false
+        }
+      ]
+    },
+    {
+      "id": "visuals",
+      "title": {
+        "ar": "المرئيات والقرار المطلوب",
+        "fr": "Visuels et décision de la Direction"
+      },
+      "blocks": [
+        {
+          "type": "p",
+          "text": {
+            "ar": "تعرض الرسوم ملكية 100% قبل الطرح، ثم 70% للمساهم المؤسس و30% للجمهور. ويعرض شريط وجهة الأموال 60 مليونًا موزعة إلى 45 للبائع و15 للقابضة؛ ثم 11.70 للأسطول و2.55 لرأس المال العامل و0.75 للمصاريف. الرسوم التشغيلية بوحدة مكافئ الشاحنة، والمالية بمليون درهم.",
+            "fr": "Les visuels montrent 100 % avant l’offre, puis 70 % pour l’actionnaire fondateur et 30 % pour le public. L’affectation distingue 60 M MAD d’offre : 45 au vendeur et 15 à la holding, puis 11,70 au parc, 2,55 au BFR et 0,75 aux frais. Capacité en équivalents camions ; finances en M MAD."
+          },
+          "sources": [
+            "model"
+          ],
+          "estimate": true
+        },
+        {
+          "type": "useOfFunds"
+        },
+        {
+          "type": "p",
+          "text": {
+            "ar": "قرار الإدارة اعتماد بناء المجموعة وربط الطرح بثلاث نتائج. تثبيت ملكية تكفي للتخارج، وربح متكرر يقارب 16–17 مليون درهم وEBITDA نحو 31 مليونًا مع سيولة لتمويل الرحلات، وطلب فعلي على 60 مليون درهم بالتوزيع المقترح.",
+            "fr": "Décision proposée : construire le groupe et subordonner l’offre à trois résultats. Une détention permettant la cession, un résultat récurrent de 16–17 M MAD et environ 31 M MAD d’EBITDA avec financement du cycle, puis une demande effective sur 60 M MAD répartis comme prévu."
+          },
+          "sources": [
+            "model"
+          ],
+          "estimate": true
+        },
+        {
+          "type": "p",
+          "text": {
+            "ar": "أول خطوة تنفيذية اختيار خط واحد وإعداد كشف ربح وتحصيل للذهاب والعودة، ثم إضافة طاقة متعاقد عليها وقياس أثرها. يعرض على المجلس مقدار الربح والنقد اللذين تضيفهما كل شاحنة أو رحلة. يبنى التمويل على ذلك، ويعتمد التقييم على الربح المتكرر، ثم يحسم الطرح.",
+            "fr": "Première action : sélectionner une ligne, mesurer marge et encaissement aller-retour, puis ajouter une capacité sous-traitée et observer sa contribution. Présenter au conseil le bénéfice et le cash additionnels par camion ou rotation. Cette mesure fonde le financement, le résultat récurrent fonde la valeur, puis l’offre est arbitrée."
+          },
+          "sources": [
+            "model"
+          ],
+          "estimate": true
+        },
+        {
+          "type": "sources"
+        }
+      ]
+    }
+  ],
+  "sources": {
+    "timar-opr": {
+      "title": "TIMAR · note de retrait 2024",
+      "url": "https://www.ammc.ma/sites/default/files/NI_TIMAR_004_2024.pdf"
+    },
+    "disty": {
+      "title": "Disty · prospectus 2022",
+      "url": "https://www.ammc.ma/sites/default/files/Prospectus_Disty%20Technologies_017_2022.pdf"
+    },
+    "cmgp": {
+      "title": "CMGP · note 2024",
+      "url": "https://www.ammc.ma/sites/default/files/CMGP%20Group_IPO_NO_035_2024_0.pdf"
+    },
+    "vicenne": {
+      "title": "Vicenne · note 2025",
+      "url": "https://www.ammc.ma/sites/default/files/IPO_Vicenne_NO_023_2025.pdf"
+    },
+    "cashplus": {
+      "title": "Cash Plus · note 2025",
+      "url": "https://www.ammc.ma/sites/default/files/NO_CASHPLUS_036_2025.pdf"
+    },
+    "sgtm": {
+      "title": "SGTM · note 2025",
+      "url": "https://www.ammc.ma/sites/default/files/NO_IPO_SGTM_037_2025.pdf"
+    },
+    "t2s": {
+      "title": "T2S · note 2026",
+      "url": "https://www.ammc.ma/sites/default/files/T2S_IPO_NO_021_2026.pdf"
+    },
+    "jet": {
+      "title": "Jet Energy · note 2026",
+      "url": "https://www.ammc.ma/sites/default/files/JETENERGY_IPO_NO_030_2026.pdf"
+    },
+    "jet-price": {
+      "title": "Jet Energy · prix définitif",
+      "url": "https://casablanca-bourse.com/sites/default/files/avis/2026-11/av-2026-142_fr.pdf"
+    },
+    "laprophan": {
+      "title": "Laprophan · note 2026",
+      "url": "https://www.ammc.ma/sites/default/files/LAPROPHAN_IPO_NO_033_2026.pdf"
+    },
+    "timar2007": {
+      "title": "TIMAR · introduction 2007",
+      "url": "https://www.ammc.ma/sites/default/files/TIMAR1.pdf"
+    },
+    "timar2023": {
+      "title": "TIMAR · résultats 2023",
+      "url": "https://www.ammc.ma/sites/default/files/Timar_2023.pdf"
+    },
+    "timar-results": {
+      "title": "TIMAR · résultats du retrait",
+      "url": "https://www.ammc.ma/sites/default/files/Timar_Resultats_OPR.pdf"
+    },
+    "timar2023opa": {
+      "title": "TIMAR · note OPA 2023",
+      "url": "https://www.ammc.ma/sites/default/files/NI_TIMAR_013_2023.pdf"
+    },
+    "timar2009": {
+      "title": "TIMAR · note 2009",
+      "url": "https://www.ammc.ma/sites/default/files/NI-timar-24_11_09_finale.pdf"
+    },
+    "timar2015": {
+      "title": "TIMAR · augmentation de capital 2015",
+      "url": "https://www.ammc.ma/sites/default/files/NI_TIMAR_AUGK_004_2015_0.pdf"
+    },
+    "timar2016": {
+      "title": "TIMAR · résultats 2016",
+      "url": "https://www.ammc.ma/sites/default/files/TIMAR_2016.pdf"
+    },
+    "timar2018": {
+      "title": "TIMAR · comptes consolidés 2018",
+      "url": "https://www.ammc.ma/sites/default/files/Timar_conso_2018_0.pdf"
+    },
+    "timar2019": {
+      "title": "TIMAR · résultats 2019",
+      "url": "https://www.ammc.ma/sites/default/files/CP_Timar_resultats_2019.pdf"
+    },
+    "timar2021": {
+      "title": "TIMAR · rapport 2021",
+      "url": "https://www.ammc.ma/sites/default/files/Timar_%20CP_RFA_2021.pdf"
+    },
+    "tanger": {
+      "title": "Tanger Med · activité 2025",
+      "url": "https://www.tangermedport.com/wp-content/uploads/press-releases/2026/CP-TMPA-PORT-ACTIVITY-REPORT-IN-2025.pdf"
+    },
+    "cnr": {
+      "title": "CNR · enquête longue distance 2025",
+      "url": "https://www.cnr.fr/download/file/publications/CNR%20-%20Enqu%C3%AAte%20longue%20distance%20-%202025.pdf"
+    },
+    "waberers": {
+      "title": "Waberer’s · présentation investisseurs 2017",
+      "url": "https://www.waberers.com/files/document/document/237/Investor%20presentation_EN_201710.pdf"
+    },
+    "reglement": {
+      "title": "Bourse de Casablanca · règlement général",
+      "url": "https://www.ammc.ma/sites/default/files/pieces-jointes/Recueil_AMMC_VF_%20Mars%202026.pdf#page=372"
+    },
+    "loisa": {
+      "title": "Loi 17-95 · sociétés anonymes",
+      "url": "https://www.ammc.ma/sites/default/files/pieces-jointes/Recueil_AMMC_VF_%20Mars%202026.pdf#page=34"
+    },
+    "loisarl": {
+      "title": "Loi 5-96 · SARL",
+      "url": "https://adala.justice.gov.ma/api/uploads/2024/03/26/LA%20SOCIETE%20EN%20NOM%20COLLECTIF-1711463631100.pdf"
+    },
+    "cgi": {
+      "title": "DGI · Code général des impôts 2026",
+      "url": "https://www.finances.gov.ma/Publication/dgi/2025/CGI-2026-FR.pdf"
+    },
+    "tax-treaty": {
+      "title": "Convention fiscale Maroc–France",
+      "url": "https://www.impots.gouv.fr/sites/default/files/media/10_conventions/maroc/maroc_convention-avec-le-maroc_fd_2177.pdf"
+    },
+    "maroclear": {
+      "title": "Maroclear · règles de fonctionnement",
+      "url": "https://www.maroclear.com/sites/default/files/2019-09/Re%CC%80gles%20de%20fonctionnement%20du%20De%CC%81positaire%20Central.pdf"
+    },
+    "circulaire": {
+      "title": "AMMC · circulaire 03/19",
+      "url": "https://www.ammc.ma/sites/default/files/Circulaire%20AMMC%20n%C2%B0%2003-19%20_op%C3%A9rations_%20et%20_informations_%20financi%C3%A8res.pdf"
+    },
+    "stats2022": {
+      "title": "Bourse · statistiques 2022",
+      "url": "https://www.casablanca-bourse.com/sites/default/files/editionstatistique/2026-10/les-statistiques-2022.pdf"
+    },
+    "stats2023": {
+      "title": "Bourse · statistiques 2023",
+      "url": "https://www.casablanca-bourse.com/sites/default/files/editionstatistique/2026-10/les-statistiques-2023.pdf"
+    },
+    "maramarsa": {
+      "title": "Marsa Maroc · introduction 2016",
+      "url": "https://www.ammc.ma/sites/default/files/NI_MARSA_IPO_014_2016_1.pdf"
+    },
+    "idlog": {
+      "title": "ID Logistics · note 2012",
+      "url": "https://www.id-logistics.com/media/2015/02/20120327-Note-d-operation-FR.pdf"
+    },
+    "euronext-rules": {
+      "title": "Euronext · harmonised rulebook 2026",
+      "url": "https://www.euronext.com/sites/default/files/2026-06/harmonised_rulebook_en_25062026.pdf"
+    },
+    "ifrs": {
+      "title": "IFRS · principal et agent",
+      "url": "https://www.ifrs.org/content/dam/ifrs/project/pir-ifrs-15/rfi-iasb-2023-4-pir-ifrs-15.pdf"
+    },
+    "model": {
+      "title": "نموذج المجموعة · Estimation du groupe",
+      "url": "#model"
+    },
+    "stef2025": {
+      "title": "STEF · résultats annuels 2025",
+      "url": "https://www.stef.com/corporate/fr/newsroom/communique-de-presse/resultats-annuels-2025"
+    },
+    "officechange": {
+      "title": "Office des Changes · investissements à l’étranger",
+      "url": "https://www.oc.gov.ma/fr/personnes-morales/investissements-a-l-etranger"
+    },
+    "franceis": {
+      "title": "France · impôt sur les sociétés",
+      "url": "https://www.impots.gouv.fr/professionnel/impot-sur-les-societes"
+    },
+    "franceapport": {
+      "title": "Code général des impôts · 150-0 B ter",
+      "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053542872"
+    },
+    "francefusion": {
+      "title": "Code de commerce · L236-31",
+      "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000047591059"
+    },
+    "cif": {
+      "title": "AMMC · registre des CIF",
+      "url": "https://www.ammc.ma/fr/pratique/verifier-un-agrement-intervenant-cif"
+    },
+    "sdb": {
+      "title": "AMMC · sociétés de bourse agréées",
+      "url": "https://www.ammc.ma/fr/entreprises-de-marche/societes-de-bourse-sdb"
+    },
+    "oec": {
+      "title": "OEC · annuaire",
+      "url": "https://www.oec.ma/annuaire"
+    },
+    "avocat": {
+      "title": "Justice · annuaire des avocats",
+      "url": "https://marjii.justice.gov.ma/auxiliaires/avocat"
+    },
+    "ammc": {
+      "title": "AMMC · opérations et information financière",
+      "url": "https://www.ammc.ma/fr/reglementations/circulaire-de-lautorite-marocaine-du-marche-des-capitaux-ndeg-0319"
+    },
+    "bourse": {
+      "title": "Bourse de Casablanca",
+      "url": "https://www.casablanca-bourse.com/fr"
+    },
+    "maroclearsite": {
+      "title": "Maroclear · dépositaire central",
+      "url": "https://www.ammc.ma/fr/entreprises-de-marche/le-depositaire-central-maroclear"
+    },
+    "growth": {
+      "title": "Euronext · marchés non réglementés",
+      "url": "https://www.euronext.com/en/regulation/mtfs-operated-euronext"
+    },
+    "euronextforms": {
+      "title": "Euronext · rules, fees and forms",
+      "url": "https://www.euronext.com/en/listing/raise-capital/how-go-public/rules-fees-and-forms"
+    },
+    "markets": {
+      "title": "Euronext · choosing your market",
+      "url": "https://www.euronext.com/en/listing/raise-capital/how-go-public/choosing-market"
+    },
+    "sponsors": {
+      "title": "Euronext · listing sponsors",
+      "url": "https://connect.euronext.com/en/intframe/listing-sponsors"
+    },
+    "loicif": {
+      "title": "Loi 19-14",
+      "url": "https://www.ammc.ma/sites/default/files/Loi%20n%C2%B0%2019-14.pdf"
+    },
+    "timar-delisting": {
+      "title": "Bourse · radiation TIMAR",
+      "url": "https://media.casablanca-bourse.com/sites/default/files/2024-04/av-2024-030_en.pdf"
+    },
+    "timar2010": {
+      "title": "TIMAR · comptes 2010",
+      "url": "https://www.ammc.ma/sites/default/files/Timar_2010.pdf"
+    },
+    "ctm": {
+      "title": "AMMC · CTM",
+      "url": "https://www.ammc.ma/fr/espace-emetteurs/liste-des-emetteurs/2765"
+    },
+    "steflisting": {
+      "title": "AMF · rapport COB 1998",
+      "url": "https://www.amf-france.org/sites/institutionnel/files/private/2020-11/rapport-annuel-cob-1998_0.pdf#page=159"
+    },
+    "stefstock": {
+      "title": "Euronext · STEF",
+      "url": "https://live.euronext.com/en/product/equities/FR0000064271-XPAR"
+    },
+    "knight": {
+      "title": "SEC · Knight historique",
+      "url": "https://www.sec.gov/Archives/edgar/data/929452/0000950147-97-000189.txt"
+    },
+    "werner": {
+      "title": "SEC · Werner 2007",
+      "url": "https://www.sec.gov/Archives/edgar/data/793074/000079307408000069/wern10k2007.txt"
+    },
+    "heartland": {
+      "title": "SEC · Heartland 2004",
+      "url": "https://www.sec.gov/Archives/edgar/data/799233/000079923305000008/tenk123104.txt"
+    },
+    "marten": {
+      "title": "Marten · investisseurs",
+      "url": "https://www.marten.com/investors/"
+    },
+    "schneider": {
+      "title": "SEC · Schneider prospectus 2017",
+      "url": "https://www.sec.gov/Archives/edgar/data/1692063/000119312517113914/d238359d424b1.htm"
+    },
+    "pamt": {
+      "title": "SEC · archives 1986",
+      "url": "https://www.sec.gov/news/digest/1986/dig080886.pdf"
+    },
+    "covenant": {
+      "title": "SEC · Covenant historique",
+      "url": "https://www.sec.gov/Archives/edgar/data/928658/0000928658-97-000001.txt"
+    },
+    "ymm": {
+      "title": "SEC · Full Truck Alliance 2021",
+      "url": "https://www.sec.gov/Archives/edgar/data/1838413/000119312521196842/d260023d424b4.htm"
+    },
+    "mahindra": {
+      "title": "SEBI · Mahindra Logistics 2017",
+      "url": "https://www.sebi.gov.in/filings/public-issues/oct-2017/mahindra-logistics-limited_36316.html"
+    },
+    "abtrucking": {
+      "title": "AB Trucking · histoire",
+      "url": "https://www.helpabtrucking.com/bill-aboudi.html"
+    },
+    "artur": {
+      "title": "Artur Express · histoire",
+      "url": "https://arturexpress.com/about-us/"
+    },
+    "fifa": {
+      "title": "RFEF · pays hôtes 2030",
+      "url": "https://rfef.es/en/noticias/morocco-portugal-and-spain-officially-proclaimed-hosts-of-the-2030-fifa-world-cup"
+    },
+    "tangerphoto": {
+      "title": "Tanger Med · photothèque",
+      "url": "https://www.tangermed.ma/fr/galerie/"
+    },
+    "rfefphoto": {
+      "title": "RFEF · YallaVamos à Lisbonne",
+      "url": "https://rfef.es/en/noticias/yallavamos-lisbon-hosts-official-bid-event"
+    },
+    "oncf": {
+      "title": "ONCF · rapport financier 2025",
+      "url": "https://www.oncf.ma/fr/content/download/131264/3066662/file/RFA%202025-VF.pdf#page=5"
+    },
+    "rights": {
+      "title": "FIFA · droits des marques",
+      "url": "https://inside.fifa.com/organisation/contact-fifa/legal-branding-and-rights"
+    }
+  },
+  "assets": {
+    "tanger": {
+      "name": "Tanger Med · ferry et camions",
+      "page": "https://commons.wikimedia.org/wiki/File:D%C3%A9chargement_poids_lourds_ferry_Tanger_Express_%C3%A0_Tanger_MED-photo_Bertrand_SOUBEYRAND.jpg",
+      "credit": "Bertrand Soubeyrand · Wikimedia Commons",
+      "license": "CC BY-SA 4.0 · cadrage adapté"
+    },
+    "worldcup": {
+      "name": "Stade Prince Moulay Abdellah · 2025",
+      "page": "https://commons.wikimedia.org/wiki/File:Prince_Moulay_Abdellah_Stadium,_2025.jpg",
+      "credit": "Reda benkhadra · Wikimedia Commons",
+      "license": "CC BY-SA 4.0 · cadrage adapté"
+    },
+    "cold": {
+      "name": "Équipement frigorifique · IAA Transportation 2026, Hanover",
+      "page": "https://commons.wikimedia.org/wiki/File:IAA_Transportation_2026,_Hanover_(20260914-P1097466).jpg",
+      "credit": "Matti Blume · Wikimedia Commons",
+      "license": "CC BY-SA 4.0 · cadrage adapté"
+    },
+    "ammc": {
+      "name": "AMMC",
+      "page": "https://www.ammc.ma/sites/default/files/AMMC.png",
+      "credit": "AMMC · identité officielle"
+    },
+    "maroclear": {
+      "name": "Maroclear",
+      "page": "https://www.maroclear.com/sites/default/files/theme/logo.svg",
+      "credit": "Maroclear · identité officielle"
+    },
+    "euronext": {
+      "name": "Euronext",
+      "page": "https://www.euronext.com/",
+      "credit": "Euronext · identité officielle"
+    },
+    "bourse": {
+      "name": "Bourse de Casablanca",
+      "page": "https://www.ammc.ma/sites/default/files/CP%20OFFRE%20PME%20VF[1]_0_0.pdf#page=1",
+      "credit": "Bourse de Casablanca · logo extrait du communiqué AMMC du 8 décembre 2021"
+    },
+    "issuerlogos": {
+      "name": "Logos des huit émetteurs marocains",
+      "page": "https://www.ammc.ma/espace-emetteurs/liste-operations-financieres",
+      "credit": "Couvertures des prospectus AMMC ; Vicenne : vicenne.com ; Cash Plus : cashplus.ma"
+    }
+  }
+}
