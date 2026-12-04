@@ -129,17 +129,35 @@
 .ipo2030 .ipo-hero-text > :is(h1, h2) + p { margin-block-start: 1rem; }
 .ipo2030 .ipo-hero a { color: #e4f3ff; }
 .ipo2030 .ipo-photos {
-  display: grid;
-  grid-auto-columns: minmax(0, 1fr);
-  grid-auto-flow: column;
+  position: relative;
+  isolation: isolate;
   min-inline-size: 0;
-  min-block-size: 165px;
+  min-block-size: clamp(210px, 24vw, 330px);
   align-self: stretch;
   overflow: hidden;
   background: #254867;
 }
-.ipo2030 .ipo-photos > :is(figure, a, picture) { margin: 0; min-inline-size: 0; }
-.ipo2030 .ipo-photos img { display: block; inline-size: 100%; block-size: 100%; min-block-size: 165px; object-fit: cover; }
+.ipo2030 .ipo-photos > img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+.ipo2030 .ipo-photos > :is(small, figcaption) {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  padding: 2.1rem .85rem .6rem;
+  color: #fff;
+  background: linear-gradient(0deg, rgb(10 23 38 / 94%), rgb(10 23 38 / 72%) 46%, transparent);
+  font-size: .72rem;
+  line-height: 1.55;
+  text-align: start;
+}
+.ipo2030 .ipo-photos > :is(small, figcaption) a { color: #fff; font: inherit; text-underline-offset: .15em; }
 .ipo2030 .ipo-nav, .ipo2030 .ipo-presets, .ipo2030 .ipo-links {
   display: flex;
   align-items: center;
@@ -280,6 +298,106 @@
 .ipo2030 .ipo-figure { margin-inline: 0; }
 .ipo2030 .ipo-figure figcaption { margin-block-start: .5rem; color: var(--ipo-quiet); }
 .ipo2030 :is(a, button, input, select, [tabindex]):focus-visible { outline: 3px solid #ad7425; outline-offset: 3px; }
+
+/* Use a consistent reading order for the deal terms, the model and its sources. */
+.ipo2030 .ipo-kpis { align-items: stretch; }
+.ipo2030 .ipo-kpi { align-content: stretch; grid-auto-rows: max-content; }
+.ipo2030 .ipo-kpi > strong { direction: ltr; unicode-bidi: isolate; text-align: match-parent; }
+.ipo2030 .ipo-kpi-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  justify-self: start;
+  inline-size: 2.3rem;
+  block-size: 2.3rem;
+  margin-block-end: .35rem;
+  border-radius: .65rem;
+  color: #225581;
+  background: #e9f1f8;
+}
+.ipo2030 .ipo-kpi:nth-child(2) .ipo-kpi-icon { color: #885925; background: #f7eddf; }
+.ipo2030 .ipo-kpi:nth-child(3) .ipo-kpi-icon { color: #18614f; background: #e6f3eb; }
+.ipo2030 .ipo-kpi:nth-child(4) .ipo-kpi-icon { color: #4f4d83; background: #efedf8; }
+.ipo2030 .ipo-kpi-icon :is(svg, img), .ipo2030 svg.ipo-kpi-icon {
+  inline-size: 1.35rem;
+  block-size: 1.35rem;
+  flex: none;
+}
+.ipo2030 .ipo-kpi-icon svg, .ipo2030 svg.ipo-kpi-icon {
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+.ipo2030 .ipo-field {
+  position: static;
+  grid-template-rows: 1fr auto;
+  align-content: stretch;
+  margin: 0;
+  line-height: 1.5;
+}
+.ipo2030 .ipo-field > span:first-child {
+  display: block;
+  color: #253f5b;
+  font-size: .86rem;
+  font-weight: 650;
+  align-self: end;
+}
+.ipo2030 .ipo-field :is(input[type=number], select) {
+  box-sizing: border-box;
+  min-block-size: 46px;
+  max-inline-size: 100%;
+  padding-inline: .75rem;
+  border: 1px solid #a7b9ca;
+  background: #fff;
+  color: #142b43;
+  font-size: max(1rem, 16px);
+  font-weight: 600;
+}
+.ipo2030 .ipo-field input[type=number] { text-align: start; }
+.ipo2030 .ipo-field input:invalid { border-color: #ae3448; }
+.ipo2030 #ipo-live { margin-block-start: 1.1rem; }
+.ipo2030 #ipo-live > p { margin-block-start: .85rem; }
+.ipo2030 .ipo-allot {
+  min-inline-size: 0;
+  margin: 1rem 0;
+  padding: .85rem 1rem;
+  border: 1px solid var(--ipo-line);
+  border-radius: 10px;
+  background: #f7f9fc;
+}
+.ipo2030 .ipo-allot-bar {
+  display: flex;
+  inline-size: 100%;
+  block-size: 13px;
+  margin-block: .55rem;
+  overflow: hidden;
+  border-radius: 3px;
+  background: #d6e0e8;
+}
+.ipo2030 .ipo-allot-bar > i { display: block; min-inline-size: 0; background: #315984; }
+.ipo2030 .ipo-allot-bar > i:nth-child(2) { background: #b07836; }
+.ipo2030 .ipo-allot-bar > i:nth-child(3) { background: #38826c; }
+.ipo2030 .ipo-allot > small { display: block; color: #354d64; line-height: 1.65; }
+.ipo2030 .ipo-source { color: #3e5871; }
+.ipo2030 a.ipo-source, .ipo2030 .ipo-source a, .ipo2030 .ipo-links a { color: #174f78; }
+.ipo2030 .ipo-photos .ipo-source { color: #fff; }
+.ipo2030 .ipo-source img, .ipo2030 .ipo-links img, .ipo2030 img.ipo-brand, .ipo2030 .ipo-brand img {
+  display: inline-block;
+  inline-size: auto;
+  block-size: 1.35rem;
+  max-inline-size: 3.7rem;
+  object-fit: contain;
+  vertical-align: middle;
+}
+.ipo2030 .ipo-brand:not(img) { display: inline-flex; align-items: center; gap: .4rem; vertical-align: middle; }
+.ipo2030 .ipo-brand img { flex: none; }
+.ipo2030 .ipo-table-wrap :is(th, td) .ipo-source { white-space: normal; }
+.ipo2030 .ipo-source[lang], .ipo2030 .ipo-brand[lang] { unicode-bidi: isolate; }
+.ipo2030 .ipo-section > details { margin-block-start: 1rem; }
+.ipo2030 .ipo-section details > summary { color: #214464; font-weight: 650; cursor: pointer; }
+.ipo2030 .ipo-section details[open] > summary { margin-block-end: .65rem; }
 @media (hover: hover) {
   .ipo2030 .ipo-nav a:hover, .ipo2030 .ipo-presets button:hover { box-shadow: 0 0 0 1px #708aaa; }
   .ipo2030 .ipo-links a:hover, .ipo2030 a.ipo-source:hover { text-decoration-thickness: 2px; }
@@ -288,14 +406,20 @@
   .ipo2030 { gap: 17px; }
   .ipo2030 .ipo-hero { grid-template-columns: minmax(0, 1fr); }
   .ipo2030 .ipo-hero-text { padding: 22px; }
-  .ipo2030 .ipo-photos { min-block-size: 0; max-block-size: 200px; }
-  .ipo2030 .ipo-photos img { min-block-size: 0; block-size: 150px; }
+  .ipo2030 .ipo-photos { min-block-size: clamp(170px, 42vw, 245px); }
+  .ipo2030 .ipo-table-wrap { display: block; inline-size: 100%; min-inline-size: 0; }
   .ipo2030 .ipo-table-wrap table { min-inline-size: 560px; }
+  .ipo2030 .ipo-nav :is(a, button), .ipo2030 .ipo-presets button { min-block-size: 44px; }
 }
 @media (max-width: 480px) {
   .ipo2030 .ipo-kpis, .ipo2030 .ipo-results { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ipo2030 .ipo-kpi, .ipo2030 .ipo-result { padding: 12px; }
   .ipo2030 .ipo-nav a, .ipo2030 .ipo-presets button { padding-inline: .7rem; }
+}
+@media (max-width: 420px) {
+  .ipo2030 .ipo-controls { grid-template-columns: minmax(0, 1fr); }
+  .ipo2030 .ipo-table-wrap :is(th, td) { padding: .6rem .65rem; }
+  .ipo2030 .ipo-allot { padding: .75rem; }
 }
 @media (max-width: 340px) {
   .ipo2030 .ipo-kpis, .ipo2030 .ipo-results { grid-template-columns: minmax(0, 1fr); }
