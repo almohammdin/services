@@ -540,9 +540,10 @@
         "pe": 11.8,
         "ev": 8.4,
         "source": "https://www.ammc.ma/sites/default/files/Prospectus_Disty%20Technologies_017_2022.pdf#page=28",
-        "logo": "",
+        "logo": "https://www.distytechnologies.com/img/logo-1703023825.jpg",
         "ar": "توزيع تجهيزات معلوماتية. مضاعفا سنة 2022 مقدران في النشرة. على أرقام 2021 المحققة: ربحية 12.1× وقيمة منشأة إلى فائض الاستغلال 7.5×. قيمة الأسهم المستخدمة 221.5 مليون درهم.",
-        "fr": "Distribution informatique. Ratios sur les prévisions 2022 du prospectus. Sur 2021 réalisé : P/E 12,1× et VE/EBE 7,5×. Fonds propres retenus : 221,5 M MAD."
+        "fr": "Distribution informatique. Ratios sur les prévisions 2022 du prospectus. Sur 2021 réalisé : P/E 12,1× et VE/EBE 7,5×. Fonds propres retenus : 221,5 M MAD.",
+        "logoSource": "https://www.distytechnologies.com/"
       },
       {
         "name": "CMGP Group",
@@ -551,7 +552,7 @@
         "pe": 17.4,
         "ev": 9.6,
         "source": "https://www.ammc.ma/sites/default/files/CMGP%20Group_IPO_NO_035_2024_0.pdf#page=39",
-        "logo": "https://cmgp-group.servermdz.com/wp-content/themes/cmgpgroup/assets/images/CMGP-group-logo%20weight.png",
+        "logo": "https://cmgp-group.com/wp-content/themes/cmgpgroup/assets/images/Logo.png",
         "ar": "تجهيز زراعي وري. مضاعفا 2024 مقدران. قيمة الأسهم 3,100 مليون درهم. في توقعات 2025: ربحية 15.5× وقيمة منشأة إلى فائض الاستغلال 8.8×.",
         "fr": "Agroéquipement et irrigation. Ratios sur 2024 estimé. Fonds propres : 3 100 M MAD. Sur les prévisions 2025 : P/E 15,5× et VE/EBE 8,8×.",
         "logoSource": "https://cmgp-group.com/"
@@ -563,9 +564,11 @@
         "pe": 14.6,
         "ev": 8.7,
         "source": "https://www.ammc.ma/sites/default/files/IPO_Vicenne_NO_023_2025.pdf#page=36",
-        "logo": "",
+        "logo": "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20150%2038%22%20width%3D%22150%22%20height%3D%2238%22%20aria-labelledby%3D%22logo-title-v-0-0-0%20%20logo-desc-v-0-0-0%22%20class%3D%22logo%20relative%20z-1000%20w-full%22%3E%3Ctitle%20id%3D%22logo-title-v-0-0-0%22%3ELogo%20de%20la%20soci%C3%A9t%C3%A9%20Vicenne%3C%2Ftitle%3E%3Cdesc%20id%3D%22logo-desc-v-0-0-0%22%3ELeader%20marocain%20en%20%C3%A9quipements%20m%C3%A9dico-chirurgicaux%2C%20au%20service%20de%20votre%20bien%20le%20plus%20pr%C3%A9cieux%20%3A%20la%20sant%C3%A9.%3C%2Fdesc%3E%3Cpath%20d%3D%22M12.206%2035.151c-.352%201.103-1.148%201.904-2.302%202.052-1.352.102-2.398-.898-2.852-2.25L0%2012.887h4l5.706%2018.257%205.5-18.257h4.154l-7.154%2022.258v.005ZM27.958%2012.638h-3.7v23.911h3.7V12.638ZM44.516%2036.55c-6.603%200-12.206-5.302-12.206-11.905S37.163%2012.79%2044.612%2012.79h2.75v3.853h-2.647c-5.302%200-8.655%203.404-8.655%207.904s3.802%208.052%208.251%208.052h3.103v3.95h-2.898ZM63.575%2016.24c-4.103%200-7.353%202.75-8.257%206.706h16.508c-.904-3.95-4.2-6.706-8.251-6.706Zm11.558%209.507c-.5.551-1.75%201-2.95%201H55.427c.801%203.654%204.302%206.455%208.154%206.353%203.302%200%206.251-1.949%207.655-4.802h4.301c-1.602%205.052-6.103%208.854-11.956%208.854-6.955%200-12.506-5.802-12.506-12.456S56.875%2012.24%2063.58%2012.24c6.199%200%2011.302%204.353%2012.302%2010.706.153%201-.097%201.949-.75%202.801ZM94.64%2036.55V22.791c0-3.904-2.602-6.705-5.454-6.75-3.552-.052-5.956%202.55-5.956%205.75v14.757h-3.75V21.042c0-4.552%204.45-9.154%209.552-8.802%205.302.25%209.353%203.75%209.353%2010.302V36.55h-3.75.006ZM117.495%2036.55V22.791c0-3.904-2.602-6.705-5.455-6.75-3.551-.052-5.955%202.55-5.955%205.75v14.757h-3.751V21.042c0-4.552%204.45-9.154%209.553-8.802%205.301.25%209.353%203.75%209.353%2010.302V36.55h-3.751.006ZM137.656%2016.24c-4.102%200-7.353%202.75-8.25%206.706h16.507c-.904-3.95-4.199-6.706-8.251-6.706m11.547%209.507c-.5.551-1.75%201-2.949%201h-16.758c.801%203.654%204.302%206.455%208.154%206.353%203.302%200%206.251-1.949%207.655-4.802h4.301c-1.602%205.052-6.103%208.854-11.956%208.854-6.955%200-12.507-5.802-12.507-12.456s5.802-12.456%2012.507-12.456c6.206%200%2011.303%204.353%2012.303%2010.706.148%201-.102%201.949-.75%202.801Z%22%20fill%3D%22%23000%22%3E%3C%2Fpath%3E%3Cpath%20d%3D%22M24.65%209.66A9.66%209.66%200%200%200%2034.31%200h-9.66v9.66Z%22%20fill%3D%22oklch(75.04%25%20.0905%20172.49)%22%3E%3C%2Fpath%3E%3C%2Fsvg%3E",
         "ar": "تجهيزات صحية. تقديرات 2025. قيمة الأسهم بالسعر المعتمد 1,921 مليون درهم. استبعدت النشرة من البسط أثر زيادة مارس 2025 البالغة 220 مليوناً، وعدّلت فائض الاستغلال للإيجار التمويلي.",
-        "fr": "Équipements de santé. Prévisions 2025. Fonds propres au prix retenu : 1 921 M MAD. Les numérateurs sont retraités de la levée de mars 2025 de 220 M MAD et l’EBE du crédit-bail."
+        "fr": "Équipements de santé. Prévisions 2025. Fonds propres au prix retenu : 1 921 M MAD. Les numérateurs sont retraités de la levée de mars 2025 de 220 M MAD et l’EBE du crédit-bail.",
+        "logoSource": "https://vicenne.com/",
+        "logoColorSource": "https://vicenne.com/_nuxt/Logo.CKRf9-yc.css"
       },
       {
         "name": "Cash Plus",
@@ -574,9 +577,10 @@
         "pe": 19,
         "ev": null,
         "source": "https://www.ammc.ma/sites/default/files/NO_CASHPLUS_036_2025.pdf#page=33",
-        "logo": "",
+        "logo": "https://cdn.prod.website-files.com/6218cd1560a71e2f136765f7/6862e5d0d7cf29f11d80c43d_LOGO%20CASHPLUS.svg",
         "ar": "مؤسسة أداء. 2025 مقدرة عند الطرح، وقيمة الأسهم 4,511 مليون درهم. تستثني النشرة خصم المستخدمين في السعر المرجعي. لم ينشر جدول التسعير مضاعف قيمة المنشأة إلى فائض الاستغلال.",
-        "fr": "Établissement de paiement. Prévisions 2025. Fonds propres : 4 511 M MAD. Prix hors remise aux salariés éligibles. Le tableau de prix ne présente pas de VE/EBE."
+        "fr": "Établissement de paiement. Prévisions 2025. Fonds propres : 4 511 M MAD. Prix hors remise aux salariés éligibles. Le tableau de prix ne présente pas de VE/EBE.",
+        "logoSource": "https://www.cashplus.ma/"
       },
       {
         "name": "SGTM",
@@ -585,9 +589,10 @@
         "pe": 23,
         "ev": 11,
         "source": "https://www.ammc.ma/sites/default/files/NO_IPO_SGTM_037_2025_1.pdf#page=39",
-        "logo": "",
+        "logo": "data:image/webp;base64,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",
         "ar": "أشغال عمومية. المضاعفان على 2025 المقدرة بسعر 420 درهماً قبل الخصومات الخاصة ببعض الأوامر. قيمة الأسهم 25,200 مليون درهم. استعملت النشرة EBITDA.",
-        "fr": "Travaux publics. Ratios sur 2025 estimé au prix de 420 MAD, avant décotes propres à certains types d’ordres. Fonds propres : 25 200 M MAD. Le prospectus emploie l’EBITDA."
+        "fr": "Travaux publics. Ratios sur 2025 estimé au prix de 420 MAD, avant décotes propres à certains types d’ordres. Fonds propres : 25 200 M MAD. Le prospectus emploie l’EBITDA.",
+        "logoSource": "https://www.ammc.ma/sites/default/files/NO_IPO_SGTM_037_2025.pdf#page=1"
       },
       {
         "name": "T2S Group Holding",
@@ -596,9 +601,10 @@
         "pe": 18.7,
         "ev": 11.1,
         "source": "https://www.ammc.ma/sites/default/files/T2S_IPO_NO_021_2026.pdf#page=38",
-        "logo": "",
+        "logo": "https://t2s.group/wp-content/uploads/2024/04/logo-T2S.png",
         "ar": "تجهيزات طبية. تقديرات 2026 عند سعر 223 درهماً، وقيمة أسهم 4,508 ملايين درهم. في 2025 المحققة: ربحية 22× وقيمة منشأة إلى فائض الاستغلال 12.4×.",
-        "fr": "Équipements médicaux. Ratios 2026 estimés au prix de 223 MAD, soit 4 508 M MAD de fonds propres. Sur 2025 réalisé : P/E 22× et VE/EBE 12,4×."
+        "fr": "Équipements médicaux. Ratios 2026 estimés au prix de 223 MAD, soit 4 508 M MAD de fonds propres. Sur 2025 réalisé : P/E 22× et VE/EBE 12,4×.",
+        "logoSource": "https://t2s.group/"
       },
       {
         "name": "Jet Energy",
@@ -607,10 +613,11 @@
         "pe": 16.2,
         "ev": 9.4,
         "source": "https://www.ammc.ma/sites/default/files/JETENERGY_IPO_NO_030_2026.pdf#page=32",
-        "logo": "",
+        "logo": "https://www.jetenergy.ma/fr/wp-content/uploads/2025/10/Design-sans-titre-12.svg",
         "ar": "طاقة. السعر النهائي 143 درهماً، أعلى نطاق 125–143 درهماً. عند هذا السعر، قيمة الأسهم قبل الزيادة 1,501.5 مليون درهم والمضاعفان على توقعات 2026.",
         "fr": "Énergie. Prix définitif de 143 MAD au sommet de la fourchette 125–143 MAD. À ce prix, fonds propres pré-money de 1 501,5 M MAD et ratios calculés sur 2026 estimé.",
-        "priceSource": "https://www.casablanca-bourse.com/sites/default/files/communiques-officiels/2026/11/dp-jet-energy-deff_0.pdf#page=5"
+        "priceSource": "https://www.casablanca-bourse.com/sites/default/files/communiques-officiels/2026/11/dp-jet-energy-deff_0.pdf#page=5",
+        "logoSource": "https://www.jetenergy.ma/fr/"
       },
       {
         "name": "Laprophan",
