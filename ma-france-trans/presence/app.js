@@ -1,4 +1,4 @@
-import {B,brands,sources,platforms,langNames,quickReplies,emailDrafts,europeanExchanges,carrierBio,carrierOffers,inquiryTM,inquiryEU} from './data.js?v=20261205-1';
+import {B,brands,sources,platforms,langNames,quickReplies,emailDrafts,europeanExchanges,carrierBio,carrierOffers,inquiryTM,inquiryEU} from './data.js?v=20261205-2';
 import {defaults,parseAmount,calculate} from './calculator.mjs?v=20261205-1';
 
 let lang = new URL(location.href).searchParams.get('lang') === 'fr' ? 'fr' : 'ar';
@@ -20,7 +20,7 @@ const badge = (v,cls='')=>`<span class="badge ${cls}">${text(v)}</span>`;
 function identity(id,cls='') {
   const name=brands[id]??id;
   const file=id==='maft'?'logo-officiel.jpeg':logos[id]?.file;
-  return `<span class="entity ${id==='maft'?'company-entity':''} ${id==='datareportal'?'white-mark':''} ${cls}">${file?`<img src="assets/${esc(file)}" alt="" width="72" height="30" loading="lazy">`:''}<span>${esc(name)}</span></span>`;
+  return `<span class="entity ${id==='maft'?'company-entity':''} ${['datareportal','timocom'].includes(id)?'white-mark':''} ${cls}">${file?`<img src="assets/${esc(file)}" alt="" width="72" height="30" loading="lazy">`:''}<span>${esc(name)}</span></span>`;
 }
 function refs(ids) {
   return `<div class="refs">${ids.map(id=>{

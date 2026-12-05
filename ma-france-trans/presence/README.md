@@ -28,7 +28,15 @@ The checklist stores review marks in this browser only under `maft-presence-revi
 
 RDAP checks on 5 December 2026 returned HTTP 404 (not found) for both proposed .com names. This is not a reservation. .ma availability, platform handles, TM Fret activity, Moroccan entity admission and specified field limits remain review items. All estimates are proposals, subject to the stated operating assumptions.
 
-## Added files
+## Validation
+
+- Eight calculator checks passed, including a zero or negative margin, no loads, upward whole-load break-even, invalid input and centime precision.
+- Render checks cover seven sections, twelve platform cards plus five freight cards, thirty-three source entries, unique IDs and working in-page anchors.
+- The published page was exercised at 1440 × 1000 and 390 × 844. French visible text and accessible labels contained no Arabic remnants, including after switching draft languages. The calculator and local review counter were exercised and reset. No page JavaScript errors or broken loaded images were observed.
+- Dashboard-to-plan and plan-to-dashboard navigation worked on desktop and mobile. The existing IPO study link remained present.
+- Source URLs were checked. Expected RDAP 404 responses mean the names were not found. Some providers restrict automated requests; their sources were also read through the web research service. Platform eligibility and field-limit caveats remain explicit in the plan.
+
+## Complete added-file list
 
 - `ma-france-trans/presence/README.md`
 - `ma-france-trans/presence/app.js`
