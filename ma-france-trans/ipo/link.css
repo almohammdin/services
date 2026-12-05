@@ -7,3 +7,15 @@
 /* Bilingual cross-navigation, shared by the dashboard and IPO study. */
 .topbar .top-actions{flex-wrap:wrap;justify-content:flex-end;gap:10px 16px}.topbar .ipo-study-link{max-width:210px;text-align:center;line-height:1.5}
 @media(max-width:700px){.topbar{height:auto;min-height:87px;flex-wrap:wrap}.topbar .top-actions{width:100%;justify-content:space-between}.topbar .ipo-study-link{max-width:55%;font-size:.78rem;padding:8px 10px}}
+
+/* Keep both study links visible and let longer French labels wrap on phones. */
+.topbar>#progress{position:absolute;top:auto;bottom:-1px}
+@media(max-width:620px){
+  .topbar .company{width:100%;min-width:0;max-width:100%}
+  .topbar .company img{flex-shrink:0}
+  .topbar .company>span{min-width:0;max-width:none;overflow-wrap:anywhere}
+  .topbar .company bdi{white-space:normal}
+  .topbar .top-actions{width:100%;min-width:0;gap:8px;align-items:stretch;justify-content:flex-start}
+  .topbar .top-actions>a{display:inline-flex;align-items:center;justify-content:center;flex:1 1 100px;min-width:0;max-width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;text-align:center;text-decoration:none;white-space:normal;overflow-wrap:anywhere;font-size:.8rem;line-height:1.5}
+  .topbar .top-actions>button{flex:0 0 auto;max-width:100%;min-height:44px;margin-inline-start:auto}
+}
