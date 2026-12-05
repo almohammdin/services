@@ -76,5 +76,84 @@
     "file": "brand-tiktok.png",
     "source": "https://www.tiktok.com/about",
     "asset": "https://p16-ttark-sg.tiktokcdn.com/tos-alisg-i-0twjg7x6w4-sg/e51998c8a03608f2cd89bdd6497e2c26.png~tplv-0twjg7x6w4-default:0:0:q75.image"
+  },
+  "telecontact": {
+    "file": "brand-telecontact.png",
+    "source": "https://www.business-center.telecontact.ma/",
+    "asset": "https://irp.cdn-website.com/72c61b5d/dms3rep/multi/Logo-1-telecontact-web-2019.png"
+  },
+  "europages": {
+    "file": "brand-europages.svg",
+    "source": "https://help.europages.com/en/supplier/company-profile-basic-information",
+    "asset": "https://help.europages.com/hubfs/europages%20logo-1.svg"
+  },
+  "verisign": {
+    "file": "brand-verisign.svg",
+    "source": "https://www.verisign.com/",
+    "asset": "https://www.verisign.com/img/general/verisign_logo.min.e2353926dddcdf1d30390ecc21110351f6d9378b32501c3cb94fc7cbeedd4bb6.svg"
+  },
+  "x": {
+    "file": "brand-x.png",
+    "source": "https://about.x.com/en/who-we-are/brand-toolkit",
+    "asset": "https://cdn.sanity.io/files/kjy2lb0k/production/3bb3c110d1f6fc7c759ea7fafa18c4d7e21f380c.zip",
+    "archivePath": "logo-black.png"
+  },
+  "threads": {
+    "file": "brand-threads.png",
+    "source": "https://about.meta.com/brand/resources/threads/",
+    "asset": "https://scontent-ord5-2.xx.fbcdn.net/v/t39.8562-6/690474144_2244195876409215_7692726442161314096_n.zip/Threads-Brand-Resource-Center.zip",
+    "archivePath": "Threads-Brand-Resource-Center/02 Black/Logo/threads-logo-black.png"
+  },
+  "messenger": {
+    "file": "brand-messenger.png",
+    "source": "https://about.meta.com/brand/resources/messenger/messenger-brand/",
+    "asset": "https://scontent-ord5-2.xx.fbcdn.net/v/t39.8562-6/470582416_561522590058168_686807459760068319_n.zip/Messenger-Icon-Pack.zip",
+    "archivePath": "Messenger Icon/Primary Icon/Messenger_Icon_Primary_Blue.png"
+  },
+  "kompass": {
+    "file": "brand-kompass.png",
+    "source": "https://ma.kompass.com/",
+    "asset": "https://cdn3.kompass.com/_ui/desktop/theme-kompass/images/header/logoK.png"
+  },
+  "nic-ma": {
+    "file": "brand-nic-ma.png",
+    "source": "https://anrt.ma/",
+    "asset": "https://anrt.ma/sites/default/files/New%20logo%20ANRT%20blanc_0.png",
+    "background": "dark"
+  },
+  "meta": {
+    "file": "brand-meta.svg",
+    "source": "https://about.meta.com/brand/resources/meta/company-brand/",
+    "asset": "https://scontent-ord5-2.xx.fbcdn.net/v/t39.8562-6/10000000_147609410911039_6938182802766840898_n.zip/Meta_Company-Lockup.zip",
+    "archivePath": "Meta_Company Lockup/1 Positive Primary/RGB/Meta_lockup_positive primary_RGB.svg"
+  },
+  "snapchat": {
+    "file": "brand-snapchat.svg",
+    "source": "https://help.snapchat.com/hc/en-us/articles/7012349890452-Snapchat-Ghost-Logo-Usage-Guidelines",
+    "asset": "https://support-tools.storage.googleapis.com/Snapchat_Logo-311315008.zip",
+    "archivePath": "Snapchat Logo/Ghost Logo - Primary.svg"
+  },
+  "tanger-med": {
+    "file": "brand-tanger-med.svg",
+    "source": "https://www.tangermed.ma/fr/",
+    "asset": "https://www.tangermed.ma/wp-content/uploads/2023/05/TMSA-Logo.svg"
+  },
+  "lematin": {
+    "file": "brand-lematin.png",
+    "source": "https://www.publicitelematin.ma/nos-marques/",
+    "asset": "https://static.lematin.ma/files/lematin/Kit-Media-LE-MATIN-Rentree-2024.pdf",
+    "extraction": "Original LE MATiN mark cropped from page 1, PDF points [18,252,369,325]; no redrawing."
+  },
+  "tm-fret": {
+    "file": "brand-tm-fret.png",
+    "source": "https://www.tangermedpcs.com/fr/service/bourse-de-fret",
+    "asset": "https://tangermedport.com/wp-content/uploads/2022/02/TM-Fret.pdf",
+    "extraction": "Original white TM FRET wordmark cropped from page 1, PDF points [1190,116,1337,150]; no redrawing.",
+    "background": "dark"
+  },
+  "gwi": {
+    "file": "brand-gwi.svg",
+    "source": "https://www.gwi.com/",
+    "asset": "inline .nav_logo-link .logo_svg svg"
   }
 }

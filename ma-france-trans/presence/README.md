@@ -12,7 +12,7 @@ This is the bilingual management review plan, not the proposed public corporate 
 - `style.css`: responsive RTL/LTR layout, local typefaces, road pattern and decorative truck treatment.
 - `calculator.mjs`: incremental return-load economics in MAD, with centime arithmetic and input validation.
 - `calculator.test.mjs`: reference case, rounding, loss, break-even and invalid input checks. Run `node --test ma-france-trans/presence/calculator.test.mjs` from the repository root.
-- `assets/brands.json`: provenance and filenames for locally stored official logos. When an official file could not be obtained, the interface displays the official name alone.
+- `assets/brands.json`: provenance and filenames for locally stored official logos. All brands appearing in the plan have local official marks; the manifest records the official page and asset URL. TM Fret and Le Matin marks are exact crops from their publishers’ brochures, with crop coordinates recorded. Text-only drafts remain suitable for copying.
 - `assets/truck-line.svg`: original decorative outline drawing, not an operational photograph.
 - Fonts are reused from `../../assets/hatta/fonts/` without external font requests.
 
@@ -22,7 +22,7 @@ The five supplied truck photographs were converted to JPEG without changing thei
 
 ## Scope and review
 
-The parent dashboard retains its IPO study link and receives one additional presence link. The parent page version and link stylesheet query version are `20261205-presence1`; the dashboard's data and study content are not altered.
+The dashboard retains its IPO link and presence link. The IPO study header now also links to this plan, with a localized label and French language parameter. The parent page version and link stylesheet query version are `20261205-review1`; the dashboard's data and study content are not altered.
 
 The checklist stores review marks in this browser only under `maft-presence-review-v1`. It makes no network submissions and is not an approval system. The calculator uses hypothetical values: subscription 1,000 DH, follow-up 500 DH, revenue 8,000 DH, incremental cost 5,000 DH and three additional loads, producing a hypothetical net effect of 7,500 DH. It measures an additional load on a return journey that would happen anyway.
 
@@ -75,3 +75,9 @@ RDAP checks on 5 December 2026 returned HTTP 404 (not found) for both proposed .
 
 - `ma-france-trans/index.html`
 - `ma-france-trans/ipo/link.css`
+
+## Review corrections — 5 December 2026
+
+The two primary site colors are `#061f56` and `#173d90`. `#C02818` is a secondary accent reflecting the red in the supplied official company mark, not an alternative primary color. Numeric specifications and mixed-text image dimensions are isolated left to right in both editions. Unconfirmed items consistently use «يُؤكد عند الإنشاء» (French: «à confirmer à la création»); written admission is still required before payment to a freight exchange.
+
+Official marks were added for Telecontact, Kompass Maroc, Europages, TM Fret, Tanger Med, Verisign, ANRT / Registre .ma, Meta, Le Matin, X, Snapchat, Threads, Messenger and GWI. No mark was redrawn.

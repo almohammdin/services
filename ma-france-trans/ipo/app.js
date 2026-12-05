@@ -19,6 +19,7 @@ const text={
  companyName:pair('ام اي فرانس ترانس (MA France Trans)','MA France Trans'),
  study:pair('دراسة الإدراج والنمو','Croissance et introduction en Bourse'),
  back:pair('لوحة الشركة','Pilotage de la société'),
+ presence:pair('خطة الحضور الرقمي','Plan de présence digitale'),
  contents:pair('أقسام الدراسة','Parcourir l’étude'),
  sources:pair('المصادر والصور','Sources et images'),
  skip:pair('انتقل إلى المحتوى','Aller au contenu'),
@@ -292,6 +293,7 @@ function render() {
  charts.forEach(c=>c.destroy());charts=[];ownership=null;
  document.documentElement.lang=language;document.documentElement.dir=language==='ar'?'rtl':'ltr';
  document.title=label('companyName')+' | '+label('study');
+ document.getElementById('presence-link')?.setAttribute('href','../presence/'+(language==='fr'?'?lang=fr':''));
  document.querySelectorAll('[data-ui]').forEach(el=>{if(el.dataset.ui==='companyName'&&language==='ar')el.innerHTML='ام اي فرانس ترانس <bdi dir="ltr">(MA France Trans)</bdi>';else el.textContent=label(el.dataset.ui);});
  $('language').textContent=language==='ar'?'Français':'العربية';$('language').lang=language==='ar'?'fr':'ar';
  $('language').setAttribute('aria-label',language==='ar'?'Passer en français':'التبديل إلى العربية');

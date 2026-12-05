@@ -1,5 +1,9 @@
 .ipo-study-link{display:inline-flex;align-items:center;background:#173d90;color:#fff!important;padding:9px 13px;border-radius:10px;text-decoration:none;font-weight:700;font-size:12px}.ipo-study-link .ipo-ar{display:none}html[lang="ar"] .ipo-study-link .ipo-ar{display:inline}html[lang="ar"] .ipo-study-link .ipo-fr{display:none}/* Navigation v20261205-presence1 */
 .controls .ipo-study-link{line-height:1.5;max-width:190px;text-align:center;justify-content:center}
-.controls .presence-plan-link{background:#103088}
+.controls .presence-plan-link{background:#173d90}
 @media(max-width:1100px){.workspace>header{flex-wrap:wrap}.workspace>header .controls{flex-wrap:wrap;gap:8px;max-width:100%}.controls .ipo-study-link{font-size:11px;padding:8px 10px}}
 @media(max-width:600px){.workspace>header .controls{width:100%;display:flex}.controls .ipo-study-link{flex:1 1 135px;max-width:none}.controls .avatar{display:none}}
+
+/* Bilingual cross-navigation, shared by the dashboard and IPO study. */
+.topbar .top-actions{flex-wrap:wrap;justify-content:flex-end;gap:10px 16px}.topbar .ipo-study-link{max-width:210px;text-align:center;line-height:1.5}
+@media(max-width:700px){.topbar{height:auto;min-height:87px;flex-wrap:wrap}.topbar .top-actions{width:100%;justify-content:space-between}.topbar .ipo-study-link{max-width:55%;font-size:.78rem;padding:8px 10px}}
