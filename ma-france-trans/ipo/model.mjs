@@ -12,5 +12,5 @@ export function evaluateDeal({value,primary,secondary,holding,debt,pe,evMultiple
     proceeds:primary+secondary
   };
 }
-export const REFERENCE={value:200,primary:15,secondary:45,holding:100,debt:40,pe:12.1,evMultiple:7.5};
+export const REFERENCE={value:200,primary:15,secondary:45,holding:100,debt:40,pe:11,evMultiple:2433.6/336.9};
 export const DEALS=[[100,40,10],[150,40,15],[150,40,5],[200,40,20],[200,45,15],[200,50,10]];

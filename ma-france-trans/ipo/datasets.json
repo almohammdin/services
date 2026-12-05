@@ -6,9 +6,9 @@
       35,
       45,
       12,
-      60.75,
-      4.86,
-      1.22
+      60.75000000000001,
+      6.192500000000001,
+      2.891041666666667
     ],
     [
       2028,
@@ -16,9 +16,9 @@
       80,
       100,
       28,
-      135,
-      13.5,
-      5.4
+      135.0,
+      13.311111111111114,
+      6.383333333333335
     ],
     [
       2029,
@@ -26,9 +26,9 @@
       165,
       200,
       42,
-      270,
-      30,
-      15.3
+      270.0,
+      25.609722222222224,
+      12.673958333333337
     ],
     [
       2030,
@@ -37,8 +37,8 @@
       225,
       48,
       303.75,
-      34,
-      17
+      29.950000000000003,
+      14.3625
     ]
   ],
   "multiples": [
@@ -321,212 +321,254 @@
       "cif",
       "المستشار المالي",
       "Conseil financier",
-      "الاستشارة في الإدراج ضمن الفئة الثانية في نظام CIF. تتحقق الإدارة من التسجيل ونطاق النشاط وتأهيل الممارسين، مع مراعاة النظام القطاعي الخاص.",
-      "Le conseil à l’émetteur pour l’IPO relève de la catégorie II des CIF. Vérifier inscription, activités et qualifications, ainsi que le régime des professions sectorielles."
+      "يبني التقييم وخطة الطرح، ويشرح الافتراضات التي تبرر السعر. استشارة الشركة في الإدراج تدخل ضمن الفئة الثانية لنظام مستشاري الاستثمار المالي. تتحقق الإدارة من تسجيل المستشار ونطاق ترخيصه وتأهيل العاملين معه، مع مراعاة النظام الخاص بكل مهنة.",
+      "Il prépare la valorisation et l’offre, puis explique les hypothèses qui justifient le prix. Le conseil à l’émetteur pour une introduction relève de la catégorie II des conseillers en investissement financier. Vérifier son inscription, ses activités autorisées et les qualifications de son équipe, ainsi que les règles propres à sa profession."
     ],
     [
       "exchange",
       "sdb",
       "شركة البورصة",
       "Société de bourse",
-      "شركة معتمدة للتنفيذ والتسجيل، مع فحص أنشطة الاعتماد الصادر عن AMMC.",
-      "Intermédiaire agréé pour exécution et enregistrement ; vérifier les activités effectivement autorisées."
+      "تنفذ العمليات وتسجلها. تختار الإدارة شركة معتمدة، وتتحقق لدى الهيئة المغربية لسوق الرساميل من الأنشطة التي يسمح لها ترخيصها بممارستها.",
+      "Elle exécute et enregistre les opérations. Choisir une société agréée et vérifier auprès de l’AMMC les activités effectivement couvertes par son agrément."
     ],
     [
       "users",
       "circulaire",
-      "مجموعة التوظيف",
+      "الوسطاء المكلفون ببيع الأسهم للمستثمرين",
       "Syndicat de placement",
-      "وسيط واحد أو اتحاد حسب الجمهور والحجم. يوثق الاتفاق ويرسل إلى الهيئة قبل التأشيرة؛ المواد 1.36–1.39 من التعميم 03/19.",
-      "Un ou plusieurs placeurs selon taille et public. Convention et rôles transmis avant visa ; articles 1.36–1.39 de la circulaire 03/19."
+      "يوزع وسيط واحد أو عدة وسطاء الأسهم على المستثمرين، بحسب حجم الطرح والجمهور المستهدف. يوضح اتفاقهم مسؤولية كل طرف، ويرسل إلى الهيئة قبل تأشيرة النشرة، وفق المواد 1.36 إلى 1.39 من الدورية 03/19.",
+      "Un ou plusieurs intermédiaires placent les actions auprès des investisseurs, selon la taille de l’offre et le public visé. Leur convention précise les responsabilités de chacun et est transmise à l’AMMC avant le visa, conformément aux articles 1.36 à 1.39 de la circulaire 03/19."
     ],
     [
       "shield",
       "oec",
-      "مراقبو الحسابات",
+      "مراقبا الحسابات",
       "Commissaires aux comptes",
-      "اثنان على الأقل عند دعوة الجمهور للاكتتاب، مقيدان في OEC ومستقلان ومن مكتبين مختلفين. التعيين المعتاد لثلاثة تمارين.",
-      "Au moins deux en appel public à l’épargne, inscrits à l’OEC, indépendants et de cabinets distincts. Mandat usuel de trois exercices."
+      "يدققان الحسابات ويصدران تقاريرهما عنها. عند دعوة الجمهور إلى الاكتتاب، يلزم مراقبان على الأقل من مكتبين مختلفين، مستقلان ومقيدان لدى هيئة الخبراء المحاسبين. مدة التعيين المعتادة 3 سنوات مالية.",
+      "Ils auditent les comptes et émettent leurs rapports. L’appel public à l’épargne exige au moins deux commissaires indépendants, inscrits à l’Ordre des Experts-Comptables et issus de cabinets distincts. Le mandat usuel couvre 3 exercices."
     ],
     [
       "law",
       "avocat",
-      "المستشار القانوني",
+      "المستشار القانوني والمحامي",
       "Conseil juridique et avocat",
-      "شهادة بمطابقة العملية للقانون والنظام الأساسي. يتحقق من قيد المحامي في الجدول المهني.",
-      "Attestation de conformité au droit et aux statuts ; vérifier l’inscription professionnelle de l’avocat."
+      "يراجعان توافق العملية مع القانون والنظام الأساسي، ويعدان شهادة المطابقة المطلوبة. تتحقق الإدارة من قيد المحامي في الدليل المهني.",
+      "Ils vérifient la conformité de l’opération au droit et aux statuts, puis établissent l’attestation requise. Vérifier l’inscription de l’avocat à son annuaire professionnel."
     ],
     [
       "scale",
       "timar-opr",
       "المقيّم",
       "Évaluateur",
-      "يبرر السعر والمناهج والافتراضات. للإسهام مهمة مراقب الإسهامات. في عرض السحب مقيّم مستقل بموافقة مسبقة وأجر مستقل عن النجاح.",
-      "Justifier méthodes et hypothèses ; commissariat aux apports en nature. Pour le retrait, évaluateur indépendant préalablement approuvé, rémunération indépendante du succès."
+      "يشرح كيف حسب قيمة الأسهم وما الافتراضات التي استخدمها. وإذا دفعت قيمة نشاط بأسهم، يفحص مراقب الإسهامات قيمة ما يقدم للشركة. أما عرض شراء الأسهم الباقية تمهيدا للخروج من البورصة، فيحتاج مقيما مستقلا بموافقة مسبقة، وأجرا لا يتوقف على نجاح العملية.",
+      "Il explique la valeur retenue pour les actions et les hypothèses du calcul. Un apport en nature exige le travail du commissaire aux apports. Pour une offre publique de retrait, l’évaluateur doit être indépendant, approuvé au préalable et rémunéré sans lien avec le succès de l’opération."
     ],
     [
       "layers",
       "maroclearsite",
-      "Maroclear",
-      "Maroclear",
-      "قيد الإصدار وحساباته والتسوية والتسليم من خلال المشاركين.",
-      "Admission des titres, tenue centrale et règlement-livraison via les participants."
+      "ماروكلير — الوديع المركزي",
+      "MAROCLEAR — Dépositaire central",
+      "يسجل الأسهم مركزيا، وينظم نقل ملكيتها وتسليمها مقابل الدفع من خلال المؤسسات المشاركة في نظامه.",
+      "Le dépositaire central enregistre les titres et organise leur transfert contre paiement par l’intermédiaire de ses participants."
     ],
     [
       "shield",
       "ammc",
-      "AMMC",
-      "AMMC",
-      "فحص المعلومات والوثائق وتأشيرة النشرة. يتحمل أطراف العملية مسؤولية السعر والمستثمر قرار الاكتتاب.",
-      "Examen de l’information et visa ; prix sous la responsabilité des parties, souscription sous celle de l’investisseur."
+      "الهيئة المغربية لسوق الرساميل",
+      "Autorité marocaine du marché des capitaux — AMMC",
+      "تفحص معلومات العملية ووثائقها وتؤشر على النشرة. لا تحدد التأشيرة سعر الأسهم؛ يظل السعر مسؤولية أطراف العملية، ويقرر المستثمر هل يشتري.",
+      "Elle examine l’information et les documents de l’opération, puis délivre le visa du prospectus. Ce visa ne fixe pas le prix : celui-ci reste sous la responsabilité des parties, et l’investisseur décide de souscrire."
     ],
     [
       "building",
       "bourse",
       "بورصة الدار البيضاء",
       "Bourse de Casablanca",
-      "دراسة طلب القبول، وتحديد الجدول وتمركز الطلبات وإعلان النتائج. للبديل A عقود مرافقة وسيولة.",
-      "Admission, calendrier, centralisation et résultats ; contrats d’assistance et de liquidité à l’Alternatif A."
+      "تدرس طلب إدراج الأسهم، وتحدد المواعيد، وتجمع طلبات الشراء وتعلن النتائج. ويتطلب السوق البديل «أ» عقودا لمرافقة الشركة ودعم تداول السهم.",
+      "Elle examine l’admission, fixe le calendrier, centralise les ordres de souscription et publie les résultats. L’Alternatif A exige des contrats d’assistance et de liquidité."
     ]
   ],
   "timarEvents": [
     [
       "1980–2006",
       "timar2007",
-      "بدأت بتنظيم النقل الدولي؛ نهاية 2006 كانت تملك 9 جرارات و16 مقطورة مع خدمات التنظيم.",
-      "Organisation du transport international ; fin 2006, 9 tracteurs et 16 remorques, en complément de l’organisation et des services."
+      "بدأت تيمار بتنظيم النقل الدولي. وفي نهاية 2006، امتلكت 9 جرارات و16 مقطورة إلى جانب خدمات تنظيم الشحن.",
+      "TIMAR a commencé par organiser le transport international. Fin 2006, elle possédait 9 tracteurs et 16 remorques en complément de ses services d’organisation du fret."
     ],
     [
       "2007",
       "timar2007",
-      "إصدار 45,000 سهم جديد بسعر 350 درهمًا؛ 15.75 مليون للشركة. أصبح الإجمالي 195,000 سهم، توزيع 23.08% وقيمة ضمنية 68.25 مليون. بقي للمساهم المؤسس 61.43%.",
-      "45 000 actions nouvelles à 350 MAD ; 15,75 M MAD pour la société. Total de 195 000 titres, diffusion de 23,08 %, valeur implicite de 68,25 M MAD ; actionnaire fondateur à 61,43 %."
+      "طرحت 45,000 سهم جديد بسعر 350 درهما. دخل الشركة 15.75 مليون درهم لتمويل نشاطها. أصبح مجموع الأسهم 195,000، منها 23.08% للجمهور، وبقي للمساهم المؤسس 61.43%. بسعر الطرح، كانت القيمة المحسوبة لجميع الأسهم 68.25 مليون درهم.",
+      "L’introduction a porté sur 45 000 actions nouvelles à 350 dirhams. La société a reçu 15,75 millions de dirhams pour son activité. Le capital comptait alors 195 000 actions, dont 23,08 % diffusées au public ; l’actionnaire fondateur conservait 61,43 %. Au prix d’offre, la valeur calculée de toutes les actions atteignait 68,25 millions de dirhams."
     ],
     [
       "03/2023",
       "timar2023opa",
-      "كتلة 191,273 سهمًا تمثل 63.52% بسعر 450 درهمًا؛ 86.073 مليون درهم لعدة بائعين مقابل انتقال السيطرة.",
-      "Bloc de 191 273 titres, soit 63,52 %, à 450 MAD ; 86,073 M MAD pour plusieurs vendeurs en contrepartie du contrôle."
+      "اشترى المستثمر 191,273 سهما، أي 63.52% من الشركة، بسعر 450 درهما للسهم. حصل عدة بائعين على 86.073 مليون درهم، وانتقلت السيطرة إلى المشتري.",
+      "L’acquéreur a acheté 191 273 actions, soit 63,52 % du capital, à 450 dirhams par action. Plusieurs vendeurs ont reçu 86,073 millions de dirhams et le contrôle est passé à l’acheteur."
     ],
     [
       "06/2023",
       "timar2023opa",
-      "عرض شراء إلزامي بسعر 385 درهمًا. قدم 19 مساهمًا 5,329 سهمًا. يشرح الملف علاوة السيطرة وضمان الأصول والخصوم.",
-      "OPA obligatoire à 385 MAD : 19 actionnaires et 5 329 titres apportés. Le dossier explique prime de contrôle et garantie d’actif/passif."
+      "بعد شراء الأغلبية، قدم المستثمر عرض الشراء الإلزامي بسعر 385 درهما للسهم. باع 19 مساهما عبر العرض 5,329 سهما. وتشرح النشرة فرق السعر المرتبط بالحصول على السيطرة وبالضمانات التي قدمها بائعو الحصة الكبيرة بشأن الأصول والديون.",
+      "Après l’acquisition de la majorité, une offre publique d’achat obligatoire a été proposée à 385 dirhams par action. Dix-neuf actionnaires y ont vendu 5 329 titres. La note explique l’écart de prix lié au contrôle et aux garanties d’actif et de passif accordées par les vendeurs du bloc."
     ],
     [
       "11/2023",
       "timar-opr",
-      "شراء 90,132 سهمًا بسعر 600 درهم وتجاوز 95%. عند إيداع السحب بلغت الحصة المباشرة 95.85%، ومجموعة Clasquin 96.15%.",
-      "Acquisition de 90 132 titres à 600 MAD et franchissement de 95 %. Au dépôt du retrait : 95,85 % directement, 96,15 % pour le groupe Clasquin."
+      "اشترى المستثمر 90,132 سهما إضافيا بسعر 600 درهم. تجاوزت ملكية المجموعة 95%، فأصبح عرض شراء بقية الأسهم إلزاميا. عند تقديم ملف العرض، كانت حصة الشركة المشترية المباشرة 95.85% وحصة مجموعة كلاسكان 96.15%.",
+      "L’acquéreur a acheté 90 132 actions supplémentaires à 600 dirhams. Le groupe a dépassé 95 % du capital, ce qui a rendu obligatoire une offre de rachat des titres restants. Au dépôt du dossier, l’acquéreur détenait directement 95,85 % et le groupe Clasquin 96,15 %."
     ],
     [
       "03–06/2024",
       "timar-opr",
-      "عرض سحب 12,486 سهمًا بسعر 660 درهمًا. قدم 33 مساهمًا 5,361 سهمًا، أي 42.94% بقيمة محسوبة 3.538 ملايين. الشطب في 10 يونيو 2024.",
-      "Retrait visant 12 486 titres à 660 MAD. Apports de 33 actionnaires : 5 361 titres, soit 42,94 %, valeur calculée de 3,538 M MAD. Radiation le 10 juin 2024."
+      "شمل عرض شراء البقية 12,486 سهما بسعر 660 درهما. باع 33 مساهما 5,361 سهما، أي 42.94% من الأسهم المستهدفة، بقيمة محسوبة قدرها 3.538 ملايين درهم. شطبت الشركة من البورصة في 10 يونيو 2024.",
+      "L’offre publique de retrait visait 12 486 actions à 660 dirhams. Trente-trois actionnaires ont vendu 5 361 titres, soit 42,94 % des actions visées, pour un montant calculé de 3,538 millions de dirhams. TIMAR a été radiée le 10 juin 2024."
     ]
   ],
   "comparables": [
     [
       "CTM",
       "ctm",
-      "1993 · Casablanca",
-      "نقل ركاب وإرساليات؛ بيع 40% مقابل 94.30 مليون درهم وسعر عام 250 درهمًا، وقيمة ضمنية 235.75 مليونًا.",
-      "Voyageurs et messagerie ; cession de 40 % à 94,30 M MAD, prix public 250 MAD ; valeur implicite 235,75 M MAD."
+      {
+        "ar": "1993 — الدار البيضاء",
+        "fr": "1993 · Casablanca"
+      },
+      "تنقل المسافرين والإرساليات، وليست ناقلا مبردا. عند الإدراج، بيع 40% من الأسهم مقابل 94.30 مليون درهم، بسعر عمومي 250 درهما للسهم. تعطي هذه الصفقة قيمة محسوبة للشركة قدرها 235.75 مليون درهم.",
+      "CTM transporte des voyageurs et de la messagerie, pas du fret frigorifique. L’introduction a porté sur la vente de 40 % du capital pour 94,30 millions de dirhams, au prix public de 250 dirhams par action. La valeur calculée de la société était de 235,75 millions de dirhams."
     ],
     [
       "Marsa Maroc",
       "maramarsa",
-      "2016 · Casablanca",
-      "بيع 40% و29,358,240 سهمًا بسعر مرجعي 65 درهمًا. قيمة ضمنية نحو 4.77 مليارات درهم؛ مرجع لبنية النشرة ومخاطر الحركة.",
-      "Cession de 40 %, soit 29 358 240 titres, à un prix de référence de 65 MAD. Valeur implicite d’environ 4,77 Md MAD ; structure du prospectus et risques des flux."
+      {
+        "ar": "2016 — الدار البيضاء",
+        "fr": "2016 · Casablanca"
+      },
+      "بيع 40% من رأس المال، أي 29,358,240 سهما، بسعر مرجعي 65 درهما. تعطي العملية قيمة محسوبة تقارب 4.77 مليارات درهم. نستفيد من طريقة عرض النشرة ودراسة مخاطر حركة البضائع، مع اختلاف نشاط الموانئ عن النقل البري.",
+      "La vente de 40 % du capital, soit 29 358 240 actions à un prix de référence de 65 dirhams, correspondait à une valeur calculée d’environ 4,77 milliards de dirhams. Le prospectus aide à présenter une étude de marché et les risques de volumes, malgré la différence entre ports et transport routier."
     ],
     [
       "STEF",
       "steflisting",
-      "1998 · Euronext Paris",
-      "متخصص في الحرارة المضبوطة؛ الدخول في 30 يونيو 1998 عند 227 فرنكًا فرنسيًا. مرجع التخصص التشغيلي والتوسع.",
-      "Température dirigée ; introduction le 30 juin 1998 à 227 FRF. Référence opérationnelle et d’expansion."
+      {
+        "ar": "1998 — يورونكست باريس",
+        "fr": "1998 · Euronext Paris"
+      },
+      "شركة متخصصة في نقل الأغذية وحفظها بدرجات حرارة مضبوطة. دخلت البورصة في 30 يونيو 1998 بسعر 227 فرنكا فرنسيا. تفيد المقارنة في دراسة تشغيل النقل المبرد والتوسع فيه.",
+      "Spécialiste du transport et de la logistique alimentaires à température dirigée, STEF est entrée en Bourse le 30 juin 1998 à 227 francs français. La comparaison concerne surtout l’exploitation et le développement du transport frigorifique."
     ],
     [
       "ID Logistics",
       "idlog",
-      "2012 · Euronext Paris",
-      "سعر 21 يورو ورسملة نحو 115 مليونًا. إصدار 28.7 مليونًا، 25% قبل الخيار الإضافي؛ المسيطر 54.10% رأس مال و61.18% أصوات.",
-      "Prix 21€, capitalisation d’environ 115 M€. Émission de 28,7 M€, 25 % avant option ; contrôle à 54,10 % du capital et 61,18 % des votes."
+      {
+        "ar": "2012 — يورونكست باريس",
+        "fr": "2012 · Euronext Paris"
+      },
+      "كان سعر الطرح 21 يورو، بقيمة إجمالية للأسهم تقارب 115 مليون يورو. دخل الشركة 28.7 مليون يورو من الأسهم الجديدة، التي مثلت 25% قبل خيار التخصيص الإضافي. واحتفظ المساهم المسيطر بـ54.10% من رأس المال و61.18% من الأصوات.",
+      "Le prix d’offre de 21 euros donnait une valeur totale des actions proche de 115 millions d’euros. Les actions nouvelles ont apporté 28,7 millions d’euros à la société et représentaient 25 % avant l’option de surallocation. L’actionnaire de contrôle conservait 54,10 % du capital et 61,18 % des droits de vote."
     ],
     [
       "Waberer’s",
       "waberers",
-      "2017 · Budapest",
-      "سعر 5,100 فورنت ورسملة نحو 291 مليون يورو. طرح نحو 80 مليونًا، أي 27.5% تقريبًا، بمزيج إصدار وبيع. استُعمل 32 مليونًا من صافي الجديد لشراء Link.",
-      "Prix 5 100 HUF, capitalisation d’environ 291 M€. Offre proche de 80 M€, soit environ 27,5 %, mixant émission et cession. 32 M€ nets primaires affectés à Link."
+      {
+        "ar": "2017 — بورصة بودابست",
+        "fr": "2017 · Budapest"
+      },
+      "بلغ سعر الطرح 5,100 فورنت، بقيمة إجمالية للأسهم تقارب 291 مليون يورو. جمع الطرح نحو 80 مليون يورو، أي قرابة 27.5% من رأس المال، من أسهم جديدة وأسهم باعها مساهم قائم. استخدمت الشركة 32 مليون يورو من صافي التمويل الجديد لشراء شركة لينك.",
+      "Le prix d’offre était de 5 100 forints, pour une valeur totale des actions proche de 291 millions d’euros. L’offre d’environ 80 millions d’euros, soit près de 27,5 % du capital, associait actions nouvelles et titres vendus par un actionnaire existant. La société a affecté 32 millions d’euros de fonds nouveaux nets à l’acquisition de LINK."
     ]
   ],
   "global": [
     [
       "Knight-Swift / Knight",
       "knight",
-      "1994 · NYSE",
-      "Knight الأصلية: 200 شاحنة في 1993، وإيراد 1994 نحو 37.5 مليون دولار دون رسوم الوقود. طرح 1.8 مليون سهم بسعر 12 دولارًا، نصفه إصدار ونصفه بيع، 10.8 ملايين لكل شريحة. نشأت الشركة الحالية باندماج 2017.",
-      "Knight : 200 camions en 1993, CA 1994 d’environ 37,5 M$ hors surcharge carburant. Offre de 1,8 million de titres à 12$, moitié primaire et moitié secondaire, soit 10,8 M$ chacune. Groupe actuel issu de la rapprochement de 2017."
+      {
+        "ar": "1994 — بورصة نيويورك",
+        "fr": "1994 · NYSE"
+      },
+      "امتلكت شركة نايت الأصلية 200 شاحنة في 1993، وحققت مبيعات تقارب 37.5 مليون دولار في 1994، دون بدلات الوقود. طرحت 1.8 مليون سهم بسعر 12 دولارا؛ نصفها أسهم جديدة والنصف الآخر أسهم باعها مساهمون. حصل كل جانب على 10.8 ملايين دولار. أما مجموعة نايت–سويفت الحالية فنشأت من اندماج الشركتين في 2017.",
+      "Knight possédait 200 camions en 1993 et réalisait environ 37,5 millions de dollars de chiffre d’affaires en 1994, hors surcharges carburant. Son offre de 1,8 million d’actions à 12 dollars était partagée à parts égales entre actions nouvelles et titres cédés, soit 10,8 millions de dollars pour chaque partie. Le groupe Knight-Swift actuel est issu du rapprochement des deux entreprises en 2017."
     ],
     [
       "Werner",
       "werner",
-      "1986 · Nasdaq",
-      "بدأت بشاحنة واحدة، ووصلت إلى 632 شاحنة في فبراير 1986 قبل إدراج يونيو.",
-      "Départ avec un camion, puis 632 unités en février 1986 avant l’introduction de juin."
+      {
+        "ar": "1986 — ناسداك",
+        "fr": "1986 · Nasdaq"
+      },
+      "بدأت بشاحنة واحدة. وقبل إدراجها في يونيو 1986، كان أسطولها قد بلغ 632 شاحنة في فبراير من العام نفسه.",
+      "Werner a commencé avec un seul camion. Avant son introduction de juin 1986, son parc avait atteint 632 véhicules en février de la même année."
     ],
     [
       "Heartland Express",
       "heartland",
-      "1986 · Nasdaq",
-      "إيراد سنة الإدراج نحو 21.6 مليون دولار.",
-      "CA de l’année d’introduction d’environ 21,6 M$."
+      {
+        "ar": "1986 — ناسداك",
+        "fr": "1986 · Nasdaq"
+      },
+      "بلغت مبيعاتها في سنة الإدراج نحو 21.6 مليون دولار. يوضح المثال أن حجم الشركة عند البداية في البورصة يختلف كثيرا بين الناقلين.",
+      "Son chiffre d’affaires était d’environ 21,6 millions de dollars l’année de l’introduction. Les transporteurs sont donc entrés en Bourse à des tailles très différentes."
     ],
     [
       "Marten Transport",
       "marten",
-      "1986 · Nasdaq",
-      "نقل مضبوط الحرارة، بدأ بتوزيع الألبان؛ مرجع لتخصص سلسلة التبريد.",
-      "Transport à température dirigée issu de la distribution laitière ; référence chaîne du froid."
+      {
+        "ar": "1986 — ناسداك",
+        "fr": "1986 · Nasdaq"
+      },
+      "بدأت بتوزيع الألبان، ثم تخصصت في النقل بدرجات حرارة مضبوطة. تفيد المقارنة في دراسة العقود والأسطول ومخاطر النقل المبرد.",
+      "Marten a commencé dans la distribution laitière avant de se spécialiser dans le transport à température dirigée. La comparaison porte sur les contrats, le parc et les risques du frigorifique."
     ],
     [
       "Schneider",
       "schneider",
-      "2017 · NYSE",
-      "28.947 مليون سهم بسعر 19 دولارًا = 549.99 مليون دولار؛ 16.842 مليون جديد و12.105 مليون بائع. إيراد 2016 نحو 4.046 مليارات، ومتوسط شاحنات 11,722، منها 2,696 لملاك متعهدين. صندوق التصويت احتفظ بنحو 90.2% من الأصوات.",
-      "28,947 millions de titres à 19$, soit 549,99 M$ ; 16,842 millions nouveaux et 12,105 millions secondaires. CA 2016 de 4,046 Md$, parc moyen de 11 722 dont 2 696 sous-traitants propriétaires. Environ 90,2 % des votes conservés par le voting trust."
+      {
+        "ar": "2017 — بورصة نيويورك",
+        "fr": "2017 · NYSE"
+      },
+      "طرحت 28.947 مليون سهم بسعر 19 دولارا، بقيمة 549.99 مليون دولار: 16.842 مليون سهم جديد، و12.105 مليون سهم باعها مساهمون. وكانت مبيعات 2016 نحو 4.046 مليارات دولار، ومتوسط الأسطول 11,722 شاحنة، منها 2,696 يملكها ناقلون متعاقدون. واحتفظ ترتيب تجميع حقوق التصويت بنحو 90.2% من الأصوات.",
+      "L’offre de 28,947 millions d’actions à 19 dollars représentait 549,99 millions de dollars : 16,842 millions d’actions nouvelles et 12,105 millions de titres cédés. Le chiffre d’affaires 2016 atteignait environ 4,046 milliards de dollars. Le parc moyen comptait 11 722 camions, dont 2 696 appartenant à des transporteurs contractants. Le dispositif de regroupement des votes conservait environ 90,2 % des droits de vote."
     ],
     [
       "PAMT",
       "pamt",
-      "1986 · Nasdaq",
-      "يوثق أرشيف SEC ملف الطرح الأول للشركة المعروفة سابقًا باسم P.A.M. Transportation.",
-      "Les archives SEC documentent la première offre de l’entreprise historiquement nommée P.A.M. Transportation."
+      {
+        "ar": "1986 — ناسداك",
+        "fr": "1986 · Nasdaq"
+      },
+      "تسجل أرشيفات هيئة الأوراق المالية الأمريكية ملف الطرح الأول في 1986. كان اسم الشركة حينها بي إيه إم ترانسبورتيشن، وتعرف علامتها اليوم باسم بي إيه إم ترانسبورت.",
+      "Les archives de la SEC conservent le dossier de première introduction de 1986. La société portait alors le nom P.A.M. Transportation ; sa marque actuelle est PAM Transport."
     ],
     [
       "Covenant Logistics",
       "covenant",
-      "1994 · États-Unis",
-      "بداية 1986 بـ25 جرارًا و50 مقطورة؛ إيراد سنة الطرح نحو 131 مليون دولار. صافي طرح 50.5 مليونًا للدين ومعدات التشغيل.",
-      "Début en 1986 avec 25 tracteurs et 50 remorques ; CA de l’année d’IPO d’environ 131 M$. Produit net de 50,5 M$ pour dette et équipements."
+      {
+        "ar": "1994 — الولايات المتحدة",
+        "fr": "1994 · États-Unis"
+      },
+      "بدأت في 1986 بـ25 جرارا و50 مقطورة. وبلغت مبيعات سنة الطرح نحو 131 مليون دولار. استخدمت صافي حصيلة الطرح، البالغة 50.5 مليون دولار، لتمويل المعدات وسداد الدين.",
+      "Covenant a commencé en 1986 avec 25 tracteurs et 50 remorques. Son chiffre d’affaires approchait 131 millions de dollars l’année de l’introduction. Le produit net de 50,5 millions de dollars a servi aux équipements et au remboursement de la dette."
     ],
     [
       "Full Truck Alliance",
       "ymm",
-      "2021 · NYSE",
-      "82.5 مليون شهادة بسعر 19 دولارًا، أي 1.5675 مليار دولار قبل الخيار. نفذ أكثر من 2.8 مليون ناقل طلبات في 2020، واحتفظ المسيطر بـ83.4% من التصويت وفق الافتراضات. يميز النموذج شبكة الناقلين عن الأسطول المباشر.",
-      "82,5 millions d’ADS à 19$, soit 1,5675 Md$ avant option. Plus de 2,8 millions de transporteurs actifs en 2020 ; 83,4 % des votes au contrôleur selon hypothèses. Distinguer réseau exécutant et parc direct."
+      {
+        "ar": "2021 — بورصة نيويورك",
+        "fr": "2021 · NYSE"
+      },
+      "هذه منصة تربط العملاء بالناقلين. طرحت 82.5 مليون شهادة تمثل أسهما بسعر 19 دولارا، بقيمة 1.5675 مليار دولار قبل خيار التخصيص الإضافي. ونفذ أكثر من 2.8 مليون ناقل طلبات عبرها في 2020. واحتفظ المساهم المسيطر بـ83.4% من الأصوات وفق فرضيات النشرة. عدد الناقلين في الشبكة لا يعني أنها تملك شاحناتهم.",
+      "Il s’agit d’une plateforme reliant clients et transporteurs. L’offre de 82,5 millions de certificats représentatifs d’actions à 19 dollars atteignait 1,5675 milliard de dollars avant surallocation. Plus de 2,8 millions de transporteurs ont exécuté des commandes en 2020. L’actionnaire de contrôle conservait 83,4 % des votes selon les hypothèses du prospectus. Le nombre de transporteurs de la plateforme n’est pas celui d’un parc détenu en propre."
     ],
     [
       "Mahindra Logistics",
       "mahindra",
-      "2017 · NSE / BSE",
-      "بيع 19.33 مليون سهم قائم بسعر 429 روبية مع خصم الموظفين؛ نحو 4.14 مليارات روبية للشركة الأم، مع احتفاظها بـ58.8%.",
-      "Cession de 19,33 millions de titres existants à 429 INR avec remise salariés ; environ 4,14 Md INR à la société mère, qui conserve 58,8 %."
+      {
+        "ar": "2017 — البورصة الوطنية الهندية وبورصة بومباي",
+        "fr": "2017 · NSE / BSE"
+      },
+      "بيع 19.33 مليون سهم قائم بسعر 429 روبية، مع خصم للموظفين. حصلت الشركة الأم البائعة على نحو 4.14 مليارات روبية، واحتفظت بـ58.8% من رأس المال. شراء الأسهم القائمة دفع مالا للبائع، وليس تمويلا جديدا لشركة النقل.",
+      "L’offre portait sur 19,33 millions d’actions existantes à 429 roupies, avec une remise pour les salariés. La société mère vendeuse a reçu environ 4,14 milliards de roupies et conservé 58,8 % du capital. La vente des titres existants rémunérait le vendeur ; elle n’apportait pas de fonds nouveaux au transporteur."
     ]
   ],
   "timarLocal": [
@@ -621,16 +663,16 @@
   "valuationLevers": [
     {
       "ar": [
-        "تركيز العملاء",
-        "خطر EBITDA 4.56–9.11 سنويا في اختبار الخروج",
-        "عقد بديل يغطي المساهمة قبل تحرير الطاقة",
-        "150–450؛ حملة 25–75 شهريا × 6؛ أثر 3–6 أشهر"
+        "تقليل الاعتماد على عميل كبير",
+        "تقدير اختبار الخروج: قد نفقد من الربح قبل الإهلاك 4.56 إلى 9.11 ملايين درهم في السنة. يفترض الاختبار مبيعات 303.75 ملايين، وحصة عميل 40%، وهامش رحلات 15%، وتعويض 50–75% من نشاطه. حصة 40% افتراض للاختبار وليست حصة العميل الفعلية.",
+        "قبل تقليل رحلات أزور، توقع الإدارة عقودا تعوض هامش الرحلات المفقودة وكلفة الانتقال. وتتابع حصة العميل من المبيعات والربح والمبالغ التي لم يسددها.",
+        "تقدير: 150–450 ألف درهم لحملة مبيعات مدتها 6 أشهر، بكلفة شهرية 25–75 ألفا. أول أثر متوقع خلال 3–6 أشهر."
       ],
       "fr": [
-        "Concentration",
-        "EBITDA à risque 4,56–9,11/an dans le test de sortie",
-        "Avant de réduire les rotations pour Azour, signer des contrats dont la marge couvre la marge perdue et le coût de transition",
-        "150–450 ; campagne 25–75/mois × 6 ; effet 3–6 mois"
+        "Réduire la dépendance à un client",
+        "Test estimatif de départ : perte annuelle possible d’EBITDA de 4,56 à 9,11 millions de dirhams. Hypothèses : ventes de 303,75 millions, client à 40 %, marge de contribution de 15 % et remplacement de 50 à 75 % de son activité. Les 40 % ne décrivent pas la part réelle du client.",
+        "Avant de réduire les rotations pour Azour, signer des contrats dont la marge couvre la marge perdue et le coût de transition. Suivre le poids du client dans les ventes, la marge et les créances.",
+        "Estimation : 150 à 450 milliers de dirhams pour 6 mois de prospection, à raison de 25 à 75 milliers par mois. Premier effet en 3 à 6 mois."
       ],
       "sources": [
         "r9-risk"
@@ -639,16 +681,16 @@
     },
     {
       "ar": [
-        "العقود والتسعير",
-        "محفظة 30 × تحسين 1–3 نقاط = 0.30–0.90 سنويا",
-        "تصنيف الحد الأدنى والإنهاء والوقود والعبارة والانتظار والعملة؛ ضمان الإطار بلا حد أدنى = صفر",
-        "40–120؛ 1–3 أشهر"
+        "تحسين أسعار العقود",
+        "تقدير: على عقود بمبيعات 30 مليون درهم، تحسين الهامش بنقطة إلى 3 نقاط يضيف 0.30–0.90 مليون درهم سنويا، بعد التكاليف المشمولة بالهامش.",
+        "تراجع الإدارة الحد الأدنى للحمولة، والإنهاء، والوقود، والعبارة، والانتظار، والعملة. إذا لم يضمن العقد كمية أو مقابلا ملزما، يسجل الحد المضمون بصفر، وتقدر الطلبات المحتملة وحدها.",
+        "تقدير: 40–120 ألف درهم لمراجعة العقود والتفاوض عليها، خلال شهر إلى 3 أشهر."
       ],
       "fr": [
-        "Contrats et prix",
-        "Portefeuille 30 × 1–3 points = 0,30–0,90/an",
-        "Classer minimum, préavis, carburant, ferry, attente et change ; garantie nulle sans minimum opposable",
-        "40–120 ; 1–3 mois"
+        "Mieux tarifer les contrats",
+        "Estimation : sur un portefeuille de 30 millions de dirhams de ventes, un gain de marge de 1 à 3 points ajoute 0,30 à 0,90 million par an, après les coûts couverts par cette marge.",
+        "Revoir les minima, le préavis, le carburant, le ferry, l’attente et le change. Sans minimum de volume ou de revenu opposable au client, retenir une garantie nulle et estimer séparément les commandes probables.",
+        "Estimation : 40 à 120 milliers de dirhams pour la revue et la négociation, en 1 à 3 mois."
       ],
       "sources": [
         "r9-marten"
@@ -657,16 +699,16 @@
     },
     {
       "ar": [
-        "البلدان والعودة",
-        "100–200 عودة × 6,000 درهم = 0.60–1.20 سنويا",
-        "تجربة ممر وموسم وعميلين وقياس الفراغ؛ Eurostat: 12.9% فراغ دولي 2025، جميع السلع",
-        "60–180؛ 2–6 أشهر"
+        "زيادة رحلات العودة المحملة",
+        "تقدير: 100–200 رحلة عودة إضافية، بهامش 6,000 درهم للرحلة، تضيف 0.60–1.20 مليون درهم سنويا.",
+        "تختبر الإدارة مسارا وموسما وعميلين من قطاعين مختلفين، وتقيس المسافة بلا حمولة. سجل المكتب الإحصائي الأوروبي 12.9% من الكيلومترات فارغة في النقل الدولي خلال 2025، لجميع السلع. تقاس ربحية هولندا بالذهاب والعودة معا.",
+        "تقدير: 60–180 ألف درهم لتجربتين تجاريتين ومراقبة تكلفتهما، خلال شهرين إلى 6 أشهر."
       ],
       "fr": [
-        "Diversification et retours",
-        "100–200 retours × 6 000 MAD = 0,60–1,20/an",
-        "Tester corridor, saison, deux secteurs ; Eurostat : 12,9 % de kilomètres à vide en international 2025, toutes marchandises",
-        "60–180 ; 2–6 mois"
+        "Développer les retours chargés",
+        "Estimation : 100 à 200 retours supplémentaires, avec 6 000 dirhams de contribution par trajet, ajoutent 0,60 à 1,20 million de dirhams par an.",
+        "Tester une route, une saison et deux clients de secteurs différents, puis mesurer les kilomètres à vide. Eurostat relève 12,9 % de kilomètres à vide en transport international en 2025, toutes marchandises confondues. Évaluer une liaison néerlandaise sur l’aller-retour complet.",
+        "Estimation : 60 à 180 milliers de dirhams pour deux essais commerciaux et leur suivi, sur 2 à 6 mois."
       ],
       "sources": [
         "r9-eurostat"
@@ -675,16 +717,16 @@
     },
     {
       "ar": [
-        "الأسطول والتمويل",
-        "إحلال إضافي 1–2 يخفض النقد بنفس المبلغ؛ 2 مستدامة تخفض DCF نحو 29.7",
-        "مقارنة الملكية والإيجار والتوقف والصيانة والقيمة المتبقية؛ توحيد معالجة الإيجار",
-        "40–100 للدراسة؛ 1–2 شهر؛ المركبات مستقلة"
+        "اختيار شراء الشاحنات أو تأجيرها",
+        "تقدير: دفع مليون إلى مليونين إضافيين لاستبدال الشاحنات يخفض النقد بالمبلغ نفسه في سنة الدفع. وإذا زادت مصاريف الاستبدال المرجعية بمليونين كل سنة ونمت مع التدفقات، ينخفض تقدير القيمة بالتدفقات المخصومة بنحو 29.7 مليون درهم في النموذج الأساسي.",
+        "تقارن الإدارة الشراء والتأجير بكلفة عمر الشاحنة: الصيانة، والتوقف، والتمويل، وقيمة البيع في النهاية. وتوحد معالجة الإيجار في الربح والدين قبل المقارنة بشركة أخرى.",
+        "تقدير الدراسة والعروض: 40–100 ألف درهم، خلال شهر إلى شهرين. ثمن شراء المركبات أو تجهيزها يحسب بصورة مستقلة."
       ],
       "fr": [
-        "Flotte et financement",
-        "Capex additionnel 1–2 réduit le cash autant ; 2 récurrents réduisent le DCF d’environ 29,7",
-        "Comparer propriété, location, immobilisation, entretien et valeur résiduelle ; harmoniser les loyers",
-        "40–100 étude ; 1–2 mois ; véhicules séparés"
+        "Choisir entre achat et location des véhicules",
+        "Estimation : un à deux millions de dirhams de remplacement supplémentaires réduisent la trésorerie d’autant l’année du paiement. Une hausse récurrente de deux millions de l’investissement de référence, évoluant avec les flux, réduit la valeur actualisée d’environ 29,7 millions dans le scénario central.",
+        "Comparer achat et location sur toute la vie du véhicule : entretien, immobilisation, financement et valeur de revente. Harmoniser le traitement des loyers dans le résultat et la dette avant toute comparaison.",
+        "Estimation pour l’étude et les offres : 40 à 100 milliers de dirhams, en 1 à 2 mois. Les véhicules et leurs équipements sont chiffrés séparément."
       ],
       "sources": [
         "r9-fleet"
@@ -693,16 +735,16 @@
     },
     {
       "ar": [
-        "طاقة الشركاء",
-        "243 × تحسن 0.5–1 نقطة = EBITDA 1.22–2.43؛ قيمة ربح +10–20 بضريبة 25% و11×",
-        "عقود موسمية وأسعار اتجاهين ومطالبات وتدقيق الشركاء؛ IFRS 15 أصيل أم وكيل",
-        "60–180؛ 2–4 أشهر"
+        "تحسين هامش الناقلين المتعاقدين",
+        "تقدير: على مبيعات 243 مليون درهم تنفذ لدى ناقلين متعاقدين، يضيف تحسين الهامش بنصف نقطة إلى نقطة 1.22–2.43 مليون درهم للربح قبل الإهلاك. يرفع ذلك قيمة الأسهم بنحو 10–20 مليونا إذا استمر، بافتراض ضريبة 25% ومضاعف ربح 11 مرة.",
+        "تتفاوض الإدارة على طاقة الموسم وأسعار الذهاب والعودة وحدود مطالبات التلف، وتفحص الناقلين. وإذا طبقت معيار الإيراد الدولي، تحدد هل تتحكم بالخدمة وتسجل كامل سعرها، أم تتوسط وتسجل عمولتها فقط.",
+        "تقدير: 60–180 ألف درهم للتفاوض وتأهيل شبكة أولية وفحصها، خلال شهرين إلى 4 أشهر."
       ],
       "fr": [
-        "Sous-traitance",
-        "243 × 0,5–1 point = EBITDA 1,22–2,43 ; valeur P/E +10–20 à 25 % et 11×",
-        "Capacité saisonnière, aller-retour, sinistres, qualification ; IFRS 15 principal ou agent",
-        "60–180 ; 2–4 mois"
+        "Améliorer la marge des transports sous-traités",
+        "Estimation : sur 243 millions de dirhams de ventes sous-traitées, un gain de marge de 0,5 à 1 point ajoute 1,22 à 2,43 millions d’EBITDA. S’il est durable, il ajoute environ 10 à 20 millions à la valeur des actions, avec un impôt de 25 % et un multiple de 11 fois le bénéfice.",
+        "Négocier la capacité saisonnière, les prix aller-retour et les limites des sinistres, puis qualifier les transporteurs. Sous IFRS 15, déterminer si la société contrôle la prestation et comptabilise le revenu brut, ou agit comme intermédiaire et ne comptabilise que la commission.",
+        "Estimation : 60 à 180 milliers de dirhams pour négocier et qualifier un premier réseau, en 2 à 4 mois."
       ],
       "sources": [
         "r9-ifrs"
@@ -711,16 +753,16 @@
     },
     {
       "ar": [
-        "الهامش والتحصيل",
-        "نقطة على 303.75 = 3.04 قبل الضريبة وقيمة +25.1؛ 300 × 5–10 أيام ÷365 = نقد 4.11–8.22 مرة واحدة",
-        "هامش الرحلة وربط التسليم بالفاتورة؛ أجل النقل البري الفرنسي المشمول أقصاه 30 يوما من الفاتورة",
-        "30–90؛ 1–3 أشهر"
+        "زيادة ربح الرحلة وتسريع التحصيل",
+        "تقدير: نقطة هامش إضافية على مبيعات 303.75 ملايين تضيف 3.04 ملايين درهم قبل الضريبة، ونحو 25.1 مليونا لقيمة الأسهم إذا استمرت، بضريبة 25% ومضاعف 11. وخفض انتظار السداد 5–10 أيام على مبيعات آجلة 300 مليون يحرر 4.11–8.22 ملايين نقدا مرة واحدة.",
+        "تحسب الإدارة ربح كل رحلة، ثم تربط إثبات التسليم بإصدار الفاتورة ومتابعة الدفع. للعقود المشمولة بقاعدة النقل البري الفرنسية، الحد الأقصى للدفع 30 يوما من تاريخ الفاتورة.",
+        "تقدير: 30–90 ألف درهم لإصلاح الفوترة والتحصيل وتقرير ربح الرحلة، خلال شهر إلى 3 أشهر."
       ],
       "fr": [
-        "Marge et recouvrement",
-        "1 point sur 303,75 = 3,04 avant impôt et valeur +25,1 ; 300 × 5–10 j/365 = cash 4,11–8,22 ponctuel",
-        "Marge par rotation, preuve de livraison et facture ; plafond français applicable : 30 jours date de facture",
-        "30–90 ; 1–3 mois"
+        "Améliorer la marge et encaisser plus vite",
+        "Estimation : un point de marge sur 303,75 millions de ventes ajoute 3,04 millions de dirhams avant impôt et environ 25,1 millions à la valeur des actions s’il est durable, avec 25 % d’impôt et un multiple de 11. Réduire de 5 à 10 jours le paiement de 300 millions de ventes à crédit libère 4,11 à 8,22 millions de trésorerie une seule fois.",
+        "Mesurer la marge par rotation, relier la preuve de livraison à la facture et suivre les paiements. Pour les contrats soumis à la règle française du transport routier, le délai maximal est de 30 jours à compter de la facture.",
+        "Estimation : 30 à 90 milliers de dirhams pour améliorer facturation, encaissement et suivi des marges, en 1 à 3 mois."
       ],
       "sources": [
         "r9-payment"
@@ -729,16 +771,16 @@
     },
     {
       "ar": [
-        "الحوكمة والمجلس",
-        "علاوة مستقلة صفر؛ وفر مثبت 0–0.30 بعد تكلفة الرقابة",
-        "مجلس ومستقلون وتفويض وتعارض ولجنة تدقيق؛ المادة 106 مكرر. استطلاع 2002: 41% المغرب و13% فرنسا ليس سعر صفقة",
-        "200–450 سنويا؛ 3–6 أشهر؛ TIMAR دفع 350 في 2022"
+        "تنظيم المجلس والرقابة",
+        "لا تضاف قيمة تلقائية لمجرد تشكيل مجلس. تقدير الوفر: صفر إلى 0.30 مليون درهم سنويا إذا أثبتت مراجعة المصاريف خفضا فعليا، بعد كلفة الرقابة. استطلاع 2002 سجل استعدادا معلنا لدفع علاوة 41% في المغرب و13% في فرنسا؛ هذه آراء تاريخية وليست أسعار صفقات.",
+        "تعتمد الشركة مجلسا وأعضاء مستقلين، وصلاحيات واضحة، وضوابط لتعارض المصالح، ولجنة تدقيق وفق المادة 106 مكرر. يحسب أثر أي إجراء من الوفر المثبت الذي ينتجه.",
+        "تقدير: 200–450 ألف درهم سنويا للمجلس واللجان، و3–6 أشهر للتأسيس. للمقارنة، دفعت تيمار 350 ألف درهم بدل حضور في 2022."
       ],
       "fr": [
-        "Gouvernance",
-        "Prime autonome nulle ; économies prouvées 0–0,30 nettes du contrôle",
-        "Conseil, indépendants, délégations, conflits et audit ; art.106 bis. Enquête 2002 : 41 % Maroc, 13 % France, pas un prix observé",
-        "200–450/an ; 3–6 mois ; TIMAR : 350 en 2022"
+        "Organiser le conseil et le contrôle",
+        "Aucune valeur n’est ajoutée automatiquement pour la création d’un conseil. Économie estimative de zéro à 0,30 million de dirhams par an si une revue prouve une réduction de charges, nette du coût du contrôle. Une enquête de 2002 citait des primes déclarées de 41 % au Maroc et 13 % en France : ce sont des opinions historiques, pas des prix de transactions.",
+        "Mettre en place conseil, indépendants, délégations, règles de conflits d’intérêts et comité d’audit selon l’article 106 bis. Valoriser les économies démontrées par les mesures prises.",
+        "Estimation : 200 à 450 milliers de dirhams par an pour le conseil et les comités, avec 3 à 6 mois de mise en place. TIMAR a versé 350 milliers de dirhams de jetons de présence en 2022."
       ],
       "sources": [
         "r9-board"
@@ -747,16 +789,16 @@
     },
     {
       "ar": [
-        "التدقيق والإقفال",
-        "دين 40 × تخفيض 0–0.50 نقطة = 0–0.20 قبل الضريبة؛ دراسة خاصة أمريكية 64 نقطة أساس",
-        "إقفال شهري ومصالحة وربط الرحلات وتدقيق مجمع؛ اختيار IFRS نهائي وفق 2.7 و2.8",
-        "300–550 سنويا؛ 3–6 أشهر؛ TIMAR أتعاب 432 في 2022"
+        "إقفال الحسابات وتدقيقها",
+        "تقدير: خفض الفائدة بما لا يزيد على نصف نقطة على دين 40 مليون درهم يوفر حتى 0.20 مليون سنويا قبل الضريبة. لا يعتمد الوفر إلا بعرض تمويل أو افتراض معلن. وجدت دراسة أمريكية على شركات خاصة فرقا متوسطه 0.64 نقطة لصالح الشركات المدققة؛ لا نطبقه تلقائيا هنا.",
+        "تقفل الإدارة الحسابات شهريا، وتطابق البنك وديون العملاء وتربط الرحلات بالفواتير. تدقق الحسابات المجمعة عند وجود سيطرة. وتجيز الدورية المعايير المغربية أو الدولية للحسابات المجمعة؛ اختيار المعايير الدولية يصبح نهائيا وفق المادتين 2.7 و2.8.",
+        "تقدير: 300–550 ألف درهم سنويا لتدقيق نطاق من شركتين، و3–6 أشهر لأول إعداد. بلغت أتعاب مراقبي تيمار ومجموعتها نحو 432 ألف درهم في 2022."
       ],
       "fr": [
-        "Audit et clôture",
-        "Dette 40 × baisse de 0–0,50 point = 0–0,20 avant impôt ; étude américaine : 64 pb",
-        "Clôture mensuelle, rapprochements, audit consolidé ; choix IFRS définitif selon 2.7 et 2.8",
-        "300–550/an ; 3–6 mois ; TIMAR : honoraires 432 en 2022"
+        "Fiabiliser les clôtures et les audits",
+        "Estimation : une baisse de taux allant jusqu’à 0,5 point sur 40 millions de dirhams de dette économise jusqu’à 0,20 million par an avant impôt. Retenir ce gain sur une offre de financement ou une hypothèse explicite. Une étude américaine sur les sociétés privées relève un écart moyen de 0,64 point en faveur des comptes audités ; ce n’est pas un gain automatique ici.",
+        "Clôturer chaque mois, rapprocher banques et créances, et relier rotations et factures. Auditer la consolidation lorsqu’un contrôle existe. La circulaire permet les normes marocaines ou IFRS pour les comptes consolidés ; le choix IFRS devient définitif selon les articles 2.7 et 2.8.",
+        "Estimation : 300 à 550 milliers de dirhams par an pour un audit couvrant deux sociétés ; 3 à 6 mois pour le premier cycle. Les honoraires des commissaires de TIMAR et de son groupe atteignaient environ 432 milliers de dirhams en 2022."
       ],
       "sources": [
         "r9-audit"
@@ -765,16 +807,16 @@
     },
     {
       "ar": [
-        "الشخص الرئيسي",
-        "6 أسابيع × تعرض 20–40% ×303.75 ×20%÷52 = خطر مساهمة 1.40–2.80 للحادثة",
-        "نائب تشغيل وتجاري وتوثيق ثم اختبار غياب؛ تطبيق احتمال الحادثة",
-        "300–600 سنويا؛ 25–50 شهريا؛ 3–6 أشهر"
+        "استمرار العمل عند غياب صاحب الصلاحية",
+        "تقدير اختبار: غياب 6 أسابيع عن نشاط يمثل 20–40% من مبيعات 303.75 ملايين، بهامش 20%، يعرض 1.40–2.80 مليون درهم من المساهمة للخطر في الحادثة. تضرب الخسارة في احتمال وقوعها لحساب الخطر المتوقع.",
+        "تعين الإدارة بديلا للتشغيل والتجارة، وتوثق الأسعار والتفويضات، ثم تختبر غياب صاحب الصلاحية فعليا. تقاس الفائدة بانخفاض مدة التعطل والخسارة، بعد كلفة البديل.",
+        "تقدير: 300–600 ألف درهم سنويا لمنصب بديل، على أساس كلفة شاملة 25–50 ألفا شهريا. التسليم والاختبار خلال 3–6 أشهر."
       ],
       "fr": [
-        "Personne clé",
-        "6 semaines × exposition 20–40 % ×303,75 ×20 %/52 = risque 1,40–2,80 par incident",
-        "Adjoints exploitation et commerce, documentation et test d’absence ; pondérer par probabilité",
-        "300–600/an ; 25–50/mois ; 3–6 mois"
+        "Continuer l’activité en cas d’absence",
+        "Test estimatif : une absence de 6 semaines sur une activité représentant 20 à 40 % de 303,75 millions de dirhams de ventes, avec 20 % de marge, expose 1,40 à 2,80 millions de contribution par incident. Pondérer la perte par sa probabilité pour calculer le risque attendu.",
+        "Prévoir des relais en exploitation et en commerce, documenter tarifs et pouvoirs, puis tester une absence réelle. Mesurer le gain par la réduction de la durée d’arrêt et de la perte, nette du coût du relais.",
+        "Estimation : 300 à 600 milliers de dirhams par an pour un poste de remplacement, soit 25 à 50 milliers par mois tout compris. Transmission et test en 3 à 6 mois."
       ],
       "sources": [
         "r9-key"
@@ -783,16 +825,16 @@
     },
     {
       "ar": [
-        "TMS والتتبع",
-        "0–300 ألف كم ×1.8 درهم = 0–0.54 قبل الاشتراك؛ دراسة 1997 تحسن استغلال 13%",
-        "تجربة مسارين وحرارة ومطالبات؛ اللائحة 37/2005 تحفظ سجل السلع المشمولة سنة على الأقل",
-        "80–250؛ 2–4 أشهر؛ فصل الأجهزة والتكامل"
+        "إدارة الرحلات والتتبع",
+        "تقدير: تجنب صفر إلى 300,000 كم تتحمل الشركة كلفتها، بكلفة متغيرة قابلة للتوفير 1.8 درهم لكل كم، يوفر حتى 0.54 مليون درهم قبل الاشتراك. دراسة أمريكية ببيانات 1997 وجدت تحسن استغلال الشاحنات 13% عند استخدام حواسيب متقدمة؛ ليست توقعا لأداء الشركة.",
+        "تختبر الإدارة نظام إدارة النقل والتتبع (TMS) على مسارين متشابهين. تقيس المسافة الفارغة والتلف وانحراف الحرارة. اللائحة الأوروبية 37/2005 تلزم بحفظ سجل حرارة الأغذية السريعة التجميد المشمولة سنة على الأقل.",
+        "تقدير: 80–250 ألف درهم لتجربة الأجهزة والربط والتدريب، خلال شهرين إلى 4 أشهر. تفصل العروض كلفة النظام وأجهزة الحرارة والربط."
       ],
       "fr": [
-        "TMS et traçabilité",
-        "0–300 000 km ×1,8 MAD = 0–0,54 avant abonnement ; étude 1997 : utilisation +13 %",
-        "Test comparatif, température et sinistres ; règlement 37/2005 : conservation des relevés concernés au moins un an",
-        "80–250 ; 2–4 mois ; matériel et intégration distincts"
+        "Gérer et suivre les rotations",
+        "Estimation : éviter jusqu’à 300 000 km dont la société supporte le coût, à 1,8 dirham de coût variable économisable par km, apporte au plus 0,54 million de dirhams avant abonnement. Une étude américaine sur des données de 1997 relève un gain d’utilisation de 13 % avec des ordinateurs avancés ; ce n’est pas une prévision pour l’entreprise.",
+        "Tester le système de gestion du transport et la traçabilité sur deux routes comparables. Mesurer kilomètres à vide, sinistres et écarts de température. Le règlement européen 37/2005 prévoit au moins un an de conservation des températures pour les denrées surgelées concernées.",
+        "Estimation : 80 à 250 milliers de dirhams pour appareils, intégration et formation, sur 2 à 4 mois. Séparer le prix du TMS, des capteurs de température et de l’intégration."
       ],
       "sources": [
         "r9-tms"
@@ -801,16 +843,16 @@
     },
     {
       "ar": [
-        "المنصة والعلامة",
-        "علاوة مباشرة صفر؛ مبيعات 0–1 ×15% = 0–0.15 قبل الاكتساب",
-        "بوابة سعر وربط العميل بالعقد والتحصيل؛ منهج ISO للعلامة يحتاج بيانات",
-        "30–100؛ 1–3 أشهر"
+        "تحويل الموقع إلى عقود",
+        "الموقع والمتابعون لا يضيفون قيمة تلقائية. تقدير: مبيعات جديدة حتى مليون درهم، بهامش 15%، تضيف حتى 0.15 مليون قبل تكلفة الحصول على العميل وخدمته.",
+        "يبدأ المسار بطلب سعر على الموقع، ثم يتابع فريق المبيعات العميل حتى العقد والسداد. يقاس العائد بالربح بعد التكلفة. وأي تقييم مستقل للعلامة يحتاج بيانات وافتراضات، ومنها منهج المنظمة الدولية للتقييس.",
+        "تقدير: 30–100 ألف درهم لبوابة أولية وربطها بالمبيعات، خلال شهر إلى 3 أشهر."
       ],
       "fr": [
-        "Plateforme et marque",
-        "Prime directe nulle ; CA 0–1 ×15 % = 0–0,15 avant acquisition",
-        "Devis en ligne, suivi jusqu’au contrat et encaissement ; méthode ISO de marque fondée sur données",
-        "30–100 ; 1–3 mois"
+        "Transformer le site en contrats",
+        "Le site et ses abonnés ne créent pas de valeur automatique. Estimation : jusqu’à un million de dirhams de ventes nouvelles, avec une marge de 15 %, apporte jusqu’à 0,15 million avant le coût d’acquisition et de service du client.",
+        "Suivre une demande de devis en ligne jusqu’au contrat et au paiement. Mesurer le bénéfice après coût. Une valorisation distincte de la marque exige des données et des hypothèses, notamment dans les méthodes de normalisation ISO.",
+        "Estimation : 30 à 100 milliers de dirhams pour un premier portail relié aux ventes, en 1 à 3 mois."
       ],
       "sources": [
         "r9-kpmg"
@@ -819,16 +861,16 @@
     },
     {
       "ar": [
-        "ATP وIFS وISO",
-        "علاوة آلية صفر؛ عقد أو عقدان ×3 ×15% =0.45–0.90 قبل المتكرر",
-        "ATP أولا حسب المعدات والسلع؛ IFS حسب المشتري؛ ISO 9001/14001/22000 حسب المناقصة؛ IFS Food 4.15.7",
-        "80–250؛ 3–9 أشهر؛ تجهيز المركبات والاختبار مستقل"
+        "اختيار الشهادة التي يطلبها العميل",
+        "الشهادة لا ترفع السعر تلقائيا. تقدير: عقد أو عقدان، بمبيعات 3 ملايين درهم لكل عقد وهامش 15%، يضيفان 0.45–0.90 مليون سنويا قبل التكاليف المتكررة. وفقد الأهلية قد يفقد الشركة هامش العقد المشمول.",
+        "تفحص الشركة أولا شروط اتفاق نقل المواد سريعة التلف (ATP) للمعدات والسلع المعنية. وتختار شهادات الخدمات اللوجستية (IFS) أو الجودة والبيئة وسلامة الغذاء (ISO 9001 / 14001 / 22000) بحسب طلب المشتري. يجيز بند IFS Food 4.15.7 شهادة معترفا بها أو ضوابط مكافئة مثبتة في العقد.",
+        "تقدير: 80–250 ألف درهم للتحضير الأولي لموقع ونطاق عمل، خلال 3–9 أشهر. تجهيز المركبات ورسوم الاختبارات تحسب بحسب النطاق."
       ],
       "fr": [
-        "Certifications",
-        "Prime automatique nulle ; 1–2 contrats ×3 ×15 % =0,45–0,90 avant récurrents",
-        "ATP selon équipements et denrées ; IFS selon acheteur ; ISO 9001/14001/22000 selon marché ; IFS Food 4.15.7",
-        "80–250 ; 3–9 mois ; véhicules et tests séparés"
+        "Choisir les certifications demandées par les clients",
+        "Une certification ne donne pas automatiquement un meilleur prix. Estimation : un ou deux contrats, de 3 millions de dirhams de ventes chacun à 15 % de marge, ajoutent 0,45 à 0,90 million par an avant les coûts récurrents. Une perte d’éligibilité peut faire perdre la contribution du contrat concerné.",
+        "Examiner d’abord l’ATP pour les équipements et denrées concernés. Choisir IFS Logistics ou ISO 9001, 14001 et 22000 selon les exigences du client. Le point 4.15.7 d’IFS Food admet une certification reconnue ou des mesures équivalentes documentées dans le contrat.",
+        "Estimation : 80 à 250 milliers de dirhams pour préparer un premier site et périmètre, sur 3 à 9 mois. Équipements des véhicules et essais à chiffrer selon le périmètre."
       ],
       "sources": [
         "r9-atp"
@@ -837,16 +879,16 @@
     },
     {
       "ar": [
-        "الحجم والسيولة",
-        "تغير مضاعف الربح مرة = ±14.36؛ حساسية سعر",
-        "اختبار الطلب والأوامر والفارق؛ التداول الحر 26.94% والسيولة 14.23% في 2025 مقياسان مختلفان؛ عقد سيولة البديل سنتان",
-        "60–150؛ 1–2 شهر؛ أتعاب الإدراج والسيولة بعرض مستقل"
+        "اختبار الطلب على السهم",
+        "تقدير حساسية: عند ربح 14.36 مليون درهم، زيادة مضاعف الربح مرة واحدة أو خفضه مرة تغير قيمة الأسهم بـ14.36 مليون صعودا أو هبوطا. هذا تغير في السعر المقبول، وليس تحسنا في التشغيل.",
+        "تختبر الإدارة حجم طلبات المستثمرين وفرق سعر الشراء والبيع. بلغ التداول الحر في بورصة الدار البيضاء 26.94% والسيولة 14.23% في 2025؛ الأول حصة الأسهم المتاحة والثاني يقيس التداول، فلا يخلطان. ويتطلب السوق البديل عقد دعم تداول لمدة سنتين على الأقل.",
+        "تقدير: 60–150 ألف درهم لتحليل الطلب والتسعير الأولي، خلال شهر إلى شهرين. أتعاب الإدراج وعقد دعم التداول تحتاج عروضا مستقلة."
       ],
       "fr": [
-        "Taille et liquidité",
-        "Variation de P/E de 1× = ±14,36 ; sensibilité de prix",
-        "Tester demande, carnet et spread ; flottant 26,94 % et liquidité 14,23 % en 2025 distincts ; contrat de liquidité alternatif ≥2 ans",
-        "60–150 ; 1–2 mois ; cotation et liquidité sur devis séparés"
+        "Tester la demande pour l’action",
+        "Sensibilité estimative : avec un bénéfice de 14,36 millions de dirhams, ajouter ou retirer une unité au multiple modifie la valeur des actions de 14,36 millions. Il s’agit d’un changement de prix accepté, pas d’un progrès opérationnel.",
+        "Tester les volumes d’ordres et l’écart entre prix acheteur et vendeur. En 2025, Casablanca affichait 26,94 % de flottant et 14,23 % de liquidité : le premier mesure les titres disponibles et le second les échanges. Le marché Alternatif demande un contrat de liquidité d’au moins deux ans.",
+        "Estimation : 60 à 150 milliers de dirhams pour l’analyse de demande et le prix indicatif, en 1 à 2 mois. Honoraires d’introduction et contrat de liquidité sur devis distincts."
       ],
       "sources": [
         "r9-liquidity"
@@ -856,15 +898,15 @@
     {
       "ar": [
         "الاندماج الافتراضي مع الشركة الفرنسية",
-        "وفر 0.6–1.2 لخمس سنوات بخصم 10.5% ناقص دمج 1 = قيمة 1.25–3.49 فوق المستقلتين",
-        "تقييم مستقل وحذف البيني والسيطرة؛ مقارنة النقد بالأسهم وفحص الصرف",
-        "300–1,000؛ 3–9 أشهر؛ مثال الوفر يستخدم تكلفة 1 مليون مرة واحدة"
+        "مثال افتراضي فقط: وفر صاف قدره 0.6–1.2 مليون درهم سنويا لمدة 5 سنوات، يخصم بمعدل 10.5%، ثم تطرح كلفة فورية مليون درهم. يضيف ذلك قيمة حالية 1.25–3.49 ملايين فوق قيمة الشركتين مستقلتين، قبل أثر ثمن الشراء وتمويله.",
+        "لا يبدأ المسار قبل الموافقة على دراسته. تقيم كل شركة منفردة، وتحذف تعاملاتهما الداخلية عند جمع الحسابات. ثم يقارن الدفع نقدا بالدفع بالأسهم، ويفحص أثر التمويل والسيطرة وقواعد الصرف.",
+        "تقدير: 300 ألف إلى مليون درهم للفحص والهيكلة والتنفيذ الأولي، خلال 3–9 أشهر من بدء الدراسة. مثال الوفر أعلاه يستخدم كلفة مليون درهم مرة واحدة."
       ],
       "fr": [
         "Rapprochement hypothétique avec la société française",
-        "Économies 0,6–1,2 sur 5 ans à 10,5 %, moins coût 1 = valeur 1,25–3,49 au-delà des sociétés autonomes",
-        "Valorisations autonomes, éliminations, contrôle ; comparer numéraire et titres, vérifier change",
-        "300–1 000 ; 3–9 mois ; exemple : coût ponctuel 1 MDH"
+        "Exemple hypothétique : économies nettes de 0,6 à 1,2 million de dirhams par an pendant 5 ans, actualisées à 10,5 %, moins un coût immédiat d’un million. La valeur actuelle ajoutée est de 1,25 à 3,49 millions au-delà des valeurs autonomes, avant l’effet du prix d’achat et de son financement.",
+        "Ne lancer ce parcours qu’après accord pour l’étudier. Évaluer chaque société séparément et éliminer leurs opérations internes en cas de consolidation. Comparer ensuite paiement en numéraire et en actions, puis examiner financement, contrôle et change.",
+        "Estimation : 300 milliers à un million de dirhams pour revue, structuration et mise en place initiale, sur 3 à 9 mois après le lancement de l’étude. L’exemple ci-dessus retient un coût ponctuel d’un million."
       ],
       "sources": [
         "r9-synergy"
