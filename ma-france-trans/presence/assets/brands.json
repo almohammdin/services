@@ -1,0 +1,80 @@
+{
+  "youtube": {
+    "file": "brand-youtube.svg",
+    "source": "https://www.youtube.com/howyoutubeworks/resources/brand-resources/",
+    "asset": "inline symbol #video-youtube-red"
+  },
+  "google": {
+    "file": "brand-google.svg",
+    "source": "https://www.youtube.com/howyoutubeworks/resources/brand-resources/",
+    "asset": "inline symbol #google-full-color"
+  },
+  "linkedin": {
+    "file": "brand-linkedin.png",
+    "source": "https://brand.linkedin.com/downloads",
+    "asset": "https://delivery-p143253-e1476319.adobeaemcloud.com/adobe/assets/urn:aaid:aem:b8f3ee9e-f87f-431f-8176-3c24719ecf7b/original/as/brandg-business-linkedin-logo-dsk-v03-png-original.png"
+  },
+  "teleroute": {
+    "file": "brand-teleroute.png",
+    "source": "https://www.teleroute.com/en-en/carriers/find-freight/",
+    "asset": "https://www.teleroute.com/var/site/storage/images/4/5/9/1/131954-1-eng-GB/e114cdc10d9d-Teleroute-logo.png"
+  },
+  "timocom": {
+    "file": "brand-timocom.svg",
+    "source": "https://www.timocom.co.uk/services/business-partner-check",
+    "asset": "https://www.timocom.co.uk/hubfs/timocom-logo.svg"
+  },
+  "trans-eu": {
+    "file": "brand-trans-eu.png",
+    "source": "https://www.trans.eu/en/freight-exchange/",
+    "asset": "https://www.trans.eu/wp-content/themes/trans2018/assets/images/freight-exchange/logo-blue.png"
+  },
+  "charika": {
+    "file": "brand-charika.png",
+    "source": "https://www.charika.ma/",
+    "asset": "https://www.charika.ma/mosaic_img/LOGO_CHARIKA_P1.png"
+  },
+  "datareportal": {
+    "file": "brand-datareportal.png",
+    "source": "https://datareportal.com/reports/digital-2027-morocco",
+    "asset": "https://images.squarespace-cdn.com/content/v1/5b79011d266c077298791201/6a17a111-a505-4e78-85f6-7483b5018a6c/DataReportalLogo.png"
+  },
+  "afnic": {
+    "file": "brand-afnic.svg",
+    "source": "https://www.afnic.fr/",
+    "asset": "https://www.afnic.fr/wp-sites/themes/afnic/custom/picto/afnic-1.svg"
+  },
+  "eurid": {
+    "file": "brand-eurid.svg",
+    "source": "https://eurid.eu/en/register-a-eu-domain/",
+    "asset": "https://eurid.eu/_next/static/media/eu-logo.66aa0f0d.svg"
+  },
+  "facebook": {
+    "file": "brand-facebook.png",
+    "source": "https://about.meta.com/brand/resources/facebook/",
+    "asset": "https://scontent-ord5-2.xx.fbcdn.net/v/t39.8562-6/380701377_2250872795121673_2315381206050858273_n.zip/Facebook-Brand-Asset-Pack.zip",
+    "archivePath": "Facebook Brand Asset Pack/Logo/Primary Logo/Facebook_Logo_Primary.png"
+  },
+  "instagram": {
+    "file": "brand-instagram.png",
+    "source": "https://about.meta.com/brand/resources/instagram/",
+    "asset": "https://scontent-ord5-1.xx.fbcdn.net/v/t39.8562-6/10000000_295565596234104_6752419821643487968_n.zip/IG_brand_asset_pack_2023.zip",
+    "archivePath": "01 Static Glyph/01 Gradient Glyph/Instagram_Glyph_Gradient.png"
+  },
+  "whatsapp": {
+    "file": "brand-whatsapp.svg",
+    "source": "https://about.meta.com/brand/resources/whatsapp/",
+    "asset": "https://scontent-ord5-1.xx.fbcdn.net/v/t39.8562-6/746629803_1051972883983037_89334403037226259_n.zip/WhatsApp-Brand-Resource-Center.zip",
+    "archivePath": "Brand Resource Center Page Downloads/01_Glyph/01_Digital RGB/03_SVG/Digital_Glyph_Green_RGB_2026.svg"
+  },
+  "wtransnet": {
+    "file": "brand-wtransnet.png",
+    "source": "https://www.wtransnet.com/en-en/carriers/company-transport-freight/",
+    "asset": "https://admin.alpegagroup.com/var/site/storage/images/6/3/8/9/299836-1-eng-GB/9afc6e63ccea-wtransnet.png"
+  },
+  "tiktok": {
+    "file": "brand-tiktok.png",
+    "source": "https://www.tiktok.com/about",
+    "asset": "https://p16-ttark-sg.tiktokcdn.com/tos-alisg-i-0twjg7x6w4-sg/e51998c8a03608f2cd89bdd6497e2c26.png~tplv-0twjg7x6w4-default:0:0:q75.image"
+  }
+}
