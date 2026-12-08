@@ -37,9 +37,9 @@ export function marketGuide(lang) {
     ].map(([a,b])=>'<article><h3>'+a+'</h3>'+paragraph(b)+'</article>').join('')+'</div>'+
     refs(source('market',t('دليل الأسهم من الهيئة المغربية لسوق الرساميل','Guide des actions de l’AMMC')),source('ipo',t('دليل الطرح','Guide de l’introduction en Bourse'))) +
     '<div class="mg-calc"><h3>'+t('إذا طرح حسن 30%، أين تذهب الفلوس؟','Si Hassan ouvre 30 % du capital, qui reçoit l’argent ?')+'</h3>'+
-    paragraph(t('ابدأ بمثال شركة قيمتها 10 ملايين درهم بعد الطرح. عدّل النسب لترى ما يدخل الشركة، وما يصل لحسن، وما يبقى له من ملكية. الأرقام للتوضيح.','Partez d’une valeur de 10 millions de dirhams après l’opération. Changez les parts pour suivre l’argent et la propriété. Les chiffres sont illustratifs.'))+
+    paragraph(t('ابدأ بمثال شركة قيمتها 10 ملايين يورو (€) بعد الطرح. عدّل النسب لترى ما يدخل الشركة، وما يصل لحسن، وما يبقى له من ملكية. الأرقام للتوضيح.','Partez d’une valeur de 10 M€ après l’opération. Changez les parts pour suivre l’argent et la propriété. Les chiffres sont illustratifs.'))+
     '<div class="mg-inputs">'+input('issue',t('أسهم جديدة لتمويل الشركة (%)','Actions nouvelles pour financer la société (%)'),0,100,1)+input('sale',t('أسهم يبيعها حسن من حصته (%)','Actions vendues par Hassan (%)'),0,100,1)+input('waqf',t('حصة يخصصها حسن للوقف (%)','Part affectée au waqf par Hassan (%)'),0,100,1)+'</div>'+
-    detail(t('تعديل قيمة الشركة والأرباح الموزعة','Modifier la valeur et les dividendes'),'<div class="mg-inputs">'+input('value',t('قيمة الشركة بعد الطرح (مليون درهم)','Valeur après opération (millions de DH)'),0.01,1000000,'any')+input('dividends',t('التوزيعات السنوية لكل الملاك (مليون درهم)','Dividendes annuels totaux (millions de DH)'),0,1000000,'any')+'</div>')+
+    detail(t('تعديل قيمة الشركة والأرباح الموزعة','Modifier la valeur et les dividendes'),'<div class="mg-inputs">'+input('value',t('قيمة الشركة بعد الطرح (مليون يورو (€))','Valeur après opération (M€)'),0.01,1000000,'any')+input('dividends',t('التوزيعات السنوية لكل الملاك (مليون يورو (€))','Dividendes annuels totaux (M€)'),0,1000000,'any')+'</div>')+
     '<p class="mg-error" role="alert"></p><div class="mg-results" aria-live="polite"></div></div>'+
     detail(t('من يقرر؟ وكيف تستمر الشركة بين الأجيال؟','Qui décide et comment préparer la relève ?'),
       paragraph(t('السيطرة ترتبط بحقوق التصويت. إذا بقي لحسن أكثر من نصف الأصوات، يرجح صوته في قرارات الأغلبية العادية. بعض القرارات تحتاج أغلبية خاصة. الملاك يختارون أعضاء المجلس وفق القواعد المعتمدة، والإدارة تتولى الأسعار والسائقين والرحلات.','Le contrôle dépend des droits de vote. Avec plus de la moitié des voix, Hassan pèse sur les décisions à la majorité ordinaire. Certaines décisions exigent une majorité renforcée. Les actionnaires désignent les administrateurs selon les règles applicables et la direction gère les prix, les conducteurs et les rotations.'))+
@@ -60,7 +60,7 @@ export function bindMarketGuide(lang) {
   const inputs = [...root.querySelectorAll('input')];
   const t = (ar, fr) => lang === 'ar' ? ar : fr;
   const format = new Intl.NumberFormat(lang === 'ar' ? 'en-GB' : 'fr-FR', {maximumFractionDigits: 2});
-  const amount = value => format.format(value * 1000000)+' '+t('درهم','DH');
+  const amount = value => format.format(value * 1000000)+' €';
   function update() {
     const values = Object.fromEntries(inputs.map(input => [input.name,input.valueAsNumber]));
     const {value, issue, sale, waqf, dividends} = values;
