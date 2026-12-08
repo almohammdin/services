@@ -25,11 +25,22 @@ function render(lang) {
   toggle.lang=fr?'ar':'fr';
   byId('panels').innerHTML=panels.map(([key,arTitle,frTitle,arText,frText])=>{
     const heading=fr?frTitle:arTitle;
-    return '<figure class="plate"><h2>'+heading+'</h2><img width="480" height="316" src="art/'+key+'-'+lang+'.svg" alt="'+heading+'"><figcaption>'+(fr?frText:arText)+'</figcaption></figure>';
+    return '<figure class="plate" id="plate-'+key+'"><h2>'+heading+'</h2><button class="plate-open" type="button" aria-haspopup="dialog" data-key="'+key+'" aria-label="'+(fr?'Agrandir : ':'تكبير الرسم · ')+heading+'"><img width="480" height="316" src="art/'+key+'-'+lang+'.svg" alt="'+heading+'"><span aria-hidden="true">'+(fr?'Agrandir':'تكبير الرسم')+'</span></button><figcaption>'+(fr?frText:arText)+'</figcaption></figure>';
   }).join('');
   byId('tools').innerHTML=marketGuide(lang);
   document.querySelector('.mg-calc').id='calculator';
   bindMarketGuide(lang);
+  const topics = byId('topics');
+  byId('topic-label').textContent=fr?'Aller à':'انتقل إلى';
+  const destinations=[['',fr?'Choisir un sujet':'اختر الموضوع'],...panels.map(([key,ar,frTitle])=>['plate-'+key,fr?frTitle:ar]),['calculator',fr?'Simulateur':'الحاسبة']];
+  const details=document.querySelectorAll('#tools .mg > details');
+  details.forEach((item,i)=>{
+    item.id='topic-detail-'+i;
+    destinations.push([item.id,item.querySelector('summary').textContent]);
+  });
+  topics.replaceChildren(...destinations.map(([value,label])=>new Option(label,value)));
+  byId('close-reader').textContent=fr?'Fermer':'إغلاق';
+  byId('pan-help').textContent=fr?'Faites glisser le dessin pour le parcourir.':'حرّك الرسم بإصبعك لرؤية تفاصيله.';
 }
 function current(){return new URL(location.href).searchParams.get('lang')==='fr'?'fr':'ar';}
 render(current());
@@ -39,3 +50,25 @@ byId('switch').addEventListener('click',()=>{
   history.replaceState(null,'',url);
   render(current());
 });
+
+byId('topics').addEventListener('change',event=>{
+  const item=byId(event.target.value);
+  if (!item) return;
+  if (item.tagName==='DETAILS') item.open=true;
+  item.scrollIntoView({block:'start'});
+  event.target.selectedIndex=0;
+});
+const reader=byId('reader');
+byId('panels').addEventListener('click',event=>{
+  const button=event.target.closest('.plate-open');
+  if(!button) return;
+  const img=button.querySelector('img');
+  byId('reader-title').textContent=img.alt;
+  byId('large-plate').src=img.src;
+  byId('large-plate').alt=img.alt;
+  reader.showModal();
+  document.body.classList.add('reading-plate');
+  reader.querySelector('.pan-area').scrollLeft=0;
+});
+byId('close-reader').addEventListener('click',()=>reader.close());
+reader.addEventListener('close',()=>document.body.classList.remove('reading-plate'));
