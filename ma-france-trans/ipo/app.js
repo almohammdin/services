@@ -1,3 +1,4 @@
+import {marketGuide, bindMarketGuide} from './market-guide.js';
 import {evaluateDeal,REFERENCE,DEALS} from './model.mjs?v=20261205-r11';
 
 let language=new URL(location.href).searchParams.get('lang')==='fr'?'fr':'ar';
@@ -299,12 +300,15 @@ function render() {
  $('language').setAttribute('aria-label',language==='ar'?'Passer en français':'التبديل إلى العربية');
  $('to-top').setAttribute('aria-label',r9Pair('أعلى الصفحة','Haut de page'));
  $('hero-photo').alt=r9Pair('شاحنات عند طنجة المتوسط','Camions au port de Tanger Med');
- const nav=[['start',pair('ربح الرحلة','Marge par rotation')],['profit-levers',pair('رفع الربح','Améliorer la marge')],['valuation-simulator',pair('القيمة والحصة','Valeur et détention')],['decision',pair('الصفقة المقترحة','Opération envisagée')],['study-reference',pair('الدراسة والمصادر','Étude et sources')]];
+ const guideTitle=pair('كيف تعمل البورصة؟','Comment fonctionne la Bourse ?');
+ $('guide-link').textContent=tr(guideTitle);
+ const nav=[['market-guide',guideTitle],['start',pair('ربح الرحلة','Marge par rotation')],['profit-levers',pair('رفع الربح','Améliorer la marge')],['valuation-simulator',pair('القيمة والحصة','Valeur et détention')],['decision',pair('الصفقة المقترحة','Opération envisagée')],['study-reference',pair('الدراسة والمصادر','Étude et sources')]];
  $('contents').setAttribute('aria-label',label('contents'));$('contents').innerHTML=nav.map(([id,t])=>'<a href="#'+id+'">'+esc(tr(t))+'</a>').join('');
  const byId=Object.fromEntries(study.sections.map(v=>[v.id,v]));
  const section=(id,title,ico,body)=>'<section class="study-section" id="'+id+'" aria-labelledby="title-'+id+'"><div class="section-title"><span class="icon-wrap">'+icon(ico)+'</span><h2 id="title-'+id+'">'+esc(tr(title))+'</h2></div>'+body+'</section>';
  const j=study.ownerJourney;
- let html=section('start',j.start.title,'truck','<p class="section-lead">'+esc(tr(j.start.intro))+'</p><div class="owner-steps">'+j.start.cards.map(c=>'<article>'+icon(c.icon)+'<h3>'+esc(tr(c.title))+'</h3><p>'+esc(tr(c.text))+'</p></article>').join('')+'</div>'+sourceLinks(['model'])+'<a class="quiet-link" href="#operations">'+esc(tr(j.start.more))+'</a>');
+ let html=section('market-guide',guideTitle,'layers',marketGuide(language));
+ html+=section('start',j.start.title,'truck','<p class="section-lead">'+esc(tr(j.start.intro))+'</p><div class="owner-steps">'+j.start.cards.map(c=>'<article>'+icon(c.icon)+'<h3>'+esc(tr(c.title))+'</h3><p>'+esc(tr(c.text))+'</p></article>').join('')+'</div>'+sourceLinks(['model'])+'<a class="quiet-link" href="#operations">'+esc(tr(j.start.more))+'</a>');
  html+=section('profit-levers',j.levers.title,'trend','<p class="section-lead">'+esc(tr(j.levers.intro))+'</p><div class="owner-levers">'+j.levers.cards.map(c=>'<article>'+icon(c.icon)+'<h3>'+esc(tr(c.title))+'</h3><p>'+esc(tr(c.text))+'</p><strong>'+esc(tr(c.value))+'</strong><small>'+esc(tr(c.assumption))+'</small>'+est()+sourceLinks(c.sources)+'</article>').join('')+'</div><a class="quiet-link" href="#valuation-levers">'+esc(tr(j.levers.more))+'</a>');
  html+=section('valuation-simulator',j.calculator.title,'scale',blockHtml(byId['valuation-simulator'].blocks[0])+r9Calculator());
  html+=section('decision',j.deal.title,'chart','<p class="section-lead">'+esc(tr(j.deal.intro))+'</p>'+decisionCards()+'<p class="owner-deal-condition">'+esc(tr(j.deal.condition))+'</p>'+sourceLinks(['model'])+'<article class="owner-case"><div class="case-identity">'+entityBadge('timar')+'</div><div><h3>'+esc(tr(j.timar.title))+'</h3><p>'+esc(tr(j.timar.text))+'</p><p>'+esc(tr(j.timar.reason))+'</p>'+sourceLinks(['timar2007','timar-opr','timar-delisting'])+'<a class="quiet-link" href="#timar">'+esc(tr(j.timar.more))+'</a></div></article>');
@@ -313,7 +317,7 @@ function render() {
  for(const s of study.sections){let blocks=s.blocks;if(s.id==='valuation-simulator')blocks=blocks.slice(2);if(s.id==='decision')blocks=blocks.filter(b=>b.type!=='decisionCards');if(s.collapsed){reference+='<section class="study-section france-section" id="'+s.id+'"><details id="r10-france-drawer"><summary><h2>'+esc(tr(s.title))+'</h2></summary><div class="detail-body">'+blocks.map(blockHtml).join('')+'</div></details></section>';continue;}const id=s.id==='valuation-simulator'?'valuation-methods':s.id==='decision'?'decision-methods':s.id;reference+=section(id,refTitles[s.id]||s.title,'layers',blocks.map(blockHtml).join(''));}
  html+='<section class="study-section reference-section" id="study-reference"><details id="reference-drawer"><summary><h2>'+esc(tr(j.reference.title))+'</h2><span>'+esc(tr(j.reference.text))+'</span></summary><div class="reference-body">'+reference+'</div></details></section>';
  html+=section('next-action',j.next.title,'truck','<p class="section-lead">'+esc(tr(j.next.text))+'</p>'+sourceLinks(['model']));
- $('sections').innerHTML=html;$('loading').hidden=true;
+ $('sections').innerHTML=html;bindMarketGuide(language);$('loading').hidden=true;
  r9State.franceEnabled=false;initCharts();r9Init();updateYear();updateTimeline();updateScenario();renderCredits();bind();brandPage();installDrawerNavigation();
  const url=new URL(location.href);url.searchParams.set('lang',language);history.replaceState(null,'',url);
 }

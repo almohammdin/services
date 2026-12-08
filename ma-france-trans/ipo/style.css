@@ -32,3 +32,34 @@ td:has(.entity-identity)>.issuer-logo{display:none}
 .block-copy p+p{margin-top:15px}.company>span{max-width:300px;min-width:0}.company b{font-weight:700;letter-spacing:0;line-height:1.55;display:block}.eyebrow{letter-spacing:0}.eyebrow>span:first-child{color:#c1cfdf;margin:0}.footer>div{max-width:75%}@media(max-width:620px){.topbar{height:96px}.company{font-size:.83rem}.company>span{max-width:235px}.company img{width:50px;height:45px}.company small{font-size:.77rem}.top-actions button{font-size:.84rem;padding:6px 9px}#progress{top:94px}html{scroll-padding-top:110px}.study-section{scroll-margin-top:110px}}
 .company bdi{white-space:nowrap;display:inline-block}.r10-calc-title{flex-wrap:nowrap}.r10-calc-title>span:last-child{min-width:0}@media(max-width:620px){.r10-years{display:flex!important;flex-direction:row!important;justify-content:flex-start;flex-wrap:wrap;gap:8px}.r10-years button{flex:0 0 auto!important;min-width:72px}.r10-years .text-button{min-width:auto}.r9-actions button[data-r9-action=sample]{flex:0 0 auto!important}.r10-calc-title .entity-logo{width:90px;flex-basis:90px;height:52px}.r10-calc-title>span:last-child{font-size:.94rem}}
 .r12-currency-control{display:grid;grid-template-columns:minmax(170px,230px) 1fr;align-items:center;gap:14px 22px;margin-bottom:24px;padding-bottom:18px;border-bottom:1px solid #b7ccec}.r12-currency-control .chart-note{margin:0;line-height:1.8}.r12-currency-control .chart-note>a{display:block;font-size:.875rem;margin-top:5px}.r12-currency-control select{font-weight:600}#r9-app .r12-fx-settings{background:#f4f7fb}.r12-fx-settings p{line-height:1.9}@media(max-width:620px){.r12-currency-control{grid-template-columns:1fr;gap:10px;margin-bottom:20px}.r12-currency-control select{font-size:1rem!important}.r12-currency-control .chart-note{font-size:.875rem}}
+
+/* Owner's introduction and illustrative share offering */
+.mg {color:var(--ink)}
+.mg p {margin:.6rem 0;max-width:82ch}
+.mg h3 {margin:1.35rem 0 .55rem}
+.mg-concepts,.mg-flow,.mg-inputs {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.mg-concepts article,.mg-flow article {border-inline-start:4px solid var(--blue);padding:.65rem 1rem;background:#f1f5fa}
+.mg-concepts article h3 {margin:0}
+.mg-concepts {margin-block:1rem}
+.mg-refs {font-size:.87rem}
+.mg-calc {margin-block:1.4rem;padding:clamp(14px,2.6vw,32px);background:#f5f8fd;border:1px solid #cedaea;border-radius:14px}
+.mg-calc>h3 {margin:0}
+.mg-inputs {grid-template-columns:repeat(auto-fit,minmax(min(175px,100%),1fr));margin-block:14px}
+.mg-inputs label {display:grid;align-content:end;gap:6px;font-weight:650;font-size:.94rem}
+.mg-inputs input {width:100%;padding:8px 12px;border:1px solid #9cacc1;border-radius:6px;background:white;color:var(--ink);min-height:44px}
+.mg details {border-block-end:1px solid var(--line);margin-block:.45rem}
+.mg summary {cursor:pointer;padding:.8rem .15rem;font-weight:700;color:var(--blue)}
+.mg details>div {padding:.15rem .4rem .6rem}
+.mg-results h4 {margin:1.2rem 0 .4rem;font-size:1.08rem}
+.mg-flow article {background:white}
+.mg-flow article+article {border-color:#92703a}
+.mg-flow strong,.mg-flow small {display:block}
+.mg-flow strong {font-size:clamp(1rem,2vw,1.5rem);font-variant-numeric:tabular-nums}
+.mg-bar {display:flex;overflow:hidden;border-radius:30px;height:18px;margin-block:12px}
+.mg-owner {background:#173d90}.mg-investors {background:#97702d}.mg-waqf {background:#167266}
+.mg-legend {display:flex;gap:8px 20px;flex-wrap:wrap}
+.mg-legend i {display:inline-block;width:.75em;height:.75em;border-radius:50%;margin-inline-end:.4em}
+.mg-income {padding:.75rem 1rem;background:#e5f2ed;border-radius:8px}
+.mg-error:not(:empty) {color:#9c2031;font-weight:700}
+#guide-link {margin-inline-end:.8rem}
+@media(max-width:630px){.mg-flow,.mg-concepts{grid-template-columns:1fr}}
