@@ -10,10 +10,31 @@
 <meta name="description" content="نموذج تفاعلي لمتابعة أداء المدير التنفيذي وحساب الحافز الشهري ببيانات تجريبية.">
 <link rel="icon" href="icon.jpg">
 <link rel="stylesheet" href="dashboard.css">
-<script src="engine.js" defer></script>
-<script src="dashboard.js" defer></script>
+<link rel="stylesheet" href="gate.css">
+<script src="gate.js" defer></script>
 </head>
 <body>
+<div id="gate">
+  <svg class="tide" aria-hidden="true" viewBox="0 0 1440 260" preserveAspectRatio="none">
+    <path fill="#14c6c3" fill-opacity=".13" d="M0 75Q310 282 760 130T1440 65V260H0Z"/>
+    <path fill="#1d97c6" fill-opacity=".18" d="M0 137Q320 2 740 155T1440 112V260H0Z"/>
+    <path fill="none" stroke="#40ded5" stroke-opacity=".45" d="M0 104Q310 282 760 132T1440 85"/>
+  </svg>
+  <form id="unlock" autocomplete="off" novalidate>
+    <img src="bahri.jpg" alt="بحري BAHRI" width="172" height="88">
+    <h1>لوحة الأداء والحوافز</h1>
+    <label for="pin">أدخل الرقم السري المكون من 6 أرقام</label>
+    <input id="pin" dir="ltr" type="password" inputmode="numeric" autocomplete="off" enterkeyhint="go" maxlength="6" required aria-describedby="pinError">
+    <div id="pinError" role="alert"></div>
+    <button type="submit" class="primary" disabled>
+      <svg class="i" aria-hidden="true" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0M12 15v2"/></svg>
+      فتح اللوحة
+    </button>
+    <noscript>فعّل جافاسكربت في المتصفح لفتح اللوحة.</noscript>
+  </form>
+</div>
+<div id="dashboard" hidden></div>
+<template id="layout">
 <header><div class="wrap bar">
   <a href="#home" class="brand" aria-label="بحري، ملخص الأداء"><img src="bahri.jpg" alt="بحري BAHRI"></a>
   <nav aria-label="الصفحات">
@@ -21,7 +42,9 @@
     <a href="#bonus" data-icon="wallet">كشف الحافز</a>
     <a href="#settings" data-icon="tune">المؤشرات</a>
   </nav>
-  <div class="tools"><button id="info" title="عن النموذج وطريقة الحفظ" data-icon="info">نسخة تجريبية</button><button class="icon" id="print" aria-label="طباعة التقرير" title="طباعة التقرير" data-icon="print"></button></div>
+  <div class="tools"><button id="info" title="عن النموذج وطريقة الحفظ" data-icon="info">نسخة تجريبية</button><button class="icon" id="print" aria-label="طباعة التقرير" title="طباعة التقرير" data-icon="print"></button>
+    <button class="icon" id="lock" aria-label="قفل اللوحة" title="قفل اللوحة"><svg class="i" aria-hidden="true" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 15v2"/></svg></button>
+  </div>
 </div></header>
 <main class="wrap">
   <div id="warning" role="alert" hidden></div>
@@ -34,6 +57,6 @@
 <footer class="wrap"><span id="saved"></span><a href="../#tools">حتى لحلول الأعمال</a></footer>
 <dialog id="modal" aria-labelledby="modalTitle"></dialog>
 <div id="toast" role="status"></div>
-<noscript>يتطلب حساب المؤشرات تفعيل جافاسكربت في المتصفح.</noscript>
+</template>
 </body>
 </html>
