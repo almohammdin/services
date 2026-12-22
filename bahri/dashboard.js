@@ -1,0 +1,190 @@
+(() => {
+'use strict';
+const {seed,blank,calculate}=Bahri;
+const $=s=>document.querySelector(s), screen=$('#screen'),dlg=$('#modal');
+const storeKey='bahri.monthly.v1', format=new Intl.NumberFormat('en-US',{maximumFractionDigits:3});
+const months='يناير فبراير مارس أبريل مايو يونيو يوليو أغسطس سبتمبر أكتوبر نوفمبر ديسمبر'.split(' ');
+const fmt=n=>n==null?'—':format.format(n), n=(v,s='')=>`<bdi class="n">${fmt(v)}${v==null?'':s}</bdi>`;
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const glyph={
+grid:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+wallet:'M20 9V6H5a2 2 0 0 1 0-4h12v4 M3 4v15a2 2 0 0 0 2 2h15v-5 M21 10h-5a3 3 0 0 0 0 6h5z M16 13h.2',
+tune:'M3 7h3m5 0h10M3 17h10m5 0h3 M6 7a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0 M13 17a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0',
+edit:'M13 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-8 M16 6l3 3 M10 12l9-9 3 3-9 9-4 1z',
+calendar:'M4 5h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1 M7 3v4m10-4v4M3 10h18M7 14h2m3 0h1m3 0h1M7 17h2m3 0h1',
+info:'M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18M12 11v5m0-9v.3',
+print:'M6 8V3h12v5 M6 17H3V8h18v9h-3 M6 14h12v7H6zM17 11h1',
+down:'m6 9 6 6 6-6',left:'m15 6-6 6 6 6',right:'m9 6 6 6-6 6',
+close:'M6 6l12 12M18 6 6 18',full:'M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18m-4-9 3 3 5-6',
+half:'M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18M12 3v18m0-3a6 6 0 0 1 0-12',
+miss:'M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18M12 8v5m0 3v.3',
+empty:'M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18M12 7v5l3 2',
+sales:'M4 7h16l1 14H3L4 7zM8 10V6a4 4 0 0 1 8 0v4',
+profit:'M3 3v18h18M6 15l5-6 4 3 6-8M16 4h5v5',
+food:'M2 12c5-7 11-7 16 0-5 7-11 7-16 0zm16 0 4-4v8zM7 11h.2M11 7l3-4 2 6M11 17l3 4 2-6',
+labor:'M3 21v-3a5 5 0 0 1 5-5h3a5 5 0 0 1 5 5v3M9.5 10a3.5 3.5 0 1 1 0-7 3.5 3.5 0 1 1 0 7M16 3a3.5 3.5 0 0 1 0 7m1 3q5 0 5 7',
+fees:'M6 2h12a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1M10 19h4M9 14l6-6M9 8h.1M15 14h.1',
+quality:'M12 2l8 3v7q0 6-8 10-8-4-8-10V5zM8 11l3 3 5-6',
+reports:'M5 3h10l4 4v14H5zM14 3v5h5M9 12h6M9 16h4',
+plan:'M3 21V4q4-3 9 0t9 0v11q-4 3-9 0t-9 0',
+plus:'M12 4v16M4 12h16',trash:'M3 6h18M9 3h6M6 6l1 15h10l1-15M10 10v7m4-7v7'
+};
+const icon=k=>`<svg class="i ${k==='left'?'end':''}" viewBox="0 0 24 24" aria-hidden="true"><path d="${glyph[k]||glyph.grid}"/></svg>`;
+document.querySelectorAll('[data-icon]').forEach(b=>b.insertAdjacentHTML('afterbegin',icon(b.dataset.icon)));
+const status={full:'محقق',half:'جزئي',miss:'غير محقق',empty:'ناقص'};
+const tag=r=>`<span class="tag ${r.status}">${icon(r.status)}${status[r.status]}</span>`;
+const monthName=m=>months[+m.slice(5)-1]+' '+m.slice(0,4);
+const pct=r=>['pct','ratio'].includes(r.unit);
+const display=(r,v)=>n(v,pct(r)?'%':'');
+const unit=r=>pct(r)?'%':r.unit==='count'?'عدد':'ريال';
+const condition=(r,v)=>display(r,v)+(unit(r)==='ريال'?' ريال':'')+' '+(r.dir==='min'?'فأكثر':'فأقل');
+const model=seed();let data={},m='2026-12',page,filter='all',timer,edit;
+function storageWarning(){$('#warning').hidden=false;$('#warning').textContent='تعذر الحفظ في هذا المتصفح. ستبقى التغييرات حتى إغلاق الصفحة فقط.'}
+try{const prev=JSON.parse(localStorage.getItem(storeKey));if(prev?.data){data=prev.data;m=prev.m||m}}catch{storageWarning()}
+function get(k){return data[k]||model[k]}
+function current(){return get(m)}
+function toast(t){clearTimeout(timer);$('#toast').textContent=t;$('#toast').classList.add('show');timer=setTimeout(()=>$('#toast').classList.remove('show'),3300)}
+function save(){try{localStorage.setItem(storeKey,JSON.stringify({m,data}))}catch{storageWarning()}}
+function commit(v){data[m]=v;save();render()}
+function go(k){if(!get(k))data[k]=blank(current());m=k;filter='all';save();dlg.close();render()}
+function openModal(title,html,foot='',ok=null){
+  dlg.innerHTML=`<div class="hrow dlgHead"><h2 id="modalTitle">${title}</h2><button class="icon" data-close aria-label="إغلاق">${icon('close')}</button></div><div class="dlgBody">${html}</div>${foot?'<div class="flex dlgFoot">'+foot+'</div>':''}`;
+  if(!dlg.open)dlg.showModal();
+  dlg.querySelectorAll('[data-close]').forEach(el=>el.onclick=()=>dlg.close());
+  if(ok)dlg.querySelector('[data-ok]').onclick=ok;
+}
+const buttons=label=>`<button data-close>إلغاء</button><button class="primary" data-ok>${label}</button>`;
+function periods(y=+m.slice(0,4)){
+  const opts=months.map((name,i)=>{let key=y+'-'+String(i+1).padStart(2,'0'),v=get(key);return `<button data-month="${key}" class="${key===m?'primary':''}">${name}<small>${v?(calculate(v).missing?'غير مكتمل':fmt(calculate(v).score)+'%'):'شهر جديد'}</small></button>`}).join('');
+  openModal('اختر الشهر',`<div class="hrow"><button class="icon" id="prev" aria-label="السنة السابقة" ${y<=2000?'disabled':''}>${icon('right')}</button><b class="n">${y}</b><button class="icon" id="next" aria-label="السنة التالية" ${y>=2099?'disabled':''}>${icon('left')}</button></div><div class="monthGrid">${opts}</div><p class="small separate">الشهر الجديد يبدأ بأهداف الشهر المعروض دون نقل نتائجه.</p>`);
+  $('#prev').onclick=()=>periods(y-1);$('#next').onclick=()=>periods(y+1)
+}
+$('#period').onclick=()=>periods();
+$('#info').onclick=()=>openModal('عن هذه النسخة',`<p>تجربة لقياس أداء المدير التنفيذي في جميع الفروع. الأرقام والأوزان والملاحظات أمثلة افتراضية، ومبالغ الحوافز تقديرية.</p><p>اختر شهر التقرير ثم أدخل النتائج. يحصل كل مؤشر على كامل حصته عند بلوغ الهدف، أو نصفها عند بلوغ الحد الجزئي إن وجد، أو صفر فيما دون ذلك.</p><p>التغييرات محفوظة في هذا المتصفح فقط دون مزامنة أو حسابات مستخدمين. استخدم بيانات تجريبية فقط. يمكنك طباعة التقرير أو حفظه بصيغة PDF.</p>`,'<button data-close class="primary">فهمت</button>');
+$('#print').onclick=()=>{if(page==='settings'){location.hash='home';setTimeout(()=>window.print(),180)}else window.print()};
+function hero(c){
+ const s=c.score, t=c.rows.length, waves=Array.from({length:22},(_,i)=>`<path d="M-20 ${36+i*5} C105 ${33+i*6} 103 ${265-i*4} 265 ${223-i} S515 ${104+i*6} 780 ${240+i*4}"/>`).join('');
+ return `<section class="hero panel">
+  <svg class="waves" aria-hidden="true" viewBox="0 0 760 230" preserveAspectRatio="none"><defs><linearGradient id="tide"><stop stop-color="#73fcf2" stop-opacity=".34"/><stop offset=".55" stop-color="#7debf4" stop-opacity=".07"/><stop offset="1" stop-color="#b7eeff" stop-opacity=".04"/></linearGradient></defs><g fill="none" stroke="url(#tide)" stroke-width="1">${waves}</g></svg>
+  <div class="dial"><svg viewBox="0 0 160 160" aria-hidden="true"><circle cx="80" cy="80" r="72" fill="none" stroke="#ffffff2b" stroke-width="11"/><circle cx="80" cy="80" r="72" pathLength="100" fill="none" stroke="#43ded1" stroke-width="11" stroke-linecap="round" stroke-dasharray="${s||0} 100"/></svg><strong>${n(s,'%')}</strong><span>${s===null?'بانتظار النتائج':'تقييم الأداء'}</span></div>
+  <div class="hero-copy"><span>الحافز الشهري المستحق</span><div class="flex bigrow"><div class="money"><b class="big">${n(c.earned)}</b><small>ريال</small></div><span class="outof">من ${n(current().cap)} ريال</span></div>
+  <div class="flex stats"><span>${icon('full')}${n(c.full)} من ${n(t)} محققة</span><span>${c.missing?'ينقصك '+n(c.missing)+' من المؤشرات':n(c.lost)+' ريال غير مكتسبة'}</span></div></div></section>`
+}
+function watch(c){
+ const list=c.rows.filter(r=>r.decision||r.status!=='full').sort((a,b)=>Number(b.decision)-Number(a.decision)||(b.lost||0)-(a.lost||0));
+ return `<section class="watch panel"><div class="hrow"><h2>يحتاج متابعة</h2><span class="badge">${list.length}</span></div>${list.slice(0,2).map(r=>`<button class="issue" data-id="${r.id}"><span class="mark ${r.status}">${icon(r.id)}</span><div><b>${esc(r.name)}</b>${r.decision?' <span class="note">· قرار المالك</span>':''}<em>${r.status==='empty'?'بانتظار إدخال البيانات':'الفعلي '+display(r,r.actual)+' · الهدف '+display(r,r.target)}</em></div>${icon('left')}</button>`).join('')||'<div class="blank good">'+icon('full')+' تحققت جميع الأهداف</div>'}${list.length>2?`<button class="link" id="watchAll">جميع مواضيع المتابعة (${list.length})</button>`:''}</section>`
+}
+function chart(){
+ const series=Array.from({length:6},(_,i)=>{let d=new Date(+m.slice(0,4),+m.slice(5)-6+i,1),key=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'),v=get(key);return {key,label:months[d.getMonth()],score:v?calculate(v).score:null}});
+ let coords=series.map((d,i)=>[25+i*54,133-(d.score||0)*1.06]),lines='',points='',fill='';
+ series.forEach((d,i)=>{if(d.score==null)return;let [x,y]=coords[i];if(i&&series[i-1].score!=null){let [a,b]=coords[i-1],q=`M${a} ${b} C${a+24} ${b} ${x-24} ${y} ${x} ${y}`;lines+=q;fill+=q+` V133 H${a}Z`}
+ points+=`<circle cx="${x}" cy="${y}" r="4" fill="#fff" stroke="#119fa8" stroke-width="2.4"/><text x="${x}" y="${y-12}" text-anchor="middle" font-family="Arial" font-size="13" font-weight="bold" fill="#134474">${fmt(d.score)}%</text>`});
+ return `<section class="chart panel"><div class="hrow"><h2>تطور التقييم</h2><span class="small">آخر 6 أشهر</span></div><svg role="img" direction="ltr" aria-label="${series.map(d=>d.label+' '+fmt(d.score)).join('، ')}" class="plot" viewBox="0 0 320 142"><defs><linearGradient id="water" x2="0" y2="1"><stop stop-color="#14bdbf" stop-opacity=".24"/><stop offset="1" stop-color="#14bdbf" stop-opacity=".015"/></linearGradient></defs>${[27,80,133].map(y=>`<path d="M8 ${y}h304" stroke="#e0ebf0" stroke-dasharray="4 4"/>`).join('')}<path d="${fill}" fill="url(#water)"/><path d="${lines}" stroke="#119fa8" stroke-width="3" fill="none"/>${points}</svg><div class="ticks">${series.map(d=>`<button data-month="${d.key}" class="${d.key===m?'current':''}" title="${monthName(d.key)}" ${!get(d.key)?'disabled':''}>${d.label}</button>`).join('')}</div></section>`;
+}
+function moneyPane(c){
+ const getVal=id=>c.rows.find(r=>r.id===id)?.value;
+ const info=[['sales','صافي المبيعات',getVal('sales')],['profit','صافي الربح',getVal('profit')],['wallet','الحافز غير المكتسب',c.lost],['reports','قرارات مطلوبة',c.rows.filter(r=>r.decision).length]];
+ return `<section class="fin">${info.map(([key,title,value],i)=>`<div class="panel fig"><div class="label">${title}<span class="mark">${icon(key)}</span></div><div class="money"><b>${n(value)}</b>${i<3?'<small>ريال</small>':''}</div></div>`).join('')}</section>`
+}
+
+function table(c,bonus=false){
+ const rows=c.rows.filter(r=>bonus||filter==='all'||r.status!=='full'||r.decision);
+ return `<section class="panel" id="results">
+ <div class="hrow tableHead"><h2>${bonus?'توزيع الحافز بالريال':'مؤشرات الأداء'}</h2>${bonus?'':`<div class="switch"><button data-filter="all" class="${filter==='all'?'on':''}">الكل (${c.rows.length})</button><button data-filter="watch" class="${filter==='watch'?'on':''}">للمتابعة</button></div>`}</div>
+ <table class="${bonus?'bonusTable':''}"><thead><tr><th>المؤشر</th>${bonus?'<th>الوزن</th><th>المتاح</th><th>المستحق</th><th>غير المكتسب</th>':'<th>الهدف</th><th>الفعلي</th><th>الحافز (ريال)</th>'}<th>الحالة</th></tr></thead><tbody>
+ ${rows.map(r=>`<tr class="tap" data-id="${r.id}"><td><button class="rowbtn"><span class="flex item"><span class="mark">${icon(r.id)}</span><b>${esc(r.name)}</b></span></button>${r.decision?' <span class="small" style="color:var(--amber)">· قرار المالك</span>':''}</td>
+ ${bonus?`<td data-l="الوزن">${n(r.weight,'%')}</td><td data-l="المتاح">${n(r.possible)}</td><td data-l="المستحق" class="good">${n(r.earned)}</td><td data-l="غير المكتسب">${n(r.lost)}</td>`:`<td data-l="الهدف"><bdi dir="ltr">${r.dir==='min'?'≥':'≤'} ${display(r,r.target)}</bdi></td><td data-l="الفعلي"><b>${display(r,r.actual)}</b></td><td data-l="الحافز (ريال)">${n(r.earned)}</td>`}
+ <td class="state"><div class="line">${tag(r)}${icon('left')}</div></td></tr>`).join('')}</tbody></table>
+ ${!rows.length?'<div class="blank good">لا توجد مؤشرات تحتاج متابعة</div>':''}
+ <div class="hrow footline"><span class="small">اضغط على المؤشر لعرض تفاصيله.</span>${bonus?'<button data-print class="link">'+icon('print')+' طباعة الكشف</button>':'<a href="#bonus" class="link">عرض كشف الحافز</a>'}</div></section>`
+}
+function bonusView(c){
+ return `<section class="panel overview">${[['تقييم الأداء',n(c.score,'%')],['الحد الأعلى',n(current().cap)],['الحافز المستحق',n(c.earned)],['غير المكتسب',n(c.lost)]].map(([k,v],i)=>`<div class="${i===2?'green':''}"><span class="sub">${k}</span><strong>${v}${i?' <small class="small">ريال</small>':''}</strong></div>`).join('')}</section>
+ ${c.missing?'<p class="tip">لا يظهر الإجمالي حتى تكتمل نتائج الشهر. اضغط على إدخال النتائج لاستكمال البيانات.</p>':''}
+ ${table(c,true)}
+ <section class="panel details separate"><h3>كيف حسبنا الحافز؟</h3><p>لكل مؤشر حصة من الحافز حسب وزنه. عند تحقيق الهدف تحصل على كامل الحصة. عند بلوغ الحد الجزئي فقط تحصل على نصفها، وفيما دون ذلك لا يضاف حافز لهذا المؤشر. إذا تركت الحد الجزئي فارغا يشترط تحقيق الهدف كاملا.</p><p class="separate">تعتمد المقارنة على القيم قبل التقريب. تعرض النسب حتى منزلتين عشريتين، وتحسب التكاليف والربح كنسبة من صافي المبيعات دون الضريبة.</p></section>
+ ${c.rows.some(r=>r.note||r.decision)?'<section class="panel details separate"><h3>المتابعة والقرارات</h3>'+c.rows.filter(r=>r.note||r.decision).map(r=>`<p class="separate"><b>${esc(r.name)} ${r.decision?'· قرار مطلوب من المالك':''}</b><br>${esc(r.note||'لم يضف المدير تفاصيل بعد.')}</p>`).join('')+'</section>':''}`
+}
+function detail(id){
+ const r=calculate(current()).rows.find(r=>r.id===id);if(!r)return;
+ const pairs=[['النتيجة',tag(r)],['الفعلي',display(r,r.actual)+(r.unit==='ratio'?' من المبيعات':unit(r)==='ريال'?' ريال':'')],['الهدف الكامل',condition(r,r.target)],['حد نصف الحافز',r.partial==null?'غير مفعل':condition(r,r.partial)],['الوزن',n(r.weight,'%')],['حصة المؤشر',n(r.possible)+' ريال'],['الحافز المستحق',n(r.earned)+' ريال'],['غير المكتسب',n(r.lost)+' ريال']];
+ openModal(esc(r.name),`<p class="tip">${esc(r.hint)}${r.unit==='ratio'?'<br>القيمة المدخلة '+n(r.value)+' ريال.':''}</p>${pairs.map(([label,x])=>`<div class="hrow metricLine"><span class="sub">${label}</span><b>${x}</b></div>`).join('')}
+ <label class="field separate">ملاحظة المدير وخطوة المعالجة<textarea id="note" maxlength="550" rows="3" placeholder="ما السبب؟ ما الإجراء ومتى تتم المراجعة؟">${esc(r.note)}</textarea></label>
+ <label class="check"><input id="decision" type="checkbox" ${r.decision?'checked':''}>يحتاج قرار المالك</label>`,buttons('حفظ المتابعة'),()=>{
+ const copy=structuredClone(current()),item=copy.items.find(i=>i.id===id);
+ item.note=$('#note').value.trim();item.decision=$('#decision').checked;dlg.close();commit(copy);toast('تم تحديث المتابعة')})
+}
+function inputNum(v,attr=''){return `<input type="number" inputmode="decimal" step="0.01" value="${v??''}" ${attr}>`}
+function entry(){
+ const v=current();
+ openModal('نتائج '+monthName(m),`<p class="tip">أدخل المبالغ بالريال دون الضريبة. تحسب اللوحة نسب الربح والتكلفة تلقائيا. اترك الحقل فارغا إذا لم يصلك الرقم.</p>
+ <form id="values" class="fields">${v.items.map((r,i)=>`<label class="field"><span>${esc(r.id==='profit'?'صافي الربح':r.name)}<small>${r.unit==='pct'?'%':r.unit==='count'?'عدد':'ريال'}</small></span>${inputNum(r.value,`name="v${i}" ${r.id==='profit'?'min="-999999999999" inputmode="text"':'min="0"'} max="${r.unit==='pct'?100:999999999999}" placeholder="لم يدخل"`)}</label>`).join('')}</form>
+ <p class="small separate">سجل الخسارة بالسالب في صافي الربح. لا تحسب النسب عند غياب المبيعات أو إذا كانت صفرا.</p><div class="hrow summary separate" id="preview" aria-live="polite"></div>`,buttons('حفظ النتائج'),()=>{
+ const form=$('#values');if(!form.reportValidity())return;const copy=readValues();dlg.close();filter='all';commit(copy);toast('تم تحديث نتائج '+monthName(m));
+ });
+ function readValues(){let copy=structuredClone(v);copy.items.forEach((r,i)=>{let val=$('#values').elements['v'+i].value;r.value=val===''?null:Number(val)});return copy}
+ function preview(){const c=calculate(readValues());$('#preview').innerHTML=c.missing?`<span>مؤشرات بانتظار البيانات</span><b>${c.missing}</b>`:`<span>تقييم الأداء <b>${n(c.score,'%')}</b></span><b>${n(c.earned)} ريال</b>`}
+ $('#values').oninput=preview;$('#values').onsubmit=e=>e.preventDefault();preview()
+}
+$('#entry').onclick=entry;
+function settings(){
+ edit=structuredClone(current());
+ return `<form id="rules" class="panel settings"><div class="hrow control"><div><h2>أهداف ${monthName(m)}</h2><p class="sub">تطبق التعديلات على هذا الشهر فقط. اجعل مجموع الأوزان 100%.</p></div><label class="field">سقف الحافز بالريال${inputNum(edit.cap,'id="cap" min="0" max="99999999" required')}</label></div>
+ <p class="tip separate">اضبط الهدف الكامل، ثم الحد الذي يمنح نصف حصة المؤشر. يمكن ترك حد النصف فارغا. النسب المالية محسوبة من المبيعات.</p>
+ <div id="configs"></div><button type="button" id="add" class="link separate">${icon('plus')} إضافة مؤشر</button>
+ <div class="summary hrow separate"><b id="weightSum"></b><div class="flex"><button type="button" id="cancel">تراجع</button><button type="submit" class="primary">حفظ المؤشرات</button></div></div></form>`
+}
+function configs(){
+ $('#configs').innerHTML=edit.items.map((r,i)=>`<div class="config">
+ <div class="first">${r.id.startsWith('added')?`<label class="field">اسم المؤشر<input required maxlength="42" data-key="name" value="${esc(r.name)}"></label>`:'<b>'+esc(r.name)+'</b>'}<div class="caption">${unit(r)}${r.unit==='ratio'?' من المبيعات':''}</div></div>
+ <label class="field">نوع الهدف<select data-key="dir"><option value="min" ${r.dir==='min'?'selected':''}>حد أدنى</option><option value="max" ${r.dir==='max'?'selected':''}>حد أقصى</option></select></label>
+ <label class="field">الهدف الكامل${inputNum(r.target,`required data-key="target" max="${r.unit==='pct'?100:999999999999}" min="0"`)}</label>
+ <label class="field">حد النصف${inputNum(r.partial,`data-key="partial" max="${r.unit==='pct'?100:999999999999}" min="0" placeholder="اختياري"`)}</label>
+ <label class="field">الوزن %${inputNum(r.weight,'required data-key="weight" min="0.01" max="100"')}</label>
+ ${['profit','sales'].includes(r.id)?'<span class="caption">أساسي</span>':`<button type="button" class="icon remove" aria-label="حذف ${esc(r.name)}" data-remove="${i}">${icon('trash')}</button>`}</div>`).join('');
+ syncConfig();
+}
+function syncConfig(){
+ edit.cap=Number($('#cap').value);
+ document.querySelectorAll('.config').forEach((el,i)=>{
+ const r=edit.items[i];el.querySelectorAll('[data-key]').forEach(input=>{let key=input.dataset.key;r[key]=input.type==='number'?input.value===''?null:Number(input.value):input.value.trim()});
+ const invalid=r.partial!=null&&(r.dir==='min'?r.partial>=r.target:r.partial<=r.target);
+ el.querySelector('[data-key="partial"]').setCustomValidity(invalid?'يجب أن يكون حد النصف أسهل من الهدف الكامل.':'');
+ const name=el.querySelector('[data-key="name"]');if(name)name.setCustomValidity(!r.name||edit.items.some((other,j)=>j!==i&&other.name===r.name)?'اكتب اسما مختلفا للمؤشر':'');
+ });
+ const sum=edit.items.reduce((s,r)=>s+Math.round(r.weight*100),0)/100;
+ $('#weightSum').innerHTML='مجموع الأوزان '+n(sum,'%');$('#weightSum').className=sum===100?'good':'bad';return sum===100;
+}
+function activateConfig(){
+ configs();const form=$('#rules');form.oninput=syncConfig;
+ form.onsubmit=e=>{e.preventDefault();if(!syncConfig()){toast('يجب أن يساوي مجموع الأوزان 100%');return}if(!form.reportValidity())return;
+ data[m]=edit;save();location.hash='home';toast('تم حفظ أهداف الشهر')};
+ $('#cancel').onclick=()=>render();
+ $('#add').onclick=()=>openModal('إضافة مؤشر',`<div class="fields"><label class="field wide">اسم المؤشر<input id="newName" maxlength="42" required placeholder="مثال، رضا العملاء"></label><label class="field wide">وحدة القياس<select id="newUnit"><option value="pct">نسبة مئوية</option><option value="count">عدد</option><option value="money">ريال</option><option value="ratio">مبلغ يحسب كنسبة من المبيعات</option></select></label></div>`,buttons('إضافة'),()=>{
+ const el=$('#newName'),name=el.value.trim();if(!name||edit.items.some(r=>r.name===name)){el.setCustomValidity('اكتب اسما جديدا للمؤشر');el.reportValidity();el.oninput=()=>el.setCustomValidity('');return}
+ edit.items.push({name,id:'added'+Date.now(),dir:'min',unit:$('#newUnit').value,value:null,target:null,weight:null,partial:null,note:'',decision:false,hint:'مؤشر مضاف لهذا الشهر.'});dlg.close();configs();$('#add').scrollIntoView({block:'center'})
+ });
+ form.onclick=e=>{let b=e.target.closest('[data-remove]');if(!b)return;let i=+b.dataset.remove;openModal('حذف المؤشر',`<p>سيحذف مؤشر «${esc(edit.items[i].name)}» ونتيجته من هذا الشهر عند حفظ المؤشرات.</p>`,buttons('حذف من القائمة'),()=>{edit.items.splice(i,1);dlg.close();configs()})}
+}
+function render(){
+ page=['bonus','settings'].includes(location.hash.slice(1))?location.hash.slice(1):'home';
+ document.querySelectorAll('nav a').forEach(a=>{a.classList.toggle('active',a.hash==='#'+page);if(a.hash==='#'+page)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+ $('#title').textContent={home:'أداء المدير التنفيذي',bonus:'كشف الحافز الشهري',settings:'إدارة المؤشرات'}[page];
+ $('#subtitle').textContent='مطاعم بحري   /   جميع الفروع   ·   '+monthName(m);
+ $('#period').innerHTML=icon('calendar')+monthName(m)+icon('down');
+ $('#entry').style.display=page==='settings'?'none':'';
+ $('#saved').textContent=(data[m]?'تعديلات محلية':'بيانات افتراضية')+' · الحفظ على هذا المتصفح فقط';
+ const c=calculate(current());
+ screen.innerHTML=page==='settings'?settings():page==='bonus'?bonusView(c):`<div class="grid">${hero(c)}${watch(c)}${table(c)}<aside class="stack">${moneyPane(c)}${chart()}</aside></div>`;
+ if(page==='settings')activateConfig();
+}
+document.addEventListener('click',e=>{
+ const btn=e.target.closest('[data-month],[data-id],[data-filter],#watchAll,[data-print]');if(!btn)return;
+ if(btn.dataset.month)go(btn.dataset.month);
+ else if(btn.dataset.id)detail(btn.dataset.id);
+ else if(btn.hasAttribute('data-print'))window.print();
+ else{filter=btn.dataset.filter||'watch';render();$('#results').scrollIntoView({block:'nearest'})}
+});
+window.onhashchange=()=>{dlg.close();filter='all';render();window.scrollTo(0,0)};
+render();
+})();
