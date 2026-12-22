@@ -51,7 +51,7 @@
       pin.value = '';
       await import('./engine.js');
       dashboard.replaceChildren(document.querySelector('#layout').content.cloneNode(true));
-      await import('./dashboard.js');
+      await import('./dashboard.js?v=3');
       document.querySelector('#lock').onclick = () => {
         clearView();
         location.reload();
