@@ -1,0 +1,51 @@
+/* Sign-in and account controls share the Bahri palette, with no changes to the local demo. */
+#unlock.ac-login{width:min(100%,444px);padding:26px clamp(22px,5vw,38px) 24px}
+#unlock.ac-login img{width:154px;height:79px;margin-bottom:16px}
+#unlock.ac-login h1{margin-bottom:20px}
+.ac-login [hidden],.account-dialog [hidden]{display:none!important}
+.ac-field{display:grid;gap:5px;text-align:right;margin-top:13px;min-width:0}
+#unlock.ac-login .ac-field label,.account-dialog .ac-field label{margin:0;color:#284f70;font-weight:500;font-size:15px}
+.ac-login input,.account-dialog input{font:16px/1.5 Arial,sans-serif;display:block;border:1px solid #ccdae5;border-radius:11px;background:#f9fbfd;padding:10px 13px;width:100%;min-width:0;min-height:47px;color:var(--ink);caret-color:var(--sea);text-align:left}
+.ac-login input:focus,.account-dialog input:focus{outline:3px solid #18adae27;outline-offset:0;border-color:#10898d;background:white}
+.ac-login .ac-note,.account-dialog .ac-note{color:#506e85;font-size:14px;line-height:1.65}
+.ac-login .ac-note{margin:9px 0 0;text-align:right}
+.ac-error,.ac-success{font-size:14px;line-height:1.55;overflow-wrap:anywhere}
+.ac-error{color:#a12930}.ac-success{color:var(--green)}.ac-error:empty,.ac-success:empty,.ac-notices:not(:has(:not(:empty))){display:none}
+.ac-login .ac-error{margin-top:10px;text-align:right}
+#unlock.ac-login button.primary{margin-top:18px;min-height:49px}
+#unlock.ac-login button.ac-switch,#unlock.ac-login button.ac-demo{font-size:15px;min-height:42px;padding:8px}
+#unlock.ac-login .ac-switch{margin-top:4px;color:#0b6484;background:transparent;border:0}
+#unlock.ac-login .ac-switch:hover{color:var(--blue);text-decoration:underline}
+#unlock.ac-login .ac-demo{margin-top:10px;color:#395c79;background:#f6fafc;border-color:#d9e6ed}
+#unlock.ac-login .ac-demo:hover{color:var(--blue);background:#eaf4f9}
+dialog.account-dialog{width:min(530px,94%);max-height:90vh;max-height:90dvh}
+.account-dialog .ac-close{font:24px/1 Arial,sans-serif;padding:5px}
+.ac-body{display:flex;flex-direction:column;gap:13px;overflow-wrap:anywhere}
+.ac-body>*{flex:none;min-width:0}
+.ac-me,.ac-row,.ac-commands{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ac-me,.ac-row{justify-content:space-between}
+.ac-me{border-radius:14px;padding:13px 15px;background:#eef7fc}
+.ac-me-text{min-width:0;flex:1 1 160px}
+.ac-address{display:block;font:15px/1.5 Arial,sans-serif;overflow-wrap:anywhere;text-align:right;color:#365874;margin-top:4px}
+.ac-seat,.ac-event{padding-bottom:12px;border-bottom:1px solid var(--line)}
+.ac-state{border-radius:22px;padding:3px 12px;font-weight:500;font-size:13px;color:#45617a;background:#eef3f9}
+.ac-state.ac-active{color:#016859;background:#def6ef}.ac-state.ac-pending{color:#824604;background:#fff3d9}
+.ac-body .ac-link,.ac-body .ac-stop{padding:6px 0;min-height:38px;font-size:15px;background:none;border:none}
+.ac-body .ac-link{color:var(--sea)}.ac-body .ac-stop{color:#aa3239}
+.ac-body .ac-link:hover,.ac-body .ac-stop:hover{text-decoration:underline}
+.ac-body .ac-danger{background:#a82e36;border-color:#a82e36;color:white}
+.ac-body .ac-logout{font-size:14px;padding:8px 13px}
+.ac-access .ac-note,.ac-confirm,.ac-invite .ac-note{margin-top:7px}
+.ac-commands{margin-top:11px}
+.ac-created{background:#effaf9;border:1px solid #b7e8e7;border-radius:14px;padding:15px}
+.ac-created input{margin-top:10px;background:#fff}.ac-created .ac-note{margin-top:8px}
+.ac-notices{padding:14px 22px;border-top:1px solid var(--line)}
+.ac-event .ac-row+.ac-row{margin-top:5px;color:#5c728a}
+@media(max-width:390px),(max-height:700px){
+  #unlock.ac-login{padding-block:18px}
+  #unlock.ac-login img{width:127px;height:65px;margin-bottom:10px}
+  #unlock.ac-login h1{margin-bottom:12px}
+  .ac-login .ac-field{margin-top:9px}
+  .ac-body .ac-commands button{padding:8px 12px;font-size:14px}
+}
+@media print{dialog.account-dialog[open]{display:none!important}}

@@ -13,3 +13,8 @@
 #title[tabindex="-1"]:focus{outline:none}
 @media(max-width:365px){.tools{gap:5px}.brand img{width:86px}#info{font-size:12px;padding:5px 8px}#info svg.i{display:none}}
 @media print{#lock,#gate{display:none!important}}
+#syncNotice{background:#fff3dc;color:#784700;padding:10px 14px;margin:12px 0;border-radius:12px}
+#demo-access:not([hidden]){display:block;color:var(--sea);margin-top:18px;font-size:15px;font-weight:600}
+
+#unlock.booting label,#unlock.booting input,#unlock.booting button{display:none}
+#unlock.booting #pinError:empty:before{content:'جار التحميل…';color:var(--soft)}

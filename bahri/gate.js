@@ -49,20 +49,7 @@
         return invalid('الرقم السري غير صحيح. حاول مرة أخرى.');
       }
       pin.value = '';
-      await import('./engine.js');
-      dashboard.replaceChildren(document.querySelector('#layout').content.cloneNode(true));
-      await import('./year.js?v=4');
-      await import('./dashboard.js?v=4');
-      document.querySelector('#lock').onclick = () => {
-        clearView();
-        location.reload();
-      };
-      gate.hidden = true;
-      dashboard.hidden = false;
-      window.scrollTo(0,0);
-      const title = document.querySelector('#title');
-      title.tabIndex = -1;
-      title.focus({preventScroll:true});
+      await openDashboard();
     } catch {
       error.textContent = 'تعذر فتح اللوحة. حدّث الصفحة وحاول مرة أخرى.';
     } finally {
@@ -70,5 +57,32 @@
       submit.disabled = false;
     }
   });
-  submit.disabled = false;
+  async function openDashboard(onLock){
+      await import('./engine.js');
+      dashboard.replaceChildren(document.querySelector('#layout').content.cloneNode(true));
+      await import('./year.js?v=4');
+      await import('./dashboard.js?v=5');
+      document.querySelector('#lock').onclick = onLock || (() => {
+        clearView();
+        location.reload();
+      });
+      gate.hidden = true;
+      dashboard.hidden = false;
+      window.scrollTo(0,0);
+      const title = document.querySelector('#title');
+      title.tabIndex = -1;
+      title.focus({preventScroll:true});
+  }
+  function openDemo(available=true){
+    if(!location.hash.startsWith('#annual')&&!['#settings','#bonus'].includes(location.hash))
+      history.replaceState(null,'',location.pathname+location.search+'#demo');
+    const cloudLabel=document.querySelector('#demo-access');
+    if(cloudLabel)cloudLabel.hidden=!available;
+    form.classList.remove('booting');
+    submit.disabled=false;
+  }
+  import('./cloud.js?v=5').then(({connect})=>connect(openDashboard,openDemo)).catch(()=>{
+    form.classList.remove('booting');
+    error.textContent='تعذر تحميل شاشة الدخول. حدّث الصفحة ثم أعد المحاولة.';
+  });
 })();

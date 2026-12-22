@@ -1,0 +1,34 @@
+/* The workflow strip is rendered only for authenticated workspace sessions. */
+.flow-strip,.flow-copy,.flow-buttons{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.flow-strip{justify-content:space-between;padding:13px 17px;margin-bottom:18px;border-radius:16px}
+.flow-copy{color:#455f77;font-size:15px;flex:1 1 300px;gap:7px 10px}
+.flow-copy b{display:inline-flex;align-items:center;border-radius:20px;font-size:14px;font-weight:600;background:#eaf2f9;color:#265580;padding:5px 12px;white-space:nowrap}
+.flow-copy b:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin-inline-end:7px}
+.flow-copy .flow-submitted{background:#fff2dc;color:#8f5505}
+.flow-copy .flow-closed{background:#dff7ef;color:#09644e}
+.flow-copy .flow-empty{background:#edf1f5;color:#48627b}
+.flow-buttons{gap:8px}.flow-buttons button,.flow-buttons .btn{min-height:40px;padding:7px 14px}
+.flow-buttons .link{font-size:14px;padding:6px;color:#456079}
+.flow-buttons .link:hover{color:var(--sea)}
+.flow-buttons .link .i{width:17px;height:17px}
+section.flow-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;padding:48px 24px;min-height:275px}
+section.flow-empty .mark{background:#e5f7f6;color:#077c78;width:54px;height:54px;border-radius:16px;margin-bottom:7px}
+section.flow-empty .mark .i{height:26px;width:26px}
+section.flow-empty p{color:var(--soft);margin:0 auto 9px;max-width:34em}
+.flow-note{white-space:pre-wrap;overflow-wrap:anywhere;padding:15px;background:#f5f9fc;margin-top:14px;border-radius:12px}
+.flow-note b{display:block;font-weight:600;color:var(--blue)}
+.flow-error{padding:9px 12px;border-radius:9px;background:#fff1ef;color:#a33834;font-size:14px;flex:1 1 100%;overflow-wrap:anywhere}
+.dlgFoot:has(.flow-error),.summary:has(.flow-error){flex-wrap:wrap}
+#manualYear:has(textarea){grid-template-columns:1fr}
+#manualYear .field:not(:first-child):not(.wide){border-top:1px solid var(--line);padding-top:16px}
+@media(max-width:740px){
+ .flow-strip{padding:13px 14px;gap:8px;margin-bottom:14px}
+ .flow-copy{font-size:14px;flex-basis:100%}
+ .flow-copy b{font-size:13px;padding:4px 10px}
+ .flow-buttons{flex-basis:100%;gap:6px}
+ .flow-buttons button,.flow-buttons .btn{font-size:14px;min-height:40px;padding:6px 10px}
+ .flow-buttons .link{padding:5px 1px;margin-inline-start:auto}
+ .flow-buttons .link .i{display:none}
+ section.flow-empty{padding:34px 22px;min-height:235px}
+}
+@media print{.flow-buttons,.flow-empty button,#info{display:none!important}.flow-strip{padding:7px 10px;margin-bottom:10px}}
