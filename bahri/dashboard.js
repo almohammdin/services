@@ -43,12 +43,111 @@ const condition=(r,v)=>display(r,v)+' '+(r.dir==='min'?'فأكثر':'فأقل');
 const model=seed();let data={},m='2026-12',page,filter='all',timer,edit;
 function storageWarning(){$('#warning').hidden=false;$('#warning').textContent='تعذر الحفظ في هذا المتصفح. ستبقى التغييرات حتى إغلاق الصفحة فقط.'}
 try{const prev=JSON.parse(localStorage.getItem(storeKey));if(prev?.data){data=prev.data;m=prev.m||m}}catch{storageWarning()}
+// Annual rules and annual-only results are separate from all monthly records.
+const yearKey='bahri.annual.v1';
+let yearly={},year=m.slice(0,4),annual=false;
+try{
+ const saved=JSON.parse(localStorage.getItem(yearKey));
+ if(saved?.rules)yearly=saved.rules;
+ if(location.hash.startsWith('#annual')&&/^20\d{2}$/.test(saved?.year))year=saved.year;
+}catch{storageWarning()}
+function annualRules(){return yearly[year]||BahriYear.defaults()}
+function annualSummary(){return BahriYear.summarize(year,get)}
+function saveYear(rules){
+ if(rules)yearly[year]=structuredClone(rules);
+ try{localStorage.setItem(yearKey,JSON.stringify({year,rules:yearly}))}catch{storageWarning()}
+}
+function years(base=Math.min(2088,Math.max(2000,+year-4))){
+ const opts=Array.from({length:12},(_,i)=>{
+  const y=String(base+i),k=BahriYear.summarize(y,get).count;
+  return `<button type="button" data-year="${y}" class="${y===year?'primary':''}">${y}<small>${k?k+' من 12':'لا توجد نتائج'}</small></button>`;
+ }).join('');
+ openModal('اختر السنة',`<div class="hrow"><button class="icon" id="prev" aria-label="سنوات سابقة" ${base===2000?'disabled':''}>${icon('right')}</button><b class="n">${base} – ${base+11}</b><button class="icon" id="next" aria-label="سنوات لاحقة" ${base===2088?'disabled':''}>${icon('left')}</button></div><div class="monthGrid">${opts}</div>`);
+ $('#prev').onclick=()=>years(Math.max(2000,base-12));$('#next').onclick=()=>years(Math.min(2088,base+12));
+ dlg.querySelectorAll('[data-year]').forEach(btn=>btn.onclick=()=>{year=btn.dataset.year;saveYear();dlg.close();render()});
+}
+function annualState(){
+ const summary=annualSummary(), rules=annualRules(), result=calculate(BahriYear.hydrate(rules,summary));
+ const ready=summary.count===12&&result.missing===0;
+ return {summary,rules,result,ready};
+}
+function yearTiles(s){
+ return [['sales','صافي المبيعات',amount(s.sales)],['profit','صافي الربح',amount(s.profit)],['fees','هامش الربح',n(s.margin,'%')],['quality','متوسط التقييم الشهري',n(s.average,'%')]]
+ .map(([key,title,value])=>`<div class="panel fig"><div class="label">${title}<span class="mark">${icon(key)}</span></div><div class="money"><b>${value}</b></div></div>`).join('');
+}
+function yearCalendar(s){
+ return `<section class="panel year-calendar"><div class="hrow"><h2>نتائج الأشهر</h2><span class="badge">${s.count} من 12</span></div>
+ <p class="small">اختر شهرا لمراجعة نتائجه أو استكمالها.</p>
+ <div class="year-months">${s.months.map((v,i)=>`<button data-open-month="${v.key}" class="mon-${v.state}"><span>${months[i]}</span>${v.state==='complete'?'<b>'+n(v.score,'%')+'</b><small>'+amount(v.earned)+'</small>':'<small>'+(v.state==='partial'?'غير مكتمل':'لم يدخل')+'</small>'}</button>`).join('')}</div>
+ </section>`;
+}
+function yearIntro(a,focus){
+ const {summary:s,result:r,rules,ready}=a;
+ const month=`<div class="year-slab ${focus?'':'sea'}"><div class="hrow"><span>${icon('wallet')} مجموع الحوافز الشهرية</span><span class="year-pill">${s.count} من 12</span></div>
+ <strong>${amount(s.paid)}</strong><div class="year-line">${s.count?'من '+amount(s.cap)+' للأشهر المكتملة':'بانتظار نتائج أول شهر'}</div>
+ <div class="yr-progress" aria-hidden="true">${s.months.map(v=>'<i class="mon-'+v.state+'"></i>').join('')}</div>
+ ${focus?'<a class="yr-jump" href="#annual">عرض ملخص السنة '+icon('left')+'</a>':''}</div>`;
+ const bonus=`<div class="year-slab ${focus?'sea':''}"><div class="hrow"><span>${icon('plan')} الحافز السنوي المستقل</span><span class="year-pill">${ready?n(r.score,'%'):'قيد المتابعة'}</span></div>
+ <strong class="${ready?'':'awaiting'}">${ready?amount(r.earned):s.count<12?'بانتظار اكتمال السنة':'بانتظار نتائج المؤشرات'}</strong>
+ <div class="year-line">سقف الحافز السنوي ${amount(rules.cap)}</div>
+ <a class="yr-jump" href="${focus?'#annual-settings':'#annual-bonus'}">${focus?'ضبط أهداف السنة وأوزانها':'عرض التقييم السنوي'} ${icon('left')}</a></div>`;
+ return `<section class="yr-top">${focus?bonus+month:month+bonus}</section>`
+}
+function yearHome(a){
+ const s=a.summary;
+ const summaries=s.rows.map(v=>`<tr><td><b>${esc(v.name)}</b>${v.avgOnly?'<span class="small"> · متوسط</span>':''}</td><td data-l="الفعلي">${display(v,v.actual)}</td><td data-l="الأشهر المحققة">${n(v.hits)} من ${n(v.count)}</td></tr>`).join('');
+ return `${yearIntro(a,false)}<p class="year-caption">${s.count===12?'اكتملت بيانات الأشهر كلها.':'الملخص يشمل الأشهر المكتملة فقط. الأشهر الناقصة لا تحسب صفرا.'} الحافز السنوي منفصل عن مجموع الحوافز الشهرية.</p>
+ <div class="year-tiles">${yearTiles(s)}</div>
+ <div class="year-lower"><section class="panel"><div class="tableHead"><h2>أداء المؤشرات خلال السنة</h2></div>
+ ${summaries?`<table class="year-summary"><thead><tr><th>المؤشر</th><th>النتيجة</th><th>أشهر تحقق الهدف</th></tr></thead><tbody>${summaries}</tbody></table>
+ <p class="year-note">نحسب نسب الربح والتكاليف من مجموع المبيعات للفترة نفسها. ونحسب متوسط النسب التشغيلية من الأشهر التي سجلت فيها.</p>`:'<p class="blank">أكمل بيانات شهر لعرض النتائج هنا.</p>'}
+ </section>${yearCalendar(s)}</div>`
+}
+function isManual(r){return r.id.startsWith('annual')}
+function sourceName(r){return isManual(r)?'إدخال سنوي':r.unit==='ratio'?'نسبة من مجموع المبيعات':r.unit==='pct'?'متوسط الأشهر':'مجموع الأشهر'}
+function annualBonus(a){
+ const {summary:s,result:r,ready}=a;
+ const pending=s.count<12?'تظهر النتائج المتاحة حتى الآن. يحسب الحافز السنوي بعد اكتمال 12 شهرا وجميع المؤشرات السنوية.':'أكمل المؤشرات الناقصة لاحتساب الحافز السنوي.';
+ const entries=r.rows.map(row=>`<tr class="tap" data-year-item="${esc(row.id)}">
+  <td><button class="rowbtn"><b>${esc(row.name)}</b></button><small class="source">${sourceName(row)}</small></td>
+  <td data-l="هدف السنة"><bdi dir="ltr">${row.dir==='min'?'≥':'≤'} ${display(row,row.target)}</bdi></td>
+  <td data-l="الفعلي"><b>${display(row,row.actual)}</b></td><td data-l="الوزن">${n(row.weight,'%')}</td>
+  <td data-l="الحصة">${amount(row.possible)}</td><td data-l="المحتسب">${ready?amount(row.earned):'—'}</td>
+  <td class="state">${ready?tag(row):row.actual==null?'<span class="tag empty">ناقص</span>':'<span class="small">قيد المتابعة</span>'}</td></tr>`).join('');
+ return `${yearIntro(a,true)}
+ <p class="year-caption">${ready?'تعتمد النتيجة على أهداف السنة وأوزانها فقط. لا يضاف مجموع الحوافز الشهرية إلى هذا المبلغ.':pending}</p>
+ <section class="panel"><div class="tableHead"><h2>مؤشرات التقييم السنوي</h2><a href="#annual-settings" class="link">${icon('tune')} إعدادات السنة</a></div>
+ <table class="annual-details"><thead><tr><th>المؤشر</th><th>هدف السنة</th><th>الفعلي حتى الآن</th><th>الوزن</th><th>الحصة الكاملة</th><th>المحتسب</th><th>الحالة</th></tr></thead><tbody>${entries}</tbody></table>
+ <p class="year-note">اضغط على المؤشر لمعرفة مصدر النتيجة وحدود الاستحقاق. حصة المؤشر تساوي وزنه من سقف الحافز السنوي.</p></section>`
+}
+function yearDetail(id){
+ const {result,summary,ready}=annualState(),r=result.rows.find(q=>q.id===id);if(!r)return;
+ const coverage=summary.rows.find(q=>q.id===id)?.count||0;
+ const pairs=[['مصدر النتيجة',sourceName(r)],['الفعلي حتى الآن',display(r,r.actual)],['الهدف السنوي',condition(r,r.target)],['حد نصف الحصة',r.partial==null?'غير مفعل':condition(r,r.partial)],['الوزن السنوي',n(r.weight,'%')],['الحصة الكاملة',amount(r.possible)],['الحافز المحتسب',ready?amount(r.earned):'قيد المتابعة']];
+ openModal(esc(r.name),`<p class="tip">${isManual(r)?'أدخل نتيجة هذا المؤشر مرة في السنة.':'تتوفر بيانات هذا المؤشر في '+coverage+' من '+summary.count+' من الأشهر المكتملة. لتصحيح القيم افتح الشهر المعني.'}</p>${pairs.map(([k,v])=>`<div class="hrow metricLine"><span class="sub">${k}</span><b>${v}</b></div>`).join('')}`, isManual(r)?'<button id="manualEntry" class="primary">إدخال النتائج السنوية</button>':'<a class="btn primary" href="#annual">استعراض الأشهر</a>');
+ if(isManual(r))$('#manualEntry').onclick=annualEntry;
+}
+function annualEntry(){
+ const rules=structuredClone(annualRules()),items=rules.items.filter(isManual);
+ const note='تنتقل نتائج المؤشرات المرتبطة بالأشهر تلقائيا. يمكنك إضافة مؤشرات تقاس مرة في السنة من إعدادات السنة.';
+ if(!items.length){
+   openModal('نتائج سنة '+year,`<p>${note}</p>`,'<a class="btn" href="#annual" id="toMonths">استعراض الأشهر</a><a class="btn primary" href="#annual-settings">إضافة مؤشر سنوي</a>');
+   $('#toMonths').onclick=()=>dlg.close();return;
+ }
+ openModal('نتائج سنة '+year,`<p class="tip">أدخل نتائج المؤشرات السنوية المستقلة فقط. أدخل المبالغ دون الضريبة.</p>
+ <form class="fields" id="manualYear">${items.map((r,i)=>`<label class="field"><span>${esc(r.name)}<small>${r.unit==='pct'?'%':r.unit==='count'?'عدد':r.unit==='ratio'?'مبلغ':' '}</small></span>${inputNum(r.value,`name="a${i}" data-min="0" data-max="${r.unit==='pct'?100:999999999999}"`,false,!['pct','count'].includes(r.unit))}</label>`).join('')}</form>`,buttons('حفظ نتائج السنة'),()=>{
+   const form=$('#manualYear');items.forEach((r,i)=>r.value=numericValue(form.elements['a'+i]));if(!form.reportValidity())return;
+   saveYear(rules);dlg.close();render();toast('تم حفظ نتائج السنة')
+ });
+ const form=$('#manualYear');form.onsubmit=e=>e.preventDefault();form.oninput=e=>{editNumber(e);numericValue(e.target)}
+}
+
 function get(k){return data[k]||model[k]}
 function current(){return get(m)}
 function toast(t){clearTimeout(timer);$('#toast').textContent=t;$('#toast').classList.add('show');timer=setTimeout(()=>$('#toast').classList.remove('show'),3300)}
 function save(){try{localStorage.setItem(storeKey,JSON.stringify({m,data}))}catch{storageWarning()}}
 function commit(v){data[m]=v;save();render()}
-function go(k){if(!get(k))data[k]=blank(current());m=k;filter='all';save();dlg.close();render()}
+function go(k){if(!get(k))data[k]=blank(current());m=k;year=m.slice(0,4);filter='all';save();dlg.close();render()}
 function openModal(title,html,foot='',ok=null){
   dlg.innerHTML=`<div class="hrow dlgHead"><h2 id="modalTitle">${title}</h2><button class="icon" data-close aria-label="إغلاق">${icon('close')}</button></div><div class="dlgBody">${html}</div>${foot?'<div class="flex dlgFoot">'+foot+'</div>':''}`;
   if(!dlg.open)dlg.showModal();
@@ -61,9 +160,9 @@ function periods(y=+m.slice(0,4)){
   openModal('اختر الشهر',`<div class="hrow"><button class="icon" id="prev" aria-label="السنة السابقة" ${y<=2000?'disabled':''}>${icon('right')}</button><b class="n">${y}</b><button class="icon" id="next" aria-label="السنة التالية" ${y>=2099?'disabled':''}>${icon('left')}</button></div><div class="monthGrid">${opts}</div><p class="small separate">الشهر الجديد يبدأ بأهداف الشهر المعروض دون نقل نتائجه.</p>`);
   $('#prev').onclick=()=>periods(y-1);$('#next').onclick=()=>periods(y+1)
 }
-$('#period').onclick=()=>periods();
-$('#info').onclick=()=>openModal('عن هذه النسخة',`<p>تجربة لقياس أداء المدير التنفيذي في جميع الفروع. الأرقام والأوزان والملاحظات أمثلة افتراضية، ومبالغ الحوافز تقديرية.</p><p>اختر شهر التقرير ثم أدخل النتائج. يحصل كل مؤشر على كامل حصته عند بلوغ الهدف، أو نصفها عند بلوغ الحد الجزئي إن وجد، أو صفر فيما دون ذلك.</p><p>التغييرات محفوظة في هذا المتصفح فقط دون مزامنة أو حسابات مستخدمين. استخدم بيانات تجريبية فقط. يمكنك طباعة التقرير أو حفظه بصيغة PDF.</p>`,'<button data-close class="primary">فهمت</button>');
-$('#print').onclick=()=>{if(page==='settings'){location.hash='home';setTimeout(()=>window.print(),180)}else window.print()};
+$('#period').onclick=()=>annual?years():periods();
+$('#info').onclick=()=>openModal('عن هذه النسخة',`<p>تجربة لقياس أداء المدير التنفيذي في جميع الفروع. الأرقام والأوزان والملاحظات أمثلة افتراضية، ومبالغ الحوافز تقديرية.</p><p>اختر شهر التقرير ثم أدخل النتائج. يحصل كل مؤشر على كامل حصته عند بلوغ الهدف، أو نصفها عند بلوغ الحد الجزئي إن وجد، أو صفر فيما دون ذلك.</p><p>يعرض ملخص السنة الأشهر المكتملة. الحافز السنوي له أهدافه وأوزانه وسقفه المستقل. يتطلب احتسابه اكتمال 12 شهرا وجميع نتائج السنة.</p><p>التغييرات محفوظة في هذا المتصفح فقط دون مزامنة أو حسابات مستخدمين. استخدم بيانات تجريبية فقط. يمكنك طباعة التقرير أو حفظه بصيغة PDF.</p>`,'<button data-close class="primary">فهمت</button>');
+$('#print').onclick=()=>{if(page==='settings'){location.hash=annual?'annual':'home';setTimeout(()=>window.print(),180)}else window.print()};
 function hero(c){
  const s=c.score, t=c.rows.length, waves=Array.from({length:22},(_,i)=>`<path d="M-20 ${36+i*5} C105 ${33+i*6} 103 ${265-i*4} 265 ${223-i} S515 ${104+i*6} 780 ${240+i*4}"/>`).join('');
  return `<section class="hero panel">
@@ -182,17 +281,17 @@ function entry(){
  function preview(){const c=calculate(readValues());$('#preview').innerHTML=c.missing?`<span>مؤشرات بانتظار البيانات</span><b>${c.missing}</b>`:`<span>تقييم الأداء <b>${n(c.score,'%')}</b></span><b>${amount(c.earned)}</b>`}
  $('#values').oninput=event=>{editNumber(event);preview()};$('#values').onsubmit=e=>e.preventDefault();preview()
 }
-$('#entry').onclick=entry;
+$('#entry').onclick=()=>annual?annualEntry():entry();
 function settings(){
- edit=structuredClone(current());
- return `<form id="rules" class="panel settings"><div class="hrow control"><div><h2>أهداف ${monthName(m)}</h2><p class="sub">تطبق التعديلات على هذا الشهر فقط. اجعل مجموع الأوزان 100%.</p></div><label class="field">سقف الحافز${inputNum(edit.cap,'id="cap" data-min="0" data-max="99999999" required',false,true)}</label></div>
- <p class="tip separate">اضبط الهدف الكامل، ثم الحد الذي يمنح نصف حصة المؤشر. يمكن ترك حد النصف فارغا. النسب المالية محسوبة من المبيعات.</p>
- <div id="configs"></div><button type="button" id="add" class="link separate">${icon('plus')} إضافة مؤشر</button>
+ edit=structuredClone(annual?annualRules():current());
+ return `<form id="rules" class="panel settings"><div class="hrow control"><div><h2>أهداف ${annual?year:monthName(m)}</h2><p class="sub">${annual?'هذه الأهداف مستقلة عن الأهداف الشهرية.':'تطبق التعديلات على هذا الشهر فقط.'} اجعل مجموع الأوزان 100%.</p></div><label class="field">سقف الحافز ${annual?'السنوي':'الشهري'}${inputNum(edit.cap,'id="cap" data-min="0" data-max="99999999" required',false,true)}</label></div>
+ <p class="tip separate">${annual?'تنتقل النتائج المالية والتشغيلية من الأشهر المكتملة. أضف مؤشرا سنويا لإدخال نتيجته يدويا. ':''}اضبط الهدف الكامل، ثم الحد الذي يمنح نصف حصة المؤشر. يمكن ترك حد النصف فارغا. النسب المالية محسوبة من المبيعات.</p>
+ <div id="configs"></div><button type="button" id="add" class="link separate">${icon('plus')} ${annual?'إضافة مؤشر سنوي':'إضافة مؤشر'}</button>
  <div class="summary hrow separate"><b id="weightSum"></b><div class="flex"><button type="button" id="cancel">تراجع</button><button type="submit" class="primary">حفظ المؤشرات</button></div></div></form>`
 }
 function configs(){
  $('#configs').innerHTML=edit.items.map((r,i)=>`<div class="config">
- <div class="first">${r.id.startsWith('added')?`<label class="field">اسم المؤشر<input required maxlength="42" data-key="name" value="${esc(r.name)}"></label>`:'<b>'+esc(r.name)+'</b>'}${pct(r)||r.unit==='count'?'<div class="caption">'+unit(r)+(r.unit==='ratio'?' من المبيعات':'')+'</div>':''}</div>
+ <div class="first">${(isManual(r)||(!annual&&r.id.startsWith('added')))?`<label class="field">اسم المؤشر<input required maxlength="42" data-key="name" value="${esc(r.name)}"></label>`:'<b>'+esc(r.name)+'</b>'}${annual?'<div class="caption">'+sourceName(r)+' · '+unit(r)+'</div>':pct(r)||r.unit==='count'?'<div class="caption">'+unit(r)+(r.unit==='ratio'?' من المبيعات':'')+'</div>':''}</div>
  <label class="field">نوع الهدف<select data-key="dir"><option value="min" ${r.dir==='min'?'selected':''}>حد أدنى</option><option value="max" ${r.dir==='max'?'selected':''}>حد أقصى</option></select></label>
  <label class="field">الهدف الكامل${inputNum(r.target,`required data-key="target" data-max="${r.unit==='pct'?100:999999999999}" data-min="0"`,false,!pct(r)&&r.unit!=='count')}</label>
  <label class="field">حد النصف${inputNum(r.partial,`data-key="partial" data-max="${r.unit==='pct'?100:999999999999}" data-min="0" placeholder="اختياري"`,false,!pct(r)&&r.unit!=='count')}</label>
@@ -214,29 +313,60 @@ function syncConfig(){
 function activateConfig(){
  configs();const form=$('#rules');form.oninput=event=>{editNumber(event);syncConfig()};
  form.onsubmit=e=>{e.preventDefault();if(!syncConfig()){toast('يجب أن يساوي مجموع الأوزان 100%');return}if(!form.reportValidity())return;
- data[m]=edit;save();location.hash='home';toast('تم حفظ أهداف الشهر')};
+ if(annual){saveYear(edit);location.hash='annual-bonus';toast('تم حفظ أهداف سنة '+year)}
+ else{data[m]=edit;save();location.hash='home';toast('تم حفظ أهداف الشهر')}};
  $('#cancel').onclick=()=>render();
- $('#add').onclick=()=>openModal('إضافة مؤشر',`<div class="fields"><label class="field wide">اسم المؤشر<input id="newName" maxlength="42" required placeholder="مثال، رضا العملاء"></label><label class="field wide">وحدة القياس<select id="newUnit"><option value="pct">نسبة مئوية</option><option value="count">عدد</option><option value="money">ريال سعودي</option><option value="ratio">مبلغ يحسب كنسبة من المبيعات</option></select></label></div>`,buttons('إضافة'),()=>{
+ $('#add').onclick=()=>{
+ const choices=annual?annualSummary().rows.filter(row=>!edit.items.some(item=>item.id===row.id||item.name===row.name)):[];
+ const source=choices.length?`<label class="field wide">مصدر النتيجة<select id="source"><option value="">إدخال سنوي مستقل</option>${choices.map((row,i)=>'<option value="'+i+'">'+esc(row.name)+' · من الأشهر</option>').join('')}</select></label>`:'';
+ openModal(annual?'إضافة مؤشر سنوي':'إضافة مؤشر',`<div class="fields">${source}<label class="field wide">اسم المؤشر<input id="newName" maxlength="42" required placeholder="مثال، رضا العملاء"></label><label class="field wide">وحدة القياس<select id="newUnit"><option value="pct">نسبة مئوية</option><option value="count">عدد</option><option value="money">ريال سعودي</option><option value="ratio">مبلغ يحسب كنسبة من المبيعات</option></select></label></div>`,buttons('إضافة'),()=>{
+ const sourceIndex=$('#source')?.value;
+ if(sourceIndex){
+  const row=choices[Number(sourceIndex)];
+  edit.items.push({name:row.name,id:row.id,dir:'min',unit:row.unit,value:null,target:null,weight:null,partial:null,note:'',decision:false,hint:''});
+  dlg.close();configs();$('#add').scrollIntoView({block:'center'});return;
+ }
  const el=$('#newName'),name=el.value.trim();if(!name||edit.items.some(r=>r.name===name)){el.setCustomValidity('اكتب اسما جديدا للمؤشر');el.reportValidity();el.oninput=()=>el.setCustomValidity('');return}
- edit.items.push({name,id:'added'+Date.now(),dir:'min',unit:$('#newUnit').value,value:null,target:null,weight:null,partial:null,note:'',decision:false,hint:'مؤشر مضاف لهذا الشهر.'});dlg.close();configs();$('#add').scrollIntoView({block:'center'})
+ edit.items.push({name,id:(annual?'annual':'added')+Date.now(),dir:'min',unit:$('#newUnit').value,value:null,target:null,weight:null,partial:null,note:'',decision:false,hint:annual?'مؤشر سنوي مستقل.':'مؤشر مضاف لهذا الشهر.'});dlg.close();configs();$('#add').scrollIntoView({block:'center'})
  });
- form.onclick=e=>{let b=e.target.closest('[data-remove]');if(!b)return;let i=+b.dataset.remove;openModal('حذف المؤشر',`<p>سيحذف مؤشر «${esc(edit.items[i].name)}» ونتيجته من هذا الشهر عند حفظ المؤشرات.</p>`,buttons('حذف من القائمة'),()=>{edit.items.splice(i,1);dlg.close();configs()})}
+ if(choices.length)$('#source').onchange=()=>{
+   const selected=$('#source').value!=='';
+   for(const key of ['#newName','#newUnit'])$(key).closest('label').style.display=selected?'none':'';
+ };
+ };
+ form.onclick=e=>{let b=e.target.closest('[data-remove]');if(!b)return;let i=+b.dataset.remove;openModal('حذف المؤشر',`<p>سيحذف مؤشر «${esc(edit.items[i].name)}» ونتيجته من ${annual?'هذه السنة':'هذا الشهر'} عند حفظ المؤشرات.</p>`,buttons('حذف من القائمة'),()=>{edit.items.splice(i,1);dlg.close();configs()})}
 }
 function render(){
- page=['bonus','settings'].includes(location.hash.slice(1))?location.hash.slice(1):'home';
- document.querySelectorAll('nav a').forEach(a=>{a.classList.toggle('active',a.hash==='#'+page);if(a.hash==='#'+page)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
- $('#title').textContent={home:'أداء المدير التنفيذي',bonus:'كشف الحافز الشهري',settings:'إدارة المؤشرات'}[page];
- $('#subtitle').textContent='مطاعم بحري   /   جميع الفروع   ·   '+monthName(m);
- $('#period').innerHTML=icon('calendar')+monthName(m)+icon('down');
+ const hash=location.hash.slice(1);
+ annual=['annual','annual-bonus','annual-settings'].includes(hash);
+ page=['annual-bonus','bonus'].includes(hash)?'bonus':['annual-settings','settings'].includes(hash)?'settings':'home';
+ const destinations=annual?['annual','annual-bonus','annual-settings']:['home','bonus','settings'];
+ const labels=annual?['ملخص السنة','الحافز السنوي','المؤشرات']:['نظرة عامة','كشف الحافز','المؤشرات'];
+ document.querySelectorAll('nav a').forEach((a,i)=>{
+   a.href='#'+destinations[i];a.innerHTML=icon(a.dataset.icon)+labels[i];
+   const selected=page===['home','bonus','settings'][i];a.classList.toggle('active',selected);
+   if(selected)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')
+ });
+ const yearlyHash=page==='home'?'annual':'annual-'+page;
+ $('#frequency').innerHTML=`<a href="#${page}" ${annual?'':'aria-current="true"'}>شهري</a><a href="#${yearlyHash}" ${annual?'aria-current="true"':''}>سنوي</a>`;
+ $('#title').textContent=(annual?{home:'ملخص السنة',bonus:'التقييم والحافز السنوي',settings:'مؤشرات السنة'}:{home:'أداء المدير التنفيذي',bonus:'كشف الحافز الشهري',settings:'إدارة المؤشرات الشهرية'})[page];
+ const period=annual?year:monthName(m);
+ $('#subtitle').textContent='مطاعم بحري   /   جميع الفروع   ·   '+period;
+ $('#period').innerHTML=icon('calendar')+period+icon('down');
  $('#entry').style.display=page==='settings'?'none':'';
- $('#saved').textContent=(data[m]?'تعديلات محلية':'بيانات افتراضية')+' · الحفظ على هذا المتصفح فقط';
+ $('#entry').innerHTML=icon('edit')+(annual?'نتائج السنة':'إدخال النتائج');
+ const modified=annual?(yearly[year]||Object.keys(data).some(k=>k.startsWith(year+'-'))):data[m];
+ $('#saved').textContent=(modified?'تعديلات محلية':'بيانات افتراضية')+' · الحفظ على هذا المتصفح فقط';
+ if(page==='settings'){screen.innerHTML=settings();activateConfig();return}
+ if(annual){const a=annualState();screen.innerHTML=page==='bonus'?annualBonus(a):yearHome(a);return}
  const c=calculate(current());
- screen.innerHTML=page==='settings'?settings():page==='bonus'?bonusView(c):`<div class="grid">${hero(c)}${watch(c)}${table(c)}<aside class="stack">${moneyPane(c)}${chart()}</aside></div>`;
- if(page==='settings')activateConfig();
+ screen.innerHTML=page==='bonus'?bonusView(c):`<div class="grid">${hero(c)}${watch(c)}${table(c)}<aside class="stack">${moneyPane(c)}${chart()}</aside></div>`;
 }
 document.addEventListener('click',e=>{
- const btn=e.target.closest('[data-month],[data-id],[data-filter],#watchAll,[data-print]');if(!btn)return;
- if(btn.dataset.month)go(btn.dataset.month);
+ const btn=e.target.closest('[data-open-month],[data-year-item],[data-month],[data-id],[data-filter],#watchAll,[data-print]');if(!btn)return;
+ if(btn.dataset.openMonth){go(btn.dataset.openMonth);location.hash='home'}
+ else if(btn.dataset.yearItem)yearDetail(btn.dataset.yearItem);
+ else if(btn.dataset.month)go(btn.dataset.month);
  else if(btn.dataset.id)detail(btn.dataset.id);
  else if(btn.hasAttribute('data-print'))window.print();
  else{filter=btn.dataset.filter||'watch';render();$('#results').scrollIntoView({block:'nearest'})}
