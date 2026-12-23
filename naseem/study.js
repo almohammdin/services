@@ -24,18 +24,29 @@ function redraw(){if(!frame)frame=requestAnimationFrame(paint)}
 window.addEventListener('scroll',redraw,{passive:true});window.addEventListener('resize',()=>{toggleNav(false);redraw()});window.addEventListener('load',redraw);new ResizeObserver(redraw).observe(document.body);redraw();
 const choose=(which,fn)=>{const buttons=list('button',id(which));for(const b of buttons)b.onclick=()=>{buttons.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));fn(b.dataset)};fn(buttons[0].dataset)};
 choose('routeBtns',({view})=>list('.route').forEach(r=>r.hidden=r.id!==view));
-function convert(){const n=id('inch');let x=n.valueAsNumber;const ok=Number.isFinite(x)&&x>0&&x<=1000;id('diam').textContent=ok?(x*2.54).toFixed(2):'—';id('circ').textContent=ok?(x*2.54*Math.PI).toFixed(2):'—'}
-id('inch').oninput=convert;convert();
+function latin(s){return s.replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632)).replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-1776)).replace(/٫/g,'.').replace(/٬/g,',').replace(/[،]/g,',')}
+function readNumber(field){
+ const s=latin(field.value).trim();
+ if(!/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{0,2})?$/.test(s))return NaN;
+ return Number(s.replace(/,/g,''));
+}
+function connectNumber(input,handler){
+ input.addEventListener('input',()=>{const v=latin(input.value);if(v!==input.value)input.value=v;handler()});
+ input.addEventListener('focus',()=>{if(Number.isFinite(readNumber(input)))input.value=input.value.replace(/,/g,'')});
+ input.addEventListener('blur',()=>{const v=readNumber(input);if(Number.isFinite(v))input.value=fmt(v,2);handler()});
+}
+function convert(){const n=id('inch');let x=readNumber(n);const ok=Number.isFinite(x)&&x>0&&x<=1000;id('diam').textContent=ok?(x*2.54).toFixed(2):'—';id('circ').textContent=ok?(x*2.54*Math.PI).toFixed(2):'—'}
+connectNumber(id('inch'),convert);convert();
 const fields=list('#calc input');
 function calculate(){
- const [q,o,a,h,r,p]=fields.map(x=>x.valueAsNumber);
- const error=fields.some(x=>!Number.isFinite(x.valueAsNumber)||!x.validity.valid)?'أدخل قيما غير سالبة، وأعدادا صحيحة للأشجار. نسبة الاحتياطي بين 0 و100.':o>q?'ما يوفره المالك لا يمكن أن يتجاوز المطلوب.':h>a?'المحجوز لا يمكن أن يتجاوز العدد المطابق.':![q,o,a,h].every(Number.isSafeInteger)||!Number.isSafeInteger(Math.round(p*100))||p*a>Number.MAX_SAFE_INTEGER?'أدخل أعدادا أصغر للحساب بدقة.':'';
+ const [q,o,a,h,r,p]=fields.map(readNumber);
+ const error=![q,o,a,h].every(Number.isInteger)||!Number.isFinite(p)||!Number.isFinite(r)||r>100?'أدخل قيما غير سالبة، وأعدادا صحيحة للأشجار. نسبة الاحتياطي بين 0 و100.':o>q?'ما يوفره المالك لا يمكن أن يتجاوز المطلوب.':h>a?'المحجوز لا يمكن أن يتجاوز العدد المطابق.':![q,o,a,h].every(Number.isSafeInteger)||!Number.isSafeInteger(Math.round(p*100))||p*a>Number.MAX_SAFE_INTEGER?'أدخل أعدادا أصغر للحساب بدقة.':'';
  id('calcerr').textContent=error;id('results').hidden=!!error;if(error)return;
- const need=q-o,keep=Math.ceil((a-h)*Math.round(r*10)/1000),can=Math.min(need,a-h-keep),percent=need?can/need*100:0;
+ const need=q-o,keep=Math.ceil((a-h)*Math.round(r*100)/10000),can=Math.min(need,a-h-keep),percent=need?can/need*100:0;
  for(const [k,x] of Object.entries({need,can,gap:need-can,worth:can*p}))id(k).textContent=fmt(x,2);
  id('coverage').style.width=percent+'%';
  id('calctext').textContent=need?'تغطية '+fmt(percent,1)+'% من الطلب الخارجي، بعد الاحتفاظ بعدد '+fmt(keep)+' للاستبدال.':'المشروع يغطي كامل احتياجه من مخزونه.'}
-fields.forEach(x=>x.oninput=calculate);id('reset').onclick=()=>{fields.forEach(x=>x.value=x.defaultValue);calculate()};calculate();
+fields.forEach(x=>{if(x.dataset.step==='1')x.inputMode='numeric';connectNumber(x,calculate)});id('reset').onclick=()=>{fields.forEach(x=>x.value=fmt(Number(x.defaultValue),2));calculate()};fields.forEach(x=>x.value=fmt(readNumber(x),2));calculate();
 const events=list('.event');choose('evBtns',({area})=>{events.forEach(e=>e.hidden=area!=='الكل'&&area!==e.dataset.area);id('saveDates').lastElementChild.textContent='حفظ '+events.filter(e=>!e.hidden).length+' من المواعيد'});
 const safe=s=>s.replace(/\\/g,'\\\\').replace(/\n/g,'\\n').replace(/[,;]/g,m=>'\\'+m);
 function foldLine(s){let line='',count=0;const encoder=new TextEncoder();for(const ch of s){const size=encoder.encode(ch).length;if(count+size>74){line+='\r\n ';count=1}line+=ch;count+=size}return line}
