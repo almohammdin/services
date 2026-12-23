@@ -4,8 +4,24 @@ const $=s=>document.querySelector(s), all=s=>Array.from(document.querySelectorAl
 const ic=id=>`<svg class="i" aria-hidden="true"><use href="#${id}"/></svg>`;
 const pin=$('#pass'), message=$('#message'), go=$('#go');
 const month='يناير فبراير مارس أبريل مايو يونيو يوليو أغسطس سبتمبر أكتوبر نوفمبر ديسمبر'.split(' ');
-const tabs=['نظرة عامة','أداء المواقع','القوة والضعف','المقارنة المرجعية'];
-const state={tab:0,scope:'all',yr:2026,range:'auto',chart:'flow',sort:'s',history:'s'};
+const tabs=['الأداء المالي','أداء المواقع','أرقام من السوق','تحليل سوات'];
+const marketRoute=()=>/\/market\/(index\.html)?$/.test(location.pathname);
+const rootURL=new URL('.',document.currentScript.src);
+function switchPage(id){
+ const path=id===2?'market/':'./';
+ const to=new URL(path,rootURL);
+ to.search=location.search;
+ to.hash=location.hash;
+ if(location.pathname!==to.pathname)history.pushState({section:id},'',to);
+ else history.replaceState({section:id},'',to);
+ state.tab=id;render(true);
+}
+window.addEventListener('popstate',e=>{
+ const i=e.state?.section;
+ state.tab=marketRoute()?2:[0,1,3].includes(i)?i:3;
+ if(isOpen)render(true);
+});
+const state={tab:marketRoute()?2:3,scope:'all',yr:2026,range:'auto',chart:'flow',sort:'s',history:'s'};
 const palette=['#02784b','#cd9d58','#51aa80','#498293','#a2b962','#7d6545','#b4cbbf'];
 let data=null,lastAction=Date.now(),isOpen=false;
 const raw=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
@@ -19,6 +35,7 @@ pin.oninput=()=>{entered();message.textContent=''};
 pin.onclick=()=>pin.setSelectionRange(pin.value.length,pin.value.length);
 entered();
 function lock(){
+ clearNotes();
  isOpen=false;data=null;$('#main').replaceChildren();$('#app').hidden=true;$('#gate').hidden=false;
  pin.value='';entered();window.scrollTo(0,0);
 }
@@ -35,13 +52,16 @@ $('#login').onsubmit=async e=>{
  if(!window.crypto?.subtle){message.textContent='افتح الرابط في متصفح محدث باستخدام اتصال آمن.';return}
  go.disabled=true;pin.readOnly=true;go.textContent='جار فتح اللوحة…';message.textContent='';
  try{
-  const response=await fetch('report.json',{cache:'no-store',referrerPolicy:'no-referrer'});
+  const response=await fetch(new URL('report.json?v=2',rootURL).href,{cache:'no-store',referrerPolicy:'no-referrer'});
   if(!response.ok)throw Error('fetch');
   const v=await response.json();
   const master=await crypto.subtle.importKey('raw',new TextEncoder().encode(fragment()+'.'+pin.value),'PBKDF2',false,['deriveKey']);
   const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:raw(v.salt),iterations:v.rounds,hash:'SHA-256'},master,{name:'AES-GCM',length:256},false,['decrypt']);
   const decoded=await crypto.subtle.decrypt({name:'AES-GCM',iv:raw(v.iv)},key,raw(v.content));
-  data=JSON.parse(new TextDecoder().decode(decoded));pin.value='';entered();pin.blur();
+  const parsed=JSON.parse(new TextDecoder().decode(decoded));
+  pin.value='';entered();pin.blur();
+  await readNotes(master);
+  data=parsed;
   isOpen=true;lastAction=Date.now();$('#gate').hidden=true;$('#app').hidden=false;
   render(true);
  }catch(err){
@@ -143,18 +163,120 @@ function periodStory(v){
  const best=ms.filter(m=>m.c.s!=null).sort((a,b)=>b.c.s-a.c.s)[0];
  return `<div class="insight">${ic('leaf')}<div><h3>${line}</h3><p>${extra}${!only&&best&&best.c.s>0?' أعلى مبيعات في '+best.label+' بقيمة '+money(best.c.s)+'.':''}</p></div></div>`;
 }
+// Notes are stored only on this device, separately from the published report.
+const noteId='alnaseem.swot.v1';
+let noteKey=null, notes=['','','',''], noteStatus='',noteReady=false, noteVersion=null,editDraft=null;
+function clearNotes(){
+ noteKey=null;notes=['','','',''];noteReady=false;noteVersion=null;editDraft=null;noteStatus='';
+}
+const enc=new TextEncoder(),b64=a=>btoa(String.fromCharCode(...new Uint8Array(a)));
+const noteParams=iv=>({name:'AES-GCM',iv,additionalData:enc.encode(noteId)});
+async function readNotes(master){
+ clearNotes();
+ try{
+  noteVersion=localStorage.getItem(noteId);
+  const record=noteVersion?JSON.parse(noteVersion):null;
+  const salt=record?raw(record.salt):crypto.getRandomValues(new Uint8Array(24));
+  const key=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',iterations:950000,salt},master,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+  if(record){
+   const plain=await crypto.subtle.decrypt(noteParams(raw(record.iv)),key,raw(record.data));
+   const rows=JSON.parse(new TextDecoder().decode(plain));
+   if(rows.length!==4||!rows.every(t=>typeof t==='string'&&t.length<=1600))throw Error();
+   notes=rows;
+  }
+  noteKey={key,salt};noteReady=true;
+ }catch{noteStatus='تعذر فتح الملاحظات المحلية. يمكنك نسخ نقاطك دون حفظها على الجهاز.'}
+}
+async function saveNotes(){
+ const response=$('#swStatus'),button=$('#saveNote');
+ if(!isOpen||!noteReady||!noteKey||!response||button.disabled)return;
+ const ref=noteKey,rows=all('.sw-input').map(el=>el.value.trim());
+ if(rows.length!==4)return;
+ button.disabled=true;
+ try{
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const payload=await crypto.subtle.encrypt(noteParams(iv),ref.key,enc.encode(JSON.stringify(rows)));
+  if(ref!==noteKey||!isOpen)return;
+  if(localStorage.getItem(noteId)!==noteVersion){response.textContent='تغيرت الملاحظات في نافذة أخرى. انسخ إضافاتك ثم أعد فتح اللوحة.';return}
+  const value=JSON.stringify({iv:b64(iv),salt:b64(ref.salt),data:b64(payload)});
+  localStorage.setItem(noteId,value);noteVersion=value;notes=rows;editDraft=null;
+  response.textContent='حفظت الإضافات على هذا المتصفح فقط.';
+  all('.sw-extra').forEach((el,i)=>{el.hidden=!notes[i];el.textContent=notes[i]});
+ }catch{response.textContent='تعذر الحفظ على الجهاز. استخدم النسخ للاحتفاظ بالملاحظات.'}
+ finally{button.disabled=false}
+}
+function safe(s){return String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')}
+function swText(){
+ const s=data.swot;
+ return ['تحليل سوات | مشاتل النسيم',s.basis,s.intro,s.summary,s.quantity+' '+s.unit+' · '+s.caveat,
+ ...s.groups.map((g,i)=>g.name+'\n'+g.points.map(t=>'• '+t[0]).join('\n')+((editDraft||notes)[i]?'\nإضافات الفريق\n'+(editDraft||notes)[i]:'')),
+ 'للنقاش مع الفريق\n'+s.questions.map(t=>'• '+t[0]+' '+t[2]).join('\n')].join('\n\n');
+}
+async function copySwot(){
+ const value=swText(),status=$('#copyState'),fallback=$('#copyBox');
+ try{await navigator.clipboard.writeText(value);status.textContent='نسخت الخلاصة مع الإضافات.';fallback.hidden=true}
+ catch{status.textContent='حدد النص وانسخه.';fallback.hidden=false;fallback.value=value;fallback.focus();fallback.select()}
+}
+function swot(){
+ const s=data.swot;
+ const grid=s.groups.map((g,i)=>`<article class="panel sw-cell sw-${i}">
+ <div class="sw-head"><span aria-hidden="true">${'SWOT'[i]}</span><div><h2>${g.name}</h2><p class="sub">${g.source}</p></div><small>${g.points.length} نقاط</small></div>
+ ${g.points.map(x=>`<details class="sw-point"><summary>${x[0]}${ic('down')}</summary><p>${x[1]}</p></details>`).join('')}
+ <div class="sw-extra" ${notes[i]?'':'hidden'}>${safe(notes[i])}</div></article>`).join('');
+ return `<section class="swot">
+ <div class="sw-intro"><div><h2>${s.intro}</h2><p>${s.summary}</p></div><aside><bdi dir="ltr">${s.quantity}</bdi> <b>${s.unit}</b><p>${s.caveat}</p></aside></div>
+ <div class="row sw-tools"><p>${s.basis}</p><div><button class="sw-btn" id="foldSw">عرض التفاصيل</button><button class="sw-btn" id="editSw">إضافة ملاحظة</button><button class="sw-btn sw-copy" id="copySw">نسخ الخلاصة</button></div></div>
+ <div class="sw-response"><p role="status" id="copyState"></p><textarea readonly id="copyBox" aria-label="الخلاصة" hidden></textarea></div>
+ <div class="sw-grid">${grid}</div>
+ <details class="panel sw-notes" id="swNotes" ${editDraft?'open':''}><summary>ملاحظات الفريق</summary>
+ <p class="sub">كل سطر ملاحظة مستقلة. تحفظ الإضافات مشفرة في هذا المتصفح فقط. استخدم «نسخ الخلاصة» لجمعها مع نقاط التحليل ومشاركتها مع الفريق.</p>
+ <div class="sw-grid">${s.groups.map((g,i)=>`<label>${g.name}<textarea class="sw-input" maxlength="1600" rows="3" placeholder="أضف ملاحظتك هنا">${safe((editDraft||notes)[i])}</textarea></label>`).join('')}</div>
+ <div class="sw-foot"><button class="sw-btn sw-copy" id="saveNote" ${noteReady?'':'disabled'}>حفظ على جهازي</button><span id="swStatus" role="status">${noteStatus}</span></div>
+ </details>
+ <section class="panel sw-priority"><h2>أسئلة الاجتماع القادم</h2><p class="sub">توزيع مقترح للمسؤوليات والبيانات التي يحتاجها الفريق لاتخاذ القرار.</p>
+ <div class="sw-questions">${s.questions.map((q,i)=>`<article><div><span>0${i+1}</span>${q[1]}</div><h3>${q[0]}</h3><p>${q[2]}</p><b>المؤشر</b> ${q[3]}</article>`).join('')}</div></section>
+ <section class="panel sw-evidence"><div class="row"><div><h2>ماذا تقول السجلات؟</h2><p class="sub">من يناير إلى نوفمبر 2026 مقارنة بالفترة نفسها من 2025</p></div><button class="action" data-tab="0">الأداء المالي ${ic('arr')}</button></div>
+ <div>${s.evidence.map(e=>`<article><bdi dir="ltr">${e[0]}</bdi><h3>${e[1]}</h3><p>${e[2]}</p></article>`).join('')}</div></section>
+ </section>`;
+}
+function swEvents(){
+ const rows=all('.sw-point');
+ const update=()=>{$('#foldSw').textContent=rows.every(d=>d.open)?'طي التفاصيل':'عرض التفاصيل'};
+ rows.forEach(d=>d.ontoggle=()=>{if($('#foldSw'))update()});
+ $('#foldSw').onclick=()=>{const want=!rows.every(d=>d.open);rows.forEach(d=>d.open=want);update()};
+ $('#copySw').onclick=copySwot;
+ $('#editSw').onclick=()=>{const area=$('#swNotes');area.open=true;area.scrollIntoView({block:'start'});$('.sw-input').focus({preventScroll:true})};
+ $('#saveNote').onclick=saveNotes;
+ all('.sw-input').forEach(field=>field.oninput=()=>{
+  editDraft=all('.sw-input').map(f=>f.value);$('#swStatus').textContent=noteReady?'تغييرات لم تحفظ بعد.':noteStatus;
+  $('#copyBox').hidden=true;$('#copyState').textContent='';
+ });
+}
+
+function activate(selector,el){
+ all(selector).forEach(node=>{node.classList.toggle('active',node===el);node.setAttribute('aria-pressed',String(node===el))});
+}
 function render(reset=false){
  if(!isOpen)return;
- $('#tabs').innerHTML=tabs.map((t,i)=>`<button data-tab="${i}" class="${i===state.tab?'on':''}" ${i===state.tab?'aria-current="page"':''}>${ic(['view','pin','bulb','bars'][i])}${t}</button>`).join('');
+ $('#tabs').innerHTML=[3,0,1,2].map(i=>`<button data-tab="${i}" class="${i===state.tab?'on':''}" ${i===state.tab?'aria-current="page"':''}>${ic(['bars','pin','globe','view'][i])}${tabs[i]}</button>`).join('');
  const v=view(),idx=state.tab,filtered=idx<2;
- const subtitle=filtered?(v.title+(v.p.ids.length?' · مقارنة بالفترة نفسها من '+(v.y-1):' · دون فترة سابقة')+(v.y===2026?' · ديسمبر غير مسجل':'')):idx===2?'يناير إلى نوفمبر 2026 مقارنة بالفترة نفسها من 2025':'مقارنة نمو المبيعات في فترات متماثلة ومراجع دولية للقطاع';
- const title=['الأداء المالي','أداء المواقع','نقاط القوة والضعف','المقارنة المرجعية'][idx];
+ const subtitle=filtered?(v.title+(v.p.ids.length?' · مقارنة بالفترة نفسها من '+(v.y-1):' · دون فترة سابقة')+(v.y===2026?' · ديسمبر غير مسجل':'')):idx===2?'بيانات منشورة عن المشاتل والتشجير والتجارة في النباتات الحية':'مشاتل النسيم · مسودة للنقاش مع الفريق · 23 ديسمبر 2026';
+ const title=tabs[idx];
+ document.title=title+' | مشاتل النسيم';
  const top=`<div class="row pagehead"><div><h1>${title}</h1><p>${subtitle}</p></div>${filtered?filters(v):''}</div>`;
- let html=idx===0?stats(v)+charts(v)+periodStory(v)+context(v)+annual(v):idx===1?siteTable(v)+context(v)+bridge(v)+monthly(v)+annual(v):idx===2?data.review:data.bench;
+ let html;
+ if(idx===0){
+  html=stats(v)+charts(v)+periodStory(v)+context(v)+annual(v);
+  html+=`<details class="panel annualReview"><summary>قراءة النتائج من يناير إلى نوفمبر 2026</summary><p class="sub">جميع المواقع مقارنة بالفترة نفسها من 2025. هذه القراءة مستقلة عن الفلاتر.</p>${data.review}</details>`;
+ }else if(idx===1)html=siteTable(v)+context(v)+bridge(v)+monthly(v)+annual(v);
+ else if(idx===2)html=data.market;
+ else html=swot();
  $('#main').innerHTML=top+'<div class="layout">'+html+'</div>';
  if(idx===0)draw(v);
+ if(idx===3)swEvents();
  if(reset){window.scrollTo(0,0);$('#main').focus({preventScroll:true})}
 }
+
 $('#app').addEventListener('change',e=>{
  const key=e.target.dataset.key;if(!key)return;
  const value=e.target.value;
@@ -166,8 +288,16 @@ $('#app').addEventListener('change',e=>{
 $('#app').addEventListener('click',e=>{
  const el=e.target.closest('button');if(!el)return;
  const d=el.dataset;
- if(d.tab!=null){state.tab=Number(d.tab);render(true)}
- else if(d.unit!=null){state.scope=d.unit;state.tab=1;render(true)}
+ if(d.tab!=null)switchPage(Number(d.tab));
+ else if(d.area){
+  all('[data-zone]').forEach(node=>node.hidden=d.area!=='all'&&node.dataset.zone!==d.area);
+  activate('[data-area]',el);
+ }
+ else if(d.fx){
+  all('[data-currency]').forEach(node=>node.hidden=node.dataset.currency!==d.fx);
+  activate('[data-fx]',el);
+ }
+ else if(d.unit!=null){state.scope=d.unit;switchPage(1)}
  else if(d.set){state[d.set]=d.v;render();$('button[data-set="'+d.set+'"][data-v="'+d.v+'"]')?.focus({preventScroll:true})}
 });
 let resizeTimer;window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(isOpen&&state.tab===0)draw(view())},100)});
