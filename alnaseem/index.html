@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ar-SA" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#064b36">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'none'; object-src 'none'; base-uri 'none'">
+<title>مشاتل النسيم | لوحة الأداء المالي</title>
+<link rel="icon" type="image/png" href="mark.png">
+<link rel="preload" href="../assets/hatta/fonts/sans-bold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="lock" viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="10.5" rx="2.5"/><path d="M7.5 10.5V7a4.5 4.5 0 0 1 9 0v3.5M12 15v2"/></symbol>
+<symbol id="arr" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></symbol>
+<symbol id="view" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="8" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="3" y="15" width="7" height="6" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/></symbol>
+<symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
+<symbol id="bars" viewBox="0 0 24 24"><path d="M3 3v18h18m-14-4v-5m6 5V5m6 12V9"/></symbol>
+<symbol id="bulb" viewBox="0 0 24 24"><path d="M9 17c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9zm1 4h4m-2-4v-6m-2-2 2 2 2-2"/></symbol>
+<symbol id="date" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M7 3v4m10-4v4M3 10h18M8 15h2m4 0h2"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="sales" viewBox="0 0 24 24"><path d="m3 17 7-7 4 4 7-8m-6 0h6v6"/></symbol>
+<symbol id="cost" viewBox="0 0 24 24"><path d="M19 8V5a2 2 0 0 0-2-2H6a3 3 0 0 0 0 6h14a1 1 0 0 1 1 1v9a2 2 0 0 1-2 2H6a3 3 0 0 1-3-3V6m18 7h-5a2 2 0 0 0 0 4h5"/></symbol>
+<symbol id="gain" viewBox="0 0 24 24"><ellipse cx="9" cy="6" rx="6.5" ry="3.2"/><path d="M2.5 6v5c0 2 3 3 6.5 3M2.5 11v5c0 2 3 3 6.5 3m6.5-13v3"/><circle cx="16" cy="16" r="5.5"/><path d="M16 14v4m-2-2h4"/></symbol>
+<symbol id="rate" viewBox="0 0 24 24"><path d="m5 19 14-14"/><circle cx="7" cy="7" r="2.7"/><circle cx="17" cy="17" r="2.7"/></symbol>
+<symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-5m0-3v.1"/></symbol>
+<symbol id="leaf" viewBox="0 0 24 24"><path d="M20.5 3c-6 3-14 0-16 9a7 7 0 0 0 9 8C21 18 21 10 20.5 3ZM3 22l12-12"/></symbol>
+<symbol id="exit" viewBox="0 0 24 24"><path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5m-1-8h12m-5-5 5 5-5 5"/></symbol>
+</defs></svg>
+<section id="gate">
+ <div class="access">
+  <div class="brand"><img src="mark.png" alt="شعار مشاتل بساتين النسيم الزراعية"><div>مشاتل النسيم<small>بساتين النسيم الزراعية</small></div></div>
+  <form id="login" autocomplete="off">
+    <div class="restricted"><svg class="i"><use href="#lock"/></svg> دخول خاص</div>
+    <h1>لوحة الأداء المالي</h1>
+    <p>أدخل الرقم السري للاطلاع على أداء المزارع والفروع.</p>
+    <label for="pass">الرقم السري</label>
+    <div class="code" dir="ltr">
+      <div id="digits" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+      <input id="pass" dir="ltr" inputmode="numeric" type="password" maxlength="6" autocomplete="off" enterkeyhint="go" aria-describedby="message" required>
+    </div>
+    <div id="message" role="alert" aria-live="polite"></div>
+    <button id="go" type="submit">دخول للوحة <svg class="i"><use href="#arr"/></svg></button>
+    <noscript>فعّل جافاسكربت لفتح اللوحة.</noscript>
+  </form>
+  <div class="gateFoot"><span>مشاتل بساتين النسيم الزراعية</span><a href="https://thenaseem.com/" target="_blank" rel="noopener noreferrer">المتجر ↖</a><a href="https://x.com/_alnaseem" target="_blank" aria-label="حساب النسيم على إكس" rel="noopener noreferrer">𝕏</a></div>
+ </div>
+ <div class="vista" role="img" aria-label="صورة توضيحية لصفوف الأشجار في مشتل"></div>
+</section>
+<div id="app" hidden>
+ <header><div class="wrap mast">
+   <div class="brand"><img src="mark.png" alt=""><div>مشاتل النسيم<small>بساتين النسيم الزراعية</small></div></div>
+   <nav id="tabs" aria-label="أقسام اللوحة"></nav>
+   <button class="quit" id="logout"><svg class="i"><use href="#exit"/></svg> خروج</button>
+ </div></header>
+ <main class="wrap" id="main" tabindex="-1"></main>
+ <footer class="wrap"><svg class="i"><use href="#lock"/></svg>للاستخدام الداخلي <span>مشاتل بساتين النسيم الزراعية</span></footer>
+</div>
+</body>
+</html>
