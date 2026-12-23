@@ -34,7 +34,7 @@ function connectNumber(input,handler){
  input.addEventListener('focus',()=>{if(Number.isFinite(readNumber(input)))input.value=input.value.replace(/,/g,'')});
  input.addEventListener('blur',()=>{const v=readNumber(input);if(Number.isFinite(v))input.value=fmt(v,2);handler()});
 }
-function convert(){const n=id('inch');let x=readNumber(n);const ok=Number.isFinite(x)&&x>0&&x<=1000;id('diam').textContent=ok?(x*2.54).toFixed(2):'—';id('circ').textContent=ok?(x*2.54*Math.PI).toFixed(2):'—'}
+function convert(){const n=id('inch');let x=readNumber(n);const ok=Number.isFinite(x)&&x>0&&x<=1000;id('diam').textContent=ok?(x*2.54).toFixed(2):'غير متاح';id('circ').textContent=ok?(x*2.54*Math.PI).toFixed(2):'غير متاح'}
 connectNumber(id('inch'),convert);convert();
 const fields=list('#calc input');
 function calculate(){
