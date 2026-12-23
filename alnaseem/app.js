@@ -4,7 +4,7 @@ const $=s=>document.querySelector(s), all=s=>Array.from(document.querySelectorAl
 const ic=id=>`<svg class="i" aria-hidden="true"><use href="#${id}"/></svg>`;
 const pin=$('#pass'), message=$('#message'), go=$('#go');
 const month='يناير فبراير مارس أبريل مايو يونيو يوليو أغسطس سبتمبر أكتوبر نوفمبر ديسمبر'.split(' ');
-const tabs=['الأداء المالي','أداء المواقع','أرقام من السوق','تحليل سوات'];
+const tabs=['الأداء المالي','أداء المواقع','أرقام من السوق','تحليل سوات','الملخص التنفيذي','أولويات العمل'];
 const marketRoute=()=>/\/market\/(index\.html)?$/.test(location.pathname);
 const rootURL=new URL('.',document.currentScript.src);
 function switchPage(id){
@@ -18,10 +18,10 @@ function switchPage(id){
 }
 window.addEventListener('popstate',e=>{
  const i=e.state?.section;
- state.tab=marketRoute()?2:[0,1,3].includes(i)?i:3;
+ state.tab=marketRoute()?2:[0,1,3,4,5].includes(i)?i:4;
  if(isOpen)render(true);
 });
-const state={tab:marketRoute()?2:3,scope:'all',yr:2026,range:'auto',chart:'flow',sort:'s',history:'s'};
+const state={tab:marketRoute()?2:4,scope:'all',yr:2026,range:'auto',chart:'flow',rank:'s'};
 const palette=['#02784b','#cd9d58','#51aa80','#498293','#a2b962','#7d6545','#b4cbbf'];
 let data=null,lastAction=Date.now(),isOpen=false;
 const raw=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
@@ -52,7 +52,7 @@ $('#login').onsubmit=async e=>{
  if(!window.crypto?.subtle){message.textContent='افتح الرابط في متصفح محدث باستخدام اتصال آمن.';return}
  go.disabled=true;pin.readOnly=true;go.textContent='جار فتح اللوحة…';message.textContent='';
  try{
-  const response=await fetch(new URL('report.json?v=2',rootURL).href,{cache:'no-store',referrerPolicy:'no-referrer'});
+  const response=await fetch(new URL('report.json?v=3',rootURL).href,{cache:'no-store',referrerPolicy:'no-referrer'});
   if(!response.ok)throw Error('fetch');
   const v=await response.json();
   const master=await crypto.subtle.importKey('raw',new TextEncoder().encode(fragment()+'.'+pin.value),'PBKDF2',false,['deriveKey']);
@@ -104,8 +104,8 @@ function sum(g,y,a,b){
  const f=sn+en>0?s-e:null;
  return {s:sn?s:null,e:en?e:null,f,r:s>0&&!(blank&&ids.length===1)?f/s*100:null,blank,ids};
 }
-function view(){
- const z=state,y=z.yr,g=group(z.scope);
+function view(z=state){
+ const y=z.yr,g=group(z.scope);
  const years=[2026,2025,2024,2023,2022,2021].filter(u=>active(g,u).length);
  const opts=ranges(y);
  if(!opts.some(a=>a[0]===z.range))z.range='auto';
@@ -134,43 +134,92 @@ function stats(v){
  return `<article class="panel stat ${k==='s'?'primary':''}"><div class="row"><h3>${title}</h3><span class="ico ${style}">${ic(ico)}</span></div><div class="value ${amt<0?'bad':''}">${r?percent(amt):money(amt)}</div><div class="cell">${comparison}</div></article>`;
  }).join('')+'</div>';
 }
+
 function context(v){
- let messages=[];
- if(v.c.ids.length>1)messages.push('الأرقام مجموع سجلات المواقع قبل استبعاد أي تعاملات داخلية.');
- if(v.c.blank)messages.push(data.missing);
- if(v.c.ids.length>v.matched.length&&v.matched.length)messages.push('تغير نطاق المقارنة من '+v.matched.length+' إلى '+v.c.ids.length+' مواقع.');
- if(v.y===2021)messages.push('توجد بيانات للمزرعة الرئيسية فقط في 2021.');
- if(v.y===2023&&v.c.ids.some(i=>[1,2].includes(i)))messages.push(data.split);
- messages.push('الفائض هو المبيعات بعد خصم المصروفات المسجلة، وقد يتغير بعد الجرد والإهلاك.');
- return note(messages.join(' '));
+ const warnings=[];
+ if(v.c.blank)warnings.push(data.missing);
+ if(v.c.ids.length>v.matched.length&&v.matched.length)warnings.push(`تغير نطاق المقارنة من ${v.matched.length} إلى ${v.c.ids.length} مواقع.`);
+ if(v.y===2021)warnings.push('تتوفر سجلات المزرعة الرئيسية فقط.');
+ if(v.y===2023&&v.c.ids.some(i=>[1,2].includes(i)))warnings.push(data.split);
+ const info=(v.c.ids.length>1?'المجموع قبل استبعاد التوريد الداخلي. ':'')+'الفائض أولي قبل تسويات المخزون والإهلاك.';
+ return note(info+(warnings.length?' '+warnings.join(' '):''));
+}
+function headline(v){
+ const {c,p}=v;
+ if(c.s==null)return 'المبيعات غير مسجلة لهذه الفترة.';
+ if(c.blank&&c.ids.length===1)return 'مبيعات الفترة غير مكتملة.';
+ if(p.f==null||p.s==null)return 'لا تتوفر فترة سابقة للمقارنة.';
+ const df=c.f-p.f,de=p.e-c.e,ds=c.s-p.s;
+ if(!df)return 'استقر الفائض المسجل مقارنة بالفترة السابقة.';
+ if(df>0&&de>0&&ds>=0)return `انخفاض المصروفات يفسر ${percent(de/df*100,1)} من تحسن الفائض.`;
+ const driver=Math.abs(ds)>Math.abs(de)?(ds>0?'ارتفاع المبيعات':'انخفاض المبيعات'):(de>0?'انخفاض المصروفات':'ارتفاع المصروفات');
+ return `${driver} هو العامل الأكبر في ${df>0?'تحسن':'تراجع'} النتيجة بمقدار ${money(Math.abs(df))}.`;
 }
 function periodStory(v){
- const {c,p,ms,y}=v;
- if(c.f==null)return '';
- const only=ms.length===1;
- let line='',extra='';
- if(c.blank&&c.ids.length===1){
-  line='مبيعات غير مكتملة';extra='قيدت مصروفات قدرها '+money(c.e)+' خلال الفترة. تحقق من تاريخ بدء البيع وتكاليف التأسيس قبل تقييم الموقع.';
- }else if(p.f!=null){
-  const ds=c.s-p.s,de=p.e-c.e,df=c.f-p.f;
-  const rise=df>0;
-  const driver=Math.abs(ds)>Math.abs(de)?(ds>0?'ارتفاع المبيعات':'انخفاض المبيعات'):(de>0?'انخفاض المصروفات':'ارتفاع المصروفات');
-  line=df===0?'لم يتغير الفائض المسجل':driver+' أكبر سبب '+(rise?'لتحسن':'لتراجع')+' النتيجة';
-  extra='تغيرت النتيجة بمقدار '+money(df)+' مقارنة بالفترة نفسها من '+(y-1)+'. ';
-  if(de>0&&ds>0)extra+='يمثل انخفاض المصروفات '+percent(de/df*100,1)+' من هذا التحسن.';
-  else extra+='فرق المبيعات '+money(ds)+'، وفرق المصروفات '+money(-de)+'.';
- }else{line='أول فترة مسجلة لهذا النطاق';extra='لا توجد بيانات سابقة للفترة نفسها تتيح قياس النمو.'}
- const best=ms.filter(m=>m.c.s!=null).sort((a,b)=>b.c.s-a.c.s)[0];
- return `<div class="insight">${ic('leaf')}<div><h3>${line}</h3><p>${extra}${!only&&best&&best.c.s>0?' أعلى مبيعات في '+best.label+' بقيمة '+money(best.c.s)+'.':''}</p></div></div>`;
+ const active=v.ms.filter(m=>m.c.s>0).sort((l,r)=>r.c.s-l.c.s);
+ const top=active[0],best=top&&v.a!==v.b?`<p>أعلى مبيعات في ${top.label} بقيمة ${money(top.c.s)}.</p>`:'';
+ return `<section class="insight">${ic('leaf')}<div><h3>${headline(v)}</h3>${best}</div></section>`;
 }
-// Notes are stored only on this device, separately from the published report.
+function latest(){
+ return view({tab:4,scope:'all',yr:2026,range:'auto'});
+}
+function summaryPage(){
+ const v=latest(),s=data.swot;
+ const groups=['farm','shop'].map((key,i)=>{
+  const now=sum(group(key),v.y,v.a,v.b),prev=sum(group(key),v.y-1,v.a,v.b);
+  const ratio=now.s/v.c.s*100;
+  return `<article class="panel sum-unit">
+    <div class="row"><h2>${i?'منافذ البيع':'المزارع'}</h2><button data-summary="${key}" class="action">التفاصيل ${ic('arr')}</button></div>
+    <div class="unit-metrics"><div><small>المبيعات</small><strong>${money(now.s)}</strong>${delta(change(now.s,prev.s))}</div>
+    <div><small>الفائض المسجل</small><strong>${money(now.f)}</strong>${delta(change(now.f,prev.f))}</div>
+    <div><small>هامش الفائض</small><strong>${percent(now.r)}</strong>${delta(diff(now.r,prev.r),false,'')} <small>نقطة</small></div></div>
+    <div class="row unit-share"><span>حصة المبيعات</span>${percent(ratio,1)}</div><div class="track"><i style="width:${ratio}%"></i></div></article>`;
+ }).join('');
+ return `<div class="hero-summary">
+ <div><span>المزارع</span><strong>${group('farm').length}</strong></div>
+ <div><span>منافذ البيع</span><strong>${group('shop').length}</strong></div>
+ <div><span>المخزون التقديري</span><strong>${bi(s.quantity)} <small>${s.unit}</small></strong></div></div>
+ ${stats(v)}
+ <section class="insight sum-insight">${ic('leaf')}<div><h3>${headline(v)}</h3><p>زادت المبيعات ${money(v.c.s-v.p.s)} وانخفضت المصروفات ${money(v.p.e-v.c.e)}.</p></div><button class="action" data-summary="all">التحليل المالي ${ic('arr')}</button></section>
+ <div class="sum-pair">${groups}</div>
+ ${context(v)}`;
+}
+function reading(v){
+ const {c,p,rows,ms,y,a,b}=v;
+ const same=c.ids.length===p.ids.length;
+ const details=[];
+ if(v.rows.length>1&&c.s>0){
+  const lead=[...rows].sort((x,z)=>(z.c.s||0)-(x.c.s||0))[0];
+  const old=lead.p.s!=null&&p.s>0?' مقابل '+percent(100*lead.p.s/p.s,1)+' في '+(v.y-1):'';
+  details.push(`بلغت حصة ${site(lead.i)} من المبيعات ${percent(100*lead.c.s/c.s,1)}${old}.`);
+  const comparable=rows.filter(t=>t.p.s!=null&&t.c.s!=null);
+  const loss=comparable.sort((a,b)=>(a.c.s-a.p.s)-(b.c.s-b.p.s))[0];
+  if(loss&&loss.c.s<loss.p.s)details.push(`أكبر تراجع في المبيعات كان في ${site(loss.i)} بمقدار ${money(loss.p.s-loss.c.s)}.`);
+  if(!same&&v.matched.length){
+   const match=sum(v.matched,y,a,b),base=sum(v.matched,y-1,a,b);
+   details.push(`للمواقع المشتركة بين السنتين، بلغت المبيعات ${money(match.s)} ${delta(change(match.s,base.s))} والفائض ${money(match.f)} ${delta(change(match.f,base.f))}.`);
+  }
+ }
+ if(ms.length>1){
+  const neg=ms.filter(m=>m.c.f<0);
+  if(neg.length)details.push(`بلغ مجموع العجز ${money(-neg.reduce((s,m)=>s+m.c.f,0))} (${neg.map(m=>m.label).join('، ')}).`);
+  const highest=[...ms].sort((a,b)=>b.c.f-a.c.f)[0];
+  if(highest.c.f>0&&c.f>=highest.c.f&&highest.c.f/c.f>=0.45)details.push(`سجل ${highest.label} فائضا قدره ${money(highest.c.f)} من إجمالي ${money(c.f)} للفترة.`);
+ }
+ if(c.f!=null&&p.f!=null)details.push(`الفائض في ${v.y-1} للفترة نفسها ${money(p.f)}، وفرق الفائض ${money(c.f-p.f)}.`);
+ if(!details.length)return '';
+ return `<details class="panel fold"><summary>قراءة النتائج · ${place(state.scope)}</summary><ul>${details.map(t=>`<li>${t}</li>`).join('')}</ul></details>`;
+}
+
+
+const levelNames=['تحديد الأولوية','مرتفعة','متوسطة','منخفضة'];
 const noteId='alnaseem.swot.v1';
-let noteKey=null, notes=['','','',''], noteStatus='',noteReady=false, noteVersion=null,editDraft=null;
-function clearNotes(){
- noteKey=null;notes=['','','',''];noteReady=false;noteVersion=null;editDraft=null;noteStatus='';
-}
 const enc=new TextEncoder(),b64=a=>btoa(String.fromCharCode(...new Uint8Array(a)));
 const noteParams=iv=>({name:'AES-GCM',iv,additionalData:enc.encode(noteId)});
+let noteKey=null,notes=[],levels={},noteStatus='',noteVersion=null,editDraft=null,writing=false;
+function clearNotes(){
+ notes=['','','',''];levels={};noteKey=null;noteVersion=null;editDraft=null;noteStatus='';writing=false;
+}
 async function readNotes(master){
  clearNotes();
  try{
@@ -180,115 +229,394 @@ async function readNotes(master){
   const key=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',iterations:950000,salt},master,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
   if(record){
    const plain=await crypto.subtle.decrypt(noteParams(raw(record.iv)),key,raw(record.data));
-   const rows=JSON.parse(new TextDecoder().decode(plain));
-   if(rows.length!==4||!rows.every(t=>typeof t==='string'&&t.length<=1600))throw Error();
+   const saved=JSON.parse(new TextDecoder().decode(plain));
+   const rows=Array.isArray(saved)?saved:saved.notes;
+   if(!Array.isArray(rows)||rows.length!==4||!rows.every(t=>typeof t==='string'&&t.length<=1600))throw Error();
    notes=rows;
+   for(const [id,value] of Object.entries(saved.levels||{})){
+    if(/^(1-[0-5]|3-[0-3])$/.test(id)&&[1,2,3].includes(value))levels[id]=value;
+   }
   }
-  noteKey={key,salt};noteReady=true;
- }catch{noteStatus='تعذر فتح الملاحظات المحلية. يمكنك نسخ نقاطك دون حفظها على الجهاز.'}
-}
-async function saveNotes(){
- const response=$('#swStatus'),button=$('#saveNote');
- if(!isOpen||!noteReady||!noteKey||!response||button.disabled)return;
- const ref=noteKey,rows=all('.sw-input').map(el=>el.value.trim());
- if(rows.length!==4)return;
- button.disabled=true;
- try{
-  const iv=crypto.getRandomValues(new Uint8Array(12));
-  const payload=await crypto.subtle.encrypt(noteParams(iv),ref.key,enc.encode(JSON.stringify(rows)));
-  if(ref!==noteKey||!isOpen)return;
-  if(localStorage.getItem(noteId)!==noteVersion){response.textContent='تغيرت الملاحظات في نافذة أخرى. انسخ إضافاتك ثم أعد فتح اللوحة.';return}
-  const value=JSON.stringify({iv:b64(iv),salt:b64(ref.salt),data:b64(payload)});
-  localStorage.setItem(noteId,value);noteVersion=value;notes=rows;editDraft=null;
-  response.textContent='حفظت الإضافات على هذا المتصفح فقط.';
-  all('.sw-extra').forEach((el,i)=>{el.hidden=!notes[i];el.textContent=notes[i]});
- }catch{response.textContent='تعذر الحفظ على الجهاز. استخدم النسخ للاحتفاظ بالملاحظات.'}
- finally{button.disabled=false}
+  noteKey={key,salt};
+ }catch{noteStatus='تعذر فتح بيانات هذا المتصفح. يمكنك نسخ الخلاصة.'}
 }
 function safe(s){return String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')}
+async function storeSettings(rows,chosen){
+ if(!noteKey||!isOpen||writing)return false;
+ const ref=noteKey;
+ writing=true;
+ const ctrls=all('[data-priority],#saveNote');ctrls.forEach(c=>c.disabled=true);
+ try{
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const payload=await crypto.subtle.encrypt(noteParams(iv),ref.key,enc.encode(JSON.stringify({notes:rows,levels:chosen})));
+  if(ref!==noteKey||!isOpen)return false;
+  if(localStorage.getItem(noteId)!==noteVersion){noteStatus='تغيرت البيانات في نافذة أخرى. انسخ ملاحظاتك ثم أعد فتح اللوحة.';return false}
+  const value=JSON.stringify({iv:b64(iv),salt:b64(ref.salt),data:b64(payload)});
+  localStorage.setItem(noteId,value);noteVersion=value;notes=rows;levels=chosen;noteStatus='';
+  return true;
+ }catch{noteStatus='تعذر الحفظ في هذا المتصفح.';return false}
+ finally{if(ref===noteKey){writing=false;ctrls.forEach(c=>c.disabled=false)}}
+}
+async function saveNotes(){
+ const rows=all('.sw-input').map(t=>t.value.trim());
+ if(rows.length!==4)return;
+ const done=await storeSettings(rows,levels);
+ if(!isOpen)return;
+ if(done){
+  if(!editDraft||editDraft.every((value,i)=>value.trim()===rows[i]))editDraft=null;
+  all('.sw-extra').forEach((el,i)=>{el.hidden=!notes[i];el.textContent=notes[i]});
+ }
+ if($('#swStatus'))$('#swStatus').textContent=done?'حفظت على هذا الجهاز.':noteStatus;
+}
+function priorityList(){
+ return Object.entries(levels).map(([id,rank])=>{
+  const [i,j]=id.split('-').map(Number),g=data.swot.groups[i];
+  return {id,rank,name:g.points[j][0],group:g.name};
+ }).sort((a,b)=>a.rank-b.rank||a.id.localeCompare(b.id));
+}
 function swText(){
- const s=data.swot;
- return ['تحليل سوات | مشاتل النسيم',s.basis,s.intro,s.summary,s.quantity+' '+s.unit+' · '+s.caveat,
- ...s.groups.map((g,i)=>g.name+'\n'+g.points.map(t=>'• '+t[0]).join('\n')+((editDraft||notes)[i]?'\nإضافات الفريق\n'+(editDraft||notes)[i]:'')),
- 'للنقاش مع الفريق\n'+s.questions.map(t=>'• '+t[0]+' '+t[2]).join('\n')].join('\n\n');
+ return ['مشاتل النسيم | تحليل سوات',...data.swot.groups.map((g,i)=>
+  g.name+'\n'+g.points.map(([t],j)=>{
+   const n=levels[i+'-'+j];return '• '+t+(n?' (أولوية '+levelNames[n]+')':'');
+  }).join('\n')+((editDraft||notes)[i]?'\n'+(editDraft||notes)[i]:'')
+ )].join('\n\n');
 }
 async function copySwot(){
  const value=swText(),status=$('#copyState'),fallback=$('#copyBox');
- try{await navigator.clipboard.writeText(value);status.textContent='نسخت الخلاصة مع الإضافات.';fallback.hidden=true}
+ try{await navigator.clipboard.writeText(value);status.textContent='نسخت الخلاصة.';fallback.hidden=true}
  catch{status.textContent='حدد النص وانسخه.';fallback.hidden=false;fallback.value=value;fallback.focus();fallback.select()}
 }
+function prioritySelect(id,name){
+ const n=levels[id]||0;
+ return `<select data-priority="${id}" aria-label="أولوية ${name}" class="level lv-${n}" ${!noteKey?'disabled':''}>
+ ${levelNames.map((t,r)=>`<option value="${r}" ${r===n?'selected':''}>${t}</option>`).join('')}</select>`;
+}
 function swot(){
- const s=data.swot;
- const grid=s.groups.map((g,i)=>`<article class="panel sw-cell sw-${i}">
- <div class="sw-head"><span aria-hidden="true">${'SWOT'[i]}</span><div><h2>${g.name}</h2><p class="sub">${g.source}</p></div><small>${g.points.length} نقاط</small></div>
- ${g.points.map(x=>`<details class="sw-point"><summary>${x[0]}${ic('down')}</summary><p>${x[1]}</p></details>`).join('')}
+ const grid=data.swot.groups.map((g,i)=>`<article class="panel sw-cell sw-${i}">
+ <div class="sw-head"><span aria-hidden="true">${'SWOT'[i]}</span><h2>${g.name}</h2><small>${g.points.length} نقاط</small></div>
+ ${g.points.map(([name,detail],j)=>`<div class="sw-line"><details class="sw-point"><summary>${name}${ic('down')}</summary><p>${detail}</p></details>${i%2?prioritySelect(i+'-'+j,name):''}</div>`).join('')}
  <div class="sw-extra" ${notes[i]?'':'hidden'}>${safe(notes[i])}</div></article>`).join('');
  return `<section class="swot">
- <div class="sw-intro"><div><h2>${s.intro}</h2><p>${s.summary}</p></div><aside><bdi dir="ltr">${s.quantity}</bdi> <b>${s.unit}</b><p>${s.caveat}</p></aside></div>
- <div class="row sw-tools"><p>${s.basis}</p><div><button class="sw-btn" id="foldSw">عرض التفاصيل</button><button class="sw-btn" id="editSw">إضافة ملاحظة</button><button class="sw-btn sw-copy" id="copySw">نسخ الخلاصة</button></div></div>
+ <div class="row sw-tools"><p role="status" id="levelStatus">${noteStatus||'تحفظ الأولويات والملاحظات في هذا المتصفح فقط.'}</p><div><button class="sw-btn" id="foldSw">عرض التفاصيل</button><button class="sw-btn" id="editSw">إضافة ملاحظة</button><button class="sw-btn sw-copy" id="copySw">نسخ الخلاصة</button></div></div>
  <div class="sw-response"><p role="status" id="copyState"></p><textarea readonly id="copyBox" aria-label="الخلاصة" hidden></textarea></div>
  <div class="sw-grid">${grid}</div>
  <details class="panel sw-notes" id="swNotes" ${editDraft?'open':''}><summary>ملاحظات الفريق</summary>
- <p class="sub">كل سطر ملاحظة مستقلة. تحفظ الإضافات مشفرة في هذا المتصفح فقط. استخدم «نسخ الخلاصة» لجمعها مع نقاط التحليل ومشاركتها مع الفريق.</p>
- <div class="sw-grid">${s.groups.map((g,i)=>`<label>${g.name}<textarea class="sw-input" maxlength="1600" rows="3" placeholder="أضف ملاحظتك هنا">${safe((editDraft||notes)[i])}</textarea></label>`).join('')}</div>
- <div class="sw-foot"><button class="sw-btn sw-copy" id="saveNote" ${noteReady?'':'disabled'}>حفظ على جهازي</button><span id="swStatus" role="status">${noteStatus}</span></div>
- </details>
- <section class="panel sw-priority"><h2>أسئلة الاجتماع القادم</h2><p class="sub">توزيع مقترح للمسؤوليات والبيانات التي يحتاجها الفريق لاتخاذ القرار.</p>
- <div class="sw-questions">${s.questions.map((q,i)=>`<article><div><span>0${i+1}</span>${q[1]}</div><h3>${q[0]}</h3><p>${q[2]}</p><b>المؤشر</b> ${q[3]}</article>`).join('')}</div></section>
- <section class="panel sw-evidence"><div class="row"><div><h2>ماذا تقول السجلات؟</h2><p class="sub">من يناير إلى نوفمبر 2026 مقارنة بالفترة نفسها من 2025</p></div><button class="action" data-tab="0">الأداء المالي ${ic('arr')}</button></div>
- <div>${s.evidence.map(e=>`<article><bdi dir="ltr">${e[0]}</bdi><h3>${e[1]}</h3><p>${e[2]}</p></article>`).join('')}</div></section>
- </section>`;
+ <div class="sw-grid">${data.swot.groups.map((g,i)=>`<label>${g.name}<textarea class="sw-input" maxlength="1600" rows="3" placeholder="أضف ملاحظتك">${safe((editDraft||notes)[i])}</textarea></label>`).join('')}</div>
+ <div class="sw-foot"><button class="sw-btn sw-copy" id="saveNote" ${noteKey?'':'disabled'}>حفظ على جهازي</button><span id="swStatus" role="status">${noteStatus}</span></div>
+ </details></section>`;
 }
 function swEvents(){
  const rows=all('.sw-point');
- const update=()=>{$('#foldSw').textContent=rows.every(d=>d.open)?'طي التفاصيل':'عرض التفاصيل'};
- rows.forEach(d=>d.ontoggle=()=>{if($('#foldSw'))update()});
+ const update=()=>{if($('#foldSw'))$('#foldSw').textContent=rows.every(d=>d.open)?'طي التفاصيل':'عرض التفاصيل'};
+ rows.forEach(d=>d.ontoggle=update);
  $('#foldSw').onclick=()=>{const want=!rows.every(d=>d.open);rows.forEach(d=>d.open=want);update()};
  $('#copySw').onclick=copySwot;
  $('#editSw').onclick=()=>{const area=$('#swNotes');area.open=true;area.scrollIntoView({block:'start'});$('.sw-input').focus({preventScroll:true})};
  $('#saveNote').onclick=saveNotes;
  all('.sw-input').forEach(field=>field.oninput=()=>{
-  editDraft=all('.sw-input').map(f=>f.value);$('#swStatus').textContent=noteReady?'تغييرات لم تحفظ بعد.':noteStatus;
+  editDraft=all('.sw-input').map(f=>f.value);$('#swStatus').textContent=noteKey?'لم تحفظ التغييرات.':noteStatus;
   $('#copyBox').hidden=true;$('#copyState').textContent='';
  });
+ all('[data-priority]').forEach(el=>el.onchange=async()=>{
+  const id=el.dataset.priority,next={...levels};
+  if(+el.value)next[id]=+el.value;else delete next[id];
+  const ok=await storeSettings(notes,next);
+  if(!isOpen)return;
+  el.value=String(levels[id]||0);el.className='level lv-'+el.value;
+  if($('#levelStatus'))$('#levelStatus').textContent=ok?'حفظت الأولوية في هذا المتصفح.':noteStatus;
+  if($('#copyBox')){$('#copyBox').hidden=true;$('#copyState').textContent=''}
+ });
+}
+function workList(){
+ const selected=priorityList();
+ return `<section class="panel jobs"><h2>إجراءات مقترحة</h2>
+ ${data.swot.questions.map(([t,who,action,metric,question],i)=>`<details class="job"><summary><span class="step">0${i+1}</span><strong>${t}</strong><span class="who">${who}</span>${ic('down')}</summary><div><h3>${question}</h3><p>${action}</p><p><b>مؤشر المتابعة</b> ${metric}</p></div></details>`).join('')}</section>
+ <section class="panel jobs"><div class="row"><h2>أولويات الضعف والتهديدات</h2><button class="action" data-tab="3">${selected.length?'تعديل':'تحديد الأولويات'} ${ic('arr')}</button></div>
+ ${selected.length?selected.map(t=>`<div class="job-rank"><span class="level lv-${t.rank}">${levelNames[t.rank]}</span><strong>${t.name}</strong><small>${t.group}</small></div>`).join(''):'<p class="sub">لم تحدد أولويات في تحليل سوات بعد.</p>'}</section>`;
+}
+
+
+function yearChart(v){
+ const skipped=[];
+ const series=[...v.years].sort((a,b)=>a-b).flatMap(y=>{
+  // Compare the same months. A month with recorded costs still counts as reported.
+  for(let m=v.a;m<=v.b;m++){
+   const d=sum(v.g,y,m,m);
+   if(d.s==null&&d.e==null){skipped.push(y);return []}
+  }
+  return [{y,...sum(v.g,y,v.a,v.b)}];
+ });
+ const high=Math.max(1,...series.flatMap(d=>[d.s,d.e]));
+ const variable=new Set(series.map(d=>d.ids.length)).size>1;
+ const bar=(n,k,tag,partial)=>`<div class="f3-pair ${k}"><i aria-hidden="true"><b style="width:${n==null?0:n*100/high}%"></b></i><strong aria-label="${tag} ${n==null?'غير مسجل':amount(n)+' ريال'}">${money(n)}${partial&&n!=null?' *':''}</strong></div>`;
+ const rows=series.map(d=>`<div class="f3-year ${d.y===v.y?'f3-picked':''}">
+ <div>${bi(d.y)}${variable?`<small>${d.ids.length===1?'موقع':d.ids.length===2?'موقعان':d.ids.length+' مواقع'}</small>`:''}</div>
+ ${bar(d.s,'f3-sale','المبيعات',d.blank)}${bar(d.e,'f3-cost','المصروفات',false)}
+ </div>`).join('');
+ const detail=[];
+ if(skipped.length)detail.push('تستبعد '+skipped.join(' و')+' لعدم اكتمال الفترة.');
+ if(series.some(d=>d.blank))detail.push('* المبيعات المتاحة فقط.');
+ return `<section class="panel f3 f3-years"><div class="row chart-head"><div><h2>المبيعات والمصروفات عبر السنوات</h2><p class="sub">${place(state.scope)} · ${rangeLabel(v.a,v.b)} من كل سنة</p></div>
+ <div class="f3-key"><span><i></i>المبيعات</span><span><i></i>المصروفات</span></div></div>
+ <div class="f3-rows">${rows}</div>${detail.length?`<p class="sub">${detail.join(' ')}</p>`:''}</section>`;
+}
+function ranking(v){
+ if(v.rows.length<2)return '';
+ const k=state.rank==='f'?'f':'s',tag=k==='s'?'المبيعات':'الفائض';
+ const ordered=[...v.rows].sort((a,b)=>(b.c[k]??-Infinity)-(a.c[k]??-Infinity));
+ const numbers=ordered.map(row=>row.c[k]).filter(n=>n!=null);
+ const high=Math.max(0,...numbers),low=Math.min(0,...numbers),span=high-low||1;
+ const origin=-100*low/span;
+ let rankNo=0;
+ const rows=ordered.map(({i,c},j)=>{
+  const n=c[k];
+  if(n!=null&&(!j||n!==ordered[j-1].c[k]))rankNo=j+1;
+  const width=n==null?0:Math.abs(n)*100/span;
+  const start=n<0?origin-width:origin;
+  return `<button class="f3-rankrow ${n<0?'f3-deficit':''}" data-unit="${i}" aria-label="${site(i)}، ${tag} ${n==null?'غير مسجل':amount(n)+' ريال'}">
+  <span class="f3-no">${n==null?'—':rankNo}</span><span class="f3-site">${site(i)}</span>
+  <span class="f3-ruler" aria-hidden="true"><i style="left:${Math.max(0,start)}%;width:${width}%"></i></span>
+  <strong>${n==null?'غير مسجل':money(n)}${c.blank&&n!=null?' *':''}</strong></button>`;
+ }).join('');
+ const noteMissing=ordered.some(t=>t.c.blank&&t.c[k]!=null)?'<p class="sub">* الفائض يشمل مصروفات أشهر لم تسجل مبيعاتها.</p>':'';
+ return `<section class="panel f3 f3-ranking">
+ <div class="row chart-head"><div><h2>ترتيب المواقع حسب ${tag}</h2><p class="sub">${place(state.scope)} · ${v.title}</p></div>${segments('rank',[['s','المبيعات'],['f','الفائض']])}</div>
+ <div class="f3-rows ${low<0?'f3-mixed':''}" style="--f3-zero:${origin}%">${rows}</div>${noteMissing}</section>`;
+}
+function heatMap(v){
+ const years=[...v.years].sort((a,b)=>a-b);
+ const range=rangeLabel(v.a,v.b);
+ const values=years.flatMap((y,r)=>month.map((name,m)=>{
+  const t=sum(v.g,y,m,m);
+  return {y,m,r,s:t.s,part:t.s!=null&&t.blank>0,inRange:v.y===y&&m>=v.a&&m<=v.b};
+ }));
+ const peak=Math.max(1,...values.map(d=>d.s));
+ const initial=values.filter(d=>d.inRange).sort((a,b)=>(b.s??-1)-(a.s??-1))[0];
+ const pos=(x,y)=>`style="--f3-x:${x};--f3-y:${y}"`;
+ const months=month.map((t,i)=>`<span ${pos(i+2,1)}>${t}</span>`).join('');
+ const labels=years.map((y,i)=>`<span class="f3-yr ${y===v.y?'f3-picked':''}" ${pos(1,i+2)}>${bi(y)}</span>`).join('');
+ const cells=values.map(d=>{
+  const level=d.s==null?'empty':d.s===0?'zero':Math.ceil(d.s*5/peak);
+  const txt=d.s==null?'—':d.s>0&&d.s<1000?'&lt;1':num(d.s/1000);
+  const caption=month[d.m]+' '+d.y;
+  const result=d.s==null?'غير مسجل':amount(d.s)+' ريال'+(d.part?' حسب المتاح':'');
+  return `<button type="button" class="f3-cell f3-tone-${level}${d.inRange?' f3-period':''}" ${pos(d.m+2,d.r+2)}
+  data-year="${d.y}" data-month="${d.m}" aria-label="${caption}، ${result}" aria-pressed="${d===initial}" tabindex="${d===initial?0:-1}" title="${caption} · ${result}">${bi(txt)}${d.part?'<sup>*</sup>':''}</button>`;
+ }).join('');
+ const notes=['بالآلاف، مقربة لأقرب ألف ريال.','الشرطة تعني غياب البيانات.'];
+ if(values.some(d=>d.part))notes.push('* مبيعات جزئية.');
+ return `<section class="panel f3 f3-heat"><div class="row chart-head"><div><h2>موسمية المبيعات</h2><p class="sub">${place(state.scope)} · الفترة المميزة ${range} ${v.y}</p></div>
+ <div class="f3-scale" aria-hidden="true">أقل${[1,2,3,4,5].map(n=>`<i class="f3-tone-${n}"></i>`).join('')}أعلى</div></div>
+ <div class="f3-matrix" style="--f3-years:${years.length}">${months+labels+cells}</div>
+ <div class="f3-heatfoot"><small>${notes.join(' ')}</small><output aria-live="polite">${heatValue(v,initial.y,initial.m)}</output></div></section>`;
+}
+function heatValue(v,y,m){
+ const point=sum(v.g,y,m,m);
+ return `<span>${month[m]} ${y}</span><strong>${point.s==null?'غير مسجل':money(point.s)+(point.blank?' *':'')}</strong>`;
+}
+function bindHeat(v){
+ const panel=$('.f3-heat');
+ if(!panel)return;
+ const buttons=Array.from(panel.querySelectorAll('.f3-cell'));
+ const show=el=>{
+  for(const b of buttons){b.setAttribute('aria-pressed',String(b===el));b.tabIndex=b===el?0:-1}
+  panel.querySelector('output').innerHTML=heatValue(v,Number(el.dataset.year),Number(el.dataset.month));
+ };
+ for(const el of buttons){
+  el.onclick=el.onfocus=()=>show(el);
+  el.onkeydown=e=>{
+   if(!['ArrowDown','ArrowUp','ArrowLeft','ArrowRight'].includes(e.key))return;
+   e.preventDefault();
+   const vertical=buttons[0].offsetTop!==buttons[1].offsetTop;
+   const horizontal=e.key==='ArrowLeft'||e.key==='ArrowRight';
+   const moveMonth=vertical!==horizontal;
+   const step=e.key==='ArrowLeft'||e.key==='ArrowDown'?1:-1;
+   const m=Number(el.dataset.month)+(moveMonth?step:0);
+   const y=Number(el.dataset.year)+(moveMonth?0:step);
+   buttons.find(b=>Number(b.dataset.year)===y&&Number(b.dataset.month)===m)?.focus({preventScroll:true});
+  };
+ }
+}
+
+// Build a fixed-layout meeting handout locally, without printing navigation, the address or personal notes.
+function pdfFile(images,width,height){
+ const parts=[],offsets=[0];let length=0;
+ const put=value=>{const bytes=typeof value==='string'?enc.encode(value):value;parts.push(bytes);length+=bytes.length};
+ const obj=(n,value)=>{offsets[n]=length;put(n+' 0 obj\n');put(value)};
+ const end=()=>put('\nendobj\n');
+ put('%PDF-1.4\n%âãÏÓ\n');
+ obj(1,'<< /Type /Catalog /Pages 2 0 R >>');end();
+ obj(2,'<< /Type /Pages /Count '+images.length+' /Kids ['+images.map((_,i)=>(3+3*i)+' 0 R').join(' ')+'] >>');end();
+ images.forEach((im,i)=>{
+  const n=3+3*i, op='q\n595.28 0 0 841.89 0 0 cm\n/Im Do\nQ\n';
+  obj(n,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im ${n+1} 0 R >> >> /Contents ${n+2} 0 R >>`);end();
+  obj(n+1,`<< /Type /XObject /Subtype /Image /Width ${width} /Height ${height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${im.length} >>\nstream\n`);
+  put(im);put('\nendstream');end();
+  obj(n+2,'<< /Length '+op.length+' >>\nstream\n'+op+'endstream');end();
+ });
+ const cross=length;
+ put('xref\n0 '+offsets.length+'\n0000000000 65535 f \n');
+ offsets.slice(1).forEach(k=>put(String(k).padStart(10,'0')+' 00000 n \n'));
+ put('trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+cross+'\n%%EOF\n');
+ return new Blob(parts,{type:'application/pdf'});
+}
+function meetingPdf(logo,makeCanvas=()=>document.createElement('canvas')){
+ const v=latest(), sw=data.swot, green='#075039', ink='#16382b', mint='#e9f4ed', gold='#ae874c', gray='#577167', red='#a33532', images=[];
+ const canvas=makeCanvas();canvas.width=1240;canvas.height=1754;
+ const ctx=canvas.getContext('2d',{alpha:false});
+ const box=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h)};
+ function write(value,x,y,sz,color=ink,max=1070,bold=false,ltr=false,align='right'){
+  ctx.fillStyle=color;
+  ctx.font=(bold?'700 ':'400 ')+sz+'px '+(ltr?'Arial, "DejaVu Sans", sans-serif':'Hatta, "Noto Sans Arabic", Tahoma, sans-serif');
+  ctx.direction=ltr?'ltr':'rtl';ctx.textAlign=align;ctx.textBaseline='middle';
+  ctx.fillText(String(value),x,y,max);
+ }
+ const digits=(s,x,y,size,c,max)=>write(s,x,y,size,c,max,true,true);
+ function begin(page,title,caption){
+  box(0,0,1240,1754,'#fff');box(0,0,1240,15,green);box(0,0,280,15,gold);
+  if(logo)ctx.drawImage(logo,1075,53,92,94);
+  write('مشاتل النسيم',logo?1050:1165,99,34,green,600,true);
+  write('تقرير الاجتماع',75,99,26,gray,400,false,false,'left');
+  box(75,177,1090,2,'#d6e4db');
+  write(title,1165,248,50,green,1070,true);
+  write(caption,1165,325,28,gray);
+  box(75,1625,1090,2,'#d6e4db');
+  write('مشاتل بساتين النسيم الزراعية   ·   للاستخدام الداخلي',1165,1680,23,gray);
+  write('0'+page+' / 03',75,1680,23,green,170,true,true,'left');
+ }
+ function finish(){images.push(raw(canvas.toDataURL('image/jpeg',.94).split(',')[1]))}
+ begin(1,'الملخص التنفيذي',v.title+' مقارنة بالفترة نفسها من '+(v.y-1)+'   ·   المبالغ بالريال السعودي');
+ box(75,385,1090,100,green);
+ write(group('farm').length+' مزارع',1125,434,32,'#fff',240,true);
+ write('منافذ البيع   '+group('shop').length,870,434,29,'#fff',250,true);
+ write('المخزون التقديري   '+sw.quantity+' '+sw.unit,565,434,27,'#fff',455,true);
+ [['s','المبيعات'],['e','المصروفات'],['f','الفائض المسجل'],['r','هامش الفائض']].forEach(([key,label],i)=>{
+  const x=903-i*276,r=key==='r',diffVal=r?diff(v.c.r,v.p.r):change(v.c[key],v.p[key]);
+  box(x,507,262,196,i===0?mint:'#f3f6f3');
+  write(label,x+239,548,25,gray,225,true);
+  digits(r?num(v.c.r,2)+'%':amount(v.c[key]),x+239,610,38,green,220);
+  const changeText=(diffVal>0?'+':'')+num(diffVal,2)+(r?'':'%');
+  digits(changeText,x+239,662,26,(key==='e'?diffVal>0:diffVal<0)?red:green,165);
+  if(r)write('نقطة',x+125,662,21,gray,70);
+ });
+ write('أداء المواقع حسب المبيعات',1165,777,31,green,438,true);
+ const driver=(v.p.e-v.c.e)/(v.c.f-v.p.f)*100;
+ write('انخفاض المصروفات يفسر '+num(driver,1)+'% من تحسن الفائض.',76,777,25,gray,609,false,false,'left');
+ const xpos=[1138,845,604,377,189];
+ box(75,834,1090,77,green);
+ ['الموقع','المبيعات','المصروفات','الفائض','الهامش'].forEach((t,i)=>write(t,xpos[i],872,24,'#fff',200,true));
+ [...v.rows].sort((a,b)=>b.c.s-a.c.s).forEach(({i,c},j)=>{
+  const y=911+j*75;
+  if(j%2===0)box(75,y,1090,75,'#f2f6f3');
+  write(site(i),xpos[0],y+37,25,ink,278,true);
+  [amount(c.s),amount(c.e),amount(c.f),c.r==null?'—':num(c.r,2)+'%'].forEach((t,k)=>digits(t,xpos[k+1],y+37,25,k>=2&&c.f<0?red:ink,[196,200,168,106][k]));
+ });
+ box(1158,1482,7,104,gold);
+ write('الفائض أولي قبل تسويات المخزون والإهلاك واستبعاد التوريد الداخلي.',1131,1507,25,gray,1040);
+ if(v.c.blank)write(data.missing,1131,1560,24,gray,1040);
+ finish();
+ begin(2,'تحليل سوات',priorityList().length?'تظهر الأولوية المختارة بجوار كل بند صنفه الفريق.':'العوامل الداخلية والفرص والتهديدات المحتملة');
+ sw.groups.forEach((g,i)=>{
+  const x=i%2?75:635,y=i<2?390:1073,h=i<2?647:510;
+  const accent=[green,'#a1522c','#126d73','#923c35'][i];
+  box(x,y,530,h,'#f6f8f5');box(x,y,530,9,accent);
+  write(g.name,x+501,y+65,34,accent,350,true);
+  digits('SWOT'[i],x+65,y+65,33,accent,44);
+  g.points.forEach(([t],j)=>{
+   const py=y+155+j*85,level=levels[i+'-'+j];
+   box(x+25,py-44,480,2,'#dfe6df');
+   write(t,x+500,py,25,ink,level?354:470,true);
+   if(level){
+    box(x+20,py-24,108,48,['',red,'#a2530c',green][level]);
+    write(levelNames[level],x+74,py,21,'#fff',94,true,false,'center');
+   }
+  });
+ });
+ finish();
+ begin(3,'أولويات العمل','إجراءات مقترحة للاعتماد في الاجتماع');
+ sw.questions.forEach(([name,owner,action,measure],i)=>{
+  const y=390+305*i;
+  box(75,y,1090,270,'#f3f7f3');box(1155,y,10,270,i%2?gold:green);
+  box(1050,y+29,68,68,green);
+  digits('0'+(i+1),1104,y+63,29,'#fff',43);
+  write(name,1020,y+63,31,green,540,true);
+  write(owner,115,y+63,24,gray,370,true,false,'left');
+  write(action,1118,y+143,26,ink,1000);
+  box(115,y+184,1003,2,'#dae7dc');
+  write('مؤشر المتابعة',1118,y+224,23,green,174,true);
+  write(measure,915,y+224,24,ink,796);
+ });
+ finish();
+ canvas.width=canvas.height=1;
+ return pdfFile(images,1240,1754);
+}
+async function exportMeeting(){
+ const button=$('#getPdf'),status=$('#actionStatus');
+ button.disabled=true;status.textContent='جار إعداد التقرير…';
+ try{
+  const logo=$('#app .brand img');
+  if(document.fonts)await document.fonts.ready;
+  if(logo?.decode)await logo.decode().catch(()=>{});
+  if(!isOpen||!button.isConnected)return;
+  const file=meetingPdf(logo?.naturalWidth?logo:null);
+  const url=URL.createObjectURL(file),a=document.createElement('a');
+  a.href=url;a.download='تقرير-اجتماع-مشاتل-النسيم.pdf';
+  document.body.append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
+  status.textContent='يشمل التقرير الملخص وسوات وأولويات العمل دون الملاحظات الخاصة.';
+ }catch{status.textContent='تعذر تصدير التقرير. أعد المحاولة في متصفح محدث.'}
+ finally{button.disabled=false}
 }
 
 function activate(selector,el){
  all(selector).forEach(node=>{node.classList.toggle('active',node===el);node.setAttribute('aria-pressed',String(node===el))});
 }
+function tagCells(){
+ all('table.report').forEach(table=>{
+  const labels=Array.from(table.querySelectorAll('thead th')).map(el=>el.textContent);
+  table.querySelectorAll('tbody tr,tfoot tr').forEach(tr=>Array.from(tr.cells).forEach((c,i)=>c.dataset.label=labels[i]));
+ });
+}
 function render(reset=false){
  if(!isOpen)return;
- $('#tabs').innerHTML=[3,0,1,2].map(i=>`<button data-tab="${i}" class="${i===state.tab?'on':''}" ${i===state.tab?'aria-current="page"':''}>${ic(['bars','pin','globe','view'][i])}${tabs[i]}</button>`).join('');
- const v=view(),idx=state.tab,filtered=idx<2;
- const subtitle=filtered?(v.title+(v.p.ids.length?' · مقارنة بالفترة نفسها من '+(v.y-1):' · دون فترة سابقة')+(v.y===2026?' · ديسمبر غير مسجل':'')):idx===2?'بيانات منشورة عن المشاتل والتشجير والتجارة في النباتات الحية':'مشاتل النسيم · مسودة للنقاش مع الفريق · 23 ديسمبر 2026';
+ const idx=state.tab,filtered=idx<2,v=idx===4?latest():view();
+ $('#tabs').innerHTML=[4,3,0,1,2,5].map(i=>`<button data-tab="${i}" class="${i===idx?'on':''}" ${i===idx?'aria-current="page"':''}>${ic(['bars','pin','globe','leaf','view','steps'][i])}${tabs[i]}</button>`).join('');
+ const period=`${v.title}${v.p.ids.length?' · مقابل الفترة نفسها من '+(v.y-1):''}`;
+ const subtitle=filtered||idx===4?period:'';
  const title=tabs[idx];
  document.title=title+' | مشاتل النسيم';
- const top=`<div class="row pagehead"><div><h1>${title}</h1><p>${subtitle}</p></div>${filtered?filters(v):''}</div>`;
+ const print=`<button id="getPdf" class="pdf-button" title="تقرير الاجتماع" aria-label="تصدير تقرير الاجتماع بصيغة PDF">${ic('doc')} تصدير PDF</button>`;
+ const top=`<div class="row pagehead${idx===4||idx===5?' with-pdf':''}"><div><h1>${title}</h1>${subtitle?`<p>${subtitle}</p>`:''}</div>${filtered?filters(v):idx===4||idx===5?print:''}</div>`;
  let html;
- if(idx===0){
-  html=stats(v)+charts(v)+periodStory(v)+context(v)+annual(v);
-  html+=`<details class="panel annualReview"><summary>قراءة النتائج من يناير إلى نوفمبر 2026</summary><p class="sub">جميع المواقع مقارنة بالفترة نفسها من 2025. هذه القراءة مستقلة عن الفلاتر.</p>${data.review}</details>`;
- }else if(idx===1)html=siteTable(v)+context(v)+bridge(v)+monthly(v)+annual(v);
- else if(idx===2)html=data.market;
- else html=swot();
- $('#main').innerHTML=top+'<div class="layout">'+html+'</div>';
- if(idx===0)draw(v);
+ if(idx===4)html=summaryPage();
+ if(idx===0)html=stats(v)+periodStory(v)+charts(v)+context(v)+reading(v)+yearChart(v)+heatMap(v);
+ if(idx===1)html=ranking(v)+siteTable(v)+context(v)+bridge(v)+monthly(v);
+ if(idx===2)html=data.market;
+ if(idx===3)html=swot();
+ if(idx===5)html=workList();
+ $('#main').innerHTML=top+'<div id="actionStatus" class="sub" role="status"></div><div class="layout">'+html+'</div>';
+ if(idx===0){draw(v);bindHeat(v)}
+ if(idx===1)tagCells();
  if(idx===3)swEvents();
+ if($('#getPdf'))$('#getPdf').onclick=exportMeeting;
  if(reset){window.scrollTo(0,0);$('#main').focus({preventScroll:true})}
 }
-
 $('#app').addEventListener('change',e=>{
- const key=e.target.dataset.key;if(!key)return;
+ const key=e.target.dataset.key;
+ if(!['scope','yr','range'].includes(key))return;
  const value=e.target.value;
  state[key]=key==='yr'?Number(value):value;
  if(key==='scope'&&!active(group(value),state.yr).length)state.yr=2026;
- if(key==='yr')state.range='auto';
  render();$('select[data-key="'+key+'"]').focus({preventScroll:true});
 });
 $('#app').addEventListener('click',e=>{
  const el=e.target.closest('button');if(!el)return;
  const d=el.dataset;
  if(d.tab!=null)switchPage(Number(d.tab));
+ else if(d.summary){
+  state.scope=d.summary;state.range='auto';state.yr=2026;
+  switchPage(d.summary==='all'?0:1);
+ }
  else if(d.area){
   all('[data-zone]').forEach(node=>node.hidden=d.area!=='all'&&node.dataset.zone!==d.area);
   activate('[data-area]',el);
@@ -301,6 +629,7 @@ $('#app').addEventListener('click',e=>{
  else if(d.set){state[d.set]=d.v;render();$('button[data-set="'+d.set+'"][data-v="'+d.v+'"]')?.focus({preventScroll:true})}
 });
 let resizeTimer;window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(isOpen&&state.tab===0)draw(view())},100)});
+
 
 function charts(v){
  const multi=v.c.ids.length>1;
@@ -392,24 +721,17 @@ function draw(v){
  all('.hit').forEach(h=>{h.onfocus=h.onpointerenter=h.onclick=()=>show(+h.dataset.n);h.onblur=hide});
  target.onpointerleave=e=>{if(e.pointerType==='mouse')hide()};
 }
-function annual(v){
- const key=state.history,history=v.years.filter(y=>y!==2026||v.b<11).reverse().map(y=>({y,...sum(v.g,y,v.a,v.b)}));
- const peak=Math.max(1,...history.map(t=>Math.abs(t[key]||0)));
- return `<section class="panel annual"><div class="row chart-head"><div><h2>المقارنة عبر السنوات</h2><p class="sub">${place(state.scope)} · ${rangeLabel(v.a,v.b)} من كل سنة مسجلة</p></div>${segments('history',[['s','المبيعات'],['e','المصروفات'],['f','الفائض']])}</div>
- <div class="hrows">${history.map(t=>`<div class="hrow ${t.y===v.y?'sel':''}"><bdi dir="ltr">${t.y}</bdi><div class="track"><i style="width:${Math.abs(t[key]||0)/peak*100}%;background:${t[key]<0?'var(--red)':key==='e'?'#c49859':t.y===v.y?'var(--green)':'#92bfa5'}"></i></div><strong class="${t[key]<0?'bad':''}">${money(t[key])}</strong><small>${t.ids.length===1?'موقع':t.ids.length===2?'موقعان':t.ids.length+' مواقع'}</small></div>`).join('')}</div>
- <div class="sub">${new Set(history.map(t=>t.ids.length)).size>1?'يتغير عدد المواقع المتاحة حسب السنة. ':''}${v.b===11?'يستبعد عام 2026 لعدم توفر ديسمبر. ':''}${key==='f'?'تمثل الأشرطة الحمراء مقدار العجز.':''}</div></section>`;
-}
 function cols(row){
  return `<td>${val(row.s)}${row.blank&&row.s!=null?' *':''}</td><td>${val(row.e)}</td><td class="strong ${row.f<0?'bad':'good'}">${val(row.f)}</td><td>${percent(row.r)}</td>`;
 }
 const headers='<th>المبيعات</th><th>المصروفات</th><th>الفائض</th><th>الهامش</th>';
 function siteTable(v){
- const {p,c,y}=v,k=state.sort,detail=v.rows.length===1;
+ const {p,c,y}=v,k=state.rank,detail=v.rows.length===1;
  const sorted=[...v.rows].sort((a,b)=>(b.c[k]??-Infinity)-(a.c[k]??-Infinity));
  const rows=sorted.map(t=>`<tr><th>${detail?site(t.i):`<button data-unit="${t.i}">${site(t.i)} ↙</button>`}</th>${cols(t.c)}<td>${val(t.p.s)}</td><td>${delta(change(t.c.s,t.p.s))}</td></tr>`).join('');
  const foot=`<tr><th>المجموع</th>${cols(c)}<td>${val(p.s)}</td><td>${delta(change(c.s,p.s))}</td></tr>`;
- return `<section class="panel"><div class="row chart-head"><div><h2>${detail?site(v.rows[0].i):'مقارنة المواقع'}</h2><p class="sub">المبالغ بالريال السعودي · ${detail?v.title:'اختر اسم الموقع للتفاصيل'}</p></div>
- ${detail?'<button class="action" data-unit="all">كل المواقع '+ic('arr')+'</button>':segments('sort',[['s','حسب المبيعات'],['f','حسب الفائض']])}</div>
+ return `<section class="panel"><div class="row chart-head"><div><h2>${detail?site(v.rows[0].i):'مقارنة المواقع'}</h2><p class="sub">${v.title} · بالريال السعودي</p></div>
+ ${detail?'<button class="action" data-unit="all">كل المواقع '+ic('arr')+'</button>':''}</div>
  <div class="scroll"><table class="report"><thead><tr><th>الموقع</th>${headers}<th>مبيعات ${y-1}</th><th>نمو المبيعات</th></tr></thead><tbody>${rows}</tbody>${detail?'':'<tfoot>'+foot+'</tfoot>'}</table></div>${c.blank?'<p class="sub">* المبيعات المسجلة فقط. تشير الشرطة إلى بيانات غير متاحة.</p>':''}</section>`;
 }
 function bridge(v){
@@ -420,12 +742,12 @@ function bridge(v){
  const keys=[['الفائض السابق',p.f],['أثر تغير المبيعات',c.s-p.s],['أثر تغير المصروفات',p.e-c.e],['الفائض الحالي',c.f]];
  const moves=v.rows.map(t=>({i:t.i,n:t.c.f-(t.p.f||0),added:t.p.f==null})).sort((a,b)=>b.n-a.n);
  const peak=Math.max(...moves.map(z=>Math.abs(z.n)),1);
- return `<section class="panel"><h2>ما الذي غير الفائض؟</h2><p class="sub">الفرق عن ${y-1} يساوي ${money(d)}. انخفاض المصروفات يزيد الفائض.</p><div class="bridge">${keys.map(([t,n],i)=>`<div><small>${t}</small><strong class="${n<0?'bad':''}">${money(n)}</strong></div>`).join('')}</div>
+ return `<section class="panel"><h2>ما الذي غير الفائض؟</h2><p class="sub">الفرق عن ${y-1} يساوي ${money(d)}.</p><div class="bridge">${keys.map(([t,n],i)=>`<div><small>${t}</small><strong class="${n<0?'bad':''}">${money(n)}</strong></div>`).join('')}</div>
  ${moves.length>1?`<h3>مساهمة كل موقع في تغير الفائض</h3><div class="hrows">${moves.map(t=>`<div class="move"><span>${nice(t.i)}${t.added?' *':''}</span><div class="axisbar"><i style="width:${Math.abs(t.n)/peak*50}%" class="${t.n<0?'loss':''}"></i></div><strong class="${t.n<0?'bad':'good'}">${money(t.n)}</strong></div>`).join('')}</div>`:''}
  ${matched.length<c.ids.length?`<p class="sub">* دخل الموقع سجلات الفترة الحالية، ويظهر كامل فائضه أو عجزه كأثر إضافي. للمواقع المشتركة فقط، بلغت المبيعات ${money(same.s)} ${delta(change(same.s,p.s))} والفائض ${money(same.f)} ${delta(change(same.f,p.f))}.</p>`:''}</section>`;
 }
 function monthly(v){
  const rows=v.ms.map(t=>`<tr><th>${t.label}</th>${cols(t.c)}<td>${val(t.p.f)}</td><td>${val(diff(t.c.f,t.p.f))}</td></tr>`).join('');
- return `<section class="panel"><h2>التفاصيل الشهرية</h2><p class="sub">${place(state.scope)} · ${v.title} · المبالغ بالريال السعودي</p><div class="scroll"><table class="report"><thead><tr><th>الشهر</th>${headers}<th>فائض ${v.y-1}</th><th>فرق الفائض</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><th>المجموع</th>${cols(v.c)}<td>${val(v.p.f)}</td><td>${val(diff(v.c.f,v.p.f))}</td></tr></tfoot></table></div>${v.c.blank?'<p class="sub">* مجموع المبيعات المتاحة. حسب الفائض على أساس المصروفات المسجلة حتى عند غياب المبيعات.</p>':''}</section>`;
+ return `<details class="panel fold"><summary>التفاصيل الشهرية</summary><p class="sub">${place(state.scope)} · ${v.title} · المبالغ بالريال السعودي</p><div class="scroll"><table class="report"><thead><tr><th>الشهر</th>${headers}<th>فائض ${v.y-1}</th><th>فرق الفائض</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><th>المجموع</th>${cols(v.c)}<td>${val(v.p.f)}</td><td>${val(diff(v.c.f,v.p.f))}</td></tr></tfoot></table></div>${v.c.blank?'<p class="sub">* مجموع المبيعات المتاحة. حسب الفائض على أساس المصروفات المسجلة حتى عند غياب المبيعات.</p>':''}</details>`;
 }
 })();
