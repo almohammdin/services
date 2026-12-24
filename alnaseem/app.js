@@ -4,13 +4,14 @@ const $=s=>document.querySelector(s), all=s=>Array.from(document.querySelectorAl
 const ic=id=>`<svg class="i" aria-hidden="true"><use href="#${id}"/></svg>`;
 const pin=$('#pass'), message=$('#message'), go=$('#go');
 const month='يناير فبراير مارس أبريل مايو يونيو يوليو أغسطس سبتمبر أكتوبر نوفمبر ديسمبر'.split(' ');
-const tabs=['الأداء المالي','أداء المواقع','أرقام من السوق','تحليل سوات','الملخص التنفيذي','أولويات العمل'];
+const tabs=['الأداء المالي','أداء المواقع','أرقام من السوق','تحليل سوات','الملخص التنفيذي','أولويات العمل','جرد النباتات','الهيكل والعمالة','الملاحظات'];
+const routeTab=()=>({notes:8,team:7,inventory:6})[new URLSearchParams(location.search).get('section')]||4;
 const marketRoute=()=>/\/market\/(index\.html)?$/.test(location.pathname);
 const rootURL=new URL('.',document.currentScript.src);
 function switchPage(id){
  const path=id===2?'market/':'./';
  const to=new URL(path,rootURL);
- to.search=location.search;
+ to.search=location.search;to.searchParams.delete('section');if(id>=6)to.searchParams.set('section',({6:'inventory',7:'team',8:'notes'})[id]);
  to.hash=location.hash;
  if(location.pathname!==to.pathname)history.pushState({section:id},'',to);
  else history.replaceState({section:id},'',to);
@@ -18,10 +19,10 @@ function switchPage(id){
 }
 window.addEventListener('popstate',e=>{
  const i=e.state?.section;
- state.tab=marketRoute()?2:[0,1,3,4,5].includes(i)?i:4;
+ state.tab=marketRoute()?2:[0,1,3,4,5,6,7,8].includes(i)?i:routeTab();
  if(isOpen)render(true);
 });
-const state={tab:marketRoute()?2:4,scope:'all',yr:2026,range:'auto',chart:'flow',rank:'s'};
+const state={tab:marketRoute()?2:routeTab(),scope:'all',yr:2026,range:'auto',chart:'flow',rank:'s'};
 const palette=['#02784b','#cd9d58','#51aa80','#498293','#a2b962','#7d6545','#b4cbbf'];
 let data=null,lastAction=Date.now(),isOpen=false;
 const raw=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
@@ -35,7 +36,7 @@ pin.oninput=()=>{entered();message.textContent=''};
 pin.onclick=()=>pin.setSelectionRange(pin.value.length,pin.value.length);
 entered();
 function lock(){
- clearNotes();
+ clearNotes();resetDetails();
  isOpen=false;data=null;$('#main').replaceChildren();$('#app').hidden=true;$('#gate').hidden=false;
  pin.value='';entered();window.scrollTo(0,0);
 }
@@ -52,13 +53,16 @@ $('#login').onsubmit=async e=>{
  if(!window.crypto?.subtle){message.textContent='افتح الرابط في متصفح محدث باستخدام اتصال آمن.';return}
  go.disabled=true;pin.readOnly=true;go.textContent='جار فتح اللوحة…';message.textContent='';
  try{
-  const response=await fetch(new URL('report.json?v=3',rootURL).href,{cache:'no-store',referrerPolicy:'no-referrer'});
+  const response=await fetch(new URL('report.json?v=4',rootURL).href,{cache:'no-store',referrerPolicy:'no-referrer'});
   if(!response.ok)throw Error('fetch');
   const v=await response.json();
   const master=await crypto.subtle.importKey('raw',new TextEncoder().encode(fragment()+'.'+pin.value),'PBKDF2',false,['deriveKey']);
   const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:raw(v.salt),iterations:v.rounds,hash:'SHA-256'},master,{name:'AES-GCM',length:256},false,['decrypt']);
   const decoded=await crypto.subtle.decrypt({name:'AES-GCM',iv:raw(v.iv)},key,raw(v.content));
   const parsed=JSON.parse(new TextDecoder().decode(decoded));
+  if(!parsed.workbooks||parsed.version!==4)throw Error('data version');
+  const expanded=await new Response(new Blob([raw(parsed.workbooks)]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
+  delete parsed.workbooks;Object.assign(parsed,expanded);
   pin.value='';entered();pin.blur();
   await readNotes(master);
   data=parsed;
@@ -72,7 +76,7 @@ const num=(n,d=0)=>n==null?'—':(n===0?0:n).toLocaleString('en-US',{minimumFrac
 const bi=v=>`<bdi dir="ltr">${v}</bdi>`;
 const amount=n=>num(n,n==null||Number.isInteger(n)?0:Number.isInteger(n*10)?1:2);
 const val=n=>bi(amount(n));
-const money=n=>n==null?'—':val(n)+' <span class="sar" aria-label="ريال سعودي">⃁</span>';
+const money=n=>n==null?'—':'<span class="cash4">'+val(n)+' <span class="sar" aria-label="ريال سعودي">⃁</span></span>';
 const percent=(n,d=2)=>n==null?'—':bi(num(n,d)+'%');
 const diff=(a,b)=>a==null||b==null?null:a-b;
 const change=(a,b)=>a==null||b==null||b<=0?null:(a/b-1)*100;
@@ -140,9 +144,9 @@ function context(v){
  if(v.c.blank)warnings.push(data.missing);
  if(v.c.ids.length>v.matched.length&&v.matched.length)warnings.push(`تغير نطاق المقارنة من ${v.matched.length} إلى ${v.c.ids.length} مواقع.`);
  if(v.y===2021)warnings.push('تتوفر سجلات المزرعة الرئيسية فقط.');
- if(v.y===2023&&v.c.ids.some(i=>[1,2].includes(i)))warnings.push(data.split);
+ if((v.y===2023||(v.y===2022&&v.b>=1))&&v.c.ids.some(i=>[1,2].includes(i)))warnings.push(data.split);
  const info=(v.c.ids.length>1?'المجموع قبل استبعاد التوريد الداخلي. ':'')+'الفائض أولي قبل تسويات المخزون والإهلاك.';
- return note(info+(warnings.length?' '+warnings.join(' '):''));
+ return note(info+(warnings.length?' '+warnings.join(' '):'')+jump('finance','مطابقة البيانات المالية'));
 }
 function headline(v){
  const {c,p}=v;
@@ -176,12 +180,13 @@ function summaryPage(){
     <div class="row unit-share"><span>حصة المبيعات</span>${percent(ratio,1)}</div><div class="track"><i style="width:${ratio}%"></i></div></article>`;
  }).join('');
  return `<div class="hero-summary">
- <div><span>المزارع</span><strong>${group('farm').length}</strong></div>
+ <div><span>مزارع بالتقرير المالي</span><strong>${group('farm').length}</strong></div>
  <div><span>منافذ البيع</span><strong>${group('shop').length}</strong></div>
- <div><span>المخزون التقديري</span><strong>${bi(s.quantity)} <small>${s.unit}</small></strong></div></div>
+ <div><span>إجمالي المخزون الحالي</span><strong class="not-set">غير محدد</strong></div></div>
  ${stats(v)}
  <section class="insight sum-insight">${ic('leaf')}<div><h3>${headline(v)}</h3><p>زادت المبيعات ${money(v.c.s-v.p.s)} وانخفضت المصروفات ${money(v.p.e-v.c.e)}.</p></div><button class="action" data-summary="all">التحليل المالي ${ic('arr')}</button></section>
  <div class="sum-pair">${groups}</div>
+ ${checkpoint()}
  ${context(v)}`;
 }
 function reading(v){
@@ -482,14 +487,14 @@ function meetingPdf(logo,makeCanvas=()=>document.createElement('canvas')){
   write(caption,1165,325,28,gray);
   box(75,1625,1090,2,'#d6e4db');
   write('مشاتل بساتين النسيم الزراعية   ·   للاستخدام الداخلي',1165,1680,23,gray);
-  write('0'+page+' / 03',75,1680,23,green,170,true,true,'left');
+  write('0'+page+' / 04',75,1680,23,green,170,true,true,'left');
  }
  function finish(){images.push(raw(canvas.toDataURL('image/jpeg',.94).split(',')[1]))}
  begin(1,'الملخص التنفيذي',v.title+' مقارنة بالفترة نفسها من '+(v.y-1)+'   ·   المبالغ بالريال السعودي');
  box(75,385,1090,100,green);
- write(group('farm').length+' مزارع',1125,434,32,'#fff',240,true);
+ write('مزارع بالتقرير   '+group('farm').length,1125,434,32,'#fff',240,true);
  write('منافذ البيع   '+group('shop').length,870,434,29,'#fff',250,true);
- write('المخزون التقديري   '+sw.quantity+' '+sw.unit,565,434,27,'#fff',455,true);
+ write('رصيد المخزون غير محدد',565,434,27,'#fff',455,true);
  [['s','المبيعات'],['e','المصروفات'],['f','الفائض المسجل'],['r','هامش الفائض']].forEach(([key,label],i)=>{
   const x=903-i*276,r=key==='r',diffVal=r?diff(v.c.r,v.p.r):change(v.c[key],v.p[key]);
   box(x,507,262,196,i===0?mint:'#f3f6f3');
@@ -547,6 +552,21 @@ function meetingPdf(logo,makeCanvas=()=>document.createElement('canvas')){
   write(measure,915,y+224,24,ink,796);
  });
  finish();
+ const t=data.people.totals,w=data.people.workers;
+ begin(4,'الجرد والعمالة','خلاصة المراجعة حسب نطاق كل مستند');
+ const groups=[
+  ['جرد النباتات',data.stock.issues[0].detail.split(' في جميع')[0],num(data.stock.sheets[0].count)+' بندا بلا عدد صريح. لا يمكن تحديد الرصيد أو قيمته من هذه الورقة.'],
+  ['الهيكل المقترح والتقرير المالي',data.financeIssues[0].title,data.financeIssues[0].action],
+  ['الهيكل والرواتب',num(t.count)+' سجلا في التقرير، منها '+num(t.named)+' سجلا باسم و'+num(t.paid)+' براتب مدخل.',num(t.payroll)+' ريال شهريا في الخانات الرقمية. تنقص رواتب '+num(t.missing)+' سجلات تحمل أسماء.'],
+  ['ملف بيانات العمال',num(w.count)+' سجلا في كشف الإقامات المحدث بتاريخ '+dayName(w.date)+'، دون جمع النسخ المتكررة.',num(w.pastPassports)+' تواريخ جوازات مضت حسب السجل حتى '+dayName(w.asof)+'. يلزم التحقق من التحديث.']
+ ];
+ groups.forEach(([h,a,b],i)=>{
+  const y=390+i*290;
+  box(75,y,1090,258,'#f3f7f3');box(1155,y,10,258,i%2?gold:green);
+  write(h,1118,y+55,30,green,1000,true);write(a,1118,y+127,26,ink,986);write(b,1118,y+196,25,gray,986);
+ });
+ write('تفاصيل الفروق ومراجع الخلايا متاحة في صفحة الملاحظات داخل اللوحة.',1150,1570,25,green,1060);
+ finish();
  canvas.width=canvas.height=1;
  return pdfFile(images,1240,1754);
 }
@@ -563,10 +583,182 @@ async function exportMeeting(){
   a.href=url;a.download='تقرير-اجتماع-مشاتل-النسيم.pdf';
   document.body.append(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),60000);
-  status.textContent='يشمل التقرير الملخص وسوات وأولويات العمل دون الملاحظات الخاصة.';
+  status.textContent='يشمل التقرير الملخص وسوات وأولويات العمل وخلاصة الجرد والعمالة دون الملاحظات الخاصة.';
  }catch{status.textContent='تعذر تصدير التقرير. أعد المحاولة في متصفح محدث.'}
  finally{button.disabled=false}
 }
+
+// Tables, filters, and workbook references. All workbook content comes from the protected payload.
+let focusSheet=0,personView='roster',reviewGroup='all',siteIndex='all',sheetQuery='',sheetKind='all',stockSite='all',reviewQuery='',workerQuery='',payState='all';
+function resetDetails(){
+ focusSheet=0;personView='roster';reviewGroup=siteIndex=sheetKind=stockSite=payState='all';sheetQuery=reviewQuery=workerQuery='';
+}
+const showText=x=>x==null||x===''?'<span class="soft">غير مدخل</span>':typeof x==='number'?bi(x.toLocaleString('en-US',{maximumFractionDigits:10})):'<bdi>'+safe(x)+'</bdi>';
+const dayName=iso=>{const [y,m,d]=iso.split('-');return Number(d)+' '+month[Number(m)-1]+' '+y};
+const ref=x=>'<bdi class="xref" dir="ltr">'+safe(x)+'</bdi>';
+const plain=x=>String(x??'').replace(/[\u064B-\u065Fـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').toLowerCase().trim();
+const selectOptions=(items,pick)=>items.map(([k,t])=>'<option value="'+safe(k)+'" '+(String(k)===String(pick)?'selected':'')+'>'+safe(t)+'</option>').join('');
+const dSelect=(id,title,items,pick)=>'<label class="dselect"><span>'+title+'</span><select id="'+id+'" aria-label="'+title+'">'+selectOptions(items,pick)+'</select></label>';
+const dSearch=(id,title,value)=>'<label class="dselect grow"><span>'+title+'</span><input type="search" id="'+id+'" autocomplete="off" placeholder="'+title+'" value="'+safe(value)+'"></label>';
+const jump=(group,label='مراجعة الملاحظات')=>'<button class="action dlink" data-audit="'+group+'">'+label+' '+ic('arr')+'</button>';
+const dChip=(title,c='')=>'<span class="dchip '+c+'">'+title+'</span>';
+const dStat=(k,v,t='',accent='')=>'<div class="ds '+accent+'"><span>'+k+'</span><strong>'+v+'</strong><small>'+t+'</small></div>';
+const dTable=(heads,rows,extra='')=>'<div class="dx"><table class="dt '+extra+'"><thead><tr>'+heads.map(h=>'<th scope="col">'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map((c,i)=>i===0?'<th scope="row">'+c+'</th>':'<td data-label="'+safe(heads[i])+'">'+c+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+const dFrom=(name,where)=>'<div class="dfrom">'+ic('doc')+'<span>'+safe(name)+' · '+where+'</span></div>';
+const dBlank='<div class="dblank">لا توجد سجلات تطابق البحث.</div>';
+function gridPage(rows,heads,area,page=0,format,per=12){
+ const root=$('#'+area);if(!root)return;
+ const last=Math.max(0,Math.ceil(rows.length/per)-1);
+ page=Math.max(0,Math.min(page,last));const start=page*per;
+ root.innerHTML=rows.length?dTable(heads,rows.slice(start,start+per).map(format))+'<div class="pager"><span>'+bi(num(start+1)+' – '+num(Math.min(rows.length,start+per)))+' من '+val(rows.length)+'</span>'+(last?'<button '+(page===0?'disabled':'')+' data-shift="-1">السابق</button><button '+(page===last?'disabled':'')+' data-shift="1">التالي</button>':'')+'</div>':dBlank;
+ root.querySelectorAll('[data-shift]').forEach(el=>el.onclick=()=>{gridPage(rows,heads,area,page+Number(el.dataset.shift),format,per);root.scrollIntoView({block:'start'})});
+}
+function dBars(items){
+ const hi=Math.max(...items.map(i=>i[1]),1);
+ return '<div class="d-bars">'+items.map(([label,n,tone=''])=>'<div><span>'+safe(label)+'</span><div class="d-bar"><i class="'+tone+'" style="width:'+100*n/hi+'%"></i></div><strong>'+val(n)+'</strong></div>').join('')+'</div>';
+}
+function checkpoint(){
+ const p=data.people.totals,s=data.stock.sheets[0],w=data.people.workers;
+ return '<section class="panel ops-summary"><div class="row"><h2>التشغيل والجرد</h2>'+jump('all','صفحة الملاحظات')+'</div><div class="ops-cards">'+
+ [[6,'جرد النباتات',val(s.count)+' بندا',safe(s.update)+' · الكمية غير محددة','leaf'],[7,'الهيكل والرواتب',val(p.named)+' سجلا باسم',val(p.paid)+' براتب مدخل · '+val(p.missing)+' بلا راتب','team'],[7,'سجل الإقامات',val(w.count)+' سجلا','تحديث '+bi(safe(w.date))+' · ملف مستقل','doc']].map(([id,k,v,t,ico],i)=>'<button class="ops-card" data-go="'+id+'" data-mode="'+(i===2?'papers':'roster')+'"><span>'+ic(ico)+k+ic('arr')+'</span><strong>'+v+'</strong><small>'+t+'</small></button>').join('')+'</div></section>';
+}
+function stockPage(){
+ const w=data.stock.sheets[focusSheet],names=data.stock.sheets.map((s,i)=>[i,s.name]);
+ const kinds=[['exact','عدد صريح',w.exactCount,''],['plus','كمية بعلامة +',w.plusCount,'sand'],['infinite','رمز ∞',w.infiniteCount,'ochre'],['missing','خانة عدد فارغة',w.missingCount,'gray']].filter(x=>x[2]);
+ const sites=[...new Set(w.rows.map(r=>r.site).filter(Boolean))];
+ const banner=focusSheet===0?data.stock.issues[0].detail:focusSheet===1?data.stock.issues[1].detail:focusSheet===2||focusSheet===3?data.stock.issues[4].detail:w.hiddenCount?'تحتوي الورقة على صفوف مخفية. يشمل الجمع هنا جميع الصفوف المسماة، بما فيها المخفية.':'تعرض كل ورقة مستقلة عن بقية الفترات والنسخ.';
+ return '<section class="panel dhead"><div>'+dSelect('sheetFile','ورقة الجرد',names,focusSheet)+'</div><div><h2>'+safe(w.title.replace(/\n/g,' · '))+'</h2><p>'+safe(w.update)+' · '+ref(w.updateCell)+'</p></div>'+jump('stock')+'</section>'+
+ '<div class="dstats">'+dStat('بنود مسماة',val(w.count),ref(w.nameRange))+dStat('مسميات مختلفة',val(w.species),'بحسب الاسم الوارد')+
+ dStat('مجموع الأعداد الصريحة',w.qtySum==null?'غير متاح':val(w.qtySum),w.exactCount?val(w.exactCount)+' من '+val(w.count)+' بندا':'لا توجد أعداد صريحة','highlight')+
+ dStat('بنود لها سعر',val(w.priceCount),w.priceCount?'من '+val(w.minPrice)+' إلى '+val(w.maxPrice):'لا تتوفر أسعار')+'</div>'+
+ '<div class="ddual"><section class="panel"><h2>توزيع بنود الكمية</h2><div class="stacked">'+kinds.map(([,name,n,t])=>'<i class="'+t+'" style="width:'+100*n/w.count+'%"></i>').join('')+'</div><div class="keyqty">'+kinds.map(([,name,n,t])=>'<span><i class="'+t+'"></i>'+name+' <b>'+val(n)+'</b></span>').join('')+'</div><p class="sub">'+(w.reportedQty!=null?'ناتج خلية الإجمالي '+ref(w.reportedCell)+' يساوي '+val(w.reportedQty)+' · الصفوف المخفية من البنود '+val(w.hiddenCount):'عمود العدد '+ref(w.qtyRange)+' · '+(w.priceRange?'عمود السعر '+ref(w.priceRange):'لا يوجد عمود للسعر'))+'</p></section>'+
+ '<section class="panel dcall"><h2>'+ic('info')+' حدود القراءة</h2><p>'+safe(banner)+'</p><small>لا تجمع النسخ، ولا تدخل الكميات غير المحددة في المجموع. السعر كما ورد دون افتراض العملة أو تقييم المخزون.</small></section></div>'+
+ '<section class="panel"><div class="row"><h2>تفاصيل الجرد</h2><button id="resetSheet" class="action">مسح التصفية</button></div><div class="dcontrols">'+dSearch('sheetSearch','بحث بالاسم أو التسلسل أو المقاس أو الخلية',sheetQuery)+
+ (sites.length?dSelect('stockSite','الموقع',[['all','جميع المواقع'],...sites.map(t=>[t,t])],stockSite):'')+dSelect('sheetKind','حالة البند',[['all','جميع البنود'],...kinds.map(k=>k.slice(0,2)),...(w.priceRange?[['noPrice','بلا سعر']]:[]),...(w.hiddenCount?[['hidden','مخفي في الأصل']]:[])],sheetKind)+'</div>'+
+ '<div id="stockResult" class="dresults" aria-live="polite"></div><div class="dgrid" id="stockGrid"></div>'+dFrom(data.sources[4],safe(w.name)+' · '+ref(w.range))+'</section>'+
+ '<details class="panel fold"><summary>فهرس أوراق الجرد ('+num(names.length)+')</summary><p class="sub">يظهر كل إصدار مستقلا. تشمل الأعداد الصريحة الصفوف المخفية. اسم الورقة من الملف.</p>'+
+ dTable(['الورقة','آخر تحديث أو تعديل','بنود','أعداد صريحة','مجموعها','مخفية'],data.stock.sheets.map((s,i)=>['<button class="action" data-sheet="'+i+'">'+safe(s.name)+'</button>',safe(s.update),val(s.count),val(s.exactCount),s.qtySum==null?'غير متاح':val(s.qtySum),val(s.hiddenCount)]))+'</details>';
+}
+function stockGrid(){
+ const w=data.stock.sheets[focusSheet],q=plain(sheetQuery), rows=w.rows.filter(r=>(!q||plain([r.name,r.serial,r.qtyCell,r.priceCell,r.pot,r.size,r.height,r.site,r.notes,r.breakdown?.flat().join(' ')].join(' ')).includes(q))&&(sheetKind==='all'||r.kind===sheetKind||(sheetKind==='noPrice'&&r.price==null)||(sheetKind==='hidden'&&r.hidden))&&(stockSite==='all'||stockSite===r.site));
+ const exact=rows.filter(r=>r.kind==='exact');
+ $('#stockResult').innerHTML='النتائج '+val(rows.length)+' من '+val(w.count)+' بندا'+(rows.length?' · مجموع الأعداد الصريحة '+(exact.length?val(exact.reduce((a,b)=>a+b.qty,0))+' في '+val(exact.length)+' بندا':'غير متاح'):'');
+ const hasSite=w.rows.some(r=>r.site),hasNote=w.rows.some(r=>r.notes),hasSize=w.rows.some(r=>r.size!=null||r.breakdown?.length),hasHeight=w.rows.some(r=>r.height!=null),hasPot=w.rows.some(r=>r.pot!=null);
+ const cols=[['اسم البند',r=>showText(r.name)+(r.serial!=null?' <small class="serial">#'+safe(r.serial)+'</small>':'')+(r.hidden?' '+dChip('مخفي','neutral'):'')],...(hasSite?[['الموقع',r=>showText(r.site)+(r.siteNo!=null?' · '+showText(r.siteNo):'')+(r.bed!=null?' · حوض '+showText(r.bed):'')]]:[]),...(hasPot?[['المركن',r=>showText(r.pot)]]:[]),...(hasHeight?[['الطول',r=>showText(r.height)]]:[]),...(hasSize?[['السمك أو المقاس',r=>r.breakdown?.length?'<details class="breakdown"><summary>تفصيل المقاسات</summary>'+r.breakdown.map(([a,b,c])=>'<p>'+showText(a)+' · العدد '+showText(b)+' '+ref(c)+'</p>').join('')+'</details>':showText(r.size)]]:[]),
+ ['العدد',r=>(r.kind==='infinite'?dChip('∞ غير محدد','warn'):r.kind==='plus'?dChip(bi(safe(r.qty)),'warn'):showText(r.qty))+' '+ref(r.qtyCell)],
+ ...(w.priceRange?[['السعر',r=>showText(r.price)+' '+(r.priceCell?ref(r.priceCell):'')]]:[]),...(hasNote?[['ملاحظات',r=>r.notes?showText(r.notes):'—']]:[])];
+ gridPage(rows,cols.map(c=>c[0]),'stockGrid',0,r=>cols.map(c=>c[1](r)));
+}
+function bindStock(){
+ stockGrid();
+ $('#sheetFile').onchange=e=>{focusSheet=Number(e.target.value);resetStock();render(true)};
+ $('#resetSheet').onclick=()=>{resetStock();render()};
+ $('#sheetSearch').oninput=e=>{sheetQuery=e.target.value;stockGrid()};
+ $('#sheetKind').onchange=e=>{sheetKind=e.target.value;stockGrid()};
+ if($('#stockSite'))$('#stockSite').onchange=e=>{stockSite=e.target.value;stockGrid()};
+}
+function resetStock(){sheetQuery='';sheetKind=stockSite='all'}
+function teamPage(){
+ const modes=[['roster','العمالة والرواتب'],['org','الهيكل المقترح'],['papers','بيانات العمال']];
+ return '<div class="row dtools"><div class="seg">'+modes.map(([key,name])=>'<button data-mode="'+key+'" class="'+(personView===key?'active':'')+'" aria-pressed="'+(personView===key)+'">'+name+'</button>').join('')+'</div>'+jump(personView==='papers'?'papers':'pay')+'</div>'+
+ (personView==='org'?orgView():personView==='papers'?papersView():payView());
+}
+function orgView(){
+ const p=data.people,o=p.org;
+ return '<section class="panel"><div class="row"><h2>توزيع الإدارات والمزارع</h2>'+dChip(safe(o.status),'warn')+'</div><div class="org-plot"><div class="org-top">'+ic('team')+safe(o.root)+'</div><div class="org-tree">'+o.units.map(u=>'<section><h3>'+safe(u.name)+'</h3><div>'+u.children.map(t=>'<p>'+ic('leaf')+showText(t)+'</p>').join('')+'</div></section>').join('')+'</div></div>'+dFrom(p.files.org,safe(o.source))+'</section>'+
+ '<section class="panel dcall"><h2>نطاق المزارع في التقارير</h2><p>'+safe(data.financeIssues[0].detail)+'</p>'+jump('finance','مطابقة الهيكل بالمالية')+'</section>';
+}
+function payView(){
+ const p=data.people,t=p.totals;
+ const sites=p.sites,paid=sites.filter(s=>s.paid>0);
+ return '<div class="dstats">'+dStat('سجلات باسم',val(t.named),val(t.active)+' على رأس العمل · '+val(t.leave)+' إجازة')+
+ dStat('رواتب مدخلة',val(t.paid),val(t.missing)+' سجلات باسم بلا راتب')+dStat('مجموع الرواتب الشهرية',money(t.payroll),'المبالغ المدخلة فقط','highlight')+
+ dStat('متوسط الرواتب المدخلة',money(t.avg),'متوسط الملف '+money(t.reportedAvg))+'</div>'+
+ '<div class="ddual"><section class="panel"><h2>الرواتب حسب الموقع</h2><p class="sub">المبالغ الشهرية المسجلة بالريال</p>'+dBars(paid.slice().sort((a,b)=>b.payroll-a.payroll).map(s=>[s.site,s.payroll,s.type==='فرع'?'sand':'']))+'</section>'+
+ '<section class="panel"><h2>كيف نقرأ الأعداد؟</h2><div class="steps-hr">'+[[t.summary,'ملخص العمالة',num(t.farms)+' في المزارع و'+num(t.admin)+' في الإدارة'],[t.count,'تقرير الرواتب','يضيف '+num(t.branches)+' سجلات للفرعين'],[t.named,'سجلات تحمل اسما','استبعدنا من عد الأسماء خانة «لا يوجد»'],[t.paid,'رواتب رقمية','يحسب متوسطها على الخانات الرقمية فقط']].map(([n,h,d])=>'<div><b>'+val(n)+'</b><span><strong>'+h+'</strong><small>'+d+'</small></span></div>').join('')+'</div><p class="sub">لا يثبت الكشف صرف الرواتب أو شهر التحميل. لم تضف هذه المبالغ إلى المصروفات المالية.</p></section></div>'+
+ '<section class="panel"><h2>توزيع العاملين والرواتب</h2><p class="sub">اختر الموقع لاستعراض صفوفه. الأعداد تخص السجلات ولا تثبت عدد الأشخاص الفريدين.</p>'+
+ dTable(['الموقع','عدد التقرير','باسم','برواتب','باسم بلا راتب','الرواتب المدخلة','متوسط الرواتب المدخلة','المرجع'],sites.map((s,i)=>['<button class="action" data-hr-index="'+i+'">'+safe(s.site)+'</button>',val(s.count),val(s.named),val(s.paid),s.missing?dChip(val(s.missing),'warn'):val(s.missing),s.paid?money(s.payroll):'لا توجد مدخلات',s.avg!=null?money(s.avg):'غير متاح',ref(s.source.split('·')[1].split('|')[0].trim())]))+
+ dFrom(p.files.org,safe(t.source))+'</section>'+
+ '<section class="panel" id="hrRows"><div class="row"><h2>تفاصيل السجلات</h2><button id="clearHr" class="action">مسح التصفية</button></div><div class="dcontrols">'+
+ dSelect('siteIndex','الموقع',[['all','جميع المواقع'],...sites.map((s,i)=>[i,s.site])],siteIndex)+dSelect('payState','حالة السجل',[['all','جميع السجلات'],['noname','لا يحمل اسما'],['nopay','باسم بلا راتب'],['paid','براتب مدخل'],['leave','إجازة']],payState)+
+ dSearch('roleSearch','بحث بالاسم أو المسمى أو الخلية',workerQuery)+'</div><div class="dresults" id="hrResult"></div><div class="dgrid" id="hrGrid"></div><p class="sub">مرجع الصف يحدد ورقة الإدخال والخلايا. يظهر الاسم الأول والأخير فقط أو الاسم المفرد كما ورد. لا تعرض الأرقام الملحقة بالأسماء.</p></section>';
+}
+function hrGrid(){
+ const rows=data.people.sites.flatMap((s,i)=>(siteIndex==='all'||Number(siteIndex)===i)?s.rows.map(r=>({...r,site:s.site})):[]).filter(r=>(payState==='all'||(payState==='noname'&&!r.named)||(payState==='nopay'&&r.named&&r.pay==null)||(payState==='paid'&&r.pay!=null)||(payState==='leave'&&r.status==='إجازة'))&&plain([r.display,r.role,r.source,'F'+r.row].join(' ')).includes(plain(workerQuery)));
+ const pay=rows.filter(r=>r.pay!=null);
+ $('#hrResult').innerHTML='عدد النتائج '+val(rows.length)+' · مجموع المدخل '+(pay.length?money(pay.reduce((a,r)=>a+r.pay,0)):'غير متاح');
+ gridPage(rows,['الاسم الأول والأخير','الموقع','المسمى','الراتب الشهري','الحالة في الملف','ورقة وخلايا المصدر'],'hrGrid',0,r=>[r.named?showText(r.display):dChip('«لا يوجد»','warn'),safe(r.site),showText(r.role),r.pay==null?dChip('غير مدخل','warn')+' '+ref('F'+r.row):money(r.pay),showText(r.status),safe(r.source)]);
+}
+function bindTeam(){
+ if(personView==='papers'){
+  const w=data.people.workers;
+  function fill(){
+   const k=$('#passState').value,q=plain($('#passSearch').value);
+   const sel=w.rows.filter(r=>(!q||plain([r.display,r.role,r.site,r.source].join(' ')).includes(q))&&(k==='all'||(k==='unlisted'&&!r.insurance)||(k==='insured'&&r.insurance)));
+   gridPage(sel,['الاسم الأول والأخير','موقع العمل','الوظيفة','انتهاء التأمين','الحالة في الملف','مرجع الخلايا'],'passGrid',0,r=>[showText(r.display),showText(r.site),showText(r.role),showText(r.insurance),showText(r.status),safe(r.source)]);
+  }
+  fill();$('#passState').onchange=fill;$('#passSearch').oninput=fill;return;
+ }
+ if(personView!=='roster')return;
+ hrGrid();$('#siteIndex').onchange=e=>{siteIndex=e.target.value;hrGrid()};$('#payState').onchange=e=>{payState=e.target.value;hrGrid()};$('#roleSearch').oninput=e=>{workerQuery=e.target.value;hrGrid()};
+ function resetHR(idx){siteIndex=idx;workerQuery='';payState='all';$('#siteIndex').value=idx;$('#roleSearch').value='';$('#payState').value='all';hrGrid()}
+ $('#clearHr').onclick=()=>resetHR('all');
+ all('[data-hr-index]').forEach(el=>el.onclick=()=>{resetHR(el.dataset.hrIndex);$('#hrRows').scrollIntoView({block:'start'})});
+}
+function papersView(){
+ const p=data.people,w=p.workers,v=p.visas;
+ return '<div class="dstats">'+dStat('سجلات الإقامات',val(w.count),'تحديث '+bi(safe(w.date)))+
+ dStat('الحالة «تم التجديد»',val(w.renewed),'بحسب خانة الحالة')+dStat('تواريخ جوازات مضت',val(w.pastPassports),'حتى '+bi(w.asof),'caution')+
+ dStat('تواريخ التأمين المدخلة',val(w.insuranceCount),'من أصل '+val(w.count)+' سجلا')+'</div>'+
+ note('تعرض الصفحة أحدث كشف إقامات بحسب تاريخ التحديث في '+ref('P3')+'، وليس الرقم بين القوسين في اسم الورقة. لا تجمع السجلات مع صفوف الهيكل. تعكس التواريخ ما ورد في الملف وقت المراجعة.')+
+ '<div class="ddual"><section class="panel"><h2>المواقع كما وردت</h2>'+dBars(w.sites.map(s=>[s.label,s.count]))+dFrom(w.sheet,'P')+'</section><section class="panel"><h2>المهن في سجل الإقامات</h2>'+dBars(w.roles.map(s=>[s.label,s.count,'sand']))+dFrom(w.sheet,'O')+'</section></div>'+
+ '<section class="panel"><h2>انتهاء الإقامات حسب الشهر</h2><p class="sub">الأشهر التي وردت لها تواريخ ميلادية في عمود M</p><div class="expiry">'+w.expiryByMonth.map(b=>'<div><b>'+val(b.count)+'</b><i style="height:'+Math.round(b.count*86/Math.max(...w.expiryByMonth.map(a=>a.count)))+'px"></i><span>'+month[Number(b.label.slice(-2))-1]+' '+b.label.slice(0,4)+'</span></div>').join('')+'</div></section>'+
+ '<section class="panel"><h2>سجلات العاملين</h2><p class="sub">يظهر الاسم الأول والأخير فقط. حجبت بيانات الهوية والجواز والتواصل.</p><div class="dcontrols">'+dSearch('passSearch','بحث بالاسم أو الموقع أو الوظيفة أو الخلية','')+dSelect('passState','نطاق المراجعة',[['all','كل السجلات'],['insured','تاريخ تأمين مدخل'],['unlisted','تاريخ التأمين فارغ']],'all')+'</div><div class="dgrid" id="passGrid"></div>'+dFrom(p.files.workers,safe(w.source))+'</section>'+
+ '<details class="panel fold"><summary>التأشيرات المؤرشفة</summary><p class="sub">عرض للحقول الرقمية في نسخة '+safe(v.sheet)+' فقط. العملة غير مذكورة. المتبقي محسوب من نصوص الدفع في النسخة، ولا يثبت الاستحقاق الحالي.</p>'+
+ '<div class="dstats">'+dStat('قيم رقمية',val(v.count))+dStat('مجموع القيمة',val(v.amount))+dStat('دفعات مسجلة',val(v.paid))+dStat('المتبقي في السجل',val(v.balance))+'</div>'+
+ dTable(['الاسم الأول والأخير','المرجع','التسليم','القيمة','نص الدفع','المدفوع','المتبقي'],v.rows.map(r=>[showText(r.display),ref(r.source),showText(r.date),val(r.amount),safe(r.status),val(r.paid),val(r.balance)]))+dFrom(p.files.workers,safe(v.source))+'</details>'+
+ '<details class="panel fold"><summary>فهرس أوراق بيانات العمال ('+num(w.sheets.length)+')</summary>'+
+ dTable(['الورقة','نوع البيانات','تاريخ التحديث','سجلات','باسم','الخلايا'],w.sheets.map(s=>[safe(s.sheet),safe(s.type),showText(s.date),val(s.count),val(s.named),safe(s.source.split('·').at(-1))]))+'</details>';
+}
+const auditLabels={all:'الكل',stock:'جرد النباتات',pay:'الهيكل والرواتب',papers:'بيانات العمال',finance:'المالية والمطابقة'};
+function auditList(){
+ const arr=[...data.stock.issues.map(n=>({...n,group:'stock'})),...data.people.notes.map(n=>({...n,group:n.section==='الهيكل والرواتب'?'pay':'papers'})),...data.financeIssues.map(n=>({...n,group:'finance'}))];
+ return arr.sort((a,b)=>({high:0,check:1,info:2}[a.level]-{high:0,check:1,info:2}[b.level])).map((n,i)=>({...n,code:String(i+1).padStart(2,'0')}));
+}
+function reviewPage(){
+ const a=auditList();
+ return '<section class="panel audit-head"><div class="row"><div><h2>مطابقة المستندات</h2><p>اختر الملاحظة لعرض الدليل والخلايا وما يحتاج إلى تصحيح أو تأكيد. بقيت ملفات المصدر كما وردت.</p></div><button id="openAllNotes" class="action">عرض التفاصيل</button></div>'+
+ '<div class="audit-tabs">'+Object.entries(auditLabels).map(([id,label])=>'<button data-cat="'+id+'" aria-pressed="'+(reviewGroup===id)+'">'+label+' '+val(a.filter(n=>id==='all'||n.group===id).length)+'</button>').join('')+'</div>'+
+ '<div class="dcontrols">'+dSearch('reviewSearch','بحث بالرقم أو الخلية أو الموضوع',reviewQuery)+'<p class="sub" id="reviewResult" role="status"></p></div></section>'+
+ '<section id="auditEntries"></section>'+
+ '<details class="panel fold"><summary>الملفات المصدر وطريقة المطابقة</summary><div class="file-log">'+data.sources.map((f,i)=>'<div>'+ic('doc')+'<span><strong>'+['مالية المزارع','مالية الفرعين','الهيكل والرواتب','بيانات العمال','جرد النباتات'][i]+'</strong><small>'+safe(f)+'</small></span></div>').join('')+'</div><p>طابقت المراجعة صفوف الأشهر مع مجاميع التقارير، وصفوف العاملين مع ملخص العمالة والرواتب، وفصلت أوراق الجرد بحسب الإصدار. الخانة الفارغة لا تثبت صفرا. الاختلاف بين النسخ أو نطاقين يحتاج إلى تفسير قبل التعديل.</p></details>';
+}
+const xlText=v=>safe(v).replace(/\b[A-Z]{1,3}\d+(?::[A-Z]{1,3}\d+)?\b/g,a=>ref(a));
+function reviewRows(){
+ const q=plain(reviewQuery),rs=auditList().filter(n=>(reviewGroup==='all'||n.group===reviewGroup)&&(!q||(/^#?\d{1,2}$/.test(q)?Number(q.replace('#',''))===Number(n.code):plain([n.code,n.title,n.detail,n.kind,n.source,n.action,n.section,auditLabels[n.group],n.compare?.rows.flat().join(' ')].join(' ')).includes(q))));
+ $('#reviewResult').textContent='عدد الملاحظات المعروضة '+rs.length;
+ $('#auditEntries').innerHTML=rs.length?rs.map((n,i)=>{
+ const label=n.kind||{high:'يتطلب تأكيدا',check:'للمراجعة',info:'فرق نطاق'}[n.level],trigger=n.group==='stock'?'<button class="action" data-sheet="'+n.jump+'">عرض ورقة الجرد '+ic('arr')+'</button>':n.group==='finance'?'<button class="action" data-go="1">أداء المواقع '+ic('arr')+'</button>':'<button class="action" data-go="7" data-mode="'+(n.group==='papers'?'papers':'roster')+'">عرض السجل '+ic('arr')+'</button>';
+ const origin=n.group==='stock'?data.sources[4]:n.group==='pay'?data.sources[2]:n.group==='papers'?data.sources[3]:'التقارير المالية والمطابقة';
+ const table=n.compare?dTable(n.compare.heads,n.compare.rows.map(row=>row.map(showText))):'';
+ return '<details class="case panel" '+(i===0?'open':'')+'><summary><span class="case-no">'+bi(n.code)+'</span><div><small>'+auditLabels[n.group]+'</small><h3>'+safe(n.title)+'</h3></div>'+dChip(safe(label),n.level==='high'?'warn':n.level==='check'?'neutral':'')+ic('down')+'</summary><div class="case-details"><p>'+xlText(n.detail)+'</p>'+table+'<div class="case-src">'+ic('doc')+'<span><b class="origin">'+safe(origin)+'</b>'+xlText(n.source)+'</span></div><div class="case-act"><div><b>الإجراء المقترح</b><p>'+xlText(n.action)+'</p></div>'+trigger+'</div></div></details>';
+ }).join(''):dBlank;
+ $('#openAllNotes').textContent='عرض التفاصيل';
+}
+function bindAudit(){
+ reviewRows();
+ $('#reviewSearch').oninput=e=>{reviewQuery=e.target.value;reviewRows()};
+ all('[data-cat]').forEach(el=>el.onclick=()=>{reviewGroup=el.dataset.cat;reviewQuery='';$('#reviewSearch').value='';activate('[data-cat]',el);reviewRows()});
+ $('#openAllNotes').onclick=e=>{const on=all('.case').some(s=>!s.open);all('.case').forEach(d=>d.open=on);e.target.textContent=on?'طي التفاصيل':'عرض التفاصيل'};
+}
+$('#app').addEventListener('click',e=>{
+ const el=e.target.closest('button');if(!el)return;const d=el.dataset;
+ if(d.audit){reviewGroup=d.audit;reviewQuery='';switchPage(8)}
+ else if(d.sheet!=null){focusSheet=Number(d.sheet);resetStock();switchPage(6)}
+ else if(d.go!=null){if(d.mode)personView=d.mode;switchPage(Number(d.go))}
+ else if(d.mode){personView=d.mode;render(true)}
+ else if(d.tab==='8'&&reviewGroup!=='all'){reviewGroup='all';reviewQuery=''}
+});
 
 function activate(selector,el){
  all(selector).forEach(node=>{node.classList.toggle('active',node===el);node.setAttribute('aria-pressed',String(node===el))});
@@ -580,7 +772,7 @@ function tagCells(){
 function render(reset=false){
  if(!isOpen)return;
  const idx=state.tab,filtered=idx<2,v=idx===4?latest():view();
- $('#tabs').innerHTML=[4,3,0,1,2,5].map(i=>`<button data-tab="${i}" class="${i===idx?'on':''}" ${i===idx?'aria-current="page"':''}>${ic(['bars','pin','globe','leaf','view','steps'][i])}${tabs[i]}</button>`).join('');
+ $('#tabs').innerHTML=[4,0,1,6,7,8,3,2,5].map(i=>`<button data-tab="${i}" class="${i===idx?'on':''}" ${i===idx?'aria-current="page"':''}>${ic(['bars','pin','globe','leaf','view','steps','sprout','team','audit'][i])}${tabs[i]}</button>`).join('');
  const period=`${v.title}${v.p.ids.length?' · مقابل الفترة نفسها من '+(v.y-1):''}`;
  const subtitle=filtered||idx===4?period:'';
  const title=tabs[idx];
@@ -594,10 +786,16 @@ function render(reset=false){
  if(idx===2)html=data.market;
  if(idx===3)html=swot();
  if(idx===5)html=workList();
+ if(idx===6)html=stockPage();
+ if(idx===7)html=teamPage();
+ if(idx===8)html=reviewPage();
  $('#main').innerHTML=top+'<div id="actionStatus" class="sub" role="status"></div><div class="layout">'+html+'</div>';
  if(idx===0){draw(v);bindHeat(v)}
  if(idx===1)tagCells();
  if(idx===3)swEvents();
+ if(idx===6)bindStock();
+ if(idx===7)bindTeam();
+ if(idx===8)bindAudit();
  if($('#getPdf'))$('#getPdf').onclick=exportMeeting;
  if(reset){window.scrollTo(0,0);$('#main').focus({preventScroll:true})}
 }
@@ -612,7 +810,7 @@ $('#app').addEventListener('change',e=>{
 $('#app').addEventListener('click',e=>{
  const el=e.target.closest('button');if(!el)return;
  const d=el.dataset;
- if(d.tab!=null)switchPage(Number(d.tab));
+ if(d.tab!=null){if(d.tab==='8'){reviewGroup='all';reviewQuery=''}switchPage(Number(d.tab))}
  else if(d.summary){
   state.scope=d.summary;state.range='auto';state.yr=2026;
   switchPage(d.summary==='all'?0:1);
