@@ -1,8 +1,199 @@
 'use strict';
 (()=>{
+/*!
+Copyright 2010-2026 Mike Bostock
+
+Permission to use, copy, modify, and/or distribute this software for any purpose
+with or without fee is hereby granted, provided that the above copyright notice
+and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
+REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND
+FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
+INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS
+OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
+TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
+THIS SOFTWARE.
+
+Copyright 2010-2026 Mike Bostock
+
+Permission to use, copy, modify, and/or distribute this software for any purpose
+with or without fee is hereby granted, provided that the above copyright notice
+and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
+REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND
+FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
+INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS
+OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
+TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
+THIS SOFTWARE.
+
+Copyright 2010-2026 Mike Bostock
+
+Permission to use, copy, modify, and/or distribute this software for any purpose
+with or without fee is hereby granted, provided that the above copyright notice
+and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
+REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND
+FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
+INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS
+OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
+TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
+THIS SOFTWARE.
+
+Copyright 2010-2026 Mike Bostock
+
+Permission to use, copy, modify, and/or distribute this software for any purpose
+with or without fee is hereby granted, provided that the above copyright notice
+and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
+REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND
+FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
+INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS
+OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
+TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
+THIS SOFTWARE.
+
+Copyright 2015-2026 Mike Bostock
+
+Permission to use, copy, modify, and/or distribute this software for any purpose
+with or without fee is hereby granted, provided that the above copyright notice
+and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
+REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND
+FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
+INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS
+OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
+TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
+THIS SOFTWARE.
+
+Copyright 2010-2026 Mike Bostock
+
+Permission to use, copy, modify, and/or distribute this software for any purpose
+with or without fee is hereby granted, provided that the above copyright notice
+and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
+REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND
+FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
+INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS
+OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
+TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
+THIS SOFTWARE.
+
+Copyright 2010-2026 Mike Bostock
+
+Permission to use, copy, modify, and/or distribute this software for any purpose
+with or without fee is hereby granted, provided that the above copyright notice
+and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
+REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND
+FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
+INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS
+OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
+TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
+THIS SOFTWARE.
+
+Copyright 2010-2026 Mike Bostock
+
+Permission to use, copy, modify, and/or distribute this software for any purpose
+with or without fee is hereby granted, provided that the above copyright notice
+and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
+REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND
+FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
+INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS
+OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
+TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
+THIS SOFTWARE.
+
+Copyright 2010-2026 Mike Bostock
+
+Permission to use, copy, modify, and/or distribute this software for any purpose
+with or without fee is hereby granted, provided that the above copyright notice
+and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
+REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND
+FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
+INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS
+OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
+TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
+THIS SOFTWARE.
+
+Copyright 2021 Mike Bostock
+
+Permission to use, copy, modify, and/or distribute this software for any purpose
+with or without fee is hereby granted, provided that the above copyright notice
+and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
+REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND
+FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
+INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS
+OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
+TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
+THIS SOFTWARE.
+
+ISC License
+
+Copyright (c) 2026 Lucide Icons and Contributors
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+---
+
+The following Lucide icons are derived from the Feather project:
+
+airplay, alert-circle, alert-octagon, alert-triangle, aperture, arrow-down-circle, arrow-down-left, arrow-down-right, arrow-down, arrow-left-circle, arrow-left, arrow-right-circle, arrow-right, arrow-up-circle, arrow-up-left, arrow-up-right, arrow-up, at-sign, calendar, cast, check, chevron-down, chevron-left, chevron-right, chevron-up, chevrons-down, chevrons-left, chevrons-right, chevrons-up, circle, clipboard, clock, code, columns, command, compass, corner-down-left, corner-down-right, corner-left-down, corner-left-up, corner-right-down, corner-right-up, corner-up-left, corner-up-right, crosshair, database, divide-circle, divide-square, dollar-sign, download, external-link, feather, frown, hash, headphones, help-circle, info, italic, key, layout, life-buoy, link-2, link, loader, lock, log-in, log-out, maximize, meh, minimize, minimize-2, minus-circle, minus-square, minus, monitor, moon, more-horizontal, more-vertical, move, music, navigation-2, navigation, octagon, pause-circle, percent, plus-circle, plus-square, plus, power, radio, rss, search, server, share, shopping-bag, sidebar, smartphone, smile, square, table-2, tablet, target, terminal, trash-2, trash, triangle, tv, type, upload, x-circle, x-octagon, x-square, x, zoom-in, zoom-out
+
+The MIT License (MIT) (for the icons listed above)
+
+Copyright (c) 2013-present Cole Bemis
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+*/
+var GardenGraphics=(()=>{var ft=Object.defineProperty;var Ia=Object.getOwnPropertyDescriptor;var $a=Object.getOwnPropertyNames;var za=Object.prototype.hasOwnProperty;var Ga=(e,t)=>{for(var r in t)ft(e,r,{get:t[r],enumerable:!0})},Xa=(e,t,r,a)=>{if(t&&typeof t=="object"||typeof t=="function")for(let o of $a(t))!za.call(e,o)&&o!==r&&ft(e,o,{get:()=>t[o],enumerable:!(a=Ia(t,o))||a.enumerable});return e};var Wa=e=>Xa(ft({},"__esModule",{value:!0}),e);var Af={};Ga(Af,{d3:()=>vf,glyph:()=>bf});var he=Math.PI,nt=2*he,j=1e-6,Ka=nt-j;function Mr(e){this._+=e[0];for(let t=1,r=e.length;t<r;++t)this._+=arguments[t]+e[t]}function Za(e){let t=Math.floor(e);if(!(t>=0))throw new Error(`invalid digits: ${e}`);if(t>15)return Mr;let r=10**t;return function(a){this._+=a[0];for(let o=1,f=a.length;o<f;++o)this._+=Math.round(arguments[o]*r)/r+a[o]}}function kr(e,t,r,a){return e===r&&t===a}function Ya(e){let t=Math.floor(e);if(!(t<=15))return kr;let r=10**t,a=function(o){return Math.round(o*r)};return function(o,f,l,n){return a(o)===a(l)&&a(f)===a(n)}}var fe=class{constructor(t){this._x0=this._y0=this._x1=this._y1=null,this._="",this._append=t==null?Mr:Za(t),this._equal=t==null?kr:Ya(t)}moveTo(t,r){this._append`M${this._x0=this._x1=+t},${this._y0=this._y1=+r}`}closePath(){this._x1!==null&&(this._x1=this._x0,this._y1=this._y0,this._append`Z`)}lineTo(t,r){this._append`L${this._x1=+t},${this._y1=+r}`}quadraticCurveTo(t,r,a,o){this._append`Q${+t},${+r},${this._x1=+a},${this._y1=+o}`}bezierCurveTo(t,r,a,o,f,l){this._append`C${+t},${+r},${+a},${+o},${this._x1=+f},${this._y1=+l}`}arcTo(t,r,a,o,f){if(t=+t,r=+r,a=+a,o=+o,f=+f,f<0)throw new Error(`negative radius: ${f}`);let l=this._x1,n=this._y1,u=a-t,s=o-r,d=l-t,i=n-r,p=d*d+i*i;if(this._x1===null)this._append`M${this._x1=t},${this._y1=r}`;else if(p>j)if(!(Math.abs(i*u-s*d)>j)||!f)this._append`L${this._x1=t},${this._y1=r}`;else{let m=a-l,c=o-n,x=u*u+s*s,w=m*m+c*c,C=Math.sqrt(x),k=Math.sqrt(p),M=f*Math.tan((he-Math.acos((x+p-w)/(2*C*k)))/2),y=M/k,v=M/C;Math.abs(y-1)>j&&this._append`L${t+y*d},${r+y*i}`,this._append`A${f},${f},0,0,${+(i*m>d*c)},${this._x1=t+v*u},${this._y1=r+v*s}`}}arc(t,r,a,o,f,l){if(t=+t,r=+r,a=+a,l=!!l,a<0)throw new Error(`negative radius: ${a}`);let n=a*Math.cos(o),u=a*Math.sin(o),s=t+n,d=r+u,i=1^l,p=l?o-f:f-o;if(this._x1===null?this._append`M${s},${d}`:(Math.abs(this._x1-s)>j||Math.abs(this._y1-d)>j)&&this._append`L${s},${d}`,!!a){if(p<0&&(p=p%nt+nt),p>Ka)this._append`A${a},${a},0,1,${i},${t-n},${r-u}A${a},${a},0,1,${i},${this._x1=s},${this._y1=d}`;else if(p>j){let m=t+a*Math.cos(f),c=r+a*Math.sin(f);if(p>=he&&this._equal(s,d,m,c)){p/=2;let x=o+p;this._append`A${a},${a},0,${+(p>=he)},${i},${t+a*Math.cos(x)},${r+a*Math.sin(x)}`}this._append`A${a},${a},0,${+(p>=he)},${i},${this._x1=m},${this._y1=c}`}}}rect(t,r,a,o){this._append`M${this._x0=this._x1=+t},${this._y0=this._y1=+r}h${a=+a}v${+o}h${-a}Z`}toString(){return this._}};function Qa(){return new fe}Qa.prototype=fe.prototype;function S(e){return function(){return e}}var br=Math.abs,L=Math.atan2,Z=Math.cos,Ja=Math.max,lt=Math.min,O=Math.sin,H=Math.sqrt,T=1e-12,ee=Math.PI,Ae=ee/2,ne=2*ee;function ja(e){return e>1?0:e<-1?ee:Math.acos(e)}function vr(e){return e>=1?Ae:e<=-1?-Ae:Math.asin(e)}function ut(e){let t=3;return e.digits=function(r){if(!arguments.length)return t;if(r==null)t=null;else{let a=Math.floor(r);if(!(a>=0))throw new RangeError(`invalid digits: ${r}`);t=a}return e},()=>new fe(t)}function eo(e){return e.innerRadius}function to(e){return e.outerRadius}function ro(e){return e.startAngle}function ao(e){return e.endAngle}function oo(e){return e&&e.padAngle}function fo(e,t,r,a,o,f,l,n){var u=r-e,s=a-t,d=l-o,i=n-f,p=i*u-d*s;if(!(p*p<T))return p=(d*(t-f)-i*(e-o))/p,[e+p*u,t+p*s]}function ve(e,t,r,a,o,f,l){var n=e-r,u=t-a,s=(l?f:-f)/H(n*n+u*u),d=s*u,i=-s*n,p=e+d,m=t+i,c=r+d,x=a+i,w=(p+c)/2,C=(m+x)/2,k=c-p,M=x-m,y=k*k+M*M,v=o-f,b=p*x-c*m,P=(M<0?-1:1)*H(Ja(0,v*v*y-b*b)),E=(b*M-k*P)/y,B=(-b*k-M*P)/y,R=(b*M+k*P)/y,q=(-b*k+M*P)/y,g=E-w,h=B-C,_=R-w,D=q-C;return g*g+h*h>_*_+D*D&&(E=R,B=q),{cx:E,cy:B,x01:-d,y01:-i,x11:E*(o/v-1),y11:B*(o/v-1)}}function Rr(){var e=eo,t=to,r=S(0),a=null,o=ro,f=ao,l=oo,n=null,u=ut(s);function s(){var d,i,p=+e.apply(this,arguments),m=+t.apply(this,arguments),c=o.apply(this,arguments)-Ae,x=f.apply(this,arguments)-Ae,w=br(x-c),C=x>c;if(n||(n=d=u()),m<p&&(i=m,m=p,p=i),!(m>T))n.moveTo(0,0);else if(w>ne-T)n.moveTo(m*Z(c),m*O(c)),n.arc(0,0,m,c,x,!C),p>T&&(n.moveTo(p*Z(x),p*O(x)),n.arc(0,0,p,x,c,C));else{var k=c,M=x,y=c,v=x,b=w,P=w,E=l.apply(this,arguments)/2,B=E>T&&(a?+a.apply(this,arguments):H(p*p+m*m)),R=lt(br(m-p)/2,+r.apply(this,arguments)),q=R,g=R,h,_;if(B>T){var D=vr(B/p*O(E)),J=vr(B/m*O(E));(b-=D*2)>T?(D*=C?1:-1,y+=D,v-=D):(b=0,y=v=(c+x)/2),(P-=J*2)>T?(J*=C?1:-1,k+=J,M-=J):(P=0,k=M=(c+x)/2)}var U=m*Z(k),V=m*O(k),X=p*Z(v),F=p*O(v);if(R>T){var ke=m*Z(M),be=m*O(M),je=p*Z(y),et=p*O(y),W;if(w<ee)if(W=fo(U,V,je,et,ke,be,X,F)){var tt=U-W[0],rt=V-W[1],at=ke-W[0],ot=be-W[1],wr=1/O(ja((tt*at+rt*ot)/(H(tt*tt+rt*rt)*H(at*at+ot*ot)))/2),Sr=H(W[0]*W[0]+W[1]*W[1]);q=lt(R,(p-Sr)/(wr-1)),g=lt(R,(m-Sr)/(wr+1))}else q=g=0}P>T?g>T?(h=ve(je,et,U,V,m,g,C),_=ve(ke,be,X,F,m,g,C),n.moveTo(h.cx+h.x01,h.cy+h.y01),g<R?n.arc(h.cx,h.cy,g,L(h.y01,h.x01),L(_.y01,_.x01),!C):(n.arc(h.cx,h.cy,g,L(h.y01,h.x01),L(h.y11,h.x11),!C),n.arc(0,0,m,L(h.cy+h.y11,h.cx+h.x11),L(_.cy+_.y11,_.cx+_.x11),!C),n.arc(_.cx,_.cy,g,L(_.y11,_.x11),L(_.y01,_.x01),!C))):(n.moveTo(U,V),n.arc(0,0,m,k,M,!C)):n.moveTo(U,V),!(p>T)||!(b>T)?n.lineTo(X,F):q>T?(h=ve(X,F,ke,be,p,-q,C),_=ve(U,V,je,et,p,-q,C),n.lineTo(h.cx+h.x01,h.cy+h.y01),q<R?n.arc(h.cx,h.cy,q,L(h.y01,h.x01),L(_.y01,_.x01),!C):(n.arc(h.cx,h.cy,q,L(h.y01,h.x01),L(h.y11,h.x11),!C),n.arc(0,0,p,L(h.cy+h.y11,h.cx+h.x11),L(_.cy+_.y11,_.cx+_.x11),C),n.arc(_.cx,_.cy,q,L(_.y11,_.x11),L(_.y01,_.x01),!C))):n.arc(0,0,p,v,y,C)}if(n.closePath(),d)return n=null,d+""||null}return s.centroid=function(){var d=(+e.apply(this,arguments)+ +t.apply(this,arguments))/2,i=(+o.apply(this,arguments)+ +f.apply(this,arguments))/2-ee/2;return[Z(i)*d,O(i)*d]},s.innerRadius=function(d){return arguments.length?(e=typeof d=="function"?d:S(+d),s):e},s.outerRadius=function(d){return arguments.length?(t=typeof d=="function"?d:S(+d),s):t},s.cornerRadius=function(d){return arguments.length?(r=typeof d=="function"?d:S(+d),s):r},s.padRadius=function(d){return arguments.length?(a=d==null?null:typeof d=="function"?d:S(+d),s):a},s.startAngle=function(d){return arguments.length?(o=typeof d=="function"?d:S(+d),s):o},s.endAngle=function(d){return arguments.length?(f=typeof d=="function"?d:S(+d),s):f},s.padAngle=function(d){return arguments.length?(l=typeof d=="function"?d:S(+d),s):l},s.context=function(d){return arguments.length?(n=d??null,s):n},s}var Rf=Array.prototype.slice;function it(e){return typeof e=="object"&&"length"in e?e:Array.from(e)}function qr(e){this._context=e}qr.prototype={areaStart:function(){this._line=0},areaEnd:function(){this._line=NaN},lineStart:function(){this._point=0},lineEnd:function(){(this._line||this._line!==0&&this._point===1)&&this._context.closePath(),this._line=1-this._line},point:function(e,t){switch(e=+e,t=+t,this._point){case 0:this._point=1,this._line?this._context.lineTo(e,t):this._context.moveTo(e,t);break;case 1:this._point=2;default:this._context.lineTo(e,t);break}}};function dt(e){return new qr(e)}function Br(e){return e[0]}function Dr(e){return e[1]}function pt(e,t){var r=S(!0),a=null,o=dt,f=null,l=ut(n);e=typeof e=="function"?e:e===void 0?Br:S(e),t=typeof t=="function"?t:t===void 0?Dr:S(t);function n(u){var s,d=(u=it(u)).length,i,p=!1,m;for(a==null&&(f=o(m=l())),s=0;s<=d;++s)!(s<d&&r(i=u[s],s,u))===p&&((p=!p)?f.lineStart():f.lineEnd()),p&&f.point(+e(i,s,u),+t(i,s,u));if(m)return f=null,m+""||null}return n.x=function(u){return arguments.length?(e=typeof u=="function"?u:S(+u),n):e},n.y=function(u){return arguments.length?(t=typeof u=="function"?u:S(+u),n):t},n.defined=function(u){return arguments.length?(r=typeof u=="function"?u:S(!!u),n):r},n.curve=function(u){return arguments.length?(o=u,a!=null&&(f=o(a)),n):o},n.context=function(u){return arguments.length?(u==null?a=f=null:f=o(a=u),n):a},n}function Fr(e,t,r){var a=null,o=S(!0),f=null,l=dt,n=null,u=ut(s);e=typeof e=="function"?e:e===void 0?Br:S(+e),t=typeof t=="function"?t:S(t===void 0?0:+t),r=typeof r=="function"?r:r===void 0?Dr:S(+r);function s(i){var p,m,c,x=(i=it(i)).length,w,C=!1,k,M=new Array(x),y=new Array(x);for(f==null&&(n=l(k=u())),p=0;p<=x;++p){if(!(p<x&&o(w=i[p],p,i))===C)if(C=!C)m=p,n.areaStart(),n.lineStart();else{for(n.lineEnd(),n.lineStart(),c=p-1;c>=m;--c)n.point(M[c],y[c]);n.lineEnd(),n.areaEnd()}C&&(M[p]=+e(w,p,i),y[p]=+t(w,p,i),n.point(a?+a(w,p,i):M[p],r?+r(w,p,i):y[p]))}if(k)return n=null,k+""||null}function d(){return pt().defined(o).curve(l).context(f)}return s.x=function(i){return arguments.length?(e=typeof i=="function"?i:S(+i),a=null,s):e},s.x0=function(i){return arguments.length?(e=typeof i=="function"?i:S(+i),s):e},s.x1=function(i){return arguments.length?(a=i==null?null:typeof i=="function"?i:S(+i),s):a},s.y=function(i){return arguments.length?(t=typeof i=="function"?i:S(+i),r=null,s):t},s.y0=function(i){return arguments.length?(t=typeof i=="function"?i:S(+i),s):t},s.y1=function(i){return arguments.length?(r=i==null?null:typeof i=="function"?i:S(+i),s):r},s.lineX0=s.lineY0=function(){return d().x(e).y(t)},s.lineY1=function(){return d().x(e).y(r)},s.lineX1=function(){return d().x(a).y(t)},s.defined=function(i){return arguments.length?(o=typeof i=="function"?i:S(!!i),s):o},s.curve=function(i){return arguments.length?(l=i,f!=null&&(n=l(f)),s):l},s.context=function(i){return arguments.length?(i==null?f=n=null:n=l(f=i),s):f},s}function no(e,t){return t<e?-1:t>e?1:t>=e?0:NaN}function lo(e){return e}function Nr(){var e=lo,t=no,r=null,a=S(0),o=S(ne),f=S(0);function l(n){var u,s=(n=it(n)).length,d,i,p=0,m=new Array(s),c=new Array(s),x=+a.apply(this,arguments),w=Math.min(ne,Math.max(-ne,o.apply(this,arguments)-x)),C,k=Math.min(Math.abs(w)/s,f.apply(this,arguments)),M=k*(w<0?-1:1),y;for(u=0;u<s;++u)(y=c[m[u]=u]=+e(n[u],u,n))>0&&(p+=y);for(t!=null?m.sort(function(v,b){return t(c[v],c[b])}):r!=null&&m.sort(function(v,b){return r(n[v],n[b])}),u=0,i=p?(w-s*M)/p:0;u<s;++u,x=C)d=m[u],y=c[d],C=x+(y>0?y*i:0)+M,c[d]={data:n[d],index:u,value:y,startAngle:x,endAngle:C,padAngle:k};return c}return l.value=function(n){return arguments.length?(e=typeof n=="function"?n:S(+n),l):e},l.sortValues=function(n){return arguments.length?(t=n,r=null,l):t},l.sort=function(n){return arguments.length?(r=n,t=null,l):r},l.startAngle=function(n){return arguments.length?(a=typeof n=="function"?n:S(+n),l):a},l.endAngle=function(n){return arguments.length?(o=typeof n=="function"?n:S(+n),l):o},l.padAngle=function(n){return arguments.length?(f=typeof n=="function"?n:S(+n),l):f},l}var qf=so(dt);function Er(e){this._curve=e}Er.prototype={areaStart:function(){this._curve.areaStart()},areaEnd:function(){this._curve.areaEnd()},lineStart:function(){this._curve.lineStart()},lineEnd:function(){this._curve.lineEnd()},point:function(e,t){this._curve.point(t*Math.sin(e),t*-Math.cos(e))}};function so(e){function t(r){return new Er(e(r))}return t._curve=e,t}var Bf=H(3);var uo=H(1/3),Df=uo*2;var Or=O(ee/10)/O(7*ee/10),Ff=O(ne/10)*Or,Nf=-Z(ne/10)*Or;var Ef=H(3);var Of=H(3);var Hf=H(3)/2,io=1/H(12),Uf=(io/2+1)*3;function Y(){}function Pe(e,t,r){e._context.bezierCurveTo((2*e._x0+e._x1)/3,(2*e._y0+e._y1)/3,(e._x0+2*e._x1)/3,(e._y0+2*e._y1)/3,(e._x0+4*e._x1+t)/6,(e._y0+4*e._y1+r)/6)}function mt(e){this._context=e}mt.prototype={areaStart:function(){this._line=0},areaEnd:function(){this._line=NaN},lineStart:function(){this._x0=this._x1=this._y0=this._y1=NaN,this._point=0},lineEnd:function(){switch(this._point){case 3:Pe(this,this._x1,this._y1);case 2:this._context.lineTo(this._x1,this._y1);break}(this._line||this._line!==0&&this._point===1)&&this._context.closePath(),this._line=1-this._line},point:function(e,t){switch(e=+e,t=+t,this._point){case 0:this._point=1,this._line?this._context.lineTo(e,t):this._context.moveTo(e,t);break;case 1:this._point=2;break;case 2:this._point=3,this._context.lineTo((5*this._x0+this._x1)/6,(5*this._y0+this._y1)/6);default:Pe(this,e,t);break}this._x0=this._x1,this._x1=e,this._y0=this._y1,this._y1=t}};function po(e){this._context=e}po.prototype={areaStart:Y,areaEnd:Y,lineStart:function(){this._x0=this._x1=this._x2=this._x3=this._x4=this._y0=this._y1=this._y2=this._y3=this._y4=NaN,this._point=0},lineEnd:function(){switch(this._point){case 1:{this._context.moveTo(this._x2,this._y2),this._context.closePath();break}case 2:{this._context.moveTo((this._x2+2*this._x3)/3,(this._y2+2*this._y3)/3),this._context.lineTo((this._x3+2*this._x2)/3,(this._y3+2*this._y2)/3),this._context.closePath();break}case 3:{this.point(this._x2,this._y2),this.point(this._x3,this._y3),this.point(this._x4,this._y4);break}}},point:function(e,t){switch(e=+e,t=+t,this._point){case 0:this._point=1,this._x2=e,this._y2=t;break;case 1:this._point=2,this._x3=e,this._y3=t;break;case 2:this._point=3,this._x4=e,this._y4=t,this._context.moveTo((this._x0+4*this._x1+e)/6,(this._y0+4*this._y1+t)/6);break;default:Pe(this,e,t);break}this._x0=this._x1,this._x1=e,this._y0=this._y1,this._y1=t}};function mo(e){this._context=e}mo.prototype={areaStart:function(){this._line=0},areaEnd:function(){this._line=NaN},lineStart:function(){this._x0=this._x1=this._y0=this._y1=NaN,this._point=0},lineEnd:function(){(this._line||this._line!==0&&this._point===3)&&this._context.closePath(),this._line=1-this._line},point:function(e,t){switch(e=+e,t=+t,this._point){case 0:this._point=1;break;case 1:this._point=2;break;case 2:this._point=3;var r=(this._x0+4*this._x1+e)/6,a=(this._y0+4*this._y1+t)/6;this._line?this._context.lineTo(r,a):this._context.moveTo(r,a);break;case 3:this._point=4;default:Pe(this,e,t);break}this._x0=this._x1,this._x1=e,this._y0=this._y1,this._y1=t}};function Hr(e,t){this._basis=new mt(e),this._beta=t}Hr.prototype={lineStart:function(){this._x=[],this._y=[],this._basis.lineStart()},lineEnd:function(){var e=this._x,t=this._y,r=e.length-1;if(r>0)for(var a=e[0],o=t[0],f=e[r]-a,l=t[r]-o,n=-1,u;++n<=r;)u=n/r,this._basis.point(this._beta*e[n]+(1-this._beta)*(a+u*f),this._beta*t[n]+(1-this._beta)*(o+u*l));this._x=this._y=null,this._basis.lineEnd()},point:function(e,t){this._x.push(+e),this._y.push(+t)}};var Vf=(function e(t){function r(a){return t===1?new mt(a):new Hr(a,t)}return r.beta=function(a){return e(+a)},r})(.85);function Le(e,t,r){e._context.bezierCurveTo(e._x1+e._k*(e._x2-e._x0),e._y1+e._k*(e._y2-e._y0),e._x2+e._k*(e._x1-t),e._y2+e._k*(e._y1-r),e._x2,e._y2)}function xt(e,t){this._context=e,this._k=(1-t)/6}xt.prototype={areaStart:function(){this._line=0},areaEnd:function(){this._line=NaN},lineStart:function(){this._x0=this._x1=this._x2=this._y0=this._y1=this._y2=NaN,this._point=0},lineEnd:function(){switch(this._point){case 2:this._context.lineTo(this._x2,this._y2);break;case 3:Le(this,this._x1,this._y1);break}(this._line||this._line!==0&&this._point===1)&&this._context.closePath(),this._line=1-this._line},point:function(e,t){switch(e=+e,t=+t,this._point){case 0:this._point=1,this._line?this._context.lineTo(e,t):this._context.moveTo(e,t);break;case 1:this._point=2,this._x1=e,this._y1=t;break;case 2:this._point=3;default:Le(this,e,t);break}this._x0=this._x1,this._x1=this._x2,this._x2=e,this._y0=this._y1,this._y1=this._y2,this._y2=t}};var If=(function e(t){function r(a){return new xt(a,t)}return r.tension=function(a){return e(+a)},r})(0);function ct(e,t){this._context=e,this._k=(1-t)/6}ct.prototype={areaStart:Y,areaEnd:Y,lineStart:function(){this._x0=this._x1=this._x2=this._x3=this._x4=this._x5=this._y0=this._y1=this._y2=this._y3=this._y4=this._y5=NaN,this._point=0},lineEnd:function(){switch(this._point){case 1:{this._context.moveTo(this._x3,this._y3),this._context.closePath();break}case 2:{this._context.lineTo(this._x3,this._y3),this._context.closePath();break}case 3:{this.point(this._x3,this._y3),this.point(this._x4,this._y4),this.point(this._x5,this._y5);break}}},point:function(e,t){switch(e=+e,t=+t,this._point){case 0:this._point=1,this._x3=e,this._y3=t;break;case 1:this._point=2,this._context.moveTo(this._x4=e,this._y4=t);break;case 2:this._point=3,this._x5=e,this._y5=t;break;default:Le(this,e,t);break}this._x0=this._x1,this._x1=this._x2,this._x2=e,this._y0=this._y1,this._y1=this._y2,this._y2=t}};var $f=(function e(t){function r(a){return new ct(a,t)}return r.tension=function(a){return e(+a)},r})(0);function ht(e,t){this._context=e,this._k=(1-t)/6}ht.prototype={areaStart:function(){this._line=0},areaEnd:function(){this._line=NaN},lineStart:function(){this._x0=this._x1=this._x2=this._y0=this._y1=this._y2=NaN,this._point=0},lineEnd:function(){(this._line||this._line!==0&&this._point===3)&&this._context.closePath(),this._line=1-this._line},point:function(e,t){switch(e=+e,t=+t,this._point){case 0:this._point=1;break;case 1:this._point=2;break;case 2:this._point=3,this._line?this._context.lineTo(this._x2,this._y2):this._context.moveTo(this._x2,this._y2);break;case 3:this._point=4;default:Le(this,e,t);break}this._x0=this._x1,this._x1=this._x2,this._x2=e,this._y0=this._y1,this._y1=this._y2,this._y2=t}};var zf=(function e(t){function r(a){return new ht(a,t)}return r.tension=function(a){return e(+a)},r})(0);function gt(e,t,r){var a=e._x1,o=e._y1,f=e._x2,l=e._y2;if(e._l01_a>T){var n=2*e._l01_2a+3*e._l01_a*e._l12_a+e._l12_2a,u=3*e._l01_a*(e._l01_a+e._l12_a);a=(a*n-e._x0*e._l12_2a+e._x2*e._l01_2a)/u,o=(o*n-e._y0*e._l12_2a+e._y2*e._l01_2a)/u}if(e._l23_a>T){var s=2*e._l23_2a+3*e._l23_a*e._l12_a+e._l12_2a,d=3*e._l23_a*(e._l23_a+e._l12_a);f=(f*s+e._x1*e._l23_2a-t*e._l12_2a)/d,l=(l*s+e._y1*e._l23_2a-r*e._l12_2a)/d}e._context.bezierCurveTo(a,o,f,l,e._x2,e._y2)}function Ur(e,t){this._context=e,this._alpha=t}Ur.prototype={areaStart:function(){this._line=0},areaEnd:function(){this._line=NaN},lineStart:function(){this._x0=this._x1=this._x2=this._y0=this._y1=this._y2=NaN,this._l01_a=this._l12_a=this._l23_a=this._l01_2a=this._l12_2a=this._l23_2a=this._point=0},lineEnd:function(){switch(this._point){case 2:this._context.lineTo(this._x2,this._y2);break;case 3:this.point(this._x2,this._y2);break}(this._line||this._line!==0&&this._point===1)&&this._context.closePath(),this._line=1-this._line},point:function(e,t){if(e=+e,t=+t,this._point){var r=this._x2-e,a=this._y2-t;this._l23_a=Math.sqrt(this._l23_2a=Math.pow(r*r+a*a,this._alpha))}switch(this._point){case 0:this._point=1,this._line?this._context.lineTo(e,t):this._context.moveTo(e,t);break;case 1:this._point=2;break;case 2:this._point=3;default:gt(this,e,t);break}this._l01_a=this._l12_a,this._l12_a=this._l23_a,this._l01_2a=this._l12_2a,this._l12_2a=this._l23_2a,this._x0=this._x1,this._x1=this._x2,this._x2=e,this._y0=this._y1,this._y1=this._y2,this._y2=t}};var Gf=(function e(t){function r(a){return t?new Ur(a,t):new xt(a,0)}return r.alpha=function(a){return e(+a)},r})(.5);function Vr(e,t){this._context=e,this._alpha=t}Vr.prototype={areaStart:Y,areaEnd:Y,lineStart:function(){this._x0=this._x1=this._x2=this._x3=this._x4=this._x5=this._y0=this._y1=this._y2=this._y3=this._y4=this._y5=NaN,this._l01_a=this._l12_a=this._l23_a=this._l01_2a=this._l12_2a=this._l23_2a=this._point=0},lineEnd:function(){switch(this._point){case 1:{this._context.moveTo(this._x3,this._y3),this._context.closePath();break}case 2:{this._context.lineTo(this._x3,this._y3),this._context.closePath();break}case 3:{this.point(this._x3,this._y3),this.point(this._x4,this._y4),this.point(this._x5,this._y5);break}}},point:function(e,t){if(e=+e,t=+t,this._point){var r=this._x2-e,a=this._y2-t;this._l23_a=Math.sqrt(this._l23_2a=Math.pow(r*r+a*a,this._alpha))}switch(this._point){case 0:this._point=1,this._x3=e,this._y3=t;break;case 1:this._point=2,this._context.moveTo(this._x4=e,this._y4=t);break;case 2:this._point=3,this._x5=e,this._y5=t;break;default:gt(this,e,t);break}this._l01_a=this._l12_a,this._l12_a=this._l23_a,this._l01_2a=this._l12_2a,this._l12_2a=this._l23_2a,this._x0=this._x1,this._x1=this._x2,this._x2=e,this._y0=this._y1,this._y1=this._y2,this._y2=t}};var Xf=(function e(t){function r(a){return t?new Vr(a,t):new ct(a,0)}return r.alpha=function(a){return e(+a)},r})(.5);function Ir(e,t){this._context=e,this._alpha=t}Ir.prototype={areaStart:function(){this._line=0},areaEnd:function(){this._line=NaN},lineStart:function(){this._x0=this._x1=this._x2=this._y0=this._y1=this._y2=NaN,this._l01_a=this._l12_a=this._l23_a=this._l01_2a=this._l12_2a=this._l23_2a=this._point=0},lineEnd:function(){(this._line||this._line!==0&&this._point===3)&&this._context.closePath(),this._line=1-this._line},point:function(e,t){if(e=+e,t=+t,this._point){var r=this._x2-e,a=this._y2-t;this._l23_a=Math.sqrt(this._l23_2a=Math.pow(r*r+a*a,this._alpha))}switch(this._point){case 0:this._point=1;break;case 1:this._point=2;break;case 2:this._point=3,this._line?this._context.lineTo(this._x2,this._y2):this._context.moveTo(this._x2,this._y2);break;case 3:this._point=4;default:gt(this,e,t);break}this._l01_a=this._l12_a,this._l12_a=this._l23_a,this._l01_2a=this._l12_2a,this._l12_2a=this._l23_2a,this._x0=this._x1,this._x1=this._x2,this._x2=e,this._y0=this._y1,this._y1=this._y2,this._y2=t}};var Wf=(function e(t){function r(a){return t?new Ir(a,t):new ht(a,0)}return r.alpha=function(a){return e(+a)},r})(.5);function xo(e){this._context=e}xo.prototype={areaStart:Y,areaEnd:Y,lineStart:function(){this._point=0},lineEnd:function(){this._point&&this._context.closePath()},point:function(e,t){e=+e,t=+t,this._point?this._context.lineTo(e,t):(this._point=1,this._context.moveTo(e,t))}};function Ar(e){return e<0?-1:1}function Pr(e,t,r){var a=e._x1-e._x0,o=t-e._x1,f=(e._y1-e._y0)/(a||o<0&&-0),l=(r-e._y1)/(o||a<0&&-0),n=(f*o+l*a)/(a+o);return(Ar(f)+Ar(l))*Math.min(Math.abs(f),Math.abs(l),.5*Math.abs(n))||0}function Lr(e,t){var r=e._x1-e._x0;return r?(3*(e._y1-e._y0)/r-t)/2:t}function st(e,t,r){var a=e._x0,o=e._y0,f=e._x1,l=e._y1,n=(f-a)/3;e._context.bezierCurveTo(a+n,o+n*t,f-n,l-n*r,f,l)}function Te(e){this._context=e}Te.prototype={areaStart:function(){this._line=0},areaEnd:function(){this._line=NaN},lineStart:function(){this._x0=this._x1=this._y0=this._y1=this._t0=NaN,this._point=0},lineEnd:function(){switch(this._point){case 2:this._context.lineTo(this._x1,this._y1);break;case 3:st(this,this._t0,Lr(this,this._t0));break}(this._line||this._line!==0&&this._point===1)&&this._context.closePath(),this._line=1-this._line},point:function(e,t){var r=NaN;if(e=+e,t=+t,!(e===this._x1&&t===this._y1)){switch(this._point){case 0:this._point=1,this._line?this._context.lineTo(e,t):this._context.moveTo(e,t);break;case 1:this._point=2;break;case 2:this._point=3,st(this,Lr(this,r=Pr(this,e,t)),r);break;default:st(this,this._t0,r=Pr(this,e,t));break}this._x0=this._x1,this._x1=e,this._y0=this._y1,this._y1=t,this._t0=r}}};function co(e){this._context=new $r(e)}(co.prototype=Object.create(Te.prototype)).point=function(e,t){Te.prototype.point.call(this,t,e)};function $r(e){this._context=e}$r.prototype={moveTo:function(e,t){this._context.moveTo(t,e)},closePath:function(){this._context.closePath()},lineTo:function(e,t){this._context.lineTo(t,e)},bezierCurveTo:function(e,t,r,a,o,f){this._context.bezierCurveTo(t,e,a,r,f,o)}};function zr(e){return new Te(e)}function ho(e){this._context=e}ho.prototype={areaStart:function(){this._line=0},areaEnd:function(){this._line=NaN},lineStart:function(){this._x=[],this._y=[]},lineEnd:function(){var e=this._x,t=this._y,r=e.length;if(r)if(this._line?this._context.lineTo(e[0],t[0]):this._context.moveTo(e[0],t[0]),r===2)this._context.lineTo(e[1],t[1]);else for(var a=Tr(e),o=Tr(t),f=0,l=1;l<r;++f,++l)this._context.bezierCurveTo(a[0][f],o[0][f],a[1][f],o[1][f],e[l],t[l]);(this._line||this._line!==0&&r===1)&&this._context.closePath(),this._line=1-this._line,this._x=this._y=null},point:function(e,t){this._x.push(+e),this._y.push(+t)}};function Tr(e){var t,r=e.length-1,a,o=new Array(r),f=new Array(r),l=new Array(r);for(o[0]=0,f[0]=2,l[0]=e[0]+2*e[1],t=1;t<r-1;++t)o[t]=1,f[t]=4,l[t]=4*e[t]+2*e[t+1];for(o[r-1]=2,f[r-1]=7,l[r-1]=8*e[r-1]+e[r],t=1;t<r;++t)a=o[t]/f[t-1],f[t]-=a,l[t]-=a*l[t-1];for(o[r-1]=l[r-1]/f[r-1],t=r-2;t>=0;--t)o[t]=(l[t]-o[t+1])/f[t];for(f[r-1]=(e[r]+o[r-1])/2,t=0;t<r-1;++t)f[t]=2*e[t+1]-o[t+1];return[o,f]}function go(e,t){this._context=e,this._t=t}go.prototype={areaStart:function(){this._line=0},areaEnd:function(){this._line=NaN},lineStart:function(){this._x=this._y=NaN,this._point=0},lineEnd:function(){0<this._t&&this._t<1&&this._point===2&&this._context.lineTo(this._x,this._y),(this._line||this._line!==0&&this._point===1)&&this._context.closePath(),this._line>=0&&(this._t=1-this._t,this._line=1-this._line)},point:function(e,t){switch(e=+e,t=+t,this._point){case 0:this._point=1,this._line?this._context.lineTo(e,t):this._context.moveTo(e,t);break;case 1:this._point=2;default:{if(this._t<=0)this._context.lineTo(this._x,t),this._context.lineTo(e,t);else{var r=this._x*(1-this._t)+e*this._t;this._context.lineTo(r,this._y),this._context.lineTo(r,t)}break}}this._x=e,this._y=t}};function ge(e,t){return e==null||t==null?NaN:e<t?-1:e>t?1:e>=t?0:NaN}function Co(e,t){return e==null||t==null?NaN:t<e?-1:t>e?1:t>=e?0:NaN}function Gr(e){let t,r,a;e.length!==2?(t=ge,r=(n,u)=>ge(e(n),u),a=(n,u)=>e(n)-u):(t=e===ge||e===Co?e:_o,r=e,a=e);function o(n,u,s=0,d=n.length){if(s<d){if(t(u,u)!==0)return d;do{let i=s+d>>>1;r(n[i],u)<0?s=i+1:d=i}while(s<d)}return s}function f(n,u,s=0,d=n.length){if(s<d){if(t(u,u)!==0)return d;do{let i=s+d>>>1;r(n[i],u)<=0?s=i+1:d=i}while(s<d)}return s}function l(n,u,s=0,d=n.length){let i=o(n,u,s,d-1);return i>s&&a(n[i-1],u)>-a(n[i],u)?i-1:i}return{left:o,center:l,right:f}}function _o(){return 0}function yo(e){return e===null?NaN:+e}var Xr=Gr(ge),Wr=Xr.right,Zf=Xr.left,Yf=Gr(yo).center;var Qf=Kr(Zr),Jf=Kr(wo);function Kr(e){return function(t,r,a=r){if(!((r=+r)>=0))throw new RangeError("invalid rx");if(!((a=+a)>=0))throw new RangeError("invalid ry");let{data:o,width:f,height:l}=t;if(!((f=Math.floor(f))>=0))throw new RangeError("invalid width");if(!((l=Math.floor(l!==void 0?l:o.length/f))>=0))throw new RangeError("invalid height");if(!f||!l||!r&&!a)return t;let n=r&&e(r),u=a&&e(a),s=o.slice();return n&&u?(le(n,s,o,f,l),le(n,o,s,f,l),le(n,s,o,f,l),se(u,o,s,f,l),se(u,s,o,f,l),se(u,o,s,f,l)):n?(le(n,o,s,f,l),le(n,s,o,f,l),le(n,o,s,f,l)):u&&(se(u,o,s,f,l),se(u,s,o,f,l),se(u,o,s,f,l)),t}}function le(e,t,r,a,o){for(let f=0,l=a*o;f<l;)e(t,r,f,f+=a,1)}function se(e,t,r,a,o){for(let f=0,l=a*o;f<a;++f)e(t,r,f,f+l,a)}function wo(e){let t=Zr(e);return(r,a,o,f,l)=>{o<<=2,f<<=2,l<<=2,t(r,a,o+0,f+0,l),t(r,a,o+1,f+1,l),t(r,a,o+2,f+2,l),t(r,a,o+3,f+3,l)}}function Zr(e){let t=Math.floor(e);if(t===e)return So(e);let r=e-t,a=2*e+1;return(o,f,l,n,u)=>{if(!((n-=u)>=l))return;let s=t*f[l],d=u*t,i=d+u;for(let p=l,m=l+d;p<m;p+=u)s+=f[Math.min(n,p)];for(let p=l,m=n;p<=m;p+=u)s+=f[Math.min(n,p+d)],o[p]=(s+r*(f[Math.max(l,p-i)]+f[Math.min(n,p+i)]))/a,s-=f[Math.max(l,p-d)]}}function So(e){let t=2*e+1;return(r,a,o,f,l)=>{if(!((f-=l)>=o))return;let n=e*a[o],u=l*e;for(let s=o,d=o+u;s<d;s+=l)n+=a[Math.min(f,s)];for(let s=o,d=f;s<=d;s+=l)n+=a[Math.min(f,s+u)],r[s]=n/t,n-=a[Math.max(o,s-u)]}}var Mo=Array.prototype,jf=Mo.slice;var ko=Math.sqrt(50),bo=Math.sqrt(10),vo=Math.sqrt(2);function Re(e,t,r){let a=(t-e)/Math.max(0,r),o=Math.floor(Math.log10(a)),f=a/Math.pow(10,o),l=f>=ko?10:f>=bo?5:f>=vo?2:1,n,u,s;return o<0?(s=Math.pow(10,-o)/l,n=Math.round(e*s),u=Math.round(t*s),n/s<e&&++n,u/s>t&&--u,s=-s):(s=Math.pow(10,o)*l,n=Math.round(e/s),u=Math.round(t/s),n*s<e&&++n,u*s>t&&--u),u<n&&.5<=r&&r<2?Re(e,t,r*2):[n,u,s]}function Yr(e,t,r){if(t=+t,e=+e,r=+r,!(r>0))return[];if(e===t)return[e];let a=t<e,[o,f,l]=a?Re(t,e,r):Re(e,t,r);if(!(f>=o))return[];let n=f-o+1,u=new Array(n);if(a)if(l<0)for(let s=0;s<n;++s)u[s]=(f-s)/-l;else for(let s=0;s<n;++s)u[s]=(f-s)*l;else if(l<0)for(let s=0;s<n;++s)u[s]=(o+s)/-l;else for(let s=0;s<n;++s)u[s]=(o+s)*l;return u}function qe(e,t,r){return t=+t,e=+e,r=+r,Re(e,t,r)[2]}function Qr(e,t,r){t=+t,e=+e,r=+r;let a=t<e,o=a?qe(t,e,r):qe(e,t,r);return(a?-1:1)*(o<0?1/-o:o)}var en=Ao(Math.random);function Ao(e){return function(r,a=0,o=r.length){let f=o-(a=+a);for(;f;){let l=e()*f--|0,n=r[f+a];r[f+a]=r[l+a],r[l+a]=n}return r}}function pe(e,t,r){e.prototype=t.prototype=r,r.constructor=e}function ye(e,t){var r=Object.create(e.prototype);for(var a in t)r[a]=t[a];return r}function Q(){}var oe=.7,de=1/oe,ue="\\s*([+-]?\\d+)\\s*",Ce="\\s*([+-]?(?:\\d*\\.)?\\d+(?:[eE][+-]?\\d+)?)\\s*",z="\\s*([+-]?(?:\\d*\\.)?\\d+(?:[eE][+-]?\\d+)?)%\\s*",Po=/^#([0-9a-f]{3,8})$/,Lo=new RegExp(`^rgb\\(${ue},${ue},${ue}\\)$`),To=new RegExp(`^rgb\\(${z},${z},${z}\\)$`),Ro=new RegExp(`^rgba\\(${ue},${ue},${ue},${Ce}\\)$`),qo=new RegExp(`^rgba\\(${z},${z},${z},${Ce}\\)$`),Bo=new RegExp(`^hsl\\(${Ce},${z},${z}\\)$`),Do=new RegExp(`^hsla\\(${Ce},${z},${z},${Ce}\\)$`),Jr={aliceblue:15792383,antiquewhite:16444375,aqua:65535,aquamarine:8388564,azure:15794175,beige:16119260,bisque:16770244,black:0,blanchedalmond:16772045,blue:255,blueviolet:9055202,brown:10824234,burlywood:14596231,cadetblue:6266528,chartreuse:8388352,chocolate:13789470,coral:16744272,cornflowerblue:6591981,cornsilk:16775388,crimson:14423100,cyan:65535,darkblue:139,darkcyan:35723,darkgoldenrod:12092939,darkgray:11119017,darkgreen:25600,darkgrey:11119017,darkkhaki:12433259,darkmagenta:9109643,darkolivegreen:5597999,darkorange:16747520,darkorchid:10040012,darkred:9109504,darksalmon:15308410,darkseagreen:9419919,darkslateblue:4734347,darkslategray:3100495,darkslategrey:3100495,darkturquoise:52945,darkviolet:9699539,deeppink:16716947,deepskyblue:49151,dimgray:6908265,dimgrey:6908265,dodgerblue:2003199,firebrick:11674146,floralwhite:16775920,forestgreen:2263842,fuchsia:16711935,gainsboro:14474460,ghostwhite:16316671,gold:16766720,goldenrod:14329120,gray:8421504,green:32768,greenyellow:11403055,grey:8421504,honeydew:15794160,hotpink:16738740,indianred:13458524,indigo:4915330,ivory:16777200,khaki:15787660,lavender:15132410,lavenderblush:16773365,lawngreen:8190976,lemonchiffon:16775885,lightblue:11393254,lightcoral:15761536,lightcyan:14745599,lightgoldenrodyellow:16448210,lightgray:13882323,lightgreen:9498256,lightgrey:13882323,lightpink:16758465,lightsalmon:16752762,lightseagreen:2142890,lightskyblue:8900346,lightslategray:7833753,lightslategrey:7833753,lightsteelblue:11584734,lightyellow:16777184,lime:65280,limegreen:3329330,linen:16445670,magenta:16711935,maroon:8388608,mediumaquamarine:6737322,mediumblue:205,mediumorchid:12211667,mediumpurple:9662683,mediumseagreen:3978097,mediumslateblue:8087790,mediumspringgreen:64154,mediumturquoise:4772300,mediumvioletred:13047173,midnightblue:1644912,mintcream:16121850,mistyrose:16770273,moccasin:16770229,navajowhite:16768685,navy:128,oldlace:16643558,olive:8421376,olivedrab:7048739,orange:16753920,orangered:16729344,orchid:14315734,palegoldenrod:15657130,palegreen:10025880,paleturquoise:11529966,palevioletred:14381203,papayawhip:16773077,peachpuff:16767673,peru:13468991,pink:16761035,plum:14524637,powderblue:11591910,purple:8388736,rebeccapurple:6697881,red:16711680,rosybrown:12357519,royalblue:4286945,saddlebrown:9127187,salmon:16416882,sandybrown:16032864,seagreen:3050327,seashell:16774638,sienna:10506797,silver:12632256,skyblue:8900331,slateblue:6970061,slategray:7372944,slategrey:7372944,snow:16775930,springgreen:65407,steelblue:4620980,tan:13808780,teal:32896,thistle:14204888,tomato:16737095,turquoise:4251856,violet:15631086,wheat:16113331,white:16777215,whitesmoke:16119285,yellow:16776960,yellowgreen:10145074};pe(Q,me,{copy(e){return Object.assign(new this.constructor,this,e)},displayable(){return this.rgb().displayable()},hex:jr,formatHex:jr,formatHex8:Fo,formatHsl:No,formatRgb:ea,toString:ea});function jr(){return this.rgb().formatHex()}function Fo(){return this.rgb().formatHex8()}function No(){return ua(this).formatHsl()}function ea(){return this.rgb().formatRgb()}function me(e){var t,r;return e=(e+"").trim().toLowerCase(),(t=Po.exec(e))?(r=t[1].length,t=parseInt(t[1],16),r===6?ta(t):r===3?new A(t>>8&15|t>>4&240,t>>4&15|t&240,(t&15)<<4|t&15,1):r===8?Be(t>>24&255,t>>16&255,t>>8&255,(t&255)/255):r===4?Be(t>>12&15|t>>8&240,t>>8&15|t>>4&240,t>>4&15|t&240,((t&15)<<4|t&15)/255):null):(t=Lo.exec(e))?new A(t[1],t[2],t[3],1):(t=To.exec(e))?new A(t[1]*255/100,t[2]*255/100,t[3]*255/100,1):(t=Ro.exec(e))?Be(t[1],t[2],t[3],t[4]):(t=qo.exec(e))?Be(t[1]*255/100,t[2]*255/100,t[3]*255/100,t[4]):(t=Bo.exec(e))?oa(t[1],t[2]/100,t[3]/100,1):(t=Do.exec(e))?oa(t[1],t[2]/100,t[3]/100,t[4]):Jr.hasOwnProperty(e)?ta(Jr[e]):e==="transparent"?new A(NaN,NaN,NaN,0):null}function ta(e){return new A(e>>16&255,e>>8&255,e&255,1)}function Be(e,t,r,a){return a<=0&&(e=t=r=NaN),new A(e,t,r,a)}function Mt(e){return e instanceof Q||(e=me(e)),e?(e=e.rgb(),new A(e.r,e.g,e.b,e.opacity)):new A}function we(e,t,r,a){return arguments.length===1?Mt(e):new A(e,t,r,a??1)}function A(e,t,r,a){this.r=+e,this.g=+t,this.b=+r,this.opacity=+a}pe(A,we,ye(Q,{brighter(e){return e=e==null?de:Math.pow(de,e),new A(this.r*e,this.g*e,this.b*e,this.opacity)},darker(e){return e=e==null?oe:Math.pow(oe,e),new A(this.r*e,this.g*e,this.b*e,this.opacity)},rgb(){return this},clamp(){return new A(re(this.r),re(this.g),re(this.b),Fe(this.opacity))},displayable(){return-.5<=this.r&&this.r<255.5&&-.5<=this.g&&this.g<255.5&&-.5<=this.b&&this.b<255.5&&0<=this.opacity&&this.opacity<=1},hex:ra,formatHex:ra,formatHex8:Eo,formatRgb:aa,toString:aa}));function ra(){return`#${te(this.r)}${te(this.g)}${te(this.b)}`}function Eo(){return`#${te(this.r)}${te(this.g)}${te(this.b)}${te((isNaN(this.opacity)?1:this.opacity)*255)}`}function aa(){let e=Fe(this.opacity);return`${e===1?"rgb(":"rgba("}${re(this.r)}, ${re(this.g)}, ${re(this.b)}${e===1?")":`, ${e})`}`}function Fe(e){return isNaN(e)?1:Math.max(0,Math.min(1,e))}function re(e){return Math.max(0,Math.min(255,Math.round(e)||0))}function te(e){return e=re(e),(e<16?"0":"")+e.toString(16)}function oa(e,t,r,a){return a<=0?e=t=r=NaN:r<=0||r>=1?e=t=NaN:t<=0&&(e=NaN),new I(e,t,r,a)}function ua(e){if(e instanceof I)return new I(e.h,e.s,e.l,e.opacity);if(e instanceof Q||(e=me(e)),!e)return new I;if(e instanceof I)return e;e=e.rgb();var t=e.r/255,r=e.g/255,a=e.b/255,o=Math.min(t,r,a),f=Math.max(t,r,a),l=NaN,n=f-o,u=(f+o)/2;return n?(t===f?l=(r-a)/n+(r<a)*6:r===f?l=(a-t)/n+2:l=(t-r)/n+4,n/=u<.5?f+o:2-f-o,l*=60):n=u>0&&u<1?0:l,new I(l,n,u,e.opacity)}function Ee(e,t,r,a){return arguments.length===1?ua(e):new I(e,t,r,a??1)}function I(e,t,r,a){this.h=+e,this.s=+t,this.l=+r,this.opacity=+a}pe(I,Ee,ye(Q,{brighter(e){return e=e==null?de:Math.pow(de,e),new I(this.h,this.s,this.l*e,this.opacity)},darker(e){return e=e==null?oe:Math.pow(oe,e),new I(this.h,this.s,this.l*e,this.opacity)},rgb(){var e=this.h%360+(this.h<0)*360,t=isNaN(e)||isNaN(this.s)?0:this.s,r=this.l,a=r+(r<.5?r:1-r)*t,o=2*r-a;return new A(Ct(e>=240?e-240:e+120,o,a),Ct(e,o,a),Ct(e<120?e+240:e-120,o,a),this.opacity)},clamp(){return new I(fa(this.h),De(this.s),De(this.l),Fe(this.opacity))},displayable(){return(0<=this.s&&this.s<=1||isNaN(this.s))&&0<=this.l&&this.l<=1&&0<=this.opacity&&this.opacity<=1},formatHsl(){let e=Fe(this.opacity);return`${e===1?"hsl(":"hsla("}${fa(this.h)}, ${De(this.s)*100}%, ${De(this.l)*100}%${e===1?")":`, ${e})`}`}}));function fa(e){return e=(e||0)%360,e<0?e+360:e}function De(e){return Math.max(0,Math.min(1,e||0))}function Ct(e,t,r){return(e<60?t+(r-t)*e/60:e<180?r:e<240?t+(r-t)*(240-e)/60:t)*255}var ia=Math.PI/180,da=180/Math.PI,Ne=18,pa=.96422,ma=1,xa=.82521,ca=4/29,ie=6/29,ha=3*ie*ie,Oo=ie*ie*ie;function ga(e){if(e instanceof G)return new G(e.l,e.a,e.b,e.opacity);if(e instanceof K)return _a(e);e instanceof A||(e=Mt(e));var t=St(e.r),r=St(e.g),a=St(e.b),o=_t((.2225045*t+.7168786*r+.0606169*a)/ma),f,l;return t===r&&r===a?f=l=o:(f=_t((.4360747*t+.3850649*r+.1430804*a)/pa),l=_t((.0139322*t+.0971045*r+.7141733*a)/xa)),new G(116*o-16,500*(f-o),200*(o-l),e.opacity)}function Ca(e,t,r,a){return arguments.length===1?ga(e):new G(e,t,r,a??1)}function G(e,t,r,a){this.l=+e,this.a=+t,this.b=+r,this.opacity=+a}pe(G,Ca,ye(Q,{brighter(e){return new G(this.l+Ne*(e??1),this.a,this.b,this.opacity)},darker(e){return new G(this.l-Ne*(e??1),this.a,this.b,this.opacity)},rgb(){var e=(this.l+16)/116,t=isNaN(this.a)?e:e+this.a/500,r=isNaN(this.b)?e:e-this.b/200;return t=pa*yt(t),e=ma*yt(e),r=xa*yt(r),new A(wt(3.1338561*t-1.6168667*e-.4906146*r),wt(-.9787684*t+1.9161415*e+.033454*r),wt(.0719453*t-.2289914*e+1.4052427*r),this.opacity)}}));function _t(e){return e>Oo?Math.pow(e,1/3):e/ha+ca}function yt(e){return e>ie?e*e*e:ha*(e-ca)}function wt(e){return 255*(e<=.0031308?12.92*e:1.055*Math.pow(e,1/2.4)-.055)}function St(e){return(e/=255)<=.04045?e/12.92:Math.pow((e+.055)/1.055,2.4)}function Ho(e){if(e instanceof K)return new K(e.h,e.c,e.l,e.opacity);if(e instanceof G||(e=ga(e)),e.a===0&&e.b===0)return new K(NaN,0<e.l&&e.l<100?0:NaN,e.l,e.opacity);var t=Math.atan2(e.b,e.a)*da;return new K(t<0?t+360:t,Math.sqrt(e.a*e.a+e.b*e.b),e.l,e.opacity)}function Oe(e,t,r,a){return arguments.length===1?Ho(e):new K(e,t,r,a??1)}function K(e,t,r,a){this.h=+e,this.c=+t,this.l=+r,this.opacity=+a}function _a(e){if(isNaN(e.h))return new G(e.l,0,0,e.opacity);var t=e.h*ia;return new G(e.l,Math.cos(t)*e.c,Math.sin(t)*e.c,e.opacity)}pe(K,Oe,ye(Q,{brighter(e){return new K(this.h,this.c,this.l+Ne*(e??1),this.opacity)},darker(e){return new K(this.h,this.c,this.l-Ne*(e??1),this.opacity)},rgb(){return _a(this).rgb()}}));var ya=-.14861,kt=1.78277,bt=-.29227,He=-.90649,_e=1.97294,na=_e*He,la=_e*kt,sa=kt*bt-He*ya;function Uo(e){if(e instanceof ae)return new ae(e.h,e.s,e.l,e.opacity);e instanceof A||(e=Mt(e));var t=e.r/255,r=e.g/255,a=e.b/255,o=(sa*a+na*t-la*r)/(sa+na-la),f=a-o,l=(_e*(r-o)-bt*f)/He,n=Math.sqrt(l*l+f*f)/(_e*o*(1-o)),u=n?Math.atan2(l,f)*da-120:NaN;return new ae(u<0?u+360:u,n,o,e.opacity)}function Ue(e,t,r,a){return arguments.length===1?Uo(e):new ae(e,t,r,a??1)}function ae(e,t,r,a){this.h=+e,this.s=+t,this.l=+r,this.opacity=+a}pe(ae,Ue,ye(Q,{brighter(e){return e=e==null?de:Math.pow(de,e),new ae(this.h,this.s,this.l*e,this.opacity)},darker(e){return e=e==null?oe:Math.pow(oe,e),new ae(this.h,this.s,this.l*e,this.opacity)},rgb(){var e=isNaN(this.h)?0:(this.h+120)*ia,t=+this.l,r=isNaN(this.s)?0:this.s*t*(1-t),a=Math.cos(e),o=Math.sin(e);return new A(255*(t+r*(ya*a+kt*o)),255*(t+r*(bt*a+He*o)),255*(t+r*(_e*a)),this.opacity)}}));function ka(e,t,r,a,o){var f=e*e,l=f*e;return((1-3*e+3*f-l)*t+(4-6*f+3*l)*r+(1+3*e+3*f-3*l)*a+l*o)/6}function Vo(e){var t=e.length-1;return function(r){var a=r<=0?r=0:r>=1?(r=1,t-1):Math.floor(r*t),o=e[a],f=e[a+1],l=a>0?e[a-1]:2*o-f,n=a<t-1?e[a+2]:2*f-o;return ka((r-a/t)*t,l,o,f,n)}}function Io(e){var t=e.length;return function(r){var a=Math.floor(((r%=1)<0?++r:r)*t),o=e[(a+t-1)%t],f=e[a%t],l=e[(a+1)%t],n=e[(a+2)%t];return ka((r-a/t)*t,o,f,l,n)}}var Ie=e=>()=>e;function ba(e,t){return function(r){return e+r*t}}function $o(e,t,r){return e=Math.pow(e,r),t=Math.pow(t,r)-e,r=1/r,function(a){return Math.pow(e+a*t,r)}}function Lt(e,t){var r=t-e;return r?ba(e,r>180||r<-180?r-360*Math.round(r/360):r):Ie(isNaN(e)?t:e)}function zo(e){return(e=+e)==1?N:function(t,r){return r-t?$o(t,r,e):Ie(isNaN(t)?r:t)}}function N(e,t){var r=t-e;return r?ba(e,r):Ie(isNaN(e)?t:e)}var wa=(function e(t){var r=zo(t);function a(o,f){var l=r((o=we(o)).r,(f=we(f)).r),n=r(o.g,f.g),u=r(o.b,f.b),s=N(o.opacity,f.opacity);return function(d){return o.r=l(d),o.g=n(d),o.b=u(d),o.opacity=s(d),o+""}}return a.gamma=e,a})(1);function va(e){return function(t){var r=t.length,a=new Array(r),o=new Array(r),f=new Array(r),l,n;for(l=0;l<r;++l)n=we(t[l]),a[l]=n.r||0,o[l]=n.g||0,f[l]=n.b||0;return a=e(a),o=e(o),f=e(f),n.opacity=1,function(u){return n.r=a(u),n.g=o(u),n.b=f(u),n+""}}}var on=va(Vo),fn=va(Io);function Go(e,t){t||(t=[]);var r=e?Math.min(t.length,e.length):0,a=t.slice(),o;return function(f){for(o=0;o<r;++o)a[o]=e[o]*(1-f)+t[o]*f;return a}}function Xo(e){return ArrayBuffer.isView(e)&&!(e instanceof DataView)}function Wo(e,t){var r=t?t.length:0,a=e?Math.min(r,e.length):0,o=new Array(a),f=new Array(r),l;for(l=0;l<a;++l)o[l]=$e(e[l],t[l]);for(;l<r;++l)f[l]=t[l];return function(n){for(l=0;l<a;++l)f[l]=o[l](n);return f}}function Ko(e,t){var r=new Date;return e=+e,t=+t,function(a){return r.setTime(e*(1-a)+t*a),r}}function $(e,t){return e=+e,t=+t,function(r){return e*(1-r)+t*r}}function Zo(e,t){var r={},a={},o;(e===null||typeof e!="object")&&(e={}),(t===null||typeof t!="object")&&(t={});for(o in t)o in e?r[o]=$e(e[o],t[o]):a[o]=t[o];return function(f){for(o in r)a[o]=r[o](f);return a}}var At=/[-+]?(?:\d+\.?\d*|\.?\d+)(?:[eE][-+]?\d+)?/g,vt=new RegExp(At.source,"g");function Yo(e){return function(){return e}}function Qo(e){return function(t){return e(t)+""}}function Jo(e,t){var r=At.lastIndex=vt.lastIndex=0,a,o,f,l=-1,n=[],u=[];for(e=e+"",t=t+"";(a=At.exec(e))&&(o=vt.exec(t));)(f=o.index)>r&&(f=t.slice(r,f),n[l]?n[l]+=f:n[++l]=f),(a=a[0])===(o=o[0])?n[l]?n[l]+=o:n[++l]=o:(n[++l]=null,u.push({i:l,x:$(a,o)})),r=vt.lastIndex;return r<t.length&&(f=t.slice(r),n[l]?n[l]+=f:n[++l]=f),n.length<2?u[0]?Qo(u[0].x):Yo(t):(t=u.length,function(s){for(var d=0,i;d<t;++d)n[(i=u[d]).i]=i.x(s);return n.join("")})}function $e(e,t){var r=typeof t,a;return t==null||r==="boolean"?Ie(t):(r==="number"?$:r==="string"?(a=me(t))?(t=a,wa):Jo:t instanceof me?wa:t instanceof Date?Ko:Xo(t)?Go:Array.isArray(t)?Wo:typeof t.valueOf!="function"&&typeof t.toString!="function"||isNaN(t)?Zo:$)(e,t)}function Aa(e,t){return e=+e,t=+t,function(r){return Math.round(e*(1-r)+t*r)}}var Sa=180/Math.PI,Pt={translateX:0,translateY:0,rotate:0,skewX:0,scaleX:1,scaleY:1};function Pa(e,t,r,a,o,f){var l,n,u;return(l=Math.sqrt(e*e+t*t))&&(e/=l,t/=l),(u=e*r+t*a)&&(r-=e*u,a-=t*u),(n=Math.sqrt(r*r+a*a))&&(r/=n,a/=n,u/=n),e*a<t*r&&(e=-e,t=-t,u=-u,l=-l),{translateX:o,translateY:f,rotate:Math.atan2(t,e)*Sa,skewX:Math.atan(u)*Sa,scaleX:l,scaleY:n}}var Ve;function jo(e){let t=new(typeof DOMMatrix=="function"?DOMMatrix:WebKitCSSMatrix)(e+"");return t.isIdentity?Pt:Pa(t.a,t.b,t.c,t.d,t.e,t.f)}function ef(e){return e==null||(Ve||(Ve=document.createElementNS("http://www.w3.org/2000/svg","g")),Ve.setAttribute("transform",e),!(e=Ve.transform.baseVal.consolidate()))?Pt:(e=e.matrix,Pa(e.a,e.b,e.c,e.d,e.e,e.f))}function La(e,t,r,a){function o(s){return s.length?s.pop()+" ":""}function f(s,d,i,p,m,c){if(s!==i||d!==p){var x=m.push("translate(",null,t,null,r);c.push({i:x-4,x:$(s,i)},{i:x-2,x:$(d,p)})}else(i||p)&&m.push("translate("+i+t+p+r)}function l(s,d,i,p){s!==d?(s-d>180?d+=360:d-s>180&&(s+=360),p.push({i:i.push(o(i)+"rotate(",null,a)-2,x:$(s,d)})):d&&i.push(o(i)+"rotate("+d+a)}function n(s,d,i,p){s!==d?p.push({i:i.push(o(i)+"skewX(",null,a)-2,x:$(s,d)}):d&&i.push(o(i)+"skewX("+d+a)}function u(s,d,i,p,m,c){if(s!==i||d!==p){var x=m.push(o(m)+"scale(",null,",",null,")");c.push({i:x-4,x:$(s,i)},{i:x-2,x:$(d,p)})}else(i!==1||p!==1)&&m.push(o(m)+"scale("+i+","+p+")")}return function(s,d){var i=[],p=[];return s=e(s),d=e(d),f(s.translateX,s.translateY,d.translateX,d.translateY,i,p),l(s.rotate,d.rotate,i,p),n(s.skewX,d.skewX,i,p),u(s.scaleX,s.scaleY,d.scaleX,d.scaleY,i,p),s=d=null,function(m){for(var c=-1,x=p.length,w;++c<x;)i[(w=p[c]).i]=w.x(m);return i.join("")}}}var nn=La(jo,"px, ","px)","deg)"),ln=La(ef,", ",")",")"),tf=1e-12;function Ma(e){return((e=Math.exp(e))+1/e)/2}function rf(e){return((e=Math.exp(e))-1/e)/2}function af(e){return((e=Math.exp(2*e))-1)/(e+1)}var sn=(function e(t,r,a){function o(f,l){var n=f[0],u=f[1],s=f[2],d=l[0],i=l[1],p=l[2],m=d-n,c=i-u,x=m*m+c*c,w,C;if(x<tf)C=Math.log(p/s)/t,w=function(P){return[n+P*m,u+P*c,s*Math.exp(t*P*C)]};else{var k=Math.sqrt(x),M=(p*p-s*s+a*x)/(2*s*r*k),y=(p*p-s*s-a*x)/(2*p*r*k),v=Math.log(Math.sqrt(M*M+1)-M),b=Math.log(Math.sqrt(y*y+1)-y);C=(b-v)/t,w=function(P){var E=P*C,B=Ma(v),R=s/(r*k)*(B*af(t*E+v)-rf(v));return[n+R*m,u+R*c,s*B/Ma(t*E+v)]}}return w.duration=Math.abs(C)*1e3*t/Math.SQRT2,w}return o.rho=function(f){var l=Math.max(.001,+f),n=l*l,u=n*n;return e(l,n,u)},o})(Math.SQRT2,2,4);function Ta(e){return function(t,r){var a=e((t=Ee(t)).h,(r=Ee(r)).h),o=N(t.s,r.s),f=N(t.l,r.l),l=N(t.opacity,r.opacity);return function(n){return t.h=a(n),t.s=o(n),t.l=f(n),t.opacity=l(n),t+""}}}var un=Ta(Lt),dn=Ta(N);function Ra(e){return function(t,r){var a=e((t=Oe(t)).h,(r=Oe(r)).h),o=N(t.c,r.c),f=N(t.l,r.l),l=N(t.opacity,r.opacity);return function(n){return t.h=a(n),t.c=o(n),t.l=f(n),t.opacity=l(n),t+""}}}var pn=Ra(Lt),mn=Ra(N);function qa(e){return(function t(r){r=+r;function a(o,f){var l=e((o=Ue(o)).h,(f=Ue(f)).h),n=N(o.s,f.s),u=N(o.l,f.l),s=N(o.opacity,f.opacity);return function(d){return o.h=l(d),o.s=n(d),o.l=u(Math.pow(d,r)),o.opacity=s(d),o+""}}return a.gamma=t,a})(1)}var xn=qa(Lt),cn=qa(N);function of(e){return Math.abs(e=Math.round(e))>=1e21?e.toLocaleString("en").replace(/,/g,""):e.toString(10)}function Ge(e,t){if(!isFinite(e)||e===0)return null;var r=(e=t?e.toExponential(t-1):e.toExponential()).indexOf("e"),a=e.slice(0,r);return[a.length>1?a[0]+a.slice(2):a,+e.slice(r+1)]}function xe(e){return e=Ge(Math.abs(e)),e?e[1]:NaN}function ff(e,t){return function(r,a){for(var o=r.length,f=[],l=0,n=e[0],u=0;o>0&&n>0&&(u+n+1>a&&(n=Math.max(1,a-u)),f.push(r.substring(o-=n,o+n)),!((u+=n+1)>a));)n=e[l=(l+1)%e.length];return f.reverse().join(t)}}function nf(e){return function(t){return t.replace(/[0-9]/g,function(r){return e[+r]})}}var lf=/^(?:(.)?([<>=^]))?([+\-( ])?([$#])?(0)?(\d+)?(,)?(\.\d+)?(~)?([a-z%])?$/i;function Se(e){if(!(t=lf.exec(e)))throw new Error("invalid format: "+e);var t;return new Tt({fill:t[1],align:t[2],sign:t[3],symbol:t[4],zero:t[5],width:t[6],comma:t[7],precision:t[8]&&t[8].slice(1),trim:t[9],type:t[10]})}Se.prototype=Tt.prototype;function Tt(e){this.fill=e.fill===void 0?" ":e.fill+"",this.align=e.align===void 0?">":e.align+"",this.sign=e.sign===void 0?"-":e.sign+"",this.symbol=e.symbol===void 0?"":e.symbol+"",this.zero=!!e.zero,this.width=e.width===void 0?void 0:+e.width,this.comma=!!e.comma,this.precision=e.precision===void 0?void 0:+e.precision,this.trim=!!e.trim,this.type=e.type===void 0?"":e.type+""}Tt.prototype.toString=function(){return this.fill+this.align+this.sign+this.symbol+(this.zero?"0":"")+(this.width===void 0?"":Math.max(1,this.width|0))+(this.comma?",":"")+(this.precision===void 0?"":"."+Math.max(0,this.precision|0))+(this.trim?"~":"")+this.type};function sf(e){e:for(var t=e.length,r=1,a=-1,o;r<t;++r)switch(e[r]){case".":a=o=r;break;case"0":a===0&&(a=r),o=r;break;default:if(!+e[r])break e;a>0&&(a=0);break}return a>0?e.slice(0,a)+e.slice(o+1):e}var Xe;function uf(e,t){var r=Ge(e,t);if(!r)return Xe=void 0,e.toPrecision(t);var a=r[0],o=r[1],f=o-(Xe=Math.max(-8,Math.min(8,Math.floor(o/3)))*3)+1,l=a.length;return f===l?a:f>l?a+new Array(f-l+1).join("0"):f>0?a.slice(0,f)+"."+a.slice(f):"0."+new Array(1-f).join("0")+Ge(e,Math.max(0,t+f-1))[0]}function Ba(e,t){var r=Ge(e,t);if(!r)return e+"";var a=r[0],o=r[1];return o<0?"0."+new Array(-o).join("0")+a:a.length>o+1?a.slice(0,o+1)+"."+a.slice(o+1):a+new Array(o-a.length+2).join("0")}var Da={"%":(e,t)=>(e*100).toFixed(t),b:e=>Math.round(e).toString(2),c:e=>e+"",d:of,e:(e,t)=>e.toExponential(t),f:(e,t)=>e.toFixed(t),g:(e,t)=>e.toPrecision(t),o:e=>Math.round(e).toString(8),p:(e,t)=>Ba(e*100,t),r:Ba,s:uf,X:e=>Math.round(e).toString(16).toUpperCase(),x:e=>Math.round(e).toString(16)};function Fa(e){return e}var Na=Array.prototype.map,Ea=["y","z","a","f","p","n","\xB5","m","","k","M","G","T","P","E","Z","Y"];function df(e){var t=e.grouping===void 0||e.thousands===void 0?Fa:ff(Na.call(e.grouping,Number),e.thousands+""),r=e.currency===void 0?"":e.currency[0]+"",a=e.currency===void 0?"":e.currency[1]+"",o=e.decimal===void 0?".":e.decimal+"",f=e.numerals===void 0?Fa:nf(Na.call(e.numerals,String)),l=e.percent===void 0?"%":e.percent+"",n=e.minus===void 0?"\u2212":e.minus+"",u=e.nan===void 0?"NaN":e.nan+"";function s(i,p){i=Se(i);var m=i.fill,c=i.align,x=i.sign,w=i.symbol,C=i.zero,k=i.width,M=i.comma,y=i.precision,v=i.trim,b=i.type;b==="n"?(M=!0,b="g"):Da[b]||(y===void 0&&(y=12),v=!0,b="g"),(C||m==="0"&&c==="=")&&(C=!0,m="0",c="=");var P=(p&&p.prefix!==void 0?p.prefix:"")+(w==="$"?r:w==="#"&&/[boxX]/.test(b)?"0"+b.toLowerCase():""),E=(w==="$"?a:/[%p]/.test(b)?l:"")+(p&&p.suffix!==void 0?p.suffix:""),B=Da[b],R=/[defgprs%]/.test(b);y=y===void 0?6:/[gprs]/.test(b)?Math.max(1,Math.min(21,y)):Math.max(0,Math.min(20,y));function q(g){var h=P,_=E,D,J,U;if(b==="c")_=B(g)+_,g="";else{g=+g;var V=g<0||1/g<0;if(g=isNaN(g)?u:B(Math.abs(g),y),v&&(g=sf(g)),V&&+g==0&&x!=="+"&&(V=!1),h=(V?x==="("?x:n:x==="-"||x==="("?"":x)+h,_=(b==="s"&&!isNaN(g)&&Xe!==void 0?Ea[8+Xe/3]:"")+_+(V&&x==="("?")":""),R){for(D=-1,J=g.length;++D<J;)if(U=g.charCodeAt(D),48>U||U>57){_=(U===46?o+g.slice(D+1):g.slice(D))+_,g=g.slice(0,D);break}}}M&&!C&&(g=t(g,1/0));var X=h.length+g.length+_.length,F=X<k?new Array(k-X+1).join(m):"";switch(M&&C&&(g=t(F+g,F.length?k-_.length:1/0),F=""),c){case"<":g=h+g+_+F;break;case"=":g=h+F+g+_;break;case"^":g=F.slice(0,X=F.length>>1)+h+g+_+F.slice(X);break;default:g=F+h+g+_;break}return f(g)}return q.toString=function(){return i+""},q}function d(i,p){var m=Math.max(-8,Math.min(8,Math.floor(xe(p)/3)))*3,c=Math.pow(10,-m),x=s((i=Se(i),i.type="f",i),{suffix:Ea[8+m/3]});return function(w){return x(c*w)}}return{format:s,formatPrefix:d}}var ze,Rt,qt;pf({thousands:",",grouping:[3],currency:["$",""]});function pf(e){return ze=df(e),Rt=ze.format,qt=ze.formatPrefix,ze}function Oa(e){return Math.max(0,-xe(Math.abs(e)))}function Ha(e,t){return Math.max(0,Math.max(-8,Math.min(8,Math.floor(xe(t)/3)))*3-xe(Math.abs(e)))}function Ua(e,t){return e=Math.abs(e),t=Math.abs(t)-e,Math.max(0,xe(t)-xe(e))+1}function mf(e,t){switch(arguments.length){case 0:break;case 1:this.range(e);break;default:this.range(t).domain(e);break}return this}function xf(e){return function(){return e}}function cf(e){return+e}var Va=[0,1];function ce(e){return e}function Bt(e,t){return(t-=e=+e)?function(r){return(r-e)/t}:xf(isNaN(t)?NaN:.5)}function hf(e,t){var r;return e>t&&(r=e,e=t,t=r),function(a){return Math.max(e,Math.min(t,a))}}function gf(e,t,r){var a=e[0],o=e[1],f=t[0],l=t[1];return o<a?(a=Bt(o,a),f=r(l,f)):(a=Bt(a,o),f=r(f,l)),function(n){return f(a(n))}}function Cf(e,t,r){var a=Math.min(e.length,t.length)-1,o=new Array(a),f=new Array(a),l=-1;for(e[a]<e[0]&&(e=e.slice().reverse(),t=t.slice().reverse());++l<a;)o[l]=Bt(e[l],e[l+1]),f[l]=r(t[l],t[l+1]);return function(n){var u=Wr(e,n,1,a)-1;return f[u](o[u](n))}}function _f(e,t){return t.domain(e.domain()).range(e.range()).interpolate(e.interpolate()).clamp(e.clamp()).unknown(e.unknown())}function yf(){var e=Va,t=Va,r=$e,a,o,f,l=ce,n,u,s;function d(){var p=Math.min(e.length,t.length);return l!==ce&&(l=hf(e[0],e[p-1])),n=p>2?Cf:gf,u=s=null,i}function i(p){return p==null||isNaN(p=+p)?f:(u||(u=n(e.map(a),t,r)))(a(l(p)))}return i.invert=function(p){return l(o((s||(s=n(t,e.map(a),$)))(p)))},i.domain=function(p){return arguments.length?(e=Array.from(p,cf),d()):e.slice()},i.range=function(p){return arguments.length?(t=Array.from(p),d()):t.slice()},i.rangeRound=function(p){return t=Array.from(p),r=Aa,d()},i.clamp=function(p){return arguments.length?(l=p?!0:ce,d()):l!==ce},i.interpolate=function(p){return arguments.length?(r=p,d()):r},i.unknown=function(p){return arguments.length?(f=p,i):f},function(p,m){return a=p,o=m,d()}}function wf(){return yf()(ce,ce)}function Sf(e,t,r,a){var o=Qr(e,t,r),f;switch(a=Se(a??",f"),a.type){case"s":{var l=Math.max(Math.abs(e),Math.abs(t));return a.precision==null&&!isNaN(f=Ha(o,l))&&(a.precision=f),qt(a,l)}case"":case"e":case"g":case"p":case"r":{a.precision==null&&!isNaN(f=Ua(o,Math.max(Math.abs(e),Math.abs(t))))&&(a.precision=f-(a.type==="e"));break}case"f":case"%":{a.precision==null&&!isNaN(f=Oa(o))&&(a.precision=f-(a.type==="%")*2);break}}return Rt(a)}function Mf(e){var t=e.domain;return e.ticks=function(r){var a=t();return Yr(a[0],a[a.length-1],r??10)},e.tickFormat=function(r,a){var o=t();return Sf(o[0],o[o.length-1],r??10,a)},e.nice=function(r){r==null&&(r=10);var a=t(),o=0,f=a.length-1,l=a[o],n=a[f],u,s,d=10;for(n<l&&(s=l,l=n,n=s,s=o,o=f,f=s);d-- >0;){if(s=qe(l,n,r),s===u)return a[o]=l,a[f]=n,t(a);if(s>0)l=Math.floor(l/s)*s,n=Math.ceil(n/s)*s;else if(s<0)l=Math.ceil(l*s)/s,n=Math.floor(n*s)/s;else break;u=s}return e},e}function Dt(){var e=wf();return e.copy=function(){return _f(e,Dt())},mf.apply(e,arguments),Mf(e)}var Ft=[["path",{d:"M12 5v14"}],["path",{d:"m19 12-7 7-7-7"}]];var Nt=[["path",{d:"M7 17V7h10"}],["path",{d:"M17 17 7 7"}]];var Et=[["path",{d:"M12 5v16"}],["path",{d:"m16 12 2 2 4-4"}],["path",{d:"M22 6V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2h4.001A2 2 0 0 0 22 17v-1.344"}]];var Ot=[["path",{d:"M12 5v16"}],["path",{d:"M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"}]];var Ht=[["path",{d:"M12 12h.01"}],["path",{d:"M16 6V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"}],["path",{d:"M22 13a18.15 18.15 0 0 1-20 0"}],["rect",{width:"20",height:"14",x:"2",y:"6",rx:"2"}]];var Ut=[["path",{d:"M8 2v3"}],["path",{d:"M16 2v3"}],["rect",{x:"3",y:"3",width:"18",height:"18",rx:"2"}],["path",{d:"M3 9h18"}],["path",{d:"M8 13h.01"}],["path",{d:"M12 13h.01"}],["path",{d:"M16 13h.01"}],["path",{d:"M8 17h.01"}],["path",{d:"M12 17h.01"}],["path",{d:"M16 17h.01"}]];var We=[["path",{d:"M3 3v16a2 2 0 0 0 2 2h16"}],["path",{d:"M18 17V9"}],["path",{d:"M13 17V5"}],["path",{d:"M8 17v-3"}]];var Vt=[["path",{d:"M12 16v5"}],["path",{d:"M16 14.639V21"}],["path",{d:"M20 10.656V21"}],["path",{d:"m22 3-8.646 8.646a.5.5 0 0 1-.708 0L9.354 8.354a.5.5 0 0 0-.707 0L2 15"}],["path",{d:"M4 18.463V21"}],["path",{d:"M8 14.656V21"}]];var Ke=[["path",{d:"M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z"}],["path",{d:"M21.21 15.89A10 10 0 1 1 8 2.83"}]];var Ze=[["circle",{cx:"7.5",cy:"7.5",r:".5",fill:"currentColor"}],["circle",{cx:"18.5",cy:"5.5",r:".5",fill:"currentColor"}],["circle",{cx:"11.5",cy:"11.5",r:".5",fill:"currentColor"}],["circle",{cx:"7.5",cy:"16.5",r:".5",fill:"currentColor"}],["circle",{cx:"17.5",cy:"14.5",r:".5",fill:"currentColor"}],["path",{d:"M3 3v16a2 2 0 0 0 2 2h16"}]];var It=[["path",{d:"M3 3v16a2 2 0 0 0 2 2h16"}],["path",{d:"M7 16c.5-2 1.5-7 4-7 2 0 2 3 4 3 2.5 0 4.5-5 5-7"}]];var $t=[["path",{d:"M20 6 9 17l-5-5"}]];var zt=[["path",{d:"m15 18-6-6 6-6"}]];var Gt=[["path",{d:"m9 18 6-6-6-6"}]];var Me=[["circle",{cx:"12",cy:"12",r:"10"}],["line",{x1:"12",x2:"12",y1:"8",y2:"12"}],["line",{x1:"12",x2:"12.01",y1:"16",y2:"16"}]];var Xt=[["rect",{width:"8",height:"4",x:"8",y:"2",rx:"1",ry:"1"}],["path",{d:"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"}],["path",{d:"m9 14 2 2 4-4"}]];var Wt=[["rect",{width:"8",height:"4",x:"8",y:"2",rx:"1",ry:"1"}],["path",{d:"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"}],["path",{d:"M12 11h4"}],["path",{d:"M12 16h4"}],["path",{d:"M8 11h.01"}],["path",{d:"M8 16h.01"}]];var Kt=[["path",{d:"M13.744 17.736a6 6 0 1 1-7.48-7.48"}],["path",{d:"M15 6h1v4"}],["path",{d:"m6.134 14.768.866-.5 2 3.464"}],["circle",{cx:"16",cy:"8",r:"6"}]];var Ye=[["path",{d:"M16 2v2"}],["path",{d:"M17.915 21a6 6 0 1 0-12 0"}],["path",{d:"M8 2v2"}],["circle",{cx:"12",cy:"11",r:"4"}],["rect",{x:"3",y:"3",width:"18",height:"18",rx:"2"}]];var Qe=[["path",{d:"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"}],["path",{d:"M14 2v5a1 1 0 0 0 1 1h5"}],["path",{d:"M8 18v-1"}],["path",{d:"M12 18v-6"}],["path",{d:"M16 18v-3"}]];var Zt=[["path",{d:"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"}],["path",{d:"M14 2v5a1 1 0 0 0 1 1h5"}],["circle",{cx:"11.5",cy:"14.5",r:"2.5"}],["path",{d:"M13.3 16.3 15 18"}]];var Yt=[["circle",{cx:"12",cy:"12",r:"10"}],["path",{d:"M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"}],["path",{d:"M2 12h20"}]];var Qt=[["path",{d:"M6 16c5 0 7-8 12-8a4 4 0 0 1 0 8c-5 0-7-8-12-8a4 4 0 1 0 0 8"}]];var Jt=[["circle",{cx:"12",cy:"12",r:"10"}],["path",{d:"M12 16v-4"}],["path",{d:"M12 8h.01"}]];var Je=[["path",{d:"M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"}],["path",{d:"M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"}],["path",{d:"M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"}]];var jt=[["rect",{width:"7",height:"9",x:"3",y:"3",rx:"1"}],["rect",{width:"7",height:"5",x:"14",y:"3",rx:"1"}],["rect",{width:"7",height:"9",x:"14",y:"12",rx:"1"}],["rect",{width:"7",height:"5",x:"3",y:"16",rx:"1"}]];var er=[["path",{d:"M11 20a10 10 0 0 0 10-10 25.9 25.9 0 0 0-1.04-7.281 1 1 0 0 0-1.755-.325C15.833 5.5 13 5.5 9.8 6.1A7 7 0 0 0 11 20"}],["path",{d:"M2 21a5 5 0 0 1 2.911-4.544C7.613 15.212 8.351 15.24 11 13"}]];var tr=[["path",{d:"M2 5h20"}],["path",{d:"M6 12h12"}],["path",{d:"M9 19h6"}]];var rr=[["path",{d:"m16 17 5-5-5-5"}],["path",{d:"M21 12H9"}],["path",{d:"M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"}]];var ar=[["path",{d:"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"}],["circle",{cx:"12",cy:"10",r:"3"}]];var or=[["path",{d:"M18 8c0 3.613-3.869 7.429-5.393 8.795a1 1 0 0 1-1.214 0C9.87 15.429 6 11.613 6 8a6 6 0 0 1 12 0"}],["path",{d:"M4.474 15h-.197a1 1 0 0 0-.969.753l-1.097 4.35a1.5 1.5 0 0 0 1.444 1.898L20.344 22a1.5 1.5 0 0 0 1.446-1.897l-1.098-4.35a1 1 0 0 0-.969-.753h-.197"}],["circle",{cx:"12",cy:"8",r:"2"}]];var fr=[["rect",{x:"16",y:"16",width:"6",height:"6",rx:"1"}],["rect",{x:"2",y:"16",width:"6",height:"6",rx:"1"}],["rect",{x:"9",y:"2",width:"6",height:"6",rx:"1"}],["path",{d:"M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"}],["path",{d:"M12 12V8"}]];var nr=[["path",{d:"M12 22v-9"}],["path",{d:"M15.17 2.21a1.67 1.67 0 0 1 1.63 0L21 4.57a1.93 1.93 0 0 1 0 3.36L8.82 14.79a1.66 1.66 0 0 1-1.64 0L3 12.43a1.93 1.93 0 0 1 0-3.36z"}],["path",{d:"M20 13v3.87a2.06 2.06 0 0 1-1.11 1.83l-6 3.08a1.93 1.93 0 0 1-1.78 0l-6-3.08A2.06 2.06 0 0 1 4 16.87V13"}],["path",{d:"M21 12.43a1.93 1.93 0 0 0 0-3.36L8.83 2.2a1.64 1.64 0 0 0-1.63 0L3 4.57a1.93 1.93 0 0 0 0 3.36l12.18 6.86a1.64 1.64 0 0 0 1.63 0z"}]];var lr=[["line",{x1:"19",x2:"5",y1:"5",y2:"19"}],["circle",{cx:"6.5",cy:"6.5",r:"2.5"}],["circle",{cx:"17.5",cy:"17.5",r:"2.5"}]];var sr=[["path",{d:"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"}],["path",{d:"M3 3v5h5"}]];var ur=[["path",{d:"M3 7V5a2 2 0 0 1 2-2h2"}],["path",{d:"M17 3h2a2 2 0 0 1 2 2v2"}],["path",{d:"M21 17v2a2 2 0 0 1-2 2h-2"}],["path",{d:"M7 21H5a2 2 0 0 1-2-2v-2"}],["path",{d:"M7 12h10"}]];var ir=[["path",{d:"m8 11 2 2 4-4"}],["circle",{cx:"11",cy:"11",r:"8"}],["path",{d:"m21 21-4.3-4.3"}]];var dr=[["path",{d:"M14 9.536V7a4 4 0 0 1 4-4h1.5a.5.5 0 0 1 .5.5V5a4 4 0 0 1-4 4 4 4 0 0 0-4 4c0 2 1 3 1 5a5 5 0 0 1-1 3"}],["path",{d:"M4 9a5 5 0 0 1 8 4 5 5 0 0 1-8-4"}],["path",{d:"M5 21h14"}]];var pr=[["path",{d:"M4 10c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h4c1.1 0 2 .9 2 2"}],["path",{d:"M10 16c-1.1 0-2-.9-2-2v-4c0-1.1.9-2 2-2h4c1.1 0 2 .9 2 2"}],["rect",{width:"8",height:"8",x:"14",y:"14",rx:"2"}]];var mr=[["path",{d:"M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"}],["path",{d:"M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"}],["path",{d:"M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05"}]];var xr=[["path",{d:"M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"}],["circle",{cx:"7.5",cy:"7.5",r:".5",fill:"currentColor"}]];var cr=[["path",{d:"M10 10v.2A3 3 0 0 1 8.9 16H5a3 3 0 0 1-1-5.8V10a3 3 0 0 1 6 0"}],["path",{d:"M7 16v6"}],["path",{d:"M13 19v3"}],["path",{d:"M12 19h8.3a1 1 0 0 0 .7-1.7L18 14h.3a1 1 0 0 0 .7-1.7L16 9h.2a1 1 0 0 0 .8-1.7L13 3l-1.4 1.5"}]];var hr=[["path",{d:"M16 17h6v-6"}],["path",{d:"m22 17-8.5-8.5-5 5L2 7"}]];var gr=[["path",{d:"M16 7h6v6"}],["path",{d:"m22 7-8.5 8.5-5-5L2 17"}]];var Cr=[["path",{d:"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"}],["path",{d:"M16 3.128a4 4 0 0 1 0 7.744"}],["path",{d:"M22 21v-2a4 4 0 0 0-3-3.87"}],["circle",{cx:"9",cy:"7",r:"4"}]];var _r=[["path",{d:"M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"}],["path",{d:"M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"}]];var kf={ChartNoAxesCombined:Vt,CalendarDays:Ut,ChevronLeft:zt,ChevronRight:Gt,TrendingUp:gr,TrendingDown:hr,Sprout:dr,Wallet:_r,ContactRound:Ye,RotateCcw:sr,CircleAlert:Me,SearchCheck:ir,Info:Jt,Users:Cr,MapPin:ar,BriefcaseBusiness:Ht,ArrowDown:Ft,Check:$t,Tag:xr,Layers3:Je,ScanLine:ur,Infinity:Qt,PackageOpen:nr,ListFilter:tr,ArrowUpLeft:Nt,Leaf:er,Store:mr,Trees:cr,ChartColumn:We,ChartPie:Ke,ClipboardList:Wt,BookOpenCheck:Et,LayoutDashboard:jt,SquareStack:pr,BookOpen:Ot,MapPinned:or,Globe:Yt,ChartScatter:Ze,Network:fr,ClipboardCheck:Xt,FileSearch:Zt,FileChartColumn:Qe,LogOut:rr,Percent:lr,Coins:Kt,ChartSpline:It},yr={};function bf(e){e=e.replace(/(^|-)([a-z])/g,(r,a,o)=>o.toUpperCase());let t=kf[e];if(!t)throw Error("Unknown pictogram "+e);return yr[e]??(yr[e]='<svg aria-hidden="true" class="i g-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">'+t.map(([r,a])=>"<"+r+" "+Object.entries(a).filter(([o])=>o!=="key").map(([o,f])=>o+'="'+f+'"').join(" ")+"/>").join("")+"</svg>")}var vf={arc:Rr,pie:Nr,line:pt,area:Fr,curveMonotoneX:zr,scaleLinear:Dt};return Wa(Af);})();
+
+
 const $=s=>document.querySelector(s), all=s=>Array.from(document.querySelectorAll(s));
-const ic=id=>`<svg class="i" aria-hidden="true"><use href="#${id}"/></svg>`;
-const pin=$('#pass'), message=$('#message'), go=$('#go');
+const {glyph,d3}=GardenGraphics;
+const marks={view:'LayoutDashboard',pin:'MapPinned',bars:'ChartColumn',globe:'Globe',doc:'FileChartColumn',steps:'ClipboardCheck',sprout:'Sprout',team:'Users',audit:'FileSearch',sales:'TrendingUp',cost:'Wallet',gain:'Coins',rate:'Percent',leaf:'Leaf',info:'Info'};
+const ic=id=>marks[id]?glyph(marks[id]):`<svg class="i" aria-hidden="true"><use href="#${id}"/></svg>`;
+const message=$('#message'), go=$('#go');
 const month='يناير فبراير مارس أبريل مايو يونيو يوليو أغسطس سبتمبر أكتوبر نوفمبر ديسمبر'.split(' ');
 const tabs=['الأداء المالي','أداء المواقع','أرقام من السوق','تحليل سوات','الملخص التنفيذي','أولويات العمل','جرد النباتات','الهيكل والعمالة','الملاحظات'];
 const routeTab=()=>({notes:8,team:7,inventory:6})[new URLSearchParams(location.search).get('section')]||4;
@@ -12,7 +203,6 @@ function switchPage(id){
  const path=id===2?'market/':'./';
  const to=new URL(path,rootURL);
  to.search=location.search;to.searchParams.delete('section');if(id>=6)to.searchParams.set('section',({6:'inventory',7:'team',8:'notes'})[id]);
- to.hash=location.hash;
  if(location.pathname!==to.pathname)history.pushState({section:id},'',to);
  else history.replaceState({section:id},'',to);
  state.tab=id;render(true);
@@ -26,52 +216,111 @@ const state={tab:marketRoute()?2:routeTab(),scope:'all',yr:2026,range:'auto',cha
 const palette=['#02784b','#cd9d58','#51aa80','#498293','#a2b962','#7d6545','#b4cbbf'];
 let data=null,lastAction=Date.now(),isOpen=false;
 const raw=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
-const fragment=()=>location.hash.slice(1);
-const valid=()=>/^[A-Za-z0-9_-]{43}$/.test(fragment());
-function entered(){
- pin.value=pin.value.replace(/[٠-٩۰-۹]/g,d=>String(d.charCodeAt(0)&15)).replace(/\D/g,'').slice(0,6);
- all('#digits span').forEach((a,i)=>{a.textContent=i<pin.value.length?'●':'';a.className=i<pin.value.length?'set':i===pin.value.length?'current':''});
+let oldFragment=/^#[A-Za-z0-9_-]{43}$/.test(location.hash)?location.hash.slice(1):'';
+function stripHash(){
+ if(location.hash) history.replaceState(history.state,'',location.pathname+location.search);
 }
-pin.oninput=()=>{entered();message.textContent=''};
-pin.onclick=()=>pin.setSelectionRange(pin.value.length,pin.value.length);
-entered();
-function lock(){
+stripHash();
+let authClient=null,epoch=0,currentId='',opening=false,controller=null,checking=false,lastCheck=0;
+const originalButton=go.innerHTML;
+const waiting=busy=>{
+ go.disabled=busy||!authClient;
+ go.setAttribute('aria-busy',busy?'true':'false');
+ if(busy)go.textContent='جار التحقق من الحساب…';else go.innerHTML=originalButton;
+};
+function lock(reason=''){
+ ++epoch;
+ if($('#loadOld').open)$('#loadOld').close('skip');
+ controller?.abort();controller=null;
+ isOpen=false;opening=false;currentId='';checking=false;data=null;
  clearNotes();resetDetails();
- isOpen=false;data=null;$('#main').replaceChildren();$('#app').hidden=true;$('#gate').hidden=false;
- pin.value='';entered();window.scrollTo(0,0);
+ $('#main').replaceChildren();$('#tabs').replaceChildren();
+ $('#app').hidden=true;$('#gate').hidden=false;
+ document.title='لوحة مشاتل النسيم';
+ message.textContent=reason;
+ window.scrollTo(0,0);
+ waiting(false);
+ authClient?.logout().catch(()=>{});
 }
-$('#logout').onclick=()=>{lock();location.reload()};
-window.addEventListener('hashchange',()=>{lock();location.reload()});
-window.addEventListener('pagehide',lock);
-for (const event of ['pointerdown','keydown','scroll']) document.addEventListener(event,()=>{if(isOpen)lastAction=Date.now()},{passive:true});
-function expire(){if(isOpen&&Date.now()-lastAction>900000){lock();message.textContent='أغلقت اللوحة بعد 15 دقيقة من عدم النشاط.'}}
-setInterval(expire,30000);document.addEventListener('visibilitychange',expire);
-$('#login').onsubmit=async e=>{
- e.preventDefault();entered();
- if(!valid()){message.textContent='استخدم رابط الدخول الخاص كاملا، بما فيه الجزء بعد علامة #.';return}
- if(pin.value.length!==6){message.textContent='أدخل الأرقام الستة.';pin.focus();return}
- if(!window.crypto?.subtle){message.textContent='افتح الرابط في متصفح محدث باستخدام اتصال آمن.';return}
- go.disabled=true;pin.readOnly=true;go.textContent='جار فتح اللوحة…';message.textContent='';
+const denied='هذا الحساب غير مصرح له بفتح اللوحة. اختر حسابا آخر.';
+const transient='تعذر التحقق من صلاحية الدخول. تحقق من الاتصال وأعد المحاولة.';
+function explain(e){
+ switch(e?.code){
+ case 'auth/popup-blocked':return 'اسمح بالنوافذ المنبثقة لهذا الموقع ثم أعد المحاولة.';
+ case 'auth/popup-closed-by-user':case 'auth/cancelled-popup-request':return 'لم يكتمل تسجيل الدخول. حاول مرة أخرى.';
+ case 'auth/user-disabled':case 'permission-denied':case 'unauthenticated':return denied;
+ default:return transient;
+ }
+}
+$('#logout').onclick=()=>lock('تم تسجيل الخروج.');
+window.addEventListener('hashchange',stripHash);
+window.addEventListener('pagehide',()=>{oldFragment='';lock()});
+function expire(){
+ if(isOpen&&Date.now()-lastAction>=900000){lock('أغلقت اللوحة بعد 15 دقيقة من عدم النشاط.');return true}
+ return false;
+}
+async function verify(){
+ if(expire()||!isOpen||checking||document.hidden||Date.now()-lastCheck<180000)return;
+ const current=epoch;
+ checking=true;
  try{
-  const response=await fetch(new URL('report.json?v=4',rootURL).href,{cache:'no-store',referrerPolicy:'no-referrer'});
+  await authClient.check(currentId);
+  if(epoch===current)lastCheck=Date.now();
+ }catch(error){if(epoch===current)lock(explain(error))}
+ finally{if(epoch===current)checking=false}
+}
+for(const event of ['pointerdown','keydown','scroll'])document.addEventListener(event,()=>{
+ if(isOpen&&!expire())lastAction=Date.now();
+},{passive:true,capture:true});
+setInterval(verify,15000);
+document.addEventListener('visibilitychange',verify);
+window.addEventListener('pageshow',verify);
+$('#login').onsubmit=async e=>{
+ e.preventDefault();
+ if(!authClient||opening||isOpen)return;
+ const current=++epoch,still=()=>current===epoch;
+ opening=true;waiting(true);message.textContent='';
+ controller=new AbortController();
+ try{
+  const grant=await authClient.login();
+  if(!still()){await authClient.logout();return}
+  if(!grant?.uid||!grant.active||!grant.key||!grant.noteSecret)throw {code:'permission-denied'};
+  currentId=grant.uid;
+  const response=await fetch(new URL('vault.json?v=5',rootURL).href,{cache:'no-store',referrerPolicy:'no-referrer',signal:controller.signal});
   if(!response.ok)throw Error('fetch');
   const v=await response.json();
-  const master=await crypto.subtle.importKey('raw',new TextEncoder().encode(fragment()+'.'+pin.value),'PBKDF2',false,['deriveKey']);
-  const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:raw(v.salt),iterations:v.rounds,hash:'SHA-256'},master,{name:'AES-GCM',length:256},false,['decrypt']);
-  const decoded=await crypto.subtle.decrypt({name:'AES-GCM',iv:raw(v.iv)},key,raw(v.content));
+  if(v.format!==5||!still())throw Error('format');
+  const key=await crypto.subtle.importKey('raw',raw(grant.key),'AES-GCM',false,['decrypt']);
+  const master=await crypto.subtle.importKey('raw',raw(grant.noteSecret),'PBKDF2',false,['deriveKey']);
+  const decoded=await crypto.subtle.decrypt({name:'AES-GCM',iv:raw(v.iv),additionalData:enc.encode('alnaseem:report:5')},key,raw(v.content));
   const parsed=JSON.parse(new TextDecoder().decode(decoded));
   if(!parsed.workbooks||parsed.version!==4)throw Error('data version');
   const expanded=await new Response(new Blob([raw(parsed.workbooks)]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
   delete parsed.workbooks;Object.assign(parsed,expanded);
-  pin.value='';entered();pin.blur();
-  await readNotes(master);
+  if(!still())return;
+  await readNotes(master,grant.uid,grant.canImport===true,still);
+  if(!still())return;
+  oldFragment='';
   data=parsed;
-  isOpen=true;lastAction=Date.now();$('#gate').hidden=true;$('#app').hidden=false;
+  isOpen=true;opening=false;lastAction=lastCheck=Date.now();$('#gate').hidden=true;$('#app').hidden=false;
   render(true);
  }catch(err){
-  lock();message.textContent=err.name==='OperationError'?'تعذر الدخول. تحقق من الرقم السري والرابط الخاص.':'تعذر تحميل اللوحة. تحقق من الاتصال وأعد المحاولة.';
- }finally{go.disabled=false;pin.readOnly=false;go.innerHTML='دخول للوحة '+ic('arr');if(!isOpen)pin.focus()}
+  if(still())lock(explain(err));
+ }finally{if(still()){waiting(false);opening=false}}
 };
+async function prepare(){
+ if(!window.crypto?.subtle||!window.DecompressionStream){
+  message.textContent='افتح اللوحة في متصفح محدث عبر اتصال آمن.';return;
+ }
+ try{
+  const adapter=await import(new URL('access.js?v=5',rootURL).href);
+  authClient=await adapter.ready(uid=>{
+   if(currentId&&currentId!==uid)lock('انتهت جلسة الدخول.');
+  });
+  waiting(false);
+ }catch{message.textContent='تعذر تجهيز تسجيل الدخول. تحقق من الاتصال ثم حدث الصفحة.'}
+}
+prepare();
 const num=(n,d=0)=>n==null?'—':(n===0?0:n).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}).replace('-','−');
 const bi=v=>`<bdi dir="ltr">${v}</bdi>`;
 const amount=n=>num(n,n==null||Number.isInteger(n)?0:Number.isInteger(n*10)?1:2);
@@ -180,10 +429,11 @@ function summaryPage(){
     <div class="row unit-share"><span>حصة المبيعات</span>${percent(ratio,1)}</div><div class="track"><i style="width:${ratio}%"></i></div></article>`;
  }).join('');
  return `<div class="hero-summary">
- <div><span>مزارع بالتقرير المالي</span><strong>${group('farm').length}</strong></div>
- <div><span>منافذ البيع</span><strong>${group('shop').length}</strong></div>
- <div><span>إجمالي المخزون الحالي</span><strong class="not-set">غير محدد</strong></div></div>
+ <div><button type="button" data-summary="farm"><span>${glyph('Trees')}مزارع التقرير المالي</span><strong>${group('farm').length}</strong></button></div>
+ <div><button type="button" data-summary="shop"><span>${glyph('Store')}منافذ البيع</span><strong>${group('shop').length}</strong></button></div>
+ <div><button type="button" data-go="6"><span>${glyph('PackageOpen')}رصيد المخزون</span><strong class="not-set">غير محدد</strong></button></div></div>
  ${stats(v)}
+ ${financeStory(v)}
  <section class="insight sum-insight">${ic('leaf')}<div><h3>${headline(v)}</h3><p>زادت المبيعات ${money(v.c.s-v.p.s)} وانخفضت المصروفات ${money(v.p.e-v.c.e)}.</p></div><button class="action" data-summary="all">التحليل المالي ${ic('arr')}</button></section>
  <div class="sum-pair">${groups}</div>
  ${checkpoint()}
@@ -218,32 +468,71 @@ function reading(v){
 
 
 const levelNames=['تحديد الأولوية','مرتفعة','متوسطة','منخفضة'];
-const noteId='alnaseem.swot.v1';
+let noteId='';
 const enc=new TextEncoder(),b64=a=>btoa(String.fromCharCode(...new Uint8Array(a)));
-const noteParams=iv=>({name:'AES-GCM',iv,additionalData:enc.encode(noteId)});
+const noteParams=(iv,id=noteId)=>({name:'AES-GCM',iv,additionalData:enc.encode(id)});
 let noteKey=null,notes=[],levels={},noteStatus='',noteVersion=null,editDraft=null,writing=false;
 function clearNotes(){
- notes=['','','',''];levels={};noteKey=null;noteVersion=null;editDraft=null;noteStatus='';writing=false;
+ noteId='';notes=['','','',''];levels={};noteKey=null;noteVersion=null;editDraft=null;noteStatus='';writing=false;
 }
-async function readNotes(master){
+async function deriveNotes(master,salt){
+ return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',iterations:950000,salt},master,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+async function decodeNotes(key,id,record){
+ const plain=await crypto.subtle.decrypt(noteParams(raw(record.iv),id),key,raw(record.data));
+ const saved=JSON.parse(new TextDecoder().decode(plain));
+ const rows=Array.isArray(saved)?saved:saved.notes;
+ if(!Array.isArray(rows)||rows.length!==4||!rows.every(t=>typeof t==='string'&&t.length<=1600))throw Error();
+ const levels={};
+ for(const [name,value] of Object.entries(saved.levels||{})){
+  if(/^(1-[0-5]|3-[0-3])$/.test(name)&&[1,2,3].includes(value))levels[name]=value;
+ }
+ return {notes:rows,levels};
+}
+async function readNotes(master,uid,canImport,still){
  clearNotes();
+ const id='alnaseem.swot.v2.'+uid,oldId='alnaseem.swot.v1';
  try{
-  noteVersion=localStorage.getItem(noteId);
-  const record=noteVersion?JSON.parse(noteVersion):null;
+  let version=localStorage.getItem(id);
+  const record=version?JSON.parse(version):null;
   const salt=record?raw(record.salt):crypto.getRandomValues(new Uint8Array(24));
-  const key=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',iterations:950000,salt},master,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
-  if(record){
-   const plain=await crypto.subtle.decrypt(noteParams(raw(record.iv)),key,raw(record.data));
-   const saved=JSON.parse(new TextDecoder().decode(plain));
-   const rows=Array.isArray(saved)?saved:saved.notes;
-   if(!Array.isArray(rows)||rows.length!==4||!rows.every(t=>typeof t==='string'&&t.length<=1600))throw Error();
-   notes=rows;
-   for(const [id,value] of Object.entries(saved.levels||{})){
-    if(/^(1-[0-5]|3-[0-3])$/.test(id)&&[1,2,3].includes(value))levels[id]=value;
-   }
+  const key=await deriveNotes(master,salt);
+  if(!still())return;
+  let saved=null;
+  if(record)saved=await decodeNotes(key,id,record);
+  else if(canImport&&localStorage.getItem(oldId)){
+   if(!oldFragment){noteStatus='لفتح ملاحظات سوات السابقة، استخدم رابطك الخاص السابق وسجل دخولك بحساب Google.';return}
+   const pin=await requestOldCode();
+   if(!still())return;
+   if(!pin){noteStatus='لم تنقل الملاحظات السابقة. افتح الرابط السابق مجددا لاستيرادها.';return}
+   const previous=JSON.parse(localStorage.getItem(oldId));
+   const previousMaster=await crypto.subtle.importKey('raw',enc.encode(oldFragment+'.'+pin),'PBKDF2',false,['deriveKey']);
+   const oldKey=await deriveNotes(previousMaster,raw(previous.salt));
+   saved=await decodeNotes(oldKey,oldId,previous);
+   const iv=crypto.getRandomValues(new Uint8Array(12));
+   const payload=await crypto.subtle.encrypt(noteParams(iv,id),key,enc.encode(JSON.stringify(saved)));
+   if(!still())return;
+   if(localStorage.getItem(id)!==null)throw Error();
+   version=JSON.stringify({iv:b64(iv),salt:b64(salt),data:b64(payload)});
+   localStorage.setItem(id,version);
   }
-  noteKey={key,salt};
- }catch{noteStatus='تعذر فتح بيانات هذا المتصفح. يمكنك نسخ الخلاصة.'}
+  if(!still())return;
+  noteId=id;noteVersion=version;noteKey={key,salt};
+  if(saved){notes=saved.notes;levels=saved.levels}
+ }catch{if(still())noteStatus='تعذر فتح الملاحظات المحفوظة على هذا الجهاز. بقيت النسخة السابقة دون تغيير.'}
+}
+
+function requestOldCode(){
+ return new Promise(resolve=>{
+  const dialog=$('#loadOld'),input=$('#oldNotesCode');
+  dialog.returnValue='skip';input.value='';
+  dialog.onclose=()=>{
+   const result=dialog.returnValue==='import'?input.value.trim().replace(/[٠-٩۰-۹]/g,d=>String(d.charCodeAt(0)&15)):'';
+   input.value='';resolve(result);
+  };
+  dialog.querySelector('form').onsubmit=e=>{e.preventDefault();dialog.close(e.submitter?.value||'skip')};
+  dialog.showModal();input.focus();
+ });
 }
 function safe(s){return String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')}
 async function storeSettings(rows,chosen){
@@ -490,7 +779,7 @@ function meetingPdf(logo,makeCanvas=()=>document.createElement('canvas')){
   write('0'+page+' / 04',75,1680,23,green,170,true,true,'left');
  }
  function finish(){images.push(raw(canvas.toDataURL('image/jpeg',.94).split(',')[1]))}
- begin(1,'الملخص التنفيذي',v.title+' مقارنة بالفترة نفسها من '+(v.y-1)+'   ·   المبالغ بالريال السعودي');
+ begin(1,'الملخص التنفيذي',v.title+' مقارنة بالفترة نفسها من '+(v.y-1)+'   ·   بالريال السعودي');
  box(75,385,1090,100,green);
  write('مزارع بالتقرير   '+group('farm').length,1125,434,32,'#fff',240,true);
  write('منافذ البيع   '+group('shop').length,870,434,29,'#fff',250,true);
@@ -504,7 +793,7 @@ function meetingPdf(logo,makeCanvas=()=>document.createElement('canvas')){
   digits(changeText,x+239,662,26,(key==='e'?diffVal>0:diffVal<0)?red:green,165);
   if(r)write('نقطة',x+125,662,21,gray,70);
  });
- write('أداء المواقع حسب المبيعات',1165,777,31,green,438,true);
+ write('المواقع حسب المبيعات',1165,777,31,green,438,true);
  const driver=(v.p.e-v.c.e)/(v.c.f-v.p.f)*100;
  write('انخفاض المصروفات يفسر '+num(driver,1)+'% من تحسن الفائض.',76,777,25,gray,609,false,false,'left');
  const xpos=[1138,845,604,377,189];
@@ -520,7 +809,7 @@ function meetingPdf(logo,makeCanvas=()=>document.createElement('canvas')){
  write('الفائض أولي قبل تسويات المخزون والإهلاك واستبعاد التوريد الداخلي.',1131,1507,25,gray,1040);
  if(v.c.blank)write(data.missing,1131,1560,24,gray,1040);
  finish();
- begin(2,'تحليل سوات',priorityList().length?'تظهر الأولوية المختارة بجوار كل بند صنفه الفريق.':'العوامل الداخلية والفرص والتهديدات المحتملة');
+ begin(2,'تحليل سوات',priorityList().length?'أولويات الفريق للبنود المصنفة':'نقاط القوة والضعف والفرص والتهديدات');
  sw.groups.forEach((g,i)=>{
   const x=i%2?75:635,y=i<2?390:1073,h=i<2?647:510;
   const accent=[green,'#a1522c','#126d73','#923c35'][i];
@@ -538,7 +827,7 @@ function meetingPdf(logo,makeCanvas=()=>document.createElement('canvas')){
   });
  });
  finish();
- begin(3,'أولويات العمل','إجراءات مقترحة للاعتماد في الاجتماع');
+ begin(3,'أولويات العمل','مقترحات للاعتماد');
  sw.questions.forEach(([name,owner,action,measure],i)=>{
   const y=390+305*i;
   box(75,y,1090,270,'#f3f7f3');box(1155,y,10,270,i%2?gold:green);
@@ -553,19 +842,19 @@ function meetingPdf(logo,makeCanvas=()=>document.createElement('canvas')){
  });
  finish();
  const t=data.people.totals,w=data.people.workers;
- begin(4,'الجرد والعمالة','خلاصة المراجعة حسب نطاق كل مستند');
+ begin(4,'الجرد والعمالة','نتائج كل مستند على حدة');
  const groups=[
-  ['جرد النباتات',data.stock.issues[0].detail.split(' في جميع')[0],num(data.stock.sheets[0].count)+' بندا بلا عدد صريح. لا يمكن تحديد الرصيد أو قيمته من هذه الورقة.'],
+  ['جرد النباتات',data.stock.sheets[0].title.replace(/\s+/g,' ').trim()+' · '+data.stock.sheets[0].update,num(data.stock.sheets[0].count)+' بندا بعلامة ∞. الرصيد والقيمة غير محددين.'],
   ['الهيكل المقترح والتقرير المالي',data.financeIssues[0].title,data.financeIssues[0].action],
-  ['الهيكل والرواتب',num(t.count)+' سجلا في التقرير، منها '+num(t.named)+' سجلا باسم و'+num(t.paid)+' براتب مدخل.',num(t.payroll)+' ريال شهريا في الخانات الرقمية. تنقص رواتب '+num(t.missing)+' سجلات تحمل أسماء.'],
-  ['ملف بيانات العمال',num(w.count)+' سجلا في كشف الإقامات المحدث بتاريخ '+dayName(w.date)+'، دون جمع النسخ المتكررة.',num(w.pastPassports)+' تواريخ جوازات مضت حسب السجل حتى '+dayName(w.asof)+'. يلزم التحقق من التحديث.']
+  ['الهيكل والرواتب',num(t.count)+' سجلا، منها '+num(t.named)+' باسم و'+num(t.paid)+' براتب مسجل.',num(t.payroll)+' ريال شهريا حسب الكشف. سجلات بأسماء دون مبلغ مسجل · '+num(t.missing)],
+  ['سجل الإقامات',num(w.count)+' سجلا في تحديث '+dayName(w.date)+' فقط.','جوازات منتهية حسب السجل حتى '+dayName(w.asof)+' · '+num(w.pastPassports)+'. تحقق من التجديد.']
  ];
  groups.forEach(([h,a,b],i)=>{
   const y=390+i*290;
   box(75,y,1090,258,'#f3f7f3');box(1155,y,10,258,i%2?gold:green);
   write(h,1118,y+55,30,green,1000,true);write(a,1118,y+127,26,ink,986);write(b,1118,y+196,25,gray,986);
  });
- write('تفاصيل الفروق ومراجع الخلايا متاحة في صفحة الملاحظات داخل اللوحة.',1150,1570,25,green,1060);
+ write('الفروق ومراجع الخلايا في «الملاحظات».',1150,1570,25,green,1060);
  finish();
  canvas.width=canvas.height=1;
  return pdfFile(images,1240,1754);
@@ -583,7 +872,7 @@ async function exportMeeting(){
   a.href=url;a.download='تقرير-اجتماع-مشاتل-النسيم.pdf';
   document.body.append(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),60000);
-  status.textContent='يشمل التقرير الملخص وسوات وأولويات العمل وخلاصة الجرد والعمالة دون الملاحظات الخاصة.';
+  status.textContent='تم تصدير التقرير دون الملاحظات الخاصة.';
  }catch{status.textContent='تعذر تصدير التقرير. أعد المحاولة في متصفح محدث.'}
  finally{button.disabled=false}
 }
@@ -591,6 +880,7 @@ async function exportMeeting(){
 // Tables, filters, and workbook references. All workbook content comes from the protected payload.
 let focusSheet=0,personView='roster',reviewGroup='all',siteIndex='all',sheetQuery='',sheetKind='all',stockSite='all',reviewQuery='',workerQuery='',payState='all';
 function resetDetails(){
+ stockFilter=null;stockField='';
  focusSheet=0;personView='roster';reviewGroup=siteIndex=sheetKind=stockSite=payState='all';sheetQuery=reviewQuery=workerQuery='';
 }
 const showText=x=>x==null||x===''?'<span class="soft">غير مدخل</span>':typeof x==='number'?bi(x.toLocaleString('en-US',{maximumFractionDigits:10})):'<bdi>'+safe(x)+'</bdi>';
@@ -599,8 +889,8 @@ const ref=x=>'<bdi class="xref" dir="ltr">'+safe(x)+'</bdi>';
 const plain=x=>String(x??'').replace(/[\u064B-\u065Fـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').toLowerCase().trim();
 const selectOptions=(items,pick)=>items.map(([k,t])=>'<option value="'+safe(k)+'" '+(String(k)===String(pick)?'selected':'')+'>'+safe(t)+'</option>').join('');
 const dSelect=(id,title,items,pick)=>'<label class="dselect"><span>'+title+'</span><select id="'+id+'" aria-label="'+title+'">'+selectOptions(items,pick)+'</select></label>';
-const dSearch=(id,title,value)=>'<label class="dselect grow"><span>'+title+'</span><input type="search" id="'+id+'" autocomplete="off" placeholder="'+title+'" value="'+safe(value)+'"></label>';
-const jump=(group,label='مراجعة الملاحظات')=>'<button class="action dlink" data-audit="'+group+'">'+label+' '+ic('arr')+'</button>';
+const dSearch=(id,title,value)=>'<label class="dselect grow"><span>'+title+'</span><input type="search" id="'+id+'" autocomplete="off" placeholder="بحث…" value="'+safe(value)+'"></label>';
+const jump=(group,label='الملاحظات')=>'<button class="action dlink" data-audit="'+group+'">'+label+' '+ic('arr')+'</button>';
 const dChip=(title,c='')=>'<span class="dchip '+c+'">'+title+'</span>';
 const dStat=(k,v,t='',accent='')=>'<div class="ds '+accent+'"><span>'+k+'</span><strong>'+v+'</strong><small>'+t+'</small></div>';
 const dTable=(heads,rows,extra='')=>'<div class="dx"><table class="dt '+extra+'"><thead><tr>'+heads.map(h=>'<th scope="col">'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map((c,i)=>i===0?'<th scope="row">'+c+'</th>':'<td data-label="'+safe(heads[i])+'">'+c+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
@@ -613,36 +903,32 @@ function gridPage(rows,heads,area,page=0,format,per=12){
  root.innerHTML=rows.length?dTable(heads,rows.slice(start,start+per).map(format))+'<div class="pager"><span>'+bi(num(start+1)+' – '+num(Math.min(rows.length,start+per)))+' من '+val(rows.length)+'</span>'+(last?'<button '+(page===0?'disabled':'')+' data-shift="-1">السابق</button><button '+(page===last?'disabled':'')+' data-shift="1">التالي</button>':'')+'</div>':dBlank;
  root.querySelectorAll('[data-shift]').forEach(el=>el.onclick=()=>{gridPage(rows,heads,area,page+Number(el.dataset.shift),format,per);root.scrollIntoView({block:'start'})});
 }
-function dBars(items){
- const hi=Math.max(...items.map(i=>i[1]),1);
- return '<div class="d-bars">'+items.map(([label,n,tone=''])=>'<div><span>'+safe(label)+'</span><div class="d-bar"><i class="'+tone+'" style="width:'+100*n/hi+'%"></i></div><strong>'+val(n)+'</strong></div>').join('')+'</div>';
-}
 function checkpoint(){
  const p=data.people.totals,s=data.stock.sheets[0],w=data.people.workers;
- return '<section class="panel ops-summary"><div class="row"><h2>التشغيل والجرد</h2>'+jump('all','صفحة الملاحظات')+'</div><div class="ops-cards">'+
- [[6,'جرد النباتات',val(s.count)+' بندا',safe(s.update)+' · الكمية غير محددة','leaf'],[7,'الهيكل والرواتب',val(p.named)+' سجلا باسم',val(p.paid)+' براتب مدخل · '+val(p.missing)+' بلا راتب','team'],[7,'سجل الإقامات',val(w.count)+' سجلا','تحديث '+bi(safe(w.date))+' · ملف مستقل','doc']].map(([id,k,v,t,ico],i)=>'<button class="ops-card" data-go="'+id+'" data-mode="'+(i===2?'papers':'roster')+'"><span>'+ic(ico)+k+ic('arr')+'</span><strong>'+v+'</strong><small>'+t+'</small></button>').join('')+'</div></section>';
+ return '<section class="panel ops-summary"><div class="row"><h2>التشغيل والجرد</h2>'+jump('all','الملاحظات')+'</div><div class="ops-cards">'+
+ [[6,'جرد النباتات',val(s.count)+' بندا',safe(s.update)+' · الكمية غير محددة','leaf'],[7,'الهيكل والرواتب',val(p.named)+' سجلا باسم',val(p.paid)+' براتب مسجل · '+val(p.missing)+' دون مبلغ','team'],[7,'سجل الإقامات',val(w.count)+' سجلا','تحديث '+bi(safe(w.date))+' · ملف مستقل','doc']].map(([id,k,v,t,ico],i)=>'<button class="ops-card" data-go="'+id+'" data-mode="'+(i===2?'papers':'roster')+'"><span>'+ic(ico)+k+ic('arr')+'</span><strong>'+v+'</strong><small>'+t+'</small></button>').join('')+'</div></section>';
 }
 function stockPage(){
  const w=data.stock.sheets[focusSheet],names=data.stock.sheets.map((s,i)=>[i,s.name]);
- const kinds=[['exact','عدد صريح',w.exactCount,''],['plus','كمية بعلامة +',w.plusCount,'sand'],['infinite','رمز ∞',w.infiniteCount,'ochre'],['missing','خانة عدد فارغة',w.missingCount,'gray']].filter(x=>x[2]);
+ const kinds=[['exact','عدد صريح',w.exactCount,''],['plus','عدد مع +',w.plusCount,'sand'],['infinite','رمز ∞',w.infiniteCount,'ochre'],['missing','بلا عدد',w.missingCount,'gray']].filter(x=>x[2]);
  const sites=[...new Set(w.rows.map(r=>r.site).filter(Boolean))];
- const banner=focusSheet===0?data.stock.issues[0].detail:focusSheet===1?data.stock.issues[1].detail:focusSheet===2||focusSheet===3?data.stock.issues[4].detail:w.hiddenCount?'تحتوي الورقة على صفوف مخفية. يشمل الجمع هنا جميع الصفوف المسماة، بما فيها المخفية.':'تعرض كل ورقة مستقلة عن بقية الفترات والنسخ.';
+ const banner=focusSheet===0?data.stock.issues[0].detail:focusSheet===1?data.stock.issues[1].detail:focusSheet===2||focusSheet===3?data.stock.issues[4].detail:w.hiddenCount?'يشمل المجموع الصفوف المسماة المخفية.':'';
  return '<section class="panel dhead"><div>'+dSelect('sheetFile','ورقة الجرد',names,focusSheet)+'</div><div><h2>'+safe(w.title.replace(/\n/g,' · '))+'</h2><p>'+safe(w.update)+' · '+ref(w.updateCell)+'</p></div>'+jump('stock')+'</section>'+
- '<div class="dstats">'+dStat('بنود مسماة',val(w.count),ref(w.nameRange))+dStat('مسميات مختلفة',val(w.species),'بحسب الاسم الوارد')+
- dStat('مجموع الأعداد الصريحة',w.qtySum==null?'غير متاح':val(w.qtySum),w.exactCount?val(w.exactCount)+' من '+val(w.count)+' بندا':'لا توجد أعداد صريحة','highlight')+
- dStat('بنود لها سعر',val(w.priceCount),w.priceCount?'من '+val(w.minPrice)+' إلى '+val(w.maxPrice):'لا تتوفر أسعار')+'</div>'+
- '<div class="ddual"><section class="panel"><h2>توزيع بنود الكمية</h2><div class="stacked">'+kinds.map(([,name,n,t])=>'<i class="'+t+'" style="width:'+100*n/w.count+'%"></i>').join('')+'</div><div class="keyqty">'+kinds.map(([,name,n,t])=>'<span><i class="'+t+'"></i>'+name+' <b>'+val(n)+'</b></span>').join('')+'</div><p class="sub">'+(w.reportedQty!=null?'ناتج خلية الإجمالي '+ref(w.reportedCell)+' يساوي '+val(w.reportedQty)+' · الصفوف المخفية من البنود '+val(w.hiddenCount):'عمود العدد '+ref(w.qtyRange)+' · '+(w.priceRange?'عمود السعر '+ref(w.priceRange):'لا يوجد عمود للسعر'))+'</p></section>'+
- '<section class="panel dcall"><h2>'+ic('info')+' حدود القراءة</h2><p>'+safe(banner)+'</p><small>لا تجمع النسخ، ولا تدخل الكميات غير المحددة في المجموع. السعر كما ورد دون افتراض العملة أو تقييم المخزون.</small></section></div>'+
- '<section class="panel"><div class="row"><h2>تفاصيل الجرد</h2><button id="resetSheet" class="action">مسح التصفية</button></div><div class="dcontrols">'+dSearch('sheetSearch','بحث بالاسم أو التسلسل أو المقاس أو الخلية',sheetQuery)+
+ '<div class="dstats">'+dStat('بنود مسماة',val(w.count),ref(w.nameRange))+dStat('أسماء مختلفة',val(w.species),'كما وردت')+
+ dStat('مجموع الأعداد الصريحة',w.qtySum==null?'غير متاح':val(w.qtySum),w.exactCount?val(w.exactCount)+' من '+val(w.count)+' بندا':'بلا أعداد صريحة','highlight')+
+ dStat('بنود مسعرة',val(w.priceCount),w.priceCount?'من '+val(w.minPrice)+' إلى '+val(w.maxPrice):'')+'</div>'+
+ stockStory(w,kinds,banner)+
+ '<section class="panel" id="stockRows"><div class="row"><h2>تفاصيل الجرد</h2><button id="resetSheet" class="action">مسح التصفية</button></div><div class="dcontrols">'+dSearch('sheetSearch','الاسم، التسلسل، المقاس أو الخلية',sheetQuery)+
  (sites.length?dSelect('stockSite','الموقع',[['all','جميع المواقع'],...sites.map(t=>[t,t])],stockSite):'')+dSelect('sheetKind','حالة البند',[['all','جميع البنود'],...kinds.map(k=>k.slice(0,2)),...(w.priceRange?[['noPrice','بلا سعر']]:[]),...(w.hiddenCount?[['hidden','مخفي في الأصل']]:[])],sheetKind)+'</div>'+
  '<div id="stockResult" class="dresults" aria-live="polite"></div><div class="dgrid" id="stockGrid"></div>'+dFrom(data.sources[4],safe(w.name)+' · '+ref(w.range))+'</section>'+
- '<details class="panel fold"><summary>فهرس أوراق الجرد ('+num(names.length)+')</summary><p class="sub">يظهر كل إصدار مستقلا. تشمل الأعداد الصريحة الصفوف المخفية. اسم الورقة من الملف.</p>'+
- dTable(['الورقة','آخر تحديث أو تعديل','بنود','أعداد صريحة','مجموعها','مخفية'],data.stock.sheets.map((s,i)=>['<button class="action" data-sheet="'+i+'">'+safe(s.name)+'</button>',safe(s.update),val(s.count),val(s.exactCount),s.qtySum==null?'غير متاح':val(s.qtySum),val(s.hiddenCount)]))+'</details>';
+ '<details class="panel fold"><summary>فهرس أوراق الجرد ('+num(names.length)+')</summary><p class="sub">كل إصدار مستقل ويشمل الصفوف المخفية.</p>'+
+ dTable(['الورقة','آخر تحديث','بنود','أعداد صريحة','مجموعها','مخفية'],data.stock.sheets.map((s,i)=>['<button class="action" data-sheet="'+i+'">'+safe(s.name)+'</button>',safe(s.update),val(s.count),val(s.exactCount),s.qtySum==null?'غير متاح':val(s.qtySum),val(s.hiddenCount)]))+'</details>';
 }
 function stockGrid(){
- const w=data.stock.sheets[focusSheet],q=plain(sheetQuery), rows=w.rows.filter(r=>(!q||plain([r.name,r.serial,r.qtyCell,r.priceCell,r.pot,r.size,r.height,r.site,r.notes,r.breakdown?.flat().join(' ')].join(' ')).includes(q))&&(sheetKind==='all'||r.kind===sheetKind||(sheetKind==='noPrice'&&r.price==null)||(sheetKind==='hidden'&&r.hidden))&&(stockSite==='all'||stockSite===r.site));
+ const w=data.stock.sheets[focusSheet],q=plain(sheetQuery), rows=w.rows.filter(r=>(!q||plain([r.name,r.serial,r.qtyCell,r.priceCell,r.pot,r.size,r.height,r.site,r.notes,r.breakdown?.flat().join(' ')].join(' ')).includes(q))&&(sheetKind==='all'||r.kind===sheetKind||(sheetKind==='noPrice'&&r.price==null)||(sheetKind==='hidden'&&r.hidden))&&(stockSite==='all'||stockSite===r.site)&&(stockFilter===null||stockCode(r,stockField)===stockFilter));
+ updateStockStory(rows.length);
  const exact=rows.filter(r=>r.kind==='exact');
- $('#stockResult').innerHTML='النتائج '+val(rows.length)+' من '+val(w.count)+' بندا'+(rows.length?' · مجموع الأعداد الصريحة '+(exact.length?val(exact.reduce((a,b)=>a+b.qty,0))+' في '+val(exact.length)+' بندا':'غير متاح'):'');
+ $('#stockResult').innerHTML=val(rows.length)+' من '+val(w.count)+' بندا'+(rows.length?' · مجموع الأعداد الصريحة '+(exact.length?val(exact.reduce((a,b)=>a+b.qty,0))+' في '+val(exact.length)+' بندا':'غير متاح'):'');
  const hasSite=w.rows.some(r=>r.site),hasNote=w.rows.some(r=>r.notes),hasSize=w.rows.some(r=>r.size!=null||r.breakdown?.length),hasHeight=w.rows.some(r=>r.height!=null),hasPot=w.rows.some(r=>r.pot!=null);
  const cols=[['اسم البند',r=>showText(r.name)+(r.serial!=null?' <small class="serial">#'+safe(r.serial)+'</small>':'')+(r.hidden?' '+dChip('مخفي','neutral'):'')],...(hasSite?[['الموقع',r=>showText(r.site)+(r.siteNo!=null?' · '+showText(r.siteNo):'')+(r.bed!=null?' · حوض '+showText(r.bed):'')]]:[]),...(hasPot?[['المركن',r=>showText(r.pot)]]:[]),...(hasHeight?[['الطول',r=>showText(r.height)]]:[]),...(hasSize?[['السمك أو المقاس',r=>r.breakdown?.length?'<details class="breakdown"><summary>تفصيل المقاسات</summary>'+r.breakdown.map(([a,b,c])=>'<p>'+showText(a)+' · العدد '+showText(b)+' '+ref(c)+'</p>').join('')+'</details>':showText(r.size)]]:[]),
  ['العدد',r=>(r.kind==='infinite'?dChip('∞ غير محدد','warn'):r.kind==='plus'?dChip(bi(safe(r.qty)),'warn'):showText(r.qty))+' '+ref(r.qtyCell)],
@@ -650,14 +936,14 @@ function stockGrid(){
  gridPage(rows,cols.map(c=>c[0]),'stockGrid',0,r=>cols.map(c=>c[1](r)));
 }
 function bindStock(){
- stockGrid();
+ stockGrid();bindStockStory();
  $('#sheetFile').onchange=e=>{focusSheet=Number(e.target.value);resetStock();render(true)};
  $('#resetSheet').onclick=()=>{resetStock();render()};
  $('#sheetSearch').oninput=e=>{sheetQuery=e.target.value;stockGrid()};
  $('#sheetKind').onchange=e=>{sheetKind=e.target.value;stockGrid()};
  if($('#stockSite'))$('#stockSite').onchange=e=>{stockSite=e.target.value;stockGrid()};
 }
-function resetStock(){sheetQuery='';sheetKind=stockSite='all'}
+function resetStock(){stockFilter=null;sheetQuery='';sheetKind=stockSite='all'}
 function teamPage(){
  const modes=[['roster','العمالة والرواتب'],['org','الهيكل المقترح'],['papers','بيانات العمال']];
  return '<div class="row dtools"><div class="seg">'+modes.map(([key,name])=>'<button data-mode="'+key+'" class="'+(personView===key?'active':'')+'" aria-pressed="'+(personView===key)+'">'+name+'</button>').join('')+'</div>'+jump(personView==='papers'?'papers':'pay')+'</div>'+
@@ -666,58 +952,57 @@ function teamPage(){
 function orgView(){
  const p=data.people,o=p.org;
  return '<section class="panel"><div class="row"><h2>توزيع الإدارات والمزارع</h2>'+dChip(safe(o.status),'warn')+'</div><div class="org-plot"><div class="org-top">'+ic('team')+safe(o.root)+'</div><div class="org-tree">'+o.units.map(u=>'<section><h3>'+safe(u.name)+'</h3><div>'+u.children.map(t=>'<p>'+ic('leaf')+showText(t)+'</p>').join('')+'</div></section>').join('')+'</div></div>'+dFrom(p.files.org,safe(o.source))+'</section>'+
- '<section class="panel dcall"><h2>نطاق المزارع في التقارير</h2><p>'+safe(data.financeIssues[0].detail)+'</p>'+jump('finance','مطابقة الهيكل بالمالية')+'</section>';
+ '<section class="panel dcall"><h2>المزارع المشمولة</h2><p>'+safe(data.financeIssues[0].detail)+'</p>'+jump('finance','فرق النطاق')+'</section>';
 }
 function payView(){
  const p=data.people,t=p.totals;
- const sites=p.sites,paid=sites.filter(s=>s.paid>0);
+ const sites=p.sites;
  return '<div class="dstats">'+dStat('سجلات باسم',val(t.named),val(t.active)+' على رأس العمل · '+val(t.leave)+' إجازة')+
- dStat('رواتب مدخلة',val(t.paid),val(t.missing)+' سجلات باسم بلا راتب')+dStat('مجموع الرواتب الشهرية',money(t.payroll),'المبالغ المدخلة فقط','highlight')+
- dStat('متوسط الرواتب المدخلة',money(t.avg),'متوسط الملف '+money(t.reportedAvg))+'</div>'+
- '<div class="ddual"><section class="panel"><h2>الرواتب حسب الموقع</h2><p class="sub">المبالغ الشهرية المسجلة بالريال</p>'+dBars(paid.slice().sort((a,b)=>b.payroll-a.payroll).map(s=>[s.site,s.payroll,s.type==='فرع'?'sand':'']))+'</section>'+
- '<section class="panel"><h2>كيف نقرأ الأعداد؟</h2><div class="steps-hr">'+[[t.summary,'ملخص العمالة',num(t.farms)+' في المزارع و'+num(t.admin)+' في الإدارة'],[t.count,'تقرير الرواتب','يضيف '+num(t.branches)+' سجلات للفرعين'],[t.named,'سجلات تحمل اسما','استبعدنا من عد الأسماء خانة «لا يوجد»'],[t.paid,'رواتب رقمية','يحسب متوسطها على الخانات الرقمية فقط']].map(([n,h,d])=>'<div><b>'+val(n)+'</b><span><strong>'+h+'</strong><small>'+d+'</small></span></div>').join('')+'</div><p class="sub">لا يثبت الكشف صرف الرواتب أو شهر التحميل. لم تضف هذه المبالغ إلى المصروفات المالية.</p></section></div>'+
- '<section class="panel"><h2>توزيع العاملين والرواتب</h2><p class="sub">اختر الموقع لاستعراض صفوفه. الأعداد تخص السجلات ولا تثبت عدد الأشخاص الفريدين.</p>'+
- dTable(['الموقع','عدد التقرير','باسم','برواتب','باسم بلا راتب','الرواتب المدخلة','متوسط الرواتب المدخلة','المرجع'],sites.map((s,i)=>['<button class="action" data-hr-index="'+i+'">'+safe(s.site)+'</button>',val(s.count),val(s.named),val(s.paid),s.missing?dChip(val(s.missing),'warn'):val(s.missing),s.paid?money(s.payroll):'لا توجد مدخلات',s.avg!=null?money(s.avg):'غير متاح',ref(s.source.split('·')[1].split('|')[0].trim())]))+
+ dStat('رواتب مدخلة',val(t.paid),val(t.missing)+' سجلات باسم دون مبلغ')+dStat('الرواتب الشهرية',money(t.payroll),'إجمالي المبالغ المسجلة','highlight')+
+ dStat('متوسط الرواتب المسجلة',money(t.avg),'متوسط الملف '+money(t.reportedAvg))+'</div>'+
+ '<div class="ddual">'+phPayPanel()+
+ '<section class="panel"><h2>سبب اختلاف الأعداد</h2><div class="steps-hr">'+[[t.summary,'ملخص العمالة',num(t.farms)+' في المزارع و'+num(t.admin)+' في الإدارة'],[t.count,'تقرير الرواتب','يضيف '+num(t.branches)+' للفرعين'],[t.named,'سجلات باسم','باستثناء «لا يوجد»'],[t.paid,'رواتب رقمية','وحدها تدخل في المتوسط']].map(([n,h,d])=>'<div><b>'+val(n)+'</b><span><strong>'+h+'</strong><small>'+d+'</small></span></div>').join('')+'</div><p class="sub">الكشف لا يثبت الصرف أو شهر القيد. لم نضف الرواتب للمصروفات.</p></section></div>'+
+ '<section class="panel"><h2>توزيع العاملين والرواتب</h2><p class="sub">قد تتكرر الأسماء. اختر الموقع للتفاصيل.</p>'+
+ dTable(['الموقع','عدد التقرير','باسم','برواتب','باسم دون مبلغ','الرواتب المدخلة','متوسط الرواتب المسجلة','المرجع'],sites.map((s,i)=>['<button class="action" data-hr-index="'+i+'">'+safe(s.site)+'</button>',val(s.count),val(s.named),val(s.paid),s.missing?dChip(val(s.missing),'warn'):val(s.missing),s.paid?money(s.payroll):'لا توجد مدخلات',s.avg!=null?money(s.avg):'غير متاح',ref(s.source.split('·')[1].split('|')[0].trim())]))+
  dFrom(p.files.org,safe(t.source))+'</section>'+
  '<section class="panel" id="hrRows"><div class="row"><h2>تفاصيل السجلات</h2><button id="clearHr" class="action">مسح التصفية</button></div><div class="dcontrols">'+
- dSelect('siteIndex','الموقع',[['all','جميع المواقع'],...sites.map((s,i)=>[i,s.site])],siteIndex)+dSelect('payState','حالة السجل',[['all','جميع السجلات'],['noname','لا يحمل اسما'],['nopay','باسم بلا راتب'],['paid','براتب مدخل'],['leave','إجازة']],payState)+
- dSearch('roleSearch','بحث بالاسم أو المسمى أو الخلية',workerQuery)+'</div><div class="dresults" id="hrResult"></div><div class="dgrid" id="hrGrid"></div><p class="sub">مرجع الصف يحدد ورقة الإدخال والخلايا. يظهر الاسم الأول والأخير فقط أو الاسم المفرد كما ورد. لا تعرض الأرقام الملحقة بالأسماء.</p></section>';
+ dSelect('siteIndex','الموقع',[['all','جميع المواقع'],...sites.map((s,i)=>[i,s.site])],siteIndex)+dSelect('payState','حالة السجل',[['all','جميع السجلات'],['noname','بلا اسم'],['nopay','باسم دون مبلغ'],['paid','براتب مدخل'],['leave','إجازة']],payState)+
+ dSearch('roleSearch','الاسم، المسمى أو الخلية',workerQuery)+'</div><div class="dresults" id="hrResult" role="status"></div><div class="dgrid" id="hrGrid"></div><p class="sub">يظهر الاسم الأول والأخير أو الاسم المفرد، دون الأرقام الملحقة.</p></section>';
 }
 function hrGrid(){
- const rows=data.people.sites.flatMap((s,i)=>(siteIndex==='all'||Number(siteIndex)===i)?s.rows.map(r=>({...r,site:s.site})):[]).filter(r=>(payState==='all'||(payState==='noname'&&!r.named)||(payState==='nopay'&&r.named&&r.pay==null)||(payState==='paid'&&r.pay!=null)||(payState==='leave'&&r.status==='إجازة'))&&plain([r.display,r.role,r.source,'F'+r.row].join(' ')).includes(plain(workerQuery)));
+ const groups=phPayGroups();
+ const rows=groups.filter(g=>siteIndex==='all'||g.id===String(siteIndex)).flatMap(g=>g.rows);
+ phDrawPay(groups,rows.length);
  const pay=rows.filter(r=>r.pay!=null);
- $('#hrResult').innerHTML='عدد النتائج '+val(rows.length)+' · مجموع المدخل '+(pay.length?money(pay.reduce((a,r)=>a+r.pay,0)):'غير متاح');
- gridPage(rows,['الاسم الأول والأخير','الموقع','المسمى','الراتب الشهري','الحالة في الملف','ورقة وخلايا المصدر'],'hrGrid',0,r=>[r.named?showText(r.display):dChip('«لا يوجد»','warn'),safe(r.site),showText(r.role),r.pay==null?dChip('غير مدخل','warn')+' '+ref('F'+r.row):money(r.pay),showText(r.status),safe(r.source)]);
+ $('#hrResult').innerHTML=val(rows.length)+' سجل · الرواتب المسجلة '+(pay.length?money(pay.reduce((a,r)=>a+r.pay,0)):'غير متاح');
+ gridPage(rows,['الاسم الأول والأخير','الموقع','المسمى','الراتب الشهري','الحالة','الورقة والخلايا'],'hrGrid',0,r=>[r.named?showText(r.display):dChip('«لا يوجد»','warn'),safe(r.site),showText(r.role),r.pay==null?dChip('غير مدخل','warn')+' '+ref('F'+r.row):money(r.pay),showText(r.status),safe(r.source)]);
 }
 function bindTeam(){
  if(personView==='papers'){
   const w=data.people.workers;
-  function fill(){
-   const k=$('#passState').value,q=plain($('#passSearch').value);
-   const sel=w.rows.filter(r=>(!q||plain([r.display,r.role,r.site,r.source].join(' ')).includes(q))&&(k==='all'||(k==='unlisted'&&!r.insurance)||(k==='insured'&&r.insurance)));
-   gridPage(sel,['الاسم الأول والأخير','موقع العمل','الوظيفة','انتهاء التأمين','الحالة في الملف','مرجع الخلايا'],'passGrid',0,r=>[showText(r.display),showText(r.site),showText(r.role),showText(r.insurance),showText(r.status),safe(r.source)]);
-  }
-  fill();$('#passState').onchange=fill;$('#passSearch').oninput=fill;return;
+  phBindPapers(w);
+  return;
  }
  if(personView!=='roster')return;
  hrGrid();$('#siteIndex').onchange=e=>{siteIndex=e.target.value;hrGrid()};$('#payState').onchange=e=>{payState=e.target.value;hrGrid()};$('#roleSearch').oninput=e=>{workerQuery=e.target.value;hrGrid()};
  function resetHR(idx){siteIndex=idx;workerQuery='';payState='all';$('#siteIndex').value=idx;$('#roleSearch').value='';$('#payState').value='all';hrGrid()}
  $('#clearHr').onclick=()=>resetHR('all');
+ phBindPay();
  all('[data-hr-index]').forEach(el=>el.onclick=()=>{resetHR(el.dataset.hrIndex);$('#hrRows').scrollIntoView({block:'start'})});
 }
 function papersView(){
  const p=data.people,w=p.workers,v=p.visas;
  return '<div class="dstats">'+dStat('سجلات الإقامات',val(w.count),'تحديث '+bi(safe(w.date)))+
- dStat('الحالة «تم التجديد»',val(w.renewed),'بحسب خانة الحالة')+dStat('تواريخ جوازات مضت',val(w.pastPassports),'حتى '+bi(w.asof),'caution')+
- dStat('تواريخ التأمين المدخلة',val(w.insuranceCount),'من أصل '+val(w.count)+' سجلا')+'</div>'+
- note('تعرض الصفحة أحدث كشف إقامات بحسب تاريخ التحديث في '+ref('P3')+'، وليس الرقم بين القوسين في اسم الورقة. لا تجمع السجلات مع صفوف الهيكل. تعكس التواريخ ما ورد في الملف وقت المراجعة.')+
- '<div class="ddual"><section class="panel"><h2>المواقع كما وردت</h2>'+dBars(w.sites.map(s=>[s.label,s.count]))+dFrom(w.sheet,'P')+'</section><section class="panel"><h2>المهن في سجل الإقامات</h2>'+dBars(w.roles.map(s=>[s.label,s.count,'sand']))+dFrom(w.sheet,'O')+'</section></div>'+
- '<section class="panel"><h2>انتهاء الإقامات حسب الشهر</h2><p class="sub">الأشهر التي وردت لها تواريخ ميلادية في عمود M</p><div class="expiry">'+w.expiryByMonth.map(b=>'<div><b>'+val(b.count)+'</b><i style="height:'+Math.round(b.count*86/Math.max(...w.expiryByMonth.map(a=>a.count)))+'px"></i><span>'+month[Number(b.label.slice(-2))-1]+' '+b.label.slice(0,4)+'</span></div>').join('')+'</div></section>'+
- '<section class="panel"><h2>سجلات العاملين</h2><p class="sub">يظهر الاسم الأول والأخير فقط. حجبت بيانات الهوية والجواز والتواصل.</p><div class="dcontrols">'+dSearch('passSearch','بحث بالاسم أو الموقع أو الوظيفة أو الخلية','')+dSelect('passState','نطاق المراجعة',[['all','كل السجلات'],['insured','تاريخ تأمين مدخل'],['unlisted','تاريخ التأمين فارغ']],'all')+'</div><div class="dgrid" id="passGrid"></div>'+dFrom(p.files.workers,safe(w.source))+'</section>'+
- '<details class="panel fold"><summary>التأشيرات المؤرشفة</summary><p class="sub">عرض للحقول الرقمية في نسخة '+safe(v.sheet)+' فقط. العملة غير مذكورة. المتبقي محسوب من نصوص الدفع في النسخة، ولا يثبت الاستحقاق الحالي.</p>'+
- '<div class="dstats">'+dStat('قيم رقمية',val(v.count))+dStat('مجموع القيمة',val(v.amount))+dStat('دفعات مسجلة',val(v.paid))+dStat('المتبقي في السجل',val(v.balance))+'</div>'+
+ dStat('«تم التجديد»',val(w.renewed),'حسب السجل')+dStat('جوازات منتهية حسب السجل',val(w.pastPassports),'حتى '+bi(w.asof),'caution')+
+ dStat('تواريخ التأمين',val(w.insuranceCount),'من أصل '+val(w.count)+' سجلا')+'</div>'+
+ note('أحدث كشف بحسب تاريخ '+ref('P3')+' بصرف النظر عن رقم الورقة. السجلات مستقلة عن الهيكل.')+
+ phPapersPanels(w)+
+ '<section class="panel"><h2>انتهاء الإقامات حسب الشهر</h2><p class="sub">كامل الكشف · التواريخ الميلادية في العمود M</p><div class="expiry">'+w.expiryByMonth.map(b=>'<div><b>'+val(b.count)+'</b><i style="height:'+Math.round(b.count*86/Math.max(...w.expiryByMonth.map(a=>a.count)))+'px"></i><span>'+month[Number(b.label.slice(-2))-1]+' '+b.label.slice(0,4)+'</span></div>').join('')+'</div></section>'+
+ '<section class="panel" id="phPassRecords"><h2>سجلات العاملين</h2><p class="sub">بيانات الهوية والجواز والتواصل محجوبة.</p><div class="dcontrols">'+dSearch('passSearch','الاسم، الموقع، الوظيفة أو الخلية','')+dSelect('passState','تاريخ التأمين',[['all','كل السجلات'],['insured','مسجل'],['unlisted','غير مسجل']],'all')+'</div><div id="phPassSummary" class="ph-actions"></div><div class="dgrid" id="passGrid"></div>'+dFrom(p.files.workers,safe(w.source))+'</section>'+
+ '<details class="panel fold"><summary>التأشيرات المؤرشفة</summary><p class="sub">الأرقام من «'+safe(v.sheet)+'» فقط. العملة غير مذكورة. المتبقي من نصوص الدفع ولا يثبت استحقاقا حاليا.</p>'+
+ '<div class="dstats">'+dStat('قيم رقمية',val(v.count))+dStat('إجمالي القيمة',val(v.amount))+dStat('دفعات مسجلة',val(v.paid))+dStat('المتبقي المسجل',val(v.balance))+'</div>'+
  dTable(['الاسم الأول والأخير','المرجع','التسليم','القيمة','نص الدفع','المدفوع','المتبقي'],v.rows.map(r=>[showText(r.display),ref(r.source),showText(r.date),val(r.amount),safe(r.status),val(r.paid),val(r.balance)]))+dFrom(p.files.workers,safe(v.source))+'</details>'+
- '<details class="panel fold"><summary>فهرس أوراق بيانات العمال ('+num(w.sheets.length)+')</summary>'+
+ '<details class="panel fold"><summary>أوراق بيانات العمال ('+num(w.sheets.length)+')</summary>'+
  dTable(['الورقة','نوع البيانات','تاريخ التحديث','سجلات','باسم','الخلايا'],w.sheets.map(s=>[safe(s.sheet),safe(s.type),showText(s.date),val(s.count),val(s.named),safe(s.source.split('·').at(-1))]))+'</details>';
 }
 const auditLabels={all:'الكل',stock:'جرد النباتات',pay:'الهيكل والرواتب',papers:'بيانات العمال',finance:'المالية والمطابقة'};
@@ -727,28 +1012,30 @@ function auditList(){
 }
 function reviewPage(){
  const a=auditList();
- return '<section class="panel audit-head"><div class="row"><div><h2>مطابقة المستندات</h2><p>اختر الملاحظة لعرض الدليل والخلايا وما يحتاج إلى تصحيح أو تأكيد. بقيت ملفات المصدر كما وردت.</p></div><button id="openAllNotes" class="action">عرض التفاصيل</button></div>'+
- '<div class="audit-tabs">'+Object.entries(auditLabels).map(([id,label])=>'<button data-cat="'+id+'" aria-pressed="'+(reviewGroup===id)+'">'+label+' '+val(a.filter(n=>id==='all'||n.group===id).length)+'</button>').join('')+'</div>'+
- '<div class="dcontrols">'+dSearch('reviewSearch','بحث بالرقم أو الخلية أو الموضوع',reviewQuery)+'<p class="sub" id="reviewResult" role="status"></p></div></section>'+
+ return '<section class="panel audit-head"><div class="row"><div><h2>مطابقة المستندات</h2></div><button id="openAllNotes" class="action">عرض التفاصيل</button></div>'+
+ auditStory(a)+
+ '<div class="dcontrols">'+dSearch('reviewSearch','رقم الملاحظة، الخلية أو الموضوع',reviewQuery)+'<p class="sub" id="reviewResult" role="status"></p></div></section>'+
  '<section id="auditEntries"></section>'+
- '<details class="panel fold"><summary>الملفات المصدر وطريقة المطابقة</summary><div class="file-log">'+data.sources.map((f,i)=>'<div>'+ic('doc')+'<span><strong>'+['مالية المزارع','مالية الفرعين','الهيكل والرواتب','بيانات العمال','جرد النباتات'][i]+'</strong><small>'+safe(f)+'</small></span></div>').join('')+'</div><p>طابقت المراجعة صفوف الأشهر مع مجاميع التقارير، وصفوف العاملين مع ملخص العمالة والرواتب، وفصلت أوراق الجرد بحسب الإصدار. الخانة الفارغة لا تثبت صفرا. الاختلاف بين النسخ أو نطاقين يحتاج إلى تفسير قبل التعديل.</p></details>';
+ '<details class="panel fold"><summary>المصادر وطريقة المطابقة</summary><div class="file-log">'+data.sources.map((f,i)=>'<div>'+ic('doc')+'<span><strong>'+['مالية المزارع','مالية الفرعين','الهيكل والرواتب','بيانات العمال','جرد النباتات'][i]+'</strong><small>'+safe(f)+'</small></span></div>').join('')+'</div><p>طابقنا بيانات الأشهر والعمالة والرواتب مع ملخصاتها دون تعديل الملفات. راجعنا كل جرد على حدة. الفراغ لا يعني صفرا. تحقق من نطاق كل نسخة قبل التعديل.</p></details>';
 }
 const xlText=v=>safe(v).replace(/\b[A-Z]{1,3}\d+(?::[A-Z]{1,3}\d+)?\b/g,a=>ref(a));
 function reviewRows(){
- const q=plain(reviewQuery),rs=auditList().filter(n=>(reviewGroup==='all'||n.group===reviewGroup)&&(!q||(/^#?\d{1,2}$/.test(q)?Number(q.replace('#',''))===Number(n.code):plain([n.code,n.title,n.detail,n.kind,n.source,n.action,n.section,auditLabels[n.group],n.compare?.rows.flat().join(' ')].join(' ')).includes(q))));
- $('#reviewResult').textContent='عدد الملاحظات المعروضة '+rs.length;
+ const q=plain(reviewQuery),pool=auditList().filter(n=>(!q||(/^#?\d{1,2}$/.test(q)?Number(q.replace('#',''))===Number(n.code):plain([n.code,n.title,n.detail,n.kind,n.source,n.action,n.section,auditLabels[n.group],n.compare?.rows.flat().join(' ')].join(' ')).includes(q))));
+ const rs=applyAuditStory(pool);
+ $('#reviewResult').textContent='النتائج '+rs.length;
+ $('#openAllNotes').disabled=!rs.length;
  $('#auditEntries').innerHTML=rs.length?rs.map((n,i)=>{
- const label=n.kind||{high:'يتطلب تأكيدا',check:'للمراجعة',info:'فرق نطاق'}[n.level],trigger=n.group==='stock'?'<button class="action" data-sheet="'+n.jump+'">عرض ورقة الجرد '+ic('arr')+'</button>':n.group==='finance'?'<button class="action" data-go="1">أداء المواقع '+ic('arr')+'</button>':'<button class="action" data-go="7" data-mode="'+(n.group==='papers'?'papers':'roster')+'">عرض السجل '+ic('arr')+'</button>';
+ const trigger=n.group==='stock'?'<button class="action" data-sheet="'+n.jump+'">ورقة الجرد '+ic('arr')+'</button>':n.group==='finance'?'<button class="action" data-go="1">أداء المواقع '+ic('arr')+'</button>':'<button class="action" data-go="7" data-mode="'+(n.group==='papers'?'papers':'roster')+'">عرض السجل '+ic('arr')+'</button>';
  const origin=n.group==='stock'?data.sources[4]:n.group==='pay'?data.sources[2]:n.group==='papers'?data.sources[3]:'التقارير المالية والمطابقة';
  const table=n.compare?dTable(n.compare.heads,n.compare.rows.map(row=>row.map(showText))):'';
- return '<details class="case panel" '+(i===0?'open':'')+'><summary><span class="case-no">'+bi(n.code)+'</span><div><small>'+auditLabels[n.group]+'</small><h3>'+safe(n.title)+'</h3></div>'+dChip(safe(label),n.level==='high'?'warn':n.level==='check'?'neutral':'')+ic('down')+'</summary><div class="case-details"><p>'+xlText(n.detail)+'</p>'+table+'<div class="case-src">'+ic('doc')+'<span><b class="origin">'+safe(origin)+'</b>'+xlText(n.source)+'</span></div><div class="case-act"><div><b>الإجراء المقترح</b><p>'+xlText(n.action)+'</p></div>'+trigger+'</div></div></details>';
+ return '<details class="case panel" data-tone="'+n.level+'" '+(i===0?'open':'')+'><summary><span class="case-no">'+bi(n.code)+'</span><div><small>'+auditLabels[n.group]+'</small><h3>'+safe(n.title)+'</h3></div>'+auditBadge(n)+ic('down')+'</summary><div class="case-details"><p>'+xlText(n.detail)+'</p>'+table+'<div class="case-src">'+ic('doc')+'<span><b class="origin">'+safe(origin)+'</b>'+xlText(n.source)+'</span></div><div class="case-act"><div><b>الإجراء المقترح</b><p>'+xlText(n.action)+'</p></div>'+trigger+'</div></div></details>';
  }).join(''):dBlank;
  $('#openAllNotes').textContent='عرض التفاصيل';
 }
 function bindAudit(){
  reviewRows();
  $('#reviewSearch').oninput=e=>{reviewQuery=e.target.value;reviewRows()};
- all('[data-cat]').forEach(el=>el.onclick=()=>{reviewGroup=el.dataset.cat;reviewQuery='';$('#reviewSearch').value='';activate('[data-cat]',el);reviewRows()});
+ bindAuditStory();
  $('#openAllNotes').onclick=e=>{const on=all('.case').some(s=>!s.open);all('.case').forEach(d=>d.open=on);e.target.textContent=on?'طي التفاصيل':'عرض التفاصيل'};
 }
 $('#app').addEventListener('click',e=>{
@@ -791,6 +1078,7 @@ function render(reset=false){
  if(idx===8)html=reviewPage();
  $('#main').innerHTML=top+'<div id="actionStatus" class="sub" role="status"></div><div class="layout">'+html+'</div>';
  if(idx===0){draw(v);bindHeat(v)}
+ if(idx===4)bindFinanceStory(v);
  if(idx===1)tagCells();
  if(idx===3)swEvents();
  if(idx===6)bindStock();
@@ -948,4 +1236,520 @@ function monthly(v){
  const rows=v.ms.map(t=>`<tr><th>${t.label}</th>${cols(t.c)}<td>${val(t.p.f)}</td><td>${val(diff(t.c.f,t.p.f))}</td></tr>`).join('');
  return `<details class="panel fold"><summary>التفاصيل الشهرية</summary><p class="sub">${place(state.scope)} · ${v.title} · المبالغ بالريال السعودي</p><div class="scroll"><table class="report"><thead><tr><th>الشهر</th>${headers}<th>فائض ${v.y-1}</th><th>فرق الفائض</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><th>المجموع</th>${cols(v.c)}<td>${val(v.p.f)}</td><td>${val(diff(v.c.f,v.p.f))}</td></tr></tfoot></table></div>${v.c.blank?'<p class="sub">* مجموع المبيعات المتاحة. حسب الفائض على أساس المصروفات المسجلة حتى عند غياب المبيعات.</p>':''}</details>`;
 }
+
+// Monthly recorded figures. The full resolution amounts live in the detail panel.
+function financeStory(v) {
+ if (!v.ms.length) return '';
+ return `<section class="panel fs-story" id="financeStory" aria-labelledby="fs-title">
+  <div class="fs-body">
+   <div class="fs-top">
+    <div class="fs-name"><span aria-hidden="true">${glyph('ChartNoAxesCombined')}</span><h2 id="fs-title">من المبيعات إلى الفائض</h2></div>
+    <div class="fs-modes" role="group" aria-label="الرسم المالي">
+     <button type="button" data-fs-mode="flow" aria-pressed="true">الحركة الشهرية</button>
+     <button type="button" data-fs-mode="compare" aria-pressed="false">مقارنة الفائض</button>
+    </div>
+   </div>
+   <div class="fs-key" id="fs-key"></div>
+   <div class="fs-graph" role="slider" aria-label="شهر التقرير" aria-orientation="horizontal" aria-valuemin="${v.a+1}" aria-valuemax="${v.b+1}" tabindex="0" dir="ltr"></div>
+  </div>
+  <div class="fs-month">
+   <div class="fs-nav">
+    <button type="button" data-fs-step="-1" aria-label="الشهر السابق">${glyph('ChevronLeft')}</button>
+    <h3><span aria-hidden="true">${glyph('CalendarDays')}</span><span id="fs-date"></span></h3>
+    <button type="button" data-fs-step="1" aria-label="الشهر التالي">${glyph('ChevronRight')}</button>
+   </div>
+   <div class="fs-values" aria-live="polite" aria-atomic="true"></div>
+  </div>
+ </section>`;
+}
+
+function bindFinanceStory(v) {
+ const root=document.getElementById('financeStory');
+ if(!root||!v.ms.length)return;
+ const el=sel=>root.querySelector(sel), plot=el('.fs-graph'), detail=el('.fs-values');
+ const modes=root.querySelectorAll('[data-fs-mode]'), steps=root.querySelectorAll('[data-fs-step]');
+ const known=Number.isFinite, n=v.ms.length;
+ // A missing side is different from a recorded zero. Never complete the missing side with zero.
+ const record=(x,year,m)=>{
+  const s=known(x?.s)?x.s:null, e=known(x?.e)?x.e:null;
+  const f=(s!=null&&e!=null&&known(x.f))?x.f:null;
+  const missingExpense=(x?.ids||[]).some(i=>{
+   const series=data?.units?.[i]?.years?.[year];
+   return !!series&&series[m]?.[1]==null;
+  });
+  return {s,e,f,partial:(s!=null||e!=null)&&(!!x?.blank||missingExpense||s==null||e==null)};
+ };
+ const series=v.ms.map((row,i)=>({
+  label:row.label, c:record(row.c,v.y,i+v.a), p:record(row.p,v.y-1,i+v.a)
+ }));
+ let index=n-1, compare=false, start=0, pitch=1, drag=null;
+ const phrase=value=>value==null?'غير مسجل':amount(value)+' ريال';
+ const show=value=>value==null?'<span class="fs-missing">غير مسجل</span>':money(value);
+ const tag=f=>f==null?'النتيجة':f<0?'العجز':f===0?'التعادل':'الفائض';
+ const pointLabel=i=>{
+  const {label,c,p}=series[i];
+  return label+' '+v.y+'، المبيعات '+phrase(c.s)+'، المصروفات '+phrase(c.e)+'، '+tag(c.f)+' '+phrase(c.f==null?null:Math.abs(c.f))+
+   '، '+tag(p.f)+' '+(v.y-1)+' '+phrase(p.f==null?null:Math.abs(p.f))+(c.partial||p.partial?'، بيانات جزئية':'');
+ };
+ function display(i,force=false){
+  i=Math.max(0,Math.min(n-1,i));
+  if(i===index&&!force)return;
+  index=i;
+  const {label,c,p}=series[i];
+  for(const cell of plot.querySelectorAll('[data-fs-i]'))cell.classList.toggle('is-selected',+cell.dataset.fsI===i);
+  const captions=plot.querySelectorAll('.fs-caption');
+  if(captions[i]){
+   const selected=+captions[i].dataset.center;
+   const half=+captions[i].dataset.half;
+   for(const cap of captions)cap.classList.toggle('fs-suppressed',cap!==captions[i]&&Math.abs(+cap.dataset.center-selected)<half+ +cap.dataset.half+2);
+  }
+  plot.setAttribute('aria-valuenow',String(i+v.a+1));
+  plot.setAttribute('aria-valuetext',pointLabel(i));
+  for(const b of steps)b.disabled=i+Number(b.dataset.fsStep)<0||i+Number(b.dataset.fsStep)>=n;
+  const date=label+' '+v.y;
+  el('#fs-date').textContent=date;
+  const d=c.f!=null&&p.f!=null?c.f-p.f:null;
+  const change=d==null?'':d===0?'<div class="fs-trend">لم تتغير النتيجة عن '+(v.y-1)+'</div>':
+    `<div class="fs-trend ${d<0?'is-down':'is-up'}"><b>${glyph(d<0?'TrendingDown':'TrendingUp')}${money(Math.abs(d))}</b><span>${d<0?'تراجع':'تحسن'} عن ${label} ${v.y-1}</span></div>`;
+  const row=(key,val,tone)=>`<div class="fs-number"><dt class="${tone}">${key}</dt><dd>${show(val)}</dd></div>`;
+  const partial=[c.partial?v.y:null,p.partial?v.y-1:null].filter(known);
+  detail.innerHTML=`<div class="fs-total${c.f<0?' fs-loss':''}"><span>${c.f==null?'النتيجة':c.f===0?'تعادل':tag(c.f)+' المسجل'}</span><strong>${c.f==null?'غير متاح':money(Math.abs(c.f))}</strong>${change}</div>
+    <dl>${row('المبيعات',c.s,'fs-sold')}${row('المصروفات',c.e,'fs-cost')}${row(tag(p.f)+' '+(v.y-1),p.f==null?null:Math.abs(p.f),'fs-past')}</dl>
+    ${partial.length?'<small class="fs-partial">بيانات جزئية في '+label+' '+partial.join(' و')+'</small>':''}`;
+ }
+ function drawStory(){
+  const bounds=plot.getBoundingClientRect(), W=Math.max(176,Math.floor(bounds.width)), H=Math.max(150,Math.floor(bounds.height));
+  const small=W<450, labelSize=small?11:13, top=13, base=H-36;
+  const values=series.flatMap(t=>compare?[t.c.f,t.p.f]:[t.c.s,t.c.e]).filter(known);
+  const min=Math.min(0,...values),max=Math.max(0,...values), peak=Math.max(-min,max);
+  const divisor=peak>=10000?1000:1;
+  const scale=d3.scaleLinear().domain(peak?[min,max]:[-1,1]).nice(4).range([base,top]);
+  const ticks=peak?scale.ticks(4):[0];
+  const units=ticks.map(x=>x/divisor);
+  const decimals=units.some(x=>!Number.isInteger(x))?Math.min(6,Math.max(1,-Math.floor(Math.log10(Math.abs(units[1]-units[0])||1)))):0;
+  const labels=units.map(x=>num(x,decimals));
+  const left=10+Math.max(...labels.map(t=>t.length))*(small?6.3:7.2),right=W-6;
+  const width=right-left;
+  start=left; pitch=width/n;
+  const x=i=>start+pitch*(i+.5), zero=scale(0);
+  const legend=(key,text)=>'<span class="fs-led fs-'+key+'">'+text+'</span>';
+  const over=series.some(t=>t.c.f!=null&&t.c.f<0);
+  el('#fs-key').innerHTML=(compare?
+    legend('current','الفائض '+v.y)+legend('past','الفائض '+(v.y-1)):
+    legend('sold','المبيعات')+legend('cost','المصروفات')+(over?legend('short','العجز'):''))+
+    '<small>'+(divisor===1000?'ألف ريال':'ريال')+'</small>';
+  if(!values.length){
+   plot.innerHTML='<div class="fs-numbers-empty" dir="rtl">لا تتوفر أرقام لهذه الفترة.</div>';
+   display(index,true);return;
+  }
+  const grid=ticks.map((tick,i)=>`<line x1="${left}" y1="${scale(tick)}" x2="${right}" y2="${scale(tick)}" class="${tick?'fs-grid':'fs-origin'}"/><text x="${left-7}" y="${scale(tick)+4}" text-anchor="end" class="fs-axis" direction="ltr">${labels[i]}</text>`).join('');
+  const dots=[],background=[],bars=[],markers=[];
+  const band=Math.min(pitch*.9,74);
+  function bar(cx,value,w,cls){
+   if(!known(value))return '';
+   const end=scale(value), above=value>=0, h=Math.abs(zero-end), l=cx-w/2;
+   if(value===0)return `<line class="${cls} fs-zero" x1="${l}" x2="${l+w}" y1="${zero}" y2="${zero}"/>`;
+   const r=Math.min(4,w/3,h/2);
+   // Round only the terminal corners, so positive and negative bars meet the same origin.
+   const sign=above?1:-1,shape=`M${l},${zero}V${end+sign*r}q0,${-sign*r} ${r},${-sign*r}h${w-2*r}q${r},0 ${r},${sign*r}V${zero}Z`;
+   return `<path d="${shape}" class="${cls}"/>`;
+  }
+  const skip=Math.ceil((small?49:58)/pitch);
+  series.forEach(({label,c,p},i)=>{
+   const cx=x(i),w=Math.min(37,pitch*.53),pair=Math.min(18,pitch*.33),gap=Math.min(4,pitch*.07);
+   background.push(`<g class="fs-hover" data-fs-i="${i}"><rect x="${cx-band/2}" y="2" width="${band}" height="${base+5}" rx="8"/><line x1="${cx}" y1="${top}" x2="${cx}" y2="${base}"/></g>`);
+   if(compare){
+    bars.push(`<g data-fs-i="${i}">${bar(cx-(pair+gap)/2,p.f,pair,'fs-col-past')}${bar(cx+(pair+gap)/2,c.f,pair,c.f<0?'fs-col-loss':'fs-col-now')}</g>`);
+   }else{
+    bars.push(`<g data-fs-i="${i}">${bar(cx,c.e,w,'fs-col-cost')}</g>`);
+    if(c.f!=null&&c.f<0){
+     const high=scale(c.e),low=scale(c.s);
+     bars.push(`<rect x="${cx-w/2}" y="${high}" width="${w}" height="${Math.max(0,low-high)}" rx="2" fill="url(#fs-hatch)"/>`);
+    }
+    if(c.s!=null)dots.push(`<g class="fs-point" data-fs-i="${i}" transform="translate(${cx},${scale(c.s)})"><circle class="fs-aura" r="11"/><circle class="fs-core" r="${small?3.3:4}"/></g>`);
+   }
+   const fixed=i===0||i===n-1||i%skip===0&&(n-1-i)*pitch>=(small?65:77);
+   const textWidth=Math.max(40,label.length*labelSize*.68+14);
+   const pos=Math.min(W-textWidth/2-1,Math.max(textWidth/2+1,cx));
+   markers.push(`<g class="fs-caption${fixed?' fs-fixed':''}" data-fs-i="${i}" data-center="${pos}" data-half="${textWidth/2}" transform="translate(${pos} ${H-14})"><rect x="${-textWidth/2}" y="-13" width="${textWidth}" height="26" rx="8"/><text x="0" y="4" direction="rtl" text-anchor="middle">${label}</text></g>`);
+  });
+  const sales=compare?'':d3.line().defined(t=>t.c.s!=null).x((t,i)=>x(i)).y(t=>scale(t.c.s)).curve(d3.curveMonotoneX)(series);
+  plot.innerHTML=`<svg width="100%" height="100%" viewBox="0 0 ${W} ${H}" aria-hidden="true" focusable="false">
+   <defs>
+    <pattern id="fs-hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><rect width="5" height="5" fill="#f0c1b8"/><path d="M0 0V5" stroke="#ae443a" stroke-width="2.8"/></pattern>
+    <linearGradient id="fs-expense" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#cf9b51"/><stop offset="1" stop-color="#e6c388"/></linearGradient>
+   </defs>
+   ${background.join('')}${grid}${bars.join('')}${sales?'<path class="fs-sales" d="'+sales+'"/>':''}${dots.join('')}${markers.join('')}
+  </svg>`;
+  display(index,true);
+ }
+ function choose(e){
+  const r=plot.getBoundingClientRect();
+  if(r.width) display(Math.floor((e.clientX-r.left-start)/pitch));
+ }
+ plot.addEventListener('pointerdown',e=>{
+  if(e.button!==0||e.isPrimary===false)return;
+  drag=e.pointerId;plot.setPointerCapture?.(drag);choose(e);
+ });
+ plot.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'||drag===e.pointerId)choose(e)});
+ for(const kind of ['pointerup','pointercancel','lostpointercapture'])plot.addEventListener(kind,()=>{drag=null});
+ plot.addEventListener('keydown',e=>{
+  const moves={ArrowLeft:index-1,ArrowDown:index-1,ArrowUp:index+1,ArrowRight:index+1,Home:0,End:n-1};
+  if(Object.hasOwn(moves,e.key)){e.preventDefault();display(moves[e.key])}
+ });
+ for(const b of steps)b.onclick=()=>display(index+Number(b.dataset.fsStep));
+ for(const b of modes)b.onclick=()=>{
+  compare=b.dataset.fsMode==='compare';
+  for(const peer of modes)peer.setAttribute('aria-pressed',String(peer===b));
+  drawStory();
+ };
+ root.addEventListener('fs-resize',drawStory);
+ drawStory();
+}
+// A single page listener, with no reference to the authenticated payload after logout.
+window.addEventListener('resize',()=>document.getElementById('financeStory')?.dispatchEvent(new Event('fs-resize')));
+
+// Both views share the same pool of search matches. The ring follows the selected category;
+// the ranked bars follow the selected level. Case numbers always come from auditList().
+const auditTones=[
+ {key:'high',label:'يحتاج تأكيدا',icon:'CircleAlert'},
+ {key:'check',label:'للمراجعة',icon:'SearchCheck'},
+ {key:'info',label:'للتوضيح',icon:'Info'}
+];
+const auditSymbols={stock:'Sprout',pay:'Wallet',papers:'ContactRound',finance:'ChartNoAxesCombined'};
+function auditBadge(n){
+ const t=auditTones.find(t=>t.key===n.level);
+ return '<span class="dchip av-chip" data-tone="'+t.key+'" title="'+t.label+'">'+glyph(t.icon)+safe(n.kind||t.label)+'</span>';
+}
+function auditStory(a){
+ const totals=Object.keys(auditSymbols).map(id=>({id,n:a.filter(x=>x.group===id).length})).sort((a,b)=>b.n-a.n);
+ return '<div class="av-story" data-level="all">'+
+ '<div class="av-overview"><div class="av-dial">'+
+ '<svg viewBox="-86 -86 172 172" aria-hidden="true"><circle r="68" fill="none" stroke="#edf2ed" stroke-width="22"></circle>'+
+ auditTones.map(t=>'<path data-arc="'+t.key+'" data-tone="'+t.key+'"></path>').join('')+
+ '</svg><div class="av-center" aria-hidden="true"><strong>'+num(a.length)+'</strong><span>ملاحظة</span></div></div>'+
+ '<div class="av-levels" role="group" aria-label="تصفية حسب الأولوية">'+auditTones.map(t=>
+ '<button type="button" aria-pressed="false" aria-controls="auditEntries" data-level-btn="'+t.key+'" data-tone="'+t.key+'"><span class="av-icon">'+glyph(t.icon)+'</span><span>'+t.label+'</span><bdi dir="ltr"></bdi></button>').join('')+'</div></div>'+
+ '<div class="av-groups" role="group" aria-label="تصفية حسب القسم">'+totals.map(g=>
+ '<button type="button" data-cat="'+g.id+'" aria-pressed="'+(g.id===reviewGroup)+'" aria-controls="auditEntries"><span class="av-icon">'+glyph(auditSymbols[g.id])+'</span><span>'+safe(auditLabels[g.id])+'</span>'+
+ '<span class="av-rail" aria-hidden="true">'+auditTones.map(t=>'<i data-tone="'+t.key+'"></i>').join('')+'</span><bdi dir="ltr">'+num(g.n)+'</bdi></button>').join('')+'</div>'+
+ '</div>';
+}
+function applyAuditStory(pool){
+ const root=$('.av-story');
+ if(!root)return pool.filter(n=>reviewGroup==='all'||n.group===reviewGroup);
+ const selected=root.dataset.level;
+ const matchCat=n=>reviewGroup==='all'||n.group===reviewGroup;
+ const matchLevel=n=>selected==='all'||n.level===selected;
+ const region=pool.filter(matchCat),scope=pool.filter(matchLevel),result=region.filter(matchLevel);
+ const levels=auditTones.map(t=>({...t,n:region.filter(n=>n.level===t.key).length}));
+ const arc=d3.arc().innerRadius(57).outerRadius(79).cornerRadius(4);
+ const chart=d3.pie().sort(null).value(d=>d.n).padAngle(.045)(levels);
+ for(const slice of chart){
+  const t=slice.data;
+  const path=root.querySelector('[data-arc="'+t.key+'"]'),btn=root.querySelector('[data-level-btn="'+t.key+'"]');
+  path.setAttribute('d',t.n?arc(slice):'');
+  path.classList.toggle('av-faint',selected!=='all'&&selected!==t.key);
+  btn.setAttribute('aria-pressed',String(selected===t.key));
+  btn.querySelector('bdi').textContent=num(t.n);
+  btn.disabled=!t.n&&selected!==t.key;
+ }
+ const groups=Array.from(root.querySelectorAll('[data-cat]')).map(btn=>({btn,rows:scope.filter(n=>n.group===btn.dataset.cat)}));
+ const scale=d3.scaleLinear().domain([0,Math.max(1,...groups.map(g=>g.rows.length))]).range([0,100]);
+ for(const {btn,rows} of groups){
+  const active=reviewGroup===btn.dataset.cat;
+  btn.setAttribute('aria-pressed',String(active));
+  btn.disabled=!active&&!rows.length;
+  btn.querySelector('bdi').textContent=num(rows.length);
+  const summary=[];
+  for(const t of auditTones){
+   const count=rows.filter(x=>x.level===t.key).length;
+   const piece=btn.querySelector('[data-tone="'+t.key+'"]');
+   piece.style.width=scale(count)+'%';
+   if(count)summary.push(t.label+' '+num(count));
+  }
+  const label=auditLabels[btn.dataset.cat]+' '+num(rows.length);
+  btn.title=summary.join(' · ');
+  btn.setAttribute('aria-label',label+(summary.length?'، '+summary.join('، '):''));
+ }
+ root.querySelector('.av-center strong').textContent=num(result.length);
+ root.querySelector('.av-center span').textContent=selected==='all'?'ملاحظة':auditTones.find(x=>x.key===selected).label;
+ const reset=$('#avReset');
+ if(reset)reset.disabled=reviewGroup==='all'&&selected==='all'&&!reviewQuery;
+ return result;
+}
+function bindAuditStory(){
+ const root=$('.av-story');
+ if(!root)return;
+ const controls=$('.audit-head .dcontrols');
+ controls.insertAdjacentHTML('beforeend','<button type="button" id="avReset" class="av-reset" aria-controls="auditEntries">'+glyph('RotateCcw')+'مسح التصفية</button>');
+ const reset=$('#avReset');
+ reset.disabled=reviewGroup==='all'&&!reviewQuery;
+ reset.onclick=()=>{
+  root.dataset.level='all';reviewGroup='all';reviewQuery='';$('#reviewSearch').value='';reviewRows();
+ };
+ const levelChoice=key=>{
+  root.dataset.level=root.dataset.level===key?'all':key;
+  reviewRows();
+ };
+ root.onclick=e=>{
+  const category=e.target.closest('[data-cat]'),level=e.target.closest('[data-level-btn],[data-arc]');
+  if(category){reviewGroup=reviewGroup===category.dataset.cat?'all':category.dataset.cat;reviewRows()}
+  else if(level)levelChoice(level.dataset.levelBtn||level.dataset.arc);
+ };
+ const preview=target=>{
+  const t=target?.closest?.('[data-arc],[data-level-btn]');
+  const k=t?.dataset.arc||t?.dataset.levelBtn;
+  if(!k||t.disabled){delete root.dataset.preview;return}
+  root.dataset.preview=k;
+ };
+ root.onpointerover=e=>{if(e.pointerType!=='touch')preview(e.target)};
+ root.onpointerout=e=>{if(e.pointerType!=='touch')preview(e.relatedTarget)};
+ root.onfocusin=e=>{if(e.target.matches(':focus-visible'))preview(e.target)};
+ root.onfocusout=()=>preview(null);
+}
+
+// Counts describe records. Blank pay cells are never converted to a salary.
+function phHeading(icon,title){
+ return '<h2 class="ph-title"><span aria-hidden="true">'+glyph(icon)+'</span>'+title+'</h2>';
+}
+function phJump(id){
+ const target=document.getElementById(id);
+ if(!target)return;
+ target.tabIndex=-1;
+ target.focus({preventScroll:true});
+ target.scrollIntoView({block:'start'});
+}
+function phActions(count,filtered,showLink){
+ return '<span class="ph-match"'+(showLink?' role="status" aria-live="polite"':'')+'>السجلات المطابقة <b>'+val(count)+'</b></span>'+
+  '<button type="button" class="ph-reset" data-ph-reset '+(filtered?'':'disabled')+'>'+glyph('rotate-ccw')+'مسح التصفية</button>'+
+  (showLink?'<button type="button" class="ph-view" data-ph-view>عرض السجلات'+glyph('arrow-down')+'</button>':'');
+}
+function phBarList(items,attr,active,controls,isAmount){
+ const largest=Math.max(0,...items.map(g=>g.value||0));
+ const width=d3.scaleLinear().domain([0,largest||1]).range([0,100]).clamp(true);
+ return items.map(g=>{
+  const isActive=g.id===active,missing=g.value==null;
+  const formatted=missing?'<span aria-label="دون مبلغ مسجل">—</span>':isAmount?money(g.value):val(g.value);
+  const amountText=missing?'دون مبلغ مسجل':amount(g.value)+(isAmount?' ريال':'');
+  const label=safe(g.label)+'، '+amountText;
+  return '<button type="button" class="ph-bar" '+attr+'="'+g.id+'" aria-pressed="'+isActive+'" aria-controls="'+controls+'" aria-label="'+label+'" title="'+label+'">'+
+   '<span class="ph-name">'+(isActive?glyph('check'):'')+safe(g.label)+'</span>'+
+   '<span class="ph-track" aria-hidden="true"><span style="width:'+width(g.value||0)+'%;background:'+g.color+'"></span></span>'+
+   '<b>'+formatted+'</b></button>';
+ }).join('')||'<p class="ph-empty">لا نتائج</p>';
+}
+function phPayPanel(){
+ return '<section class="panel ph-card" id="phPay" data-metric="payroll">'+
+  '<div class="ph-head">'+phHeading('wallet','الرواتب حسب الموقع')+
+  '<div class="ph-tabs" role="group" aria-label="مقياس الرواتب">'+
+  '<button type="button" data-ph-metric="payroll" aria-pressed="true">المبلغ الشهري</button>'+
+  '<button type="button" data-ph-metric="paid" aria-pressed="false">'+glyph('users')+'عدد الرواتب</button></div></div>'+
+  '<div id="phPayBars" class="ph-bars" role="group" aria-label="تصفية السجلات بالموقع"></div>'+
+  '<div class="ph-actions" id="phPaySummary"></div></section>';
+}
+function phPayGroups(){
+ const q=plain(workerQuery);
+ return data.people.sites.map((s,i)=>{
+  const rows=s.rows.filter(r=>
+   (payState==='all'||(payState==='noname'&&!r.named)||(payState==='nopay'&&r.named&&r.pay==null)||
+   (payState==='paid'&&r.pay!=null)||(payState==='leave'&&r.status==='إجازة'))&&
+   (!q||plain([r.display,r.role,r.source,'F'+r.row].join(' ')).includes(q))
+  ).map(r=>({...r,site:s.site}));
+  const pay=rows.filter(r=>r.pay!=null);
+  return {id:String(i),rows,label:s.site,paid:pay.length,payroll:pay.length?pay.reduce((sum,r)=>sum+r.pay,0):null,
+   color:s.type==='فرع'?'#b48237':'#22805c'};
+ });
+}
+function phDrawPay(groups,count){
+ const root=$('#phPay');
+ if(!root)return;
+ const metric=root.dataset.metric, selected=String(siteIndex);
+ const items=groups.filter(g=>g.rows.length||g.id===selected).map(g=>({...g,value:g[metric]}))
+  .sort((a,b)=>(b.value??-1)-(a.value??-1));
+ const bars=$('#phPayBars');
+ const scroll=bars.scrollTop;
+ bars.innerHTML=phBarList(items,'data-ph-pay',selected,'hrGrid',metric==='payroll');
+ bars.scrollTop=scroll;
+ all('[data-hr-index]').forEach(el=>{
+  const match=el.dataset.hrIndex===selected;
+  el.closest('tr')?.classList.toggle('ph-chosen',match);
+  el.setAttribute('aria-pressed',String(match));
+ });
+ $('#phPaySummary').innerHTML=phActions(count,selected!=='all'||workerQuery||payState!=='all',true);
+}
+function phBindPay(){
+ const root=$('#phPay');
+ root.onclick=e=>{
+  const button=e.target.closest('button');if(!button)return;
+  if(button.hasAttribute('data-ph-view')){phJump('hrRows');return}
+  if(button.hasAttribute('data-ph-reset')){
+   $('#clearHr').click();
+   root.querySelector('[data-ph-metric][aria-pressed="true"]').focus({preventScroll:true});return;
+  }
+  if(button.dataset.phMetric){
+   root.dataset.metric=button.dataset.phMetric;
+   root.querySelectorAll('[data-ph-metric]').forEach(el=>el.setAttribute('aria-pressed',String(el===button)));
+   const groups=phPayGroups();
+   phDrawPay(groups,groups.reduce((n,g)=>n+(siteIndex==='all'||String(siteIndex)===g.id?g.rows.length:0),0));
+   return;
+  }
+  const id=button.dataset.phPay;
+  if(id!=null){
+   siteIndex=String(siteIndex)===id?'all':id;
+   $('#siteIndex').value=siteIndex;
+   hrGrid();
+   root.querySelector('[data-ph-pay="'+id+'"]')?.focus({preventScroll:true});
+  }
+ };
+}
+function phPapersPanels(w){
+ return '<div class="ddual" id="phPapers">'+
+  '<section class="panel ph-card">'+phHeading('map-pin','مواقع العمل')+
+  '<div id="phSitePlot" class="ph-site"></div>'+dFrom(w.sheet,'P')+'</section>'+
+  '<section class="panel ph-card">'+phHeading('briefcase-business','المهن المسجلة')+
+  '<div id="phRoleBars" class="ph-bars" role="group" aria-label="تصفية السجلات بالمهنة"></div>'+dFrom(w.sheet,'O')+'</section></div>'+
+  '<div class="ph-actions ph-toolbar" id="phChartsSummary"></div>';
+}
+function phSiteChart(items,active){
+ const total=items.reduce((n,x)=>n+x.value,0);
+ const selected=items.find(s=>s.id===active);
+ const arcs=d3.pie().sort(null).value(d=>d.value)(items.filter(g=>g.value>0));
+ const ring=d3.arc().innerRadius(57).outerRadius(76).cornerRadius(3).padAngle(arcs.length>1?0.025:0);
+ const paths=arcs.map(a=>'<path data-ph-slice="'+a.data.id+'" class="'+(a.data.id===active?'ph-slice-on':'')+'" d="'+ring(a)+'" fill="'+a.data.color+'"><title>'+safe(a.data.label)+' · '+num(a.data.value)+'</title></path>').join('');
+ const legend=items.map(g=>'<button type="button" class="ph-bucket" data-ph-site="'+g.id+'" aria-controls="passGrid" aria-pressed="'+(active===g.id)+'">'+
+  '<span aria-hidden="true" style="background:'+g.color+'"></span><span>'+safe(g.label)+'</span>'+
+  '<b>'+val(g.value)+'</b>'+(active===g.id?glyph('check'):'')+'</button>').join('');
+ return '<div class="ph-dial"><svg aria-hidden="true" viewBox="-84 -84 168 168">'+
+  '<circle cx="0" cy="0" r="66.5" fill="none" stroke="#edf2ed" stroke-width="19"/>'+paths+'</svg>'+
+  '<div class="ph-dial-stat" aria-hidden="true"><b>'+val(selected?selected.value:total)+'</b><span>'+
+  (selected&&total?percent(100*selected.value/total,1):'سجل')+'</span></div></div>'+
+  '<div class="ph-legend" role="group" aria-label="تصفية السجلات بالموقع">'+(legend||'<p class="ph-empty">لا نتائج</p>')+'</div>';
+}
+function phBindPapers(w){
+ const siteEl=$('#phSitePlot'),roleEl=$('#phRoleBars'), search=$('#passSearch'), insurance=$('#passState');
+ const selected={site:null,role:null};
+ const label=(r,key)=>String(r[key]??'').trim()||'غير مسجل';
+ const colors=['#107653','#cd9d58','#448695','#8cb86b','#935a45','#4d6869','#819b92','#877996'];
+ const values=k=>[...new Set(w.rows.map(r=>label(r,k)))];
+ const categories={site:values('site'),role:values('role')};
+ const matches=(row,k)=>selected[k]===null||label(row,k)===categories[k][Number(selected[k])];
+ function group(rows,key){
+  const counts=new Map();
+  for(const row of rows){
+   const name=label(row,key);
+   counts.set(name,(counts.get(name)||0)+1);
+  }
+  return categories[key].map((name,i)=>({id:String(i),label:name,value:counts.get(name)||0,
+   color:key==='site'?colors[i%colors.length]:'#b48237'}))
+   .filter(g=>g.value>0||g.id===selected[key]).sort((a,b)=>b.value-a.value);
+ }
+ let sites=[];
+ function highlight(id){
+  const item=sites.find(x=>x.id===(id??selected.site)),total=sites.reduce((n,g)=>n+g.value,0);
+  siteEl.querySelectorAll('[data-ph-slice]').forEach(el=>el.classList.toggle('ph-hover',el.dataset.phSlice===id));
+  siteEl.querySelectorAll('[data-ph-site]').forEach(el=>el.classList.toggle('ph-hover',el.dataset.phSite===id));
+  const center=siteEl.querySelector('.ph-dial-stat');
+  center.innerHTML='<b>'+val(item?item.value:total)+'</b><span>'+(item&&total?percent(100*item.value/total,1):'سجل')+'</span>';
+ }
+ function fill(){
+  const k=insurance.value,q=plain(search.value);
+  const base=w.rows.filter(r=>(!q||plain([r.display,r.role,r.site,r.source].join(' ')).includes(q))&&
+   (k==='all'||(k==='unlisted'&&!r.insurance)||(k==='insured'&&r.insurance)));
+  const sel=base.filter(r=>matches(r,'site')&&matches(r,'role'));
+  const oldScroll=[siteEl.querySelector('.ph-legend')?.scrollTop||0,roleEl.scrollTop];
+  sites=group(base.filter(r=>matches(r,'role')),'site');
+  const roles=group(base.filter(r=>matches(r,'site')),'role');
+  siteEl.innerHTML=phSiteChart(sites,selected.site);
+  roleEl.innerHTML=phBarList(roles,'data-ph-role',selected.role,'passGrid',false);
+  siteEl.querySelector('.ph-legend').scrollTop=oldScroll[0];roleEl.scrollTop=oldScroll[1];
+  const filtered=selected.site!==null||selected.role!==null||q||k!=='all';
+  const choices=['site','role'].filter(key=>selected[key]!==null).map(key=>
+   '<button type="button" data-ph-remove="'+key+'" class="ph-picked" aria-label="إلغاء تصفية '+safe(categories[key][Number(selected[key])])+'">'+safe(categories[key][Number(selected[key])])+' <span aria-hidden="true">×</span></button>').join('');
+  $('#phChartsSummary').innerHTML=choices+phActions(sel.length,filtered,true);
+  $('#phPassSummary').innerHTML=choices+phActions(sel.length,filtered,false);
+  gridPage(sel,['الاسم الأول والأخير','موقع العمل','الوظيفة','انتهاء التأمين','الحالة','مرجع الخلايا'],'passGrid',0,r=>[showText(r.display),showText(r.site),showText(r.role),showText(r.insurance),showText(r.status),safe(r.source)]);
+ }
+ function hover(e){
+  const target=e.target.closest('[data-ph-slice],[data-ph-site]');
+  if(target)highlight(target.dataset.phSlice??target.dataset.phSite);
+ }
+ siteEl.onpointerover=hover;siteEl.addEventListener('focusin',hover);
+ siteEl.onpointerleave=()=>highlight(null);siteEl.addEventListener('focusout',()=>highlight(null));
+ function pick(e){
+  const target=e.target.closest('button,[data-ph-slice]');if(!target)return;
+  const d=target.dataset;
+  if('phView' in d){phJump('phPassRecords');return}
+  if('phReset' in d||d.phRemove){
+   const holder=e.currentTarget;
+   if(d.phRemove)selected[d.phRemove]=null;
+   else{selected.site=selected.role=null;search.value='';insurance.value='all'}
+   fill();
+   const focus=holder.querySelector('button:not(:disabled)')||search;
+   focus.focus({preventScroll:true});return;
+  }
+  const key=d.phRole!=null?'role':'site',id=d.phRole??d.phSite??d.phSlice;
+  if(id==null)return;
+  selected[key]=selected[key]===id?null:id;
+  fill();
+  if(d.phSlice==null)$('#phPapers').querySelector('[data-ph-'+key+'="'+id+'"]')?.focus({preventScroll:true});
+ }
+ $('#phPapers').onclick=pick;$('#phChartsSummary').onclick=pick;$('#phPassSummary').onclick=pick;
+ insurance.onchange=fill;search.oninput=fill;fill();
+}
+
+let stockField='',stockFilter=null;
+function stockMetric(w){
+ if(w.priceCount)return ['price','السعر','Tag'];
+ if(w.rows.some(r=>r.pot!=null&&String(r.pot).trim()))return ['pot','المركن','Sprout'];
+ if(w.rows.some(r=>r.site))return ['site','الموقع','MapPin'];
+ return ['size','المقاس','ScanLine'];
+}
+const stockCode=(r,k)=>r[k]==null||String(r[k]).trim()===''?'':String(r[k]).trim();
+function stockStory(w,kinds,banner){
+ const [field,label,icon]=stockMetric(w);
+ stockField=field;
+ const entries=new Map();
+ for(const row of w.rows){const tag=stockCode(row,field);entries.set(tag,1+(entries.get(tag)||0))}
+ const groups=[...entries].map(([value,count])=>({value,count})).sort((a,b)=>a.value===''?1:b.value===''?-1:field==='price'?Number(a.value)-Number(b.value):b.count-a.count);
+ const scale=d3.scaleLinear().domain([0,Math.max(...groups.map(g=>g.count),1)]).range([0,100]);
+ const columns=groups.map(({value,count},i)=>{
+  const name=value===''?'غير مدخل':field==='price'?amount(Number(value)):value;
+  return '<button class="iv-col" type="button" data-iv-value="'+safe(value)+'" aria-controls="stockGrid" aria-pressed="'+(stockFilter===value)+'" title="'+safe(name)+' · '+num(count)+' بندا"><span class="iv-outer"><span class="iv-bar" style="height:'+scale(count)+'%"><bdi>'+num(count)+'</bdi></span></span><span class="iv-label">'+safe(name)+'</span></button>'
+ }).join('');
+ const items=kinds.map(([id,name,count])=>({id,name,count,color:{exact:'#0b8056',plus:'#508da0',infinite:'#b77b34',missing:'#878e8a'}[id]}));
+ const slices=d3.pie().sort(null).value(d=>d.count)(items);
+ const wedge=d3.arc().innerRadius(54).outerRadius(74).padAngle(items.length>1?.025:0).cornerRadius(3);
+ const ring=slices.map(s=>'<path data-iv-wedge="'+s.data.id+'" d="'+wedge(s)+'" fill="'+s.data.color+'"><title>'+s.data.name+' · '+num(s.data.count)+'</title></path>').join('');
+ const amounts=items.map(o=>'<button type="button" data-iv-kind="'+o.id+'" aria-pressed="'+(sheetKind===o.id)+'" aria-controls="stockGrid" style="--mark:'+o.color+'"><i></i><span>'+o.name+'</span><strong>'+num(o.count)+'</strong><small>'+percent(100*o.count/w.count,1)+'</small></button>').join('');
+ return '<div class="ddual iv-compare">'+
+ '<section class="panel iv-panel"><h2>'+glyph('Layers3')+'حالة الكميات</h2><div class="iv-split"><div class="iv-circle"><svg viewBox="-80 -80 160 160" aria-hidden="true">'+ring+'</svg><span><b>'+num(w.count)+'</b>بندا</span></div><div class="iv-kinds">'+amounts+'</div></div><div class="iv-origin">'+(w.reportedQty!=null?'إجمالي '+ref(w.reportedCell)+' = '+val(w.reportedQty)+' · بنود مخفية '+val(w.hiddenCount):'العدد '+ref(w.qtyRange)+(w.priceRange?' · السعر '+ref(w.priceRange):''))+'</div></section>'+
+ '<section class="panel iv-panel"><div class="row"><h2>'+glyph(icon)+'عدد البنود حسب '+label+'</h2><button type="button" id="ivClear">'+glyph('RotateCcw')+'مسح</button></div><div class="iv-scroll" tabindex="0" aria-label="تصفية البنود حسب '+label+'" dir="'+(field==='price'?'ltr':'rtl')+'"><div class="iv-cols" style="--groups:'+groups.length+';--unit:'+(field==='price'?50:89)+'px">'+columns+'</div></div><div class="iv-origin" id="ivContext"></div></section></div>'+
+ '<div class="iv-info">'+glyph('Info')+'<div>'+(banner?safe(banner)+' ':'')+'المجموع للأعداد الصريحة في هذه النسخة فقط.'+(w.priceCount?' الأسعار بعملة غير محددة.':'')+'</div></div>';
+}
+function updateStockStory(total){
+ const active=stockFilter!==null, byKind=sheetKind!=='all';
+ all('[data-iv-value]').forEach(el=>el.setAttribute('aria-pressed',String(stockFilter===el.dataset.ivValue)));
+ all('[data-iv-kind]').forEach(el=>el.setAttribute('aria-pressed',String(sheetKind===el.dataset.ivKind)));
+ const focus=Array.from(document.querySelectorAll('[data-iv-kind]')).some(el=>el.dataset.ivKind===sheetKind);
+ all('[data-iv-wedge]').forEach(el=>el.style.opacity=(!focus||sheetKind===el.dataset.ivWedge)?'1':'.2');
+ $('#ivClear').disabled=!(active||byKind||sheetQuery||stockSite!=='all');
+ const label=stockMetric(data.stock.sheets[focusSheet])[1];
+ $('#ivContext').innerHTML=(active?label+' · '+showText(stockFilter||'غير مدخل')+' · ':'')+'<button type="button" data-iv-view>'+val(total)+' بندا في الجدول '+glyph('ArrowDown')+'</button>';
+ $('#ivContext button').onclick=()=>phJump('stockRows');
+}
+function bindStockStory(){
+ $('.iv-compare').onclick=e=>{
+  const el=e.target.closest('[data-iv-kind],[data-iv-wedge],[data-iv-value],#ivClear');
+  if(!el)return;
+  if(el.id==='ivClear'){$('#resetSheet').click();return}
+  if(el.dataset.ivValue!=null)stockFilter=stockFilter===el.dataset.ivValue?null:el.dataset.ivValue;
+  else{
+   const k=el.dataset.ivKind||el.dataset.ivWedge;
+   sheetKind=sheetKind===k?'all':k;$('#sheetKind').value=sheetKind;
+  }
+  stockGrid();
+ };
+}
+
 })();
