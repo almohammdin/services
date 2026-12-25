@@ -9,9 +9,9 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; worker-src 'self'; connect-src 'self' https://firestore.googleapis.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>جرد النباتات | مشاتل النسيم</title>
 <link rel="icon" href="../mark.png">
-<link rel="stylesheet" href="./field.css?v=3.4">
-<link rel="stylesheet" href="./plants.css?v=3.4">
-<script src="./field.js?v=3.4" type="module"></script>
+<link rel="stylesheet" href="./field.css?v=3.5">
+<link rel="stylesheet" href="./plants.css?v=3.5">
+<script src="./field.js?v=3.5" type="module"></script>
 </head>
 <body>
 <main>
@@ -45,7 +45,7 @@
       <div class="meta">
         <label><span data-t="worker">اسمك</span><input id="worker" name="worker" maxlength="42" required dir="auto" data-ph="yourName" placeholder="اكتب اسمك" enterkeyhint="next"></label>
         <label><span data-t="date">تاريخ الجرد</span><input id="date" name="date" type="date" required dir="ltr"></label>
-        <label id="bedField"><span data-t="bed">الحوض أو القسم</span><input id="bed" name="bed" maxlength="34" dir="auto" data-ph="optional" placeholder="اختياري"></label>
+        <details id="bedField"><summary data-t="section">تحديد قسم للجرد كله</summary><label><span data-t="bed">الحوض أو القسم</span><input id="bed" name="bed" maxlength="34" dir="auto" data-ph="optional" placeholder="اختياري"></label></details>
       </div>
     </section>
     <div class="counter" id="counter">
@@ -59,7 +59,10 @@
     <div id="guideMatches" hidden></div>
     <p id="empty" data-t="noResults" hidden>لا توجد نتائج لهذا البحث.</p>
     <div class="pager" id="pager" hidden><button type="button" id="back" data-t="prev">السابق</button><bdi id="page" dir="ltr"></bdi><button type="button" id="forward" data-t="next">التالي</button></div>
-    <button type="button" id="add" data-t="add">+ إضافة صنف</button>
+    <button type="button" id="add">
+      <svg width="27" height="27" aria-hidden="true" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="14" cy="14" r="12"/><path d="M8.5 14h11M14 8.5v11"/></svg>
+      <span data-t="add">إضافة صنف جديد</span>
+    </button>
     <footer>
       <p role="alert" id="error" hidden></p>
       <div class="actions">

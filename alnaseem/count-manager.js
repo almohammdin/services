@@ -30,7 +30,10 @@ function actionLabel(r){
  return r.state==='approved'?'معتمد':r.state==='rejected'?'مرفوض':r.invalid?'بيانات غير صالحة':'بانتظار المراجعة';
 }
 function rowSize(r){
- return [r.pot,r.diameter?'قطر '+r.diameter+' بوصة':'',r.height?'ارتفاع '+r.height+' سم':'',r.barcode?'باركود '+r.barcode:''].filter(Boolean).join(' · ');
+ const revised=Object.hasOwn(r,'originalDiameter');
+ const current=r.diameter?r.diameter+' بوصة':'غير محدد';
+ const prev=r.originalDiameter?r.originalDiameter+' بوصة':'غير محدد';
+ return [r.pot,revised?'القطر المرسل '+current+' (الأصلي '+prev+')':r.diameter?'قطر '+current:'',r.height?'ارتفاع '+r.height+' سم':'',r.barcode?'باركود '+r.barcode:''].filter(Boolean).join(' · ');
 }
 // Show pending collisions separately from the recorded quantities returned by review().
 function pendingOverlap(current,all){

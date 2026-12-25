@@ -3579,7 +3579,7 @@ async function forms9(ctx){
  loadPart('sheet-language.js?v=12').then(({mountSheet})=>{
   if(active())stopLanguage=mountSheet({container,active});
  }).catch(()=>{});
- loadPart('count-desk.js?v=16').then(({mountDesk})=>{
+ loadPart('count-desk.js?v=17').then(({mountDesk})=>{
   if(!active())return;
   const safeRows=list=>{
    const seen=new Set(),out=[];

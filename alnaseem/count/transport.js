@@ -1,4 +1,4 @@
-import {as64,from64,taskKey,randomId,seal,unseal,cleanPayload} from './format.js?v=3.4';
+import {as64,from64,taskKey,randomId,seal,unseal,cleanPayload} from './format.js?v=3.5';
 const root='projects/alnaseem-nurseries/databases/(default)/documents';
 const endpoint='https://firestore.googleapis.com/v1/'+root;
 const invalid='الرابط غير صالح أو تم إيقافه.',failStore='تعذر حفظ الجرد على الجهاز. لا تغلق الصفحة.';
@@ -28,12 +28,9 @@ async function read(k){
  const v=await local(s=>s.get(slot(k)));
  return v?unseal(key,slot(k),v):null;
 }
-async function put(k,data){
- const box=await seal(key,slot(k),data);
- return local(s=>s.put(box,slot(k)));
-}
 const remove=k=>local(s=>s.delete(slot(k)));
 async function remote(suffix,body,limit=14000){
+ if(navigator.onLine===false)throw Error('offline');
  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),limit);
  try{
   const r=await fetch(endpoint+suffix,{method:body?'POST':'GET',body:body?JSON.stringify(body):undefined,
@@ -112,7 +109,15 @@ export async function openTask(){
  return current;
 }
 export const loadDraft=()=>read('draft');
-export const saveDraft=(task,draft)=>put('draft',draft);
+export async function saveDraft(task,draft){
+ if(task!==current||task.pending||task.sent)return;
+ const box=await seal(key,slot('draft'),draft);
+ // A late save must not overwrite a queued count or repopulate a sent draft.
+ await local(s=>{
+  const marker=s.get(slot('marker'));
+  marker.onsuccess=()=>{if(!marker.result)s.put(box,slot('draft'))};
+ });
+}
 export const clearDraft=()=>remove('draft');
 export async function newCount(task){
  const fresh=await getTemplate();
@@ -184,6 +189,7 @@ window.addEventListener('online',refresh);
 document.addEventListener('visibilitychange',refresh);
 window.addEventListener('online',sync);
 window.addEventListener('pageshow',sync);
+window.addEventListener('focus',sync);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
 setInterval(()=>{if(!document.hidden&&navigator.onLine)sync()},16000);
 export async function sendCount(task,data){
@@ -203,6 +209,7 @@ export async function sendCount(task,data){
  if(exists)throw Error('أعد فتح الرابط لبدء جرد جديد.');
  task.pending=true;
  const result=await push();waiting=result.queued;
+ if(waiting&&navigator.onLine)setTimeout(sync,2500);
  return result;
 }
 // Following a second invitation in the same tab must switch tasks as well.

@@ -1,5 +1,5 @@
-import {randomId,taskKey,seal,unseal,line,normalizeRow,cleanPayload} from './count/format.js?v=3.3';
-import {mount} from './count-manager.js?v=16';
+import {randomId,taskKey,seal,unseal,line,normalizeRow,cleanPayload} from './count/format.js?v=3.5';
+import {mount} from './count-manager.js?v=17';
 const invalid='تحقق من بيانات الجرد.';
 function assert(ok,msg=invalid){if(!ok)throw Error(msg)}
 function accessible(e){

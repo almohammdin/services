@@ -56,6 +56,18 @@ const pots=[5,14,15,16,20,25,28,35,40,45,50,60,70].map(n=>'مركن '+n);
 const bags=[100,150,400,500].map(n=>'كيس '+n+' لتر');
 const kindOf=v=>/^مركن\s/.test(v)?'pot':/^كيس\s/.test(v)?'bag':'';
 const plainSize=v=>text(v).match(/\d+(?:\.\d+)?/)?.[0]||'';
+// Draw the container and keep the number as real text at the center.
+export function sizeIcon(value){
+ const v=String(value||'').trim(),kind=kindOf(v),n=plainSize(v);
+ if(!kind||!n||!/^مركن \d+(?:\.\d+)?$|^كيس \d+(?:\.\d+)?(?: لتر)?$/.test(v))return null;
+ const box=node('span','size-icon '+kind+'-art');
+ box.setAttribute('aria-hidden','true');
+ const art=kind==='pot'?
+  '<path d="M5 12h50l-5 30q-1 5-7 5H17q-6 0-7-5Z" fill="#f5ad78" stroke="#873c1d" stroke-width="2"/><path d="M9 16h42l-.6 4H10Z" fill="#d27e4e"/><rect x="2" y="5" width="56" height="11" rx="4" fill="#cf6135" stroke="#873c1d" stroke-width="2"/><path d="M7 9h46" stroke="#f9b282" stroke-width="2.5"/><path d="M14 39l-3-18" stroke="#ffcb9c" stroke-width="3" stroke-linecap="round"/>':
+  '<path d="M13 15V8c0-9 9-8 9 0v6m16 0V8c0-8 9-9 9 0v7" fill="none" stroke="#233842" stroke-linecap="round" stroke-width="3.5"/><path d="M5 12Q29 16 55 12l-2 20 2 11q-3 6-25 5Q7 49 5 43l2-11Z" fill="#273f4d" stroke="#142c35" stroke-width="2"/><path d="M9 17q22 3 42 0M11 22l1 13-1 6m38-19-1 13 1 6" stroke="#718894" stroke-width="2" fill="none"/>';
+ box.innerHTML='<svg viewBox="0 0 60 50" width="54" height="45" focusable="false">'+art+'</svg>';
+ const number=node('bdi','size-value'+(n.length>=4?' long':''),n);number.dir='ltr';box.append(number);return box;
+}
 const ordered=a=>[...new Set(a)].sort((x,y)=>Number(plainSize(x))-Number(plainSize(y)));
 const ranks=list=>{
  const score=new Map();
@@ -110,6 +122,9 @@ export function containerPicker({r,i,rows,lang,t,displayPot,dirty,onPick,sizes})
  const el=node('div','pot-picker'),label=node('label','pot-label',t('pot'));
  label.htmlFor=id;
  const kinds=node('div','pot-kinds');
+ const sizeLabel=node('label','vessel-size');sizeLabel.htmlFor=id;
+ const selected=btn('',()=>{open();kinds.querySelector('[aria-pressed=true]')?.focus({preventScroll:true})},'pot-change');
+ selected.hidden=true;
  const search=node('div','pot-search'),input=node('input','pot-input');
  input.type='text';input.maxLength=34;input.autocomplete='off';input.spellcheck=false;input.enterKeyHint='search';
  input.id=id;input.dataset.key='pot';input.placeholder=msg('pick');input.setAttribute('role','combobox');
@@ -122,19 +137,35 @@ export function containerPicker({r,i,rows,lang,t,displayPot,dirty,onPick,sizes})
  options.setAttribute('role','listbox');options.setAttribute('aria-label',msg('list'));options.id=id+'-list';
  const note=node('div','pot-empty',msg('empty'));note.setAttribute('role','status');
  panel.hidden=true;panel.append(options,note);search.append(input,toggle);
- el.append(label,kinds,search,quick,panel);
- let kind=kindOf(r.pot),query='',choices=[],active=-1,editing=false,prior=r.pot;
+ el.append(label,selected,kinds,sizeLabel,search,quick,panel);
+ let kind=kindOf(r.pot)||(['pot','bag'].includes(r.pickKind)?r.pickKind:''),query=r.sizeQuery||'',choices=[],active=-1,editing=!!query,prior=r.pot;
+ let showAny=!!r.otherType;
  const display=v=>displayPot(v);
- input.value=display(r.pot);
+ input.value=query||display(r.pot);
  const controls={};
  const self={el,close};
  function mark(){
   for(const k of ['pot','bag'])controls[k].setAttribute('aria-pressed',String(k===kind));
-  el.classList.toggle('picked',!!r.pot&&!editing);
+  const picked=!!r.pot&&panel.hidden&&!editing;
+  el.classList.toggle('picked',picked);
+  selected.hidden=!picked;
+  if(picked){
+   const badge=sizeIcon(r.pot);selected.replaceChildren();
+   if(badge)selected.append(badge);
+   selected.append(node('bdi','choice-value',display(r.pot)),node('span','change-word',t('change')));
+  }
+  const sized=!!kind||showAny||!!query;
+  el.classList.toggle('sizing',sized);
+  const sizeText=t(kind==='bag'?'bagVolume':kind==='pot'?'potSize':'otherSize');
+  if(sizeLabel.lastChild?.nodeType===3)sizeLabel.lastChild.textContent=sizeText;else sizeLabel.append(sizeText);
+  input.inputMode=kind?'decimal':'text';
+  input.placeholder=t('sizeEntry');
+  el.closest('article')?.refreshSteps?.();
  }
  function select(value,move=true){
   const changed=r.pot!==value;prior=value;
   r.pot=value;editing=false;query='';kind=kindOf(value);input.value=display(value);
+  delete r.sizeQuery;delete r.pickKind;delete r.otherType;showAny=!kind;
   input.removeAttribute('aria-invalid');close(false);if(changed)dirty();
   el.dispatchEvent(new CustomEvent('picked',{bubbles:true}));
   if(move)onPick();
@@ -142,6 +173,12 @@ export function containerPicker({r,i,rows,lang,t,displayPot,dirty,onPick,sizes})
  function option(value,tag,custom=false){
   const b=btn((custom?msg('add')+' ':'')+display(value),()=>select(value),tag);
   b.dataset.pot=value;if(custom)b.dataset.manual='true';
+  const badge=sizeIcon(value);
+  if(badge&&plainSize(value).length<=4){
+   b.setAttribute('aria-label',b.textContent);b.title=display(value);
+   b.classList.add('icon-option');b.replaceChildren(badge);
+   if(custom)b.append(node('span','use-custom',msg('add')));
+  }
   if(tag==='pot-option'){
    b.setAttribute('role','option');b.setAttribute('aria-selected',String(r.pot===value));b.tabIndex=-1;
    b.id=id+'-opt-'+choices.length;choices.push(b);
@@ -163,16 +200,16 @@ export function containerPicker({r,i,rows,lang,t,displayPot,dirty,onPick,sizes})
  }
  function chips(d=data()){
   quick.replaceChildren();
-  if((r.pot&&panel.hidden)||query){quick.hidden=true;return}
+  if((r.pot&&panel.hidden)||query||!kind){quick.hidden=true;return}
   const exact=d.name.slice(0,3);
-  const popular=d.pool.filter(v=>!exact.includes(v)).slice(0,exact.length?2:3);
+  const popular=d.pool.filter(v=>!exact.includes(v)).slice(0,exact.length?1:3);
   const row=(heading,values)=>{
    if(!values.length)return;
    const group=node('div','quick-line');
    group.append(node('span','quick-label',msg(heading)),...values.map(v=>option(v,'pot-chip')));
    quick.append(group);
   };
-  row('same',exact);
+  if(exact.length)row('same',exact);
   if(popular.length)row('common',popular);
   else if(!exact.length)row('base',d.base);
   quick.hidden=!quick.childElementCount;
@@ -202,12 +239,18 @@ export function containerPicker({r,i,rows,lang,t,displayPot,dirty,onPick,sizes})
   }else if(!kind&&q&&!values.length&&!matchType&&query.trim().length>1&&/[^0-9.\s]/.test(q)&&!/[\x00-\x1f<>]|متر مربع|م²|m²/i.test(q)){
    extras.push(digits(query).trim());
   }
-  options.replaceChildren(...values.map(v=>option(v,'pot-option')),...extras.map(v=>option(v,'pot-option',true)));
+  const pins=[...quick.querySelectorAll('button[data-pot]')];
+  const pinned=new Set(pins.map(b=>b.dataset.pot));
+  for(const b of pins){
+   b.id=id+'-opt-'+choices.length;b.setAttribute('role','option');b.tabIndex=-1;
+   b.setAttribute('aria-selected',String(r.pot===b.dataset.pot));choices.push(b);
+  }
+  options.replaceChildren(...values.filter(v=>!pinned.has(v)).map(v=>option(v,'pot-option')),...extras.map(v=>option(v,'pot-option',true)));
   options.scrollTop=0;note.hidden=choices.length>0;
  }
  function exact(){
   const queryText=norm(input.value);
-  const q=choices.filter(x=>!x.dataset.manual).map(x=>x.dataset.pot).filter(v=>norm(display(v))===queryText||norm(v)===queryText||plainSize(v)===queryText);
+  const q=choices.filter(x=>kind||!x.dataset.manual).map(x=>x.dataset.pot).filter(v=>norm(display(v))===queryText||norm(v)===queryText||plainSize(v)===queryText);
   return q.length===1?q[0]:null;
  }
  function close(commit,cancel=false){
@@ -218,22 +261,26 @@ export function containerPicker({r,i,rows,lang,t,displayPot,dirty,onPick,sizes})
    const value=exact();if(value){select(value,false);return}
   }
   if(opened===self)opened=null;
-  editing=false;query='';kind=kindOf(r.pot);
-  input.value=display(r.pot);input.setAttribute('aria-expanded','false');toggle.setAttribute('aria-expanded','false');
+  editing=false;query='';kind=kindOf(r.pot)||r.pickKind||'';
+  if(cancel||r.pot){delete r.sizeQuery;delete r.pickKind;delete r.otherType;kind=kindOf(r.pot);showAny=!kind&&!!r.pot}
+  input.value=r.sizeQuery||display(r.pot);input.setAttribute('aria-expanded','false');toggle.setAttribute('aria-expanded','false');
   input.removeAttribute('aria-activedescendant');panel.hidden=true;options.replaceChildren();choices=[];
   prior=r.pot;mark();chips();
  }
  function open(){
   if(opened&&opened!==self)opened.close(true);
   if(panel.hidden&&!editing&&r.pot)prior=r.pot;
+  if(!kind)showAny=true;
   opened=self;panel.hidden=false;
+  if(!query&&r.sizeQuery){query=r.sizeQuery;editing=true}
   input.setAttribute('aria-expanded','true');toggle.setAttribute('aria-expanded','true');
   render();
  }
  for(const k of ['pot','bag']){
   const b=btn('',()=>{
    if(panel.hidden)prior=r.pot;
-   kind=k;query='';editing=false;
+   kind=k;query='';editing=false;showAny=false;r.pickKind=k;
+   delete r.sizeQuery;delete r.otherType;dirty();
    // A change of type invalidates the previous size, never the quantity.
    if(r.pot&&kindOf(r.pot)!==kind){r.pot='';dirty();el.dispatchEvent(new CustomEvent('picked',{bubbles:true}))}
    input.value=display(r.pot);open();
@@ -243,12 +290,18 @@ export function containerPicker({r,i,rows,lang,t,displayPot,dirty,onPick,sizes})
   b.dataset.kind=k;b.innerHTML=k==='pot'?potIcon:bagIcon;
   b.append(node('span','',msg(k)));controls[k]=b;kinds.append(b);
  }
+ const other=btn(t('otherType'),()=>{
+  if(panel.hidden)prior=r.pot;
+  kind='';editing=false;query='';showAny=true;r.otherType=true;delete r.pickKind;delete r.sizeQuery;
+  input.value='';open();input.focus({preventScroll:true});dirty();
+ },'other-type');
+ kinds.append(other);
  input.addEventListener('focus',()=>{if(panel.hidden)open();input.select()});
  input.addEventListener('click',()=>{if(panel.hidden)open();if(!editing)input.select()});
  input.addEventListener('input',()=>{
-  editing=true;query=digits(input.value).trim();
+  editing=true;query=digits(input.value).trim();r.sizeQuery=query;dirty();
   const explicit=typedKind(query);
-  if(explicit)kind=explicit;
+  if(explicit){kind=explicit;r.pickKind=kind}
   if(r.pot){r.pot='';dirty();el.dispatchEvent(new CustomEvent('picked',{bubbles:true}))}
   open();
  });
@@ -282,7 +335,10 @@ export function containerPicker({r,i,rows,lang,t,displayPot,dirty,onPick,sizes})
   select(size.pot,false);
  };
  el.refresh=()=>{if(el.isConnected)render()};
- mark();chips();return el;
+ el.showSize=()=>{if(panel.hidden)open()};
+ mark();chips();
+ if(!r.pot&&(kind||showAny||query)){panel.hidden=false;render();input.setAttribute('aria-expanded','true');toggle.setAttribute('aria-expanded','true')}
+ return el;
 }
 // Only the recorded sizes can appear in the list. An unlisted manual
 // measurement is still kept in the row, but cannot become a suggestion.
@@ -294,7 +350,7 @@ export function diameterPicker({r,i,rows,lang,t,field,sizes,calipers}){
  const label=field(r,i,'diameter',10),input=label.querySelector('input');
  label.className='diameter-label';label.htmlFor=id;
  input.id=id;input.autocomplete='off';input.enterKeyHint='next';input.inputMode='decimal';
- input.className='diameter-input';input.placeholder=tr(lang,'typeHere');
+ input.className='diameter-input';input.placeholder=t('writeDia');
  input.setAttribute('role','combobox');input.setAttribute('aria-autocomplete','list');
  input.setAttribute('aria-controls',id+'-list');
  const search=node('div','pot-search diameter-search'),panel=node('div','pot-panel diameter-panel');
@@ -308,7 +364,12 @@ export function diameterPicker({r,i,rows,lang,t,field,sizes,calipers}){
  manual.setAttribute('aria-controls',id);
  manual.addEventListener('mousedown',e=>e.preventDefault());
  const common=node('span','diameter-common',tr(lang,'base'));
- panel.append(manual,common,list);search.append(input,toggle);outer.append(label,search,panel);
+ manual.textContent=t('writeAction');
+ const mark=node('span','pencil');mark.setAttribute('aria-hidden','true');
+ mark.innerHTML='<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5 4 4M4 20l5-1L21 7a2.8 2.8 0 0 0-4-4L5 15Z"/></svg>';
+ manual.prepend(mark);manual.setAttribute('aria-label',tr(lang,'otherDiameter')+' · '+t('writeAction'));
+ const entry=node('div','diameter-entry');
+ panel.append(common,list);search.append(input,toggle);entry.append(search,manual);outer.append(label,entry,panel);
  const ranking=Array.isArray(calipers)?calipers.filter(v=>typeof v==='string').map(caliperValue).filter(v=>allCalipers.has(v)):[];
  const ranked=ranking.length?[...new Set(ranking)]:[...allCalipers];
  const self={el:outer,close};
@@ -340,12 +401,13 @@ export function diameterPicker({r,i,rows,lang,t,field,sizes,calipers}){
  function close(commit=true,cancel=false){
   if(opened===self)opened=null;
   if(cancel)write(previous);
-  editing=false;manualMode=false;expanded(false);list.replaceChildren();
+  editing=false;manualMode=false;outer.classList.remove('is-typing');expanded(false);list.replaceChildren();
  }
  function startManual(){
   // Keep the old value until the worker types. Focus synchronously on touch.
   input.focus({preventScroll:true});input.select();
-  manualMode=true;expanded(false);list.replaceChildren();
+  manualMode=true;outer.classList.add('is-typing');expanded(false);list.replaceChildren();
+  input.setSelectionRange(0,input.value.length);
   input.scrollIntoView({block:'nearest'});
  }
  function choose(value){
@@ -362,6 +424,8 @@ export function diameterPicker({r,i,rows,lang,t,field,sizes,calipers}){
   list.hidden=!options.length;
   list.replaceChildren(...options.map((v,j)=>{
    const b=btn(v,()=>choose(v),'pot-option diameter-option');
+   if(v.length>3)b.classList.add('range');
+   b.setAttribute('aria-label',t('inches',v));
    b.dir='ltr';b.id=id+'-opt-'+j;b.dataset.diameter=v;b.tabIndex=-1;
    b.setAttribute('role','option');b.setAttribute('aria-selected',String(caliperValue(r.diameter)===v));
    b.addEventListener('mousedown',e=>e.preventDefault());return b;
@@ -371,7 +435,7 @@ export function diameterPicker({r,i,rows,lang,t,field,sizes,calipers}){
  function open(){
   if(opened&&opened!==self)opened.close(true);
   if(opened!==self)previous=input.value;
-  opened=self;editing=false;manualMode=false;render();
+  opened=self;editing=false;manualMode=false;outer.classList.remove('is-typing');render();
  }
  input.addEventListener('focus',()=>{open();input.select()});
  input.addEventListener('click',()=>{if(opened!==self)open()});
@@ -383,14 +447,14 @@ export function diameterPicker({r,i,rows,lang,t,field,sizes,calipers}){
    if(opened)opened.close(true);
    previous=r.diameter||'';opened=self;
   }
-  editing=true;render();
+  editing=true;manualMode=true;outer.classList.add('is-typing');expanded(false);list.replaceChildren();
  },true);
  input.addEventListener('blur',e=>{
   if(e.relatedTarget&&outer.contains(e.relatedTarget))return;
   setTimeout(()=>{if(!pressing&&outer.isConnected&&opened===self&&!outer.contains(document.activeElement))close()},120);
  });
  outer.addEventListener('keydown',e=>{
-  if(e.isComposing)return;
+  if(e.isComposing||e.target===manual)return;
   if(e.key==='Escape'&&opened===self){e.preventDefault();close(false,true);return}
   if(e.key==='Enter'&&(e.target===input||active>=0)){
    e.preventDefault();choose(list.children[active]?.dataset.diameter??input.value);return;
@@ -423,7 +487,7 @@ export function setupSmart({sheet,getRows,getLang,onDuplicate}){
   else{
    if(!note){
     note=node('div','already');note.setAttribute('role','status');
-    (item.querySelector('.fields')||item.querySelector('.split')).after(note);
+    item.querySelector('.qty').before(note);
    }
    const j=prior[prior.length-1],previous=rows[j];
    const info=node('span','',t('previous')+' '+(j+1)+' · ');

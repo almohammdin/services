@@ -1,12 +1,151 @@
 import {lookupPlant,referenceNames} from './plant-data.js?v=3';
-import {potIcon,bagIcon} from './smart.js?v=3.4';
+import {sizeIcon} from './smart.js?v=3.5';
 
+// Display and search names only. Submission keys always keep the original name.
+const localNames={
+ "آس":["Myrtle", "مورد", "মার্টল", "ሚርትል"],
+ "أثل":["Athel tamarisk", "فراش", "ঝাউ তামারিস্ক", "አቴል ታማሪስክ"],
+ "أراك":["Toothbrush tree", "پیلو (مسواک)", "মেসওয়াক গাছ", "የመፋቂያ ዛፍ"],
+ "أغاف أمريكي":["Century plant", "امریکی اگیو", "আমেরিকান আগাভে", "አሜሪካዊ አጋቬ"],
+ "أغاف مبرقش":["Variegated agave", "دھاری دار اگیو", "ডোরাকাটা আগাভে", "ባለቀለም አጋቬ"],
+ "أكاسيا جلوكا":["Glaucous cassia", "گلوکا کیسیا", "গ্লকা ক্যাসিয়া", "ግላውካ ካሲያ"],
+ "أكاسيا سالجنا":["Orange wattle", "سالیگنا اکیشیا", "অ্যাকেশিয়া স্যালিগনা", "አካሺያ ሳሊኛ"],
+ "أكاليفا":["Copperleaf", "اکالیفا", "তাম্রপাতা", "አካሊፋ"],
+ "ألترنانثيرا":["Joseph's coat", "الٹرنینتھیرا", "অল্টারন্যানথেরা", "አልተርናንቴራ"],
+ "ألستونيا":["Blackboard tree", "چھتیم", "ছাতিম", "አልስቶኒያ"],
+ "ألوفيرا":["Aloe vera", "ایلو ویرا", "ঘৃতকুমারী", "እሬት"],
+ "إكسورا تايلندية":["Thai ixora", "تھائی اکسورا", "থাই রঙ্গন", "የታይላንድ ኢክሶራ"],
+ "إكسورا نعناع":["Mint ixora", "منٹ اکسورا", "মিন্ট রঙ্গন", "ሚንት ኢክሶራ"],
+ "إكليل الجبل":["Rosemary", "روزمیری", "রোজমেরি", "የፈረንጅ ጥብስ ቅጠል"],
+ "القطف الملحي":["Saltbush", "سالٹ بش", "সল্টবুশ", "ሳልትቡሽ"],
+ "اللوز المدغشقري":["Madagascar almond", "مڈغاسکر بادام", "মাদাগাস্কার বাদাম", "የማዳጋስካር አልሞንድ"],
+ "باركنسونيا":["Jerusalem thorn", "ولایتی کیکر", "পারকিনসোনিয়া", "ፓርኪንሶኒያ"],
+ "باوباب":["Baobab", "باؤباب", "বাওবাব", "ባኦባብ"],
+ "بلومباغو":["Cape leadwort", "پلمبیگو", "নীল চিত্রক", "ፕለምባጎ"],
+ "بلوميريا":["Frangipani", "چمپا", "কাঠগোলাপ", "ፕሉሜሪያ"],
+ "بوستاشيا حمراء":["Red eranthemum", "سرخ ایرانتھیمم", "লাল এরান্থেমাম", "ቀይ ኤራንቴመም"],
+ "بوستاشيا خضراء":["Green eranthemum", "سبز ایرانتھیمم", "সবুজ এরান্থেমাম", "አረንጓዴ ኤራንቴመም"],
+ "بونسيانا":["Royal poinciana", "گل مہر", "কৃষ্ণচূড়া", "ጉልሞሃር"],
+ "بونسيانا صفراء":["Yellow flame tree", "پیلا گل مہر", "রাধাচূড়া", "ቢጫ ጉልሞሃር"],
+ "تابوبيا صفراء":["Yellow trumpet tree", "پیلی ٹیبی بویا", "হলুদ ট্যাবেবুইয়া", "ቢጫ ታቤቡያ"],
+ "تابوبيا وردية":["Pink trumpet tree", "گلابی ٹیبی بویا", "গোলাপি ট্যাবেবুইয়া", "ሮዝ ታቤቡያ"],
+ "تمر حناء":["Crape myrtle", "گل حنا", "ফুরুস", "ክሬፕ ሚርትል"],
+ "تمر هندي":["Tamarind", "املی", "তেঁতুল", "ሁመር"],
+ "تيكوما صفراء":["Yellow bells", "پیلی ٹیکوما", "হলুদ টেকোমা", "ቢጫ ቴኮማ"],
+ "تيكوماريا":["Cape honeysuckle", "ٹیکومیریا", "টেকোমারিয়া", "ቴኮማሪያ"],
+ "تين":["Fig", "انجیر", "ডুমুর", "በለስ"],
+ "جاتروفا":["Peregrina", "جیٹروفا", "জ্যাট্রোফা", "ጃትሮፋ"],
+ "جلد النمر الأحمر":["Red snake plant", "سرخ سنیک پلانٹ", "লাল স্নেক প্ল্যান্ট", "ቀይ ሳንሴቪዬሪያ"],
+ "جلد النمر الأصفر":["Yellow snake plant", "پیلا سنیک پلانٹ", "হলুদ স্নেক প্ল্যান্ট", "ቢጫ ሳንሴቪዬሪያ"],
+ "جميز":["Sycamore fig", "گولر کی قسم", "সিকামোর ডুমুর", "ሾላ"],
+ "جهنمية":["Bougainvillea", "بوگن ویلیا", "বাগানবিলাস", "ቡገንቪሊያ"],
+ "جهنمية برتقالية":["Orange bougainvillea", "نارنجی بوگن ویلیا", "কমলা বাগানবিলাস", "ብርቱካናማ ቡገንቪሊያ"],
+ "جهنمية بيضاء":["White bougainvillea", "سفید بوگن ویلیا", "সাদা বাগানবিলাস", "ነጭ ቡገንቪሊያ"],
+ "جهنمية جلابرا":["Bougainvillea glabra", "بوگن ویلیا گلابرا", "বাগানবিলাস গ্ল্যাব্রা", "ቡገንቪሊያ ግላብራ"],
+ "جهنمية حمراء":["Red bougainvillea", "سرخ بوگن ویلیا", "লাল বাগানবিলাস", "ቀይ ቡገንቪሊያ"],
+ "جهنمية قزمية":["Dwarf bougainvillea", "بونی بوگن ویلیا", "বামন বাগানবিলাস", "አጭር ቡገንቪሊያ"],
+ "جهنمية مبرقشة":["Variegated bougainvillea", "چتکبری بوگن ویلیا", "চিতল পাতার বাগানবিলাস", "ባለቀለም ቡገንቪሊያ"],
+ "حبق":["Basil", "ریحان", "বেসিল", "ባዚል"],
+ "حشيشة الليمون":["Lemongrass", "لیمن گراس", "লেমন গ্রাস", "ሎሚ ሳር"],
+ "حلفا حمراء":["Red fountain grass", "سرخ فاؤنٹین گھاس", "লাল ফাউন্টেন ঘাস", "ቀይ ፋውንቴን ሳር"],
+ "حلفا خضراء":["Green fountain grass", "سبز فاؤنٹین گھاس", "সবুজ ফাউন্টেন ঘাস", "አረንጓዴ ፋውንቴን ሳር"],
+ "حناء":["Henna", "مہندی", "মেহেদি", "ሂና"],
+ "حناء فرنسية":["French crape myrtle", "فرانسیسی گل حنا", "ফরাসি ফুরুস", "የፈረንሳይ ክሬፕ ሚርትል"],
+ "خبازى ساحلية":["Sea hibiscus", "ساحلی گڑہل", "সমুদ্র জবা", "የባሕር ሂቢስከስ"],
+ "خزامى":["Lavender", "لیونڈر", "ল্যাভেন্ডার", "ላቬንደር"],
+ "دفلى":["Oleander", "کنیر", "করবী", "ኦሊያንደር"],
+ "دودونيا":["Hopbush", "ڈوڈونیا", "ডোডোনিয়া", "ዶዶኒያ"],
+ "دورانتا":["Golden dewdrop", "ڈیورانٹا", "ডুরান্টা", "ዱራንታ"],
+ "رجلة الزهور":["Moss rose", "گل دوپہری", "টাইম ফুল", "ፖርቱላካ"],
+ "رمان":["Pomegranate", "انار", "ডালিম", "ሮማን"],
+ "رويليا مكسيكية":["Mexican petunia", "میکسیکن پیٹونیا", "মেক্সিকান পিটুনিয়া", "የሜክሲኮ ፔቱኒያ"],
+ "ريحان":["Sweet basil", "میٹھی تلسی", "মিষ্টি বেসিল", "ባሶብላ"],
+ "زعتر":["Thyme", "تھائم", "থাইম", "ጦስኝ"],
+ "زنزلخت":["Chinaberry", "دھریک", "ঘোড়ানিম", "ሜሊያ"],
+ "زيتون":["Olive", "زیتون", "জলপাই", "ወይራ"],
+ "ست الحسن المتسلقة":["Cairo morning glory", "قاہرہ مارننگ گلوری", "কায়রো মর্নিং গ্লোরি", "የካይሮ ኢፖሞያ"],
+ "سدر":["Sidr (Christ's thorn jujube)", "بیری (سدر)", "বরই (সিদর)", "ቁርቁራ (ሲድር)"],
+ "سلك تلفون":["Elephant creeper", "سمندر سوکھ", "বৃদ্ধদারক", "ኤሊፋንት ክሪፐር"],
+ "سلم":["Salam acacia", "سلم کیکر", "সালাম বাবলা", "ሰላም አካሺያ"],
+ "سمر":["Umbrella thorn", "سمر کیکر", "সামার বাবলা", "ግራር ቶርቲሊስ"],
+ "سيزالبينيا حمراء":["Red peacock flower", "سرخ چھوٹا گل مہر", "লাল রাধাচূড়া", "ቀይ ሴሳልፒኒያ"],
+ "سيزالبينيا صفراء":["Yellow peacock flower", "پیلا چھوٹا گل مہر", "হলুদ রাধাচূড়া", "ቢጫ ሴሳልፒኒያ"],
+ "سيسوفيوم":["Sea purslane", "ساحلی قلفہ", "সামুদ্রিক নুনিয়া", "ሴሱቪየም"],
+ "شاي أخضر":["Green tea", "سبز چائے", "সবুজ চা", "አረንጓዴ ሻይ"],
+ "شاي الزينة":["Ornamental tea plant", "سجاوٹی چائے", "শোভাবর্ধক চা", "የጌጥ ሻይ"],
+ "شوكة المسيح":["Crown of thorns", "کانٹوں کا تاج", "কাঁটামুকুট", "የእሾህ አክሊል"],
+ "شيح أبيض":["White wormwood", "سفید افسنتین", "সাদা আর্টেমিসিয়া", "ነጭ አርቴሚዚያ"],
+ "طربوش الملك":["Flaming glorybower", "سرخ کلیروڈینڈرم", "লাল ক্লেরোডেনড্রাম", "ቀይ ክሌሮዴንድረም"],
+ "طلح ملحي":["Salt wattle", "نمکین اکیشیا", "লবণসহিষ্ণু অ্যাকেশিয়া", "ሳልት አካሺያ"],
+ "طلح نجدي":["Najdi acacia", "نجدی کیکر", "নাজদি বাবলা", "የነጅድ ግራር"],
+ "عطرة":["Rose geranium", "گلابی جیرانیم", "গোলাপি জেরানিয়াম", "ሮዝ ጄራኒየም"],
+ "غاردينيا":["Gardenia", "گندھ راج", "গন্ধরাজ", "ጋርዴኒያ"],
+ "غاف":["Ghaf tree", "کھجڑی", "খেজড়ি", "ጋፍ"],
+ "فتنة":["Sweet acacia", "ولایتی ببول", "মিষ্টি বাবলা", "ጣፋጭ ግራር"],
+ "فرشاة الزجاج":["Bottlebrush", "بوتل برش", "বোতল ব্রাশ", "ቦትል ብራሽ"],
+ "فل بلدي":["Local Arabian jasmine", "دیسی موتیا", "দেশি বেলি", "አገር በቀል ጃስሚን"],
+ "فل جيزاني":["Jizan jasmine", "جازانی موتیا", "জিজান বেলি", "የጂዛን ጃስሚን"],
+ "فل مغربي":["Moroccan jasmine", "مراکشی موتیا", "মরক্কোর বেলি", "የሞሮኮ ጃስሚን"],
+ "فيتكس أبيض":["White vitex", "سفید وائٹیکس", "সাদা ভাইটেক্স", "ነጭ ቫይቴክስ"],
+ "فيتكس أخضر":["Green vitex", "سبز وائٹیکس", "সবুজ ভাইটেক্স", "አረንጓዴ ቫይቴክስ"],
+ "فيتكس أرجواني":["Purple vitex", "جامنی وائٹیکس", "বেগুনি ভাইটেক্স", "ሐምራዊ ቫይቴክስ"],
+ "فيتكس مبرقش":["Variegated vitex", "چتکبرا وائٹیکس", "চিতল পাতার ভাইটেক্স", "ባለቀለም ቫይቴክስ"],
+ "فيكس ألتيسيما":["Ficus altissima", "فیکس الٹیسیما", "ফাইকাস আল্টিসিমা", "ፊከስ አልቲሲማ"],
+ "قرض":["Egyptian thorn", "ببول", "বাবলা", "አኬሻ"],
+ "كاريسا":["Natal plum", "کریسا", "ক্যারিসা", "ካሪሳ"],
+ "كازورينا":["Casuarina", "کاسورینا", "ঝাউ", "ካዙዋሪና"],
+ "كزبرة":["Coriander", "دھنیا", "ধনেপাতা", "ድንብላል"],
+ "كف مريم":["Chaste tree", "کف مریم", "নির্গুণ্ডী ভিটেক্স", "ቫይቴክስ አግነስ"],
+ "كنا حمراء":["Red canna", "سرخ کینا", "লাল কলাবতী", "ቀይ ካና"],
+ "كنا خضراء":["Green canna", "سبز کینا", "সবুজ কলাবতী", "አረንጓዴ ካና"],
+ "كورديا":["Geiger tree", "کارڈیا", "কর্ডিয়া", "ኮርዲያ"],
+ "لانتانا":["Common lantana", "لینٹانا", "ল্যান্টানা", "ላንታና"],
+ "لبخ":["Lebbeck", "سرس", "শিরীষ", "ሌቤክ"],
+ "لسان العصفور":["Sacred fig", "پیپل", "অশ্বত্থ", "ፊከስ ሪሊጂዮሳ"],
+ "لوز بجلي":["Bajali almond", "بجلی بادام", "বাজালি বাদাম", "ባጃሊ አልሞንድ"],
+ "لوز هندي":["Indian almond", "جنگلی بادام", "কাঠবাদাম", "የህንድ አልሞንድ"],
+ "ليمون":["Lemon", "لیموں", "লেবু", "ሎሚ"],
+ "ليوكوفيلوم":["Texas sage", "ٹیکساس سیج", "টেক্সাস সেজ", "ቴክሳስ ሴጅ"],
+ "مانجو":["Mango", "آم", "আম", "ማንጎ"],
+ "مسك الليل":["Night-blooming jasmine", "رات کی رانی", "হাসনাহেনা", "የሌሊት ጃስሚን"],
+ "مسك النهار":["Day-blooming jasmine", "دن کا راجا", "দিনের রাজা", "የቀን ጃስሚን"],
+ "ملينغتونيا":["Indian cork tree", "آکاش نیم", "আকাশনিম", "ሚሊንግቶኒያ"],
+ "مورينجا عربية":["Arabian moringa", "عربی سہانجنا", "আরব সজনে", "የአረብ ሞሪንጋ"],
+ "ميرمية":["Sage", "سیج", "সেজ", "ሴጅ"],
+ "نجيل بحري":["Seashore paspalum", "ساحلی پاسپالم", "উপকূলীয় প্যাসপালাম", "የባሕር ፓስፓለም"],
+ "نخيل التمر":["Date palm", "کھجور", "খেজুর", "የተምር ዛፍ"],
+ "نعناع":["Spearmint", "پودینہ", "পুদিনা", "ናና"],
+ "نيم":["Neem", "نیم", "নিম", "ኒም"],
+ "هجليج":["Desert date", "صحرائی کھجور", "মরু খেজুর", "ባላኒቴስ"],
+ "هيبسكس":["Hibiscus", "گڑہل", "জবা", "ሂቢስከስ"],
+ "ونكا بلدية":["Local periwinkle", "دیسی سدا بہار", "দেশি নয়নতারা", "አገር በቀል ቪንካ"],
+ "ونكا تايلندية":["Thai periwinkle", "تھائی سدا بہار", "থাই নয়নতারা", "የታይላንድ ቪንካ"],
+ "ويدليا":["Singapore daisy", "ویڈیلیا", "ওয়েডেলিয়া", "ዌዴሊያ"],
+ "ياسمين أبيض":["White jasmine", "سفید چنبیلی", "সাদা জুঁই", "ነጭ ጃስሚን"],
+ "ياسمين أحمر متسلق":["Rangoon creeper", "مدھو مالتی", "মাধবীলতা", "ራንጉን ክሪፐር"],
+ "ياسمين أسترالي":["Australian jasmine", "آسٹریلوی چنبیلی", "অস্ট্রেলীয় জুঁই", "የአውስትራሊያ ጃስሚን"],
+ "ياسمين برتقالي":["Orange jasmine", "کامنی", "কামিনী", "ካሚኒ"],
+ "ياسمين بلدي":["Spanish jasmine", "چنبیلی", "চামেলি", "የስፔን ጃስሚን"],
+ "ياسمين تايلندي":["Thai jasmine", "تھائی چنبیلی", "থাই জুঁই", "የታይላንድ ጃስሚን"],
+ "ياسمين عراقي":["Iraqi jasmine", "عراقی چنبیلی", "ইরাকি জুঁই", "የኢራቅ ጃስሚን"]
+};
+const localized=plant=>Object.hasOwn(localNames,plant?.name)?localNames[plant.name]:[];
+export function plantCaption(name,lang){
+ const box=make('span','plant-caption');
+ const plant=lookup(name);
+ const arabic=make('bdi','plant-ar',/[\u0600-\u06ff]/.test(name)?name:plant?.name||name);
+ arabic.dir='auto';arabic.lang='ar';box.append(arabic);
+ const other=localized(plant)[['en','ur','bn','am'].indexOf(lang)];
+ if(other){
+  const second=make('bdi','plant-local',other);second.lang=lang;second.dir='auto';box.append(second);
+ }
+ return box;
+}
 const labels={
  photos:['الصور','Photos','تصاویر','ছবি','ፎቶዎች'],
  search:['ابحث عن الشتلة','Search for a plant','نام تلاش کریں یا لکھیں','নাম খুঁজুন বা লিখুন','ስም ይፈልጉ ወይም ይጻፉ'],
  empty:['لا توجد نتائج. يمكنك استخدام الاسم الذي كتبته.','No match. You can use the name you typed.','نام نہیں ملا۔ آپ لکھا ہوا نام استعمال کر سکتے ہیں۔','মিল নেই। আপনার লেখা নাম ব্যবহার করতে পারেন।','ምንም አልተገኘም። የጻፉትን ስም መጠቀም ይችላሉ።'],
  missing:['لا توجد صورة','No photo','تصویر نہیں ہے','ছবি নেই','ፎቶ የለም'],
- reference:['صورة تقريبية','Example photo','نمونہ تصویر','নমুনা ছবি','የምሳሌ ፎቶ'],
  notice:['صورة للتوضيح، قد تختلف عن شتلة المزرعة.','Example photo. The plant on the farm may look different.','یہ نمونہ تصویر ہے۔ فارم کا پودا مختلف ہو سکتا ہے۔','এটি নমুনা ছবি। খামারের চারা দেখতে ভিন্ন হতে পারে।','ይህ የምሳሌ ፎቶ ነው። የእርሻው ችግኝ ሊለይ ይችላል።'],
  zoom:['تكبير الصورة','Enlarge photo','تصویر بڑی کریں','ছবি বড় করুন','ፎቶውን ያሳድጉ'],
  credits:['مصدر الصورة','Photo credits','تصویر کا ماخذ','ছবির উৎস','የፎቶ ምንጭ'],
@@ -48,7 +187,7 @@ const searchKey=v=>key(v).replace(/[ً-ْٰ]/g,'').replace(/[أإآٱ]/g,'ا').r
 let context,opened,pressing=false;
 const searchTerms=value=>searchKey(value).split(' ').map(t=>t.replace(/^ال(?=[ء-ي]{3})/,''));
 function namesFor(name,plant){
- const aliases=[name,...(plant?.aliases||[])];
+ const aliases=[name,...(plant?.aliases||[]),...localized(plant)];
  if(aliases.includes('سدر بلدي'))aliases.push('سدر','السدر','sidr','sidra','سدر محلي');
  return aliases.map(searchKey).filter(Boolean);
 }
@@ -113,7 +252,7 @@ function photo(plant,lang,cls,failed){
  return box;
 }
 function preview(name,plant,lang){
- const dialog=make('dialog','plant-preview'),title=make('h2','',name);
+ const dialog=make('dialog','plant-preview'),title=make('h2');title.append(plantCaption(name,lang));
  title.dir='auto';dialog.setAttribute('aria-label',name);
  const close=button('primary',()=>dialog.close());
  close.textContent=tr(lang,'close');close.autofocus=true;
@@ -133,18 +272,15 @@ export function plantThumb(name,lang){
  const plant=lookup(name);
  if(!plant?.src)return photo(null,lang,'plant-no-thumb');
  const b=button('plant-thumb',()=>preview(name,plant,lang));
- b.setAttribute('aria-label',tr(lang,'zoom')+' · '+name+(plant.reference?' · '+tr(lang,'reference'):''));
+ b.setAttribute('aria-label',tr(lang,'zoom')+' · '+name);
  b.append(photo(plant,lang,'plant-small',()=>b.replaceWith(photo(null,lang,'plant-no-thumb'))));
  b.append(icon('M15 15l6 6M13 10H7m3-3v6M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0'));
- if(plant.reference)b.append(make('span','plant-ref',tr(lang,'reference')));
  return b;
 }
 
 function tile({name,plant},lang,fn,cls){
  const b=button(cls,fn);
- const title=make('bdi','',name),ref=make('span','plant-ref',tr(lang,'reference'));
- b.append(photo(plant,lang,'plant-tile',()=>ref.hidden=true),title);
- if(plant?.reference)b.append(ref);
+ b.append(photo(plant,lang,'plant-tile'),plantCaption(name,lang));
  return b;
 }
 export function guideResults(query,lang,pick){
@@ -188,6 +324,7 @@ export function plantPicker({r,i,lang,t,field,displayPot=v=>v}){
  function refresh(){
   selected.replaceChildren();sizes.replaceChildren();sizes.hidden=true;
   const name=input.value.trim();
+  el.classList.toggle('selected-plant',!!name&&panel.hidden);
   starters.hidden=!!name||!panel.hidden;
   if(!starters.hidden){
    const initial=choices(i).filter(o=>o.plant?.src).slice(0,2);
@@ -197,9 +334,9 @@ export function plantPicker({r,i,lang,t,field,displayPot=v=>v}){
   selected.hidden=!name||!panel.hidden;
   if(selected.hidden)return;
   offerSizes();
-  const thumb=plantThumb(name,lang);selected.append(thumb);
-  if(thumb.tagName!=='BUTTON')return;
-  const title=make('b','',name);title.dir='auto';selected.append(title);
+  const edit=button('plant-change',()=>{open('');input.focus({preventScroll:true});input.select();reveal()});
+  edit.append(plantCaption(name,lang),make('span','change-word',t('change')));
+  selected.append(plantThumb(name,lang),edit);
  }
  function offerSizes(){
   const rows=context.getRows(),n=context.getTask()?.rows?.length||0;
@@ -215,15 +352,16 @@ export function plantPicker({r,i,lang,t,field,displayPot=v=>v}){
    const id=JSON.stringify(size);
    if(shown.has(id)||!valid(size.diameter)||!valid(size.height))continue;
    if(!shown.size){sizes.hidden=false;sizes.append(make('span','',msg('listed')))}
+   if(shown.size===3)break;
    shown.add(id);
    const b=button('plant-size',()=>{
     if(!available()||context.getRows()!==rows||!el.isConnected)return;
     el.closest('article').querySelector('.pot-picker').useSize(size);
     context.go(i,'qty');
    });
-   if(/^مركن /.test(o.pot))b.innerHTML=potIcon;
-   if(/^كيس /.test(o.pot))b.innerHTML=bagIcon;
-   const text=[displayPot(o.pot),o.diameter&&t('inches',o.diameter),o.height&&t('cm',o.height)].filter(Boolean).join(' · ');
+   const badge=sizeIcon(o.pot);if(badge)b.append(badge);
+   const text=[!badge&&displayPot(o.pot),o.diameter&&t('inches',o.diameter),o.height&&t('cm',o.height)].filter(Boolean).join(' · ');
+   b.setAttribute('aria-label',displayPot(o.pot)+' '+text);
    b.append(make('bdi','',text));sizes.append(b);
   }
  }
@@ -231,7 +369,7 @@ export function plantPicker({r,i,lang,t,field,displayPot=v=>v}){
   const q=searchKey(query);
   const exact=all.find(o=>searchKey(o.name)===q);
   if(exact)return exact.name;
-  const hits=all.filter(o=>o.terms.includes(q));
+  const hits=all.filter(o=>o.terms.includes(q)||o.terms.includes(q.replace(/^ال(?=[ء-ي]{3})/,'')));
   return hits.length===1?hits[0].name:'';
  }
  function close(commit=false){
@@ -249,16 +387,16 @@ export function plantPicker({r,i,lang,t,field,displayPot=v=>v}){
   panel.hidden=true;all=[];options=[];list.replaceChildren();active=-1;
   input.removeAttribute('aria-activedescendant');
   for(const control of [input,browse])control.setAttribute('aria-expanded','false');
-  refresh();
+  refresh();el.dispatchEvent(new CustomEvent('plant-step',{bubbles:true}));
  }
  function next(){
-  const control=sizes.querySelector('button')||el.closest('article')?.querySelector('.kind-button');
+  const control=el.closest('article')?.querySelector('.pot-change:not([hidden])')||el.closest('article')?.querySelector('.kind-button');
   if(control){control.focus({preventScroll:true});control.scrollIntoView({block:'nearest'})}
  }
  function choose(name){
   choosing=true;input.value=name;input.removeAttribute('aria-invalid');
   input.dispatchEvent(new Event('input',{bubbles:true}));choosing=false;
-  if(panel.hidden)refresh();else close();next();
+  if(panel.hidden)refresh();else close();el.dispatchEvent(new CustomEvent('plant-step',{bubbles:true}));next();
  }
  function render(){
   active=-1;input.removeAttribute('aria-activedescendant');
@@ -272,6 +410,7 @@ export function plantPicker({r,i,lang,t,field,displayPot=v=>v}){
    matches.sort((a,b)=>Number(b.terms.includes(q))-Number(a.terms.includes(q)));
   }
   if(matches.length)use.hidden=true;
+  else if(query)use.hidden=false;
   options=matches.map(({name,plant},j)=>{
    const b=tile({name,plant},lang,()=>choose(name),'plant-option');
    b.tabIndex=-1;b.id=id+'-opt-'+j;b.setAttribute('role','option');
@@ -284,7 +423,7 @@ export function plantPicker({r,i,lang,t,field,displayPot=v=>v}){
  function open(value){
   if(opened!==self)opened?.close(true);
   if(panel.hidden){
-   opened=self;panel.hidden=false;starters.hidden=true;starters.replaceChildren();selected.hidden=true;sizes.hidden=true;original=r.name;
+   opened=self;el.classList.remove('selected-plant');panel.hidden=false;starters.hidden=true;starters.replaceChildren();selected.hidden=true;sizes.hidden=true;original=r.name;
    all=choices(i);
    const used=groups.filter(k=>all.some(o=>o.plant?.group===k));
    group.replaceChildren();
@@ -335,5 +474,6 @@ export function plantPicker({r,i,lang,t,field,displayPot=v=>v}){
   options[active].classList.add('highlight');input.setAttribute('aria-activedescendant',options[active].id);
   options[active].scrollIntoView({block:'nearest'});
  });
+ el.editPlant=()=>{open('');input.focus({preventScroll:true});input.select()};
  refresh();return el;
 }

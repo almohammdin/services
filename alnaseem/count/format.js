@@ -48,7 +48,15 @@ export function cleanPayload(task,p){
  ensure(Array.isArray(p.rows)&&p.rows.length>=Math.max(1,task.rows.length)&&p.rows.length<=1500);
  const rows=p.rows.map((r,i)=>{
   const preset=task.rows[i],row=normalizeRow(r,!!preset);
-  if(preset)ensure(Object.keys(row).every(k=>row[k]===preset[k]));
+  if(preset){
+   // The manager's assignment fixes the plant, vessel, height and barcode.
+   // A new caliper is measured in the field. Derive spec and prior value here.
+   ensure(['name','pot','height','barcode'].every(k=>row[k]===preset[k]));
+   if(row.diameter!==preset.diameter){
+    ensure(!row.diameter||row.diameter.length<=10&&/^\d+(?:\.\d+)?(?:–\d+(?:\.\d+)?)?$/.test(row.diameter));
+    row.originalDiameter=preset.diameter;
+   }
+  }
   ensure(typeof r.qty==='string'&&/^\d{1,10}$/.test(r.qty));
   const plot=line(r.plot===undefined?'':r.plot,34);
   return {...row,...(plot?{plot}:{}),qty:String(Number(r.qty))};
