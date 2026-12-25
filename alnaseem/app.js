@@ -2684,9 +2684,9 @@ async function forms9(ctx){
  const {d,container,active}=ctx,h=esc7;
  const meta=[['site','الموقع','Site',42],['bed','الحوض أو القسم','Bed or section',34],['date','تاريخ الجرد','Count date',10]];
  const sign=[['counted','القائم بالجرد','Counted by',42],['checked','المراجع','Checked by',42]];
- const cols=[['name','اسم الشتلة','Plant name',42],['barcode','الباركود','Barcode',32],['pot','الوعاء والمقاس','Container',34],['height','الطول (سم)','Height (cm)',10],['diameter','قطر الساق (بوصة)','Caliper (in)',10],['qty','العدد','Count',10],['notes','ملاحظات','Notes',58]];
- const makeRow=()=>({...Object.fromEntries(cols.map(([k])=>[k,''])),stage:''});
- const blank=()=>({site:'',bed:'',date:'',counted:'',checked:'',english:'',source:'',rows:[makeRow()]});
+ const cols=[['name','اسم الشتلة','Plant name',42],['barcode','الباركود','Barcode',32],['pot','الوعاء والمقاس','Container',34],['height','الارتفاع الكلي (سم)','Height (cm)',10],['diameter','قطر الساق (بوصة)','Caliper (in)',10],['qty','العدد','Count',10],['notes','ملاحظات','Notes',58]];
+ const makeRow=()=>({...Object.fromEntries(cols.map(([k])=>[k,''])),stage:'',spec:'',override:''});
+ const blank=()=>({site:'',bed:'',date:'',counted:'',checked:'',english:'',source:'',group:null,rows:[makeRow()]});
  await d.stock11.ready;if(!active())return;
  const initial=d.stock11.draft?.form;
  const model=d.form9??={s:initial?JSON.parse(JSON.stringify(initial)):blank(),saving:false,last:''};
@@ -2699,7 +2699,7 @@ async function forms9(ctx){
  const allStock=data.stock.sheets.flatMap(w=>w.rows);
  const byNumber=(x,y)=>parseFloat(x)-parseFloat(y)||x.length-y.length;
  const unique=arr=>[...new Set(arr.filter(Boolean))];
- const isArea=r=>r.pot==='م² / m²';
+ const isArea=r=>r.spec==='area';
  const numPad=s=>barDigits7(s).trim().replace(/٫/g,'.').replace(/(\d)\s*(?:الى|إلى|[-–])\s*(\d)/g,'$1–$2');
  const potName=val=>{
   const v=String(val??'').trim();
@@ -2710,15 +2710,101 @@ async function forms9(ctx){
  };
  const cm=v=>{
   const s=numPad(v??'');
-  if(/^\d+(\.\d+)?\s*متر$/.test(s))return String(Math.round(parseFloat(s)*10000)/100);
+  if(/^\d+(\.\d+)?(–\d+(\.\d+)?)?\s*متر$/.test(s))return s.replace(/\s*متر$/,'').split('–').map(n=>String(Math.round(Number(n)*10000)/100)).join('–');
   return s.replace(/\s*سم$/,'');
  };
  const grade=v=>{
   const d=numPad(v??'').replace(/\s*بوصة$/,'');
   return /^\d+\.\d+$/.test(d)?String(Number(d)):d;
  };
+ // Sale dimensions come from the plant's own current group, then from the newest
+ // priced sheet that mentions it. Never merge older measurements into a preset.
+ const basis={
+  diameter:['الوعاء وقطر الساق','Container + caliper'],height:['الوعاء والطول','Container + height'],
+  pot:['الوعاء فقط','Container only'],area:['المساحة (م²)','Area (m²)'],both:['الوعاء والقطر والطول','Container + both']
+ };
+ const nameKey=v=>plain(barDigits7(v)).replace(/\s+/g,' ').replace(/^ال/,'');
+ const measureOf=r=>potName(r.pot)==='م² / m²'?'area':grade(r.size)?(cm(r.height)?'both':'diameter'):cm(r.height)?'height':r.pot?'pot':'';
+ const catalogue=new Map(),historic=new Map(),byCode=new Map();
+ data.stock.sheets.forEach((sheet,group)=>{
+  for(const r of sheet.rows){
+   if(!r.name)continue;
+   const code=barDigits7(r.barcode).trim();
+   if(code)byCode.set(code,byCode.has(code)?null:r);
+   if(group>1&&(r.price==null||r.price===''))continue;
+   const key=nameKey(r.name),spec=measureOf(r);
+   if(!key||!spec)continue;
+   const map=group<2?catalogue:historic;
+   if(!map.has(key))map.set(key,[]);
+   const list=map.get(key);
+   if(group>1&&list.length&&list[0].group!==group)continue;
+   list.push({group,spec,pot:potName(r.pot),diameter:grade(r.size),height:cm(r.height)});
+  }
+ });
+ function saleRows(name){
+  const key=nameKey(name);
+  if(!key)return [];
+  if(catalogue.has(key))return catalogue.get(key);
+  if(historic.has(key))return historic.get(key);
+  // A short common name is safe only when it resolves to one current plant.
+  const matches=[...catalogue.keys()].filter(x=>x.startsWith(key+' ')||x.split(' ')[0]+'ه'===key);
+  return matches.length===1?catalogue.get(matches[0]):[];
+ }
+ const applicable=(spec,k)=>spec===k||spec==='both';
+ function infer(r){
+  const list=saleRows(r.name);
+  const exact=list.filter(x=>x.pot===r.pot),local=list.filter(x=>x.group===s.group);
+  const candidates=unique((exact.length?exact:local.length?local:list).map(x=>x.spec));
+  return candidates.length===1?candidates[0]:'';
+ }
+ const usePot=r=>r.spec!=='area'&&(!!r.spec||saleRows(r.name).length>0);
+ const cleanSize=r=>({...r,diameter:applicable(r.spec,'diameter')?r.diameter:'',
+  height:applicable(r.spec,'height')?r.height:'',pot:r.spec==='area'?'م² / m²':usePot(r)?r.pot:''});
+ // Reopen drafts, ledgers and offline copies created before sale specs were added.
+ for(const r of s.rows){
+  const legacy=r.spec==null;
+  for(const k of [...cols.map(c=>c[0]),'stage'])r[k]=String(r[k]??'');
+  if(!Object.hasOwn(basis,r.override))r.override='';
+  if(!Object.hasOwn(basis,r.spec)){
+   r.spec=r.pot==='م² / m²'||r.area?'area':legacy&&r.diameter&&r.height?'both':
+    legacy&&r.diameter?'diameter':legacy&&r.height?'height':r.override||infer(r)||(r.pot?'pot':'');
+  }
+  Object.assign(r,cleanSize(r));
+ }
+ function changeSpec(r,next){
+  if((r.spec==='area')!==(next==='area')){
+   if(r.qty.trim()&&!confirm('تغيير الوحدة يمسح كمية هذا الصف. متابعة؟\nChanging units clears this quantity. Continue?'))return false;
+   r.qty='';r.pot=next==='area'?'م² / m²':'';
+  }
+  r.spec=next;r.area=next==='area';
+  Object.assign(r,cleanSize(r));
+  return true;
+ }
+ function modePicker(r,i){
+  const options=Object.entries(basis).map(([k,[ar,en]])=>opt(k,ar+' · '+en,r.override===k)).join('');
+  return '<label class="f9-cell f9-basis">'+label('مواصفة البيع','Sale specification')+
+   '<select data-basis aria-label="مواصفة البيع · Sale specification '+(i+1)+'">'+
+   opt('',infer(r)?'حسب الجرد · Auto':'اختر المواصفة · Choose',!r.override)+options+'</select></label>';
+ }
+ function specsFor(r,i){
+  const out=[];
+  if(usePot(r))out.push(field(cols[2],r,i));
+  if(applicable(r.spec,'diameter'))out.push(field(cols[4],r,i));
+  if(applicable(r.spec,'height'))out.push(field(cols[3],r,i));
+  return out.join('');
+ }
+ // Only refresh the affected inputs. Keep the plant field, keyboard and caret mounted.
+ function syncFields(row,r,i){
+  row.dataset.spec=r.spec||'unassigned';
+  row.querySelector('.f9-measures').innerHTML=specsFor(r,i);
+  const ask=!r.spec&&!!r.name.trim(),target=row.querySelector(ask?'.f9-ask':'.f9-adjust');
+  row.querySelector('.f9-basis')?.remove();
+  target.innerHTML=modePicker(r,i);
+  row.querySelector('.f9-qty').outerHTML=field(cols[5],r,i);
+ }
+ const summarySize=r=>[r.pot?(isArea(r)?r.pot:potText(r.pot)):'',r.diameter?r.diameter+'″':'',r.height?r.height+' cm':''].filter(Boolean).map(v=>'<bdi dir="auto">'+h(v)+'</bdi>').join(' · ');
  const primary=sourceSheets.flatMap(w=>w.rows);
- const pots=unique(allStock.filter(r=>typeof r.pot==='number').map(r=>String(r.pot))).sort(byNumber).map(potName);
+ const pots=unique(allStock.filter(r=>/^\d+$/.test(r.pot)).map(r=>String(r.pot))).sort(byNumber).map(potName);
  const bags=unique(allStock.filter(r=>/كيس/.test(r.pot)&&/لتر/.test(r.pot)).map(r=>potName(r.pot))).sort((a,b)=>Number(a.match(/\d+/)[0])-Number(b.match(/\d+/)[0]));
  const primaryPot=unique(primary.map(r=>potName(r.pot))).filter(v=>!v.includes('²'));
  const mainGrades=unique(primary.map(r=>grade(r.size))).sort(byNumber);
@@ -2731,43 +2817,54 @@ async function forms9(ctx){
  const opt=(v,t,selected)=>`<option value="${h(v)}"${selected?' selected':''}>${h(t)}</option>`;
  const optGroup=(title,list,sel,fmt=String)=>list.length?' <optgroup label="'+h(title)+'">'+list.map(v=>opt(v,fmt(v),sel===v)).join('')+'</optgroup>':'';
  function choiceField(k,ar,en,value,i,len){
-  const sel=value||'',other=sel!==''&&!choices[k].includes(sel);
+  const sel=value||'';
+  const rec=s.rows[i],list=k==='stage'?[]:saleRows(rec.name);
+  const matches=x=>x.spec===rec.spec&&(!rec.pot||k==='pot'||x.pot===rec.pot);
+  let known=list.filter(matches);
+  if(!known.length&&rec.override&&k!=='stage')known=(historic.get(nameKey(rec.name))||[]).filter(matches);
+  const common=unique(known.map(x=>x[k])).filter(v=>v!=='م² / m²');
+  const rest=list=>list.filter(v=>!common.includes(v));
+  const other=sel!==''&&!choices[k].includes(sel)&&!common.includes(sel);
   const tag=ar+' / '+en+' · '+(i+1);
-  const html=k==='pot'?
-    optGroup('الأكثر استخداما · Common',primaryPot,sel,potText)+
-    optGroup('مراكن · Pots',pots.filter(v=>!primaryPot.includes(v)),sel,potText)+
-    optGroup('أكياس · Bags',bags.filter(v=>!primaryPot.includes(v)),sel,potText)+
-    optGroup('مساحة · Area',['م² / m²'],sel):
-    choices[k].map(v=>opt(v,v,sel===v)).join('');
+  const html=optGroup('مقاسات الصنف · Plant sizes',common,sel,k==='pot'?potText:String)+(k==='pot'?
+    optGroup('الأكثر استخداما · Common',rest(primaryPot),sel,potText)+
+    optGroup('مراكن · Pots',rest(pots.filter(v=>!primaryPot.includes(v))),sel,potText)+
+    optGroup('أكياس · Bags',rest(bags.filter(v=>!primaryPot.includes(v))),sel,potText):
+    rest(choices[k]).map(v=>opt(v,v,sel===v)).join(''));
   return `<div class="f9-cell f9-${k}">${label(ar,en)}<select aria-label="${h(tag)}" data-input9="${k}" dir="${['height','diameter'].includes(k)?'ltr':'rtl'}">
     ${opt('','—',!sel)}${html}${k==='stage'?'':opt('_',alt(k),other)}</select>
     ${k==='stage'?'':`<input data-free="${k}" autocomplete="off" aria-label="${h(alt(k))} · ${i+1}" placeholder="${h(alt(k))}" maxlength="${len}" dir="auto" value="${other?h(sel):''}" ${other?'':'hidden'}>`}</div>`;
  }
  function chooseValue(e){
-  const el=e.target,k=el.dataset.input9;if(!k||el.tagName!=='SELECT')return;
-  const row=el.closest('[data-idx]');if(!row)return;
-  const r=s.rows[+row.dataset.idx],custom=el.parentNode.querySelector('[data-free]'),oldArea=isArea(r);
-  if(custom){custom.hidden=el.value!=='_';if(el.value==='_')custom.focus()}
-  const next=el.value==='_'?custom.value.trim():el.value;
-  if(k==='pot'&&oldArea!==isArea({pot:next})&&r.qty.trim()){
-   if(!confirm('تغيير وحدة القياس يمسح الكمية في هذا الصف. متابعة؟\nChanging units clears this quantity. Continue?')){
-    el.value=choices.pot.includes(r.pot)||!r.pot?r.pot:'_';custom.hidden=el.value!=='_';return;
-   }
-   r.qty='';row.querySelector('[data-input9="qty"]').value='';
+  const el=e.target,row=el.closest('[data-idx]');
+  if(!row)return;
+  const i=+row.dataset.idx,r=s.rows[i];
+  if(el.hasAttribute('data-basis')){
+   const before=r.override;
+   if(!changeSpec(r,el.value||infer(r))){el.value=before;return}
+   r.override=el.value;syncFields(row,r,i);dirty();return;
   }
-  r[k]=next;
-  if(k==='pot'&&oldArea!==isArea(r)){
-   row.querySelector('.f9-qty').outerHTML=field(cols[5],r,+row.dataset.idx);
+  const k=el.dataset.input9;if(!k||el.tagName!=='SELECT')return;
+  const custom=el.parentNode.querySelector('[data-free]');
+  if(custom){custom.hidden=el.value!=='_';if(el.value==='_')custom.focus()}
+  const value=el.value==='_'?custom.value.trim():el.value;
+  r[k]=value;
+  if(k==='pot'&&!r.override){
+   const next=infer(r);
+   if(next!==r.spec){changeSpec(r,next);syncFields(row,r,i)}
+   else for(const col of [cols[3],cols[4]]){
+    const cell=row.querySelector('.f9-'+col[0]);
+    if(cell)cell.outerHTML=field(col,r,i);
+   }
   }
   dirty();
  }
-
  function field([k,ar,en,len],rec,i){
   if(k==='qty'&&isArea(rec)){ar='المساحة (م²)';en='Area (m²)'}
   if(choices[k])return choiceField(k,ar,en,rec[k],i,len);
   const numeric=['height','diameter','qty'].includes(k),left=numeric||k==='date'||k==='barcode';
   const a11y=ar+' / '+en+(i!=null?' · '+(i+1):'');
-  return `<label class="f9-cell f9-${k}">${label(ar,en)}<input aria-label="${a11y}" type="${k==='date'?'date':'text'}" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="${len}" dir="${left?'ltr':'auto'}" data-input9="${k}" ${numeric?'inputmode="'+(k==='qty'&&!isArea(rec)?'numeric':'decimal')+'"':''} ${k==='name'?'list="plants9"':''} value="${h(rec[k])}"></label>`;
+  return `<label class="f9-cell f9-${k}">${label(ar,en)}<input aria-label="${a11y}" type="${k==='date'?'date':'text'}" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="${len}" dir="${left?'ltr':'auto'}" data-input9="${k}" ${numeric?'inputmode="'+(k==='qty'&&!isArea(rec)?'numeric':'decimal')+'"':''} ${k==='name'?'list="plants9" placeholder="اختر أو اكتب الصنف"':''} value="${h(rec[k])}"></label>`;
  }
  const rowHasInfo=r=>!!r.stage||cols.some(([k])=>r[k].trim()!=='');
 
@@ -2775,13 +2872,23 @@ async function forms9(ctx){
   const id=i+1,n=`<span class="f9-num"><bdi>${id}</bdi></span>`;
   const edit=`<button type="button" data-modify="${i}" class="g10-edit" aria-label="تعديل المقاس · Edit size ${id}">${glyph('Tag')}${label('تعديل','Edit')}</button>`;
   const desc=`<button type="button" data-modify="${i}" class="g10-description">
-   <strong>${h(r.name)}</strong><span>${[r.pot?(isArea(r)?r.pot:potText(r.pot)):'',r.diameter?r.diameter+'″':'',r.height?r.height+' cm':'',r.stage].filter(Boolean).map(v=>'<bdi dir="auto">'+h(v)+'</bdi>').join(' · ')}</span></button>`;
+   <strong>${h(r.name)}</strong><span>${[summarySize(r),h(r.stage)].filter(Boolean).join(' · ')}</span></button>`;
   if(r.folded)return `<div class="f9-entry g10-compact" data-idx="${i}">${n}${desc}${field(cols[5],r,i)}${edit}</div>`;
-  return `<div class="f9-entry" data-idx="${i}">${n}${cols.map(c=>field(c,r,i)).join('')}
-    <button type="button" class="f9-remove" aria-label="حذف الصف / Remove row ${id}" title="حذف الصف / Remove row" data-remove9="${i}">×</button>
-    <div class="g10-extra">${choiceField('stage','حالة النمو','Growth status',r.stage,i,40)}
+  const ask=!r.spec&&!!r.name.trim();
+  return `<div class="f9-entry f9-adaptive" data-idx="${i}" data-spec="${r.spec||'unassigned'}">
+   ${n}${field(cols[0],r,i)}
+   <div class="f9-measures">${specsFor(r,i)}</div><div class="f9-ask">${ask?modePicker(r,i):''}</div>
+   ${field(cols[5],r,i)}
+   <button type="button" class="f9-remove" aria-label="حذف الصف / Remove row ${id}" title="حذف الصف / Remove row" data-remove9="${i}">×</button>
+   <div class="g10-extra">
     <button type="button" class="g10-split" data-split="${i}">+ ${label('مقاس آخر للصنف','Add another size')}</button>
-    ${s.source?`<button type="button" data-close-row="${i}" class="g10-close">${glyph('Check')}${label('تم','Done')}</button>`:''}</div></div>`;
+    <button type="button" class="f9-more" data-more9="${i}" aria-expanded="${!!r.more}" aria-controls="details9-${i}">${ic('down')}${label('تفاصيل إضافية','More options')}</button>
+    ${s.source?`<button type="button" data-close-row="${i}" class="g10-close">${glyph('Check')}${label('تم','Done')}</button>`:''}
+   </div>
+   <div id="details9-${i}" class="f9-details" ${r.more?'':'hidden'}>
+    <div class="f9-adjust">${ask?'':modePicker(r,i)}</div>${field(cols[1],r,i)}
+    ${choiceField('stage','حالة النمو','Growth status',r.stage,i,40)}${field(cols[6],r,i)}
+   </div></div>`;
  }
  function expand10(i){
   if(!s.rows[i].folded)return;
@@ -2790,6 +2897,10 @@ async function forms9(ctx){
  function rowAction(e){
   const b=e.target.closest('button');if(!b)return false;
   const q=b.dataset;
+  if(q.more9!=null){
+   const r=s.rows[+q.more9];r.more=!r.more;
+   b.setAttribute('aria-expanded',String(r.more));$('#details9-'+q.more9).hidden=!r.more;return true;
+  }
   if(q.modify!=null){expand10(+q.modify);return true}
   if(q.closeRow!=null){
    const i=+q.closeRow,r=s.rows[i];
@@ -2799,10 +2910,10 @@ async function forms9(ctx){
   if(q.split!=null){
    const i=+q.split,r=s.rows[i];
    if(!r.name.trim()){rows.children[i].querySelector('[data-input9="name"]').focus();return true}
-   const next={...makeRow(),name:r.name};
+   const next={...makeRow(),name:r.name,spec:r.spec,override:r.override,pot:isArea(r)?r.pot:''};
    s.rows.splice(i+1,0,next);
    if(s.source)r.folded=true;
-   redraw();dirty();rows.children[i+1].querySelector('[data-input9="pot"]').focus();return true;
+   redraw();dirty();rows.children[i+1].querySelector('[data-input9="pot"],.f9-ask [data-basis],[data-input9="qty"]').focus();return true;
   }
   return false;
  }
@@ -2843,7 +2954,7 @@ async function forms9(ctx){
     </div>
    </div>
    <div class="g10-preset">
-    <button type="button" id="from10">${glyph('ListFilter')}${label('طباعة من آخر جرد','Print from last inventory')}${ic('arr')}</button>
+    <button type="button" id="from10">${glyph('ListFilter')}${label('العد من آخر جرد أو طباعته','Count or print from last inventory')}${ic('arr')}</button>
     <span>${label('الأسماء والمقاسات جاهزة والعدد فارغ','Names and sizes only. Counts left blank.')}</span>
    </div>
    <div class="mv11-line mv11-formline">${networkBar11()}<button type="button" id="nextQty11" title="الانتقال إلى العدد الفارغ التالي" hidden><bdi dir="ltr"></bdi> التالي</button><button type="button" class="d7-text" data-tab="12">حركة المخزون ${ic('arr')}</button></div>
@@ -2854,7 +2965,6 @@ async function forms9(ctx){
     <div class="f9-meta">${meta.map(m=>field(m,s)).join('')}</div>
     <datalist id="plants9">${names.map(n=>`<option value="${h(n)}"></option>`).join('')}</datalist>
     <div class="f9-grid">
-     <div class="f9-head" aria-hidden="true"><span>#</span>${cols.map(([k,a,b])=>label(a,b)).join('')}<span></span></div>
      <div id="rows9"></div>
     </div>
     <div class="f9-line"><button type="button" id="add9"><span aria-hidden="true">+</span>${label('إضافة صف','Add row')}</button>
@@ -2868,7 +2978,7 @@ async function forms9(ctx){
  const rows=$('#rows9'),notice=$('#notice9'),save=$('#save9'),paper=$('#paper9'),form=$('#count9');
  const clean=()=>({
   ...Object.fromEntries([...meta,...sign].map(([k])=>[k,s[k].trim()])),
-  source:s.source,english:s.english,rows:s.rows.filter(rowHasInfo).map(r=>({...Object.fromEntries(cols.map(([k])=>[k,r[k].trim()])),stage:r.stage||'',area:isArea(r)}))
+  source:s.source,english:s.english,rows:s.rows.filter(rowHasInfo).map(cleanSize).map(r=>({...Object.fromEntries(cols.map(([k])=>[k,r[k].trim()])),spec:r.spec,stage:r.stage||'',area:isArea(r)}))
  });
  const legalCount=(v,area=false)=>!v.trim()||(area?/^\d{1,10}(?:\.\d{1,4})?$/:/^\d{1,10}$/).test(v.trim());
  function summary(){
@@ -2907,7 +3017,32 @@ async function forms9(ctx){
    const v=barDigits7(t.value).replace(/٫/g,'.');
    if(v!==t.value){const a=t.selectionStart;t.value=v;t.setSelectionRange(a,a)}
   }
-  rec[k]=t.value;
+  if(k==='name'){
+   const previous=rec.name,changed=nameKey(previous)!==nameKey(t.value);
+   rec.name=t.value;
+   if(changed){
+    const next=infer({...rec,pot:''});
+    if(!changeSpec(rec,next)){t.value=rec.name=previous;return}
+    if(next!=='area')rec.pot='';
+    rec.override='';rec.diameter='';rec.height='';
+    syncFields(row,rec,+row.dataset.idx);
+   }
+  }else{
+   rec[k]=t.value;
+   if(k==='pot'&&!rec.override&&rec.pot){
+    const next=infer(rec);
+    if(next!==rec.spec){changeSpec(rec,next);syncFields(row,rec,+row.dataset.idx)}
+   }
+   if(k==='barcode'&&!rec.name.trim()&&byCode.has(rec.barcode.trim())){
+    const hit=byCode.get(rec.barcode.trim());
+    if(hit&&changeSpec(rec,measureOf(hit))){
+     Object.assign(rec,{name:String(hit.name),pot:potName(hit.pot),height:cm(hit.height),diameter:grade(hit.size),override:''});
+     Object.assign(rec,cleanSize(rec));
+     row.querySelector('[data-input9="name"]').value=rec.name;
+     syncFields(row,rec,+row.dataset.idx);
+    }
+   }
+  }
   if(k==='qty')t.setAttribute('aria-invalid',String(!legalCount(rec[k],isArea(rec))));
   dirty();
  };
@@ -2927,7 +3062,7 @@ async function forms9(ctx){
     return;
   }
   if(row&&key==='barcode'){row.querySelector('[data-input9="qty"]').focus();return}
-  const inputs=Array.from(form.querySelectorAll('input:not([hidden]),select'));
+  const inputs=Array.from(form.querySelectorAll('input,select')).filter(f=>!f.closest('[hidden]'));
   inputs[inputs.indexOf(e.target)+1]?.focus();
  };
  rows.onclick=e=>{
@@ -2950,6 +3085,11 @@ async function forms9(ctx){
  function isValid(archive=false){
   for(const [i,r] of s.rows.entries()){
    if(!rowHasInfo(r))continue;
+   if(archive&&r.name.trim()&&!r.spec){
+    expand10(i);
+    status('الصف '+(i+1)+' · اختر مواصفة البيع لهذا الصنف.','Row '+(i+1)+' · Choose the sale specification.',true);
+    rows.children[i].querySelector('[data-basis]').focus();return false;
+   }
    const error=!legalCount(r.qty,isArea(r))?isArea(r)?['qty','أدخل المساحة بالمتر المربع.','Enter area in square metres.']:['qty','أدخل عددا صحيحا من 0 فأكثر.','Use a whole number of 0 or more.']:
     archive&&!r.name.trim()&&!r.barcode.trim()?['name','أدخل اسم الشتلة أو الباركود.','Enter a plant name or barcode.']:null;
    if(error){
@@ -2998,30 +3138,14 @@ async function forms9(ctx){
  d.onForm9=()=>{if(active())summary()};
  function standardPrint(){
   if(!active())return;
-  const o=clean();if(o.source)return prefilledPaper(o);const pages=Math.max(1,Math.ceil(o.rows.length/14));
-  const block=([k,a,b])=>`<div>${label(a,b)}<bdi dir="${k==='date'?'ltr':'auto'}">${h(o[k])}</bdi></div>`;
-  paper.innerHTML=Array.from({length:pages},(_,p)=>`<section class="f9-sheet" dir="rtl">
-   <div class="f9-paper-title"><div><canvas width="180" height="180"></canvas>${label('مشاتل النسيم','Al Naseem Nurseries')}</div>
-   <h2>${title9}</h2><div class="f9-page">${label('الصفحة','Page')}<bdi dir="ltr">${p+1} / ${pages}</bdi></div></div>
-   <div class="f9-paper-meta">${meta.map(block).join('')}</div>
-   <table><colgroup>${[4,20,18,10,9,10,9,20].map(n=>'<col style="width:'+n+'%">').join('')}</colgroup>
-   <thead><tr><th>#</th>${cols.map(([k,a,b])=>'<th>'+label(a,b)+'</th>').join('')}</tr></thead>
-   <tbody>${Array.from({length:14},(_,j)=>{
-    const i=p*14+j,r={...o.rows[i]};if(r.stage)r.notes=[r.stage,r.notes].filter(Boolean).join(' · ');if(r.area&&r.qty)r.qty+=' m²';
-    return '<tr><th scope="row">'+(i+1)+'</th>'+cols.map(([k])=>`<td class="f9-p-${k}"><bdi class="${(r[k]?.length||0)>(k==='notes'||k==='name'?32:k==='barcode'?17:8)?'f9-long':''}" dir="${['barcode','qty','height','diameter'].includes(k)?'ltr':'auto'}">${h(r[k])}</bdi></td>`).join('')+'</tr>';
-   }).join('')}</tbody></table>
-   <div class="f9-guidance">${instruction}</div>
-   <div class="f9-paper-sign">${sign.map(block).join('')}</div>
-  </section>`).join('');
-  const logo=document.querySelector('#app .mast .brand img');
-  if(logo?.naturalWidth)paper.querySelectorAll('canvas').forEach(c=>c.getContext('2d').drawImage(logo,0,0,c.width,c.height));
+  prefilledPaper(clean());
  }
 
  const sourceTitles=[['الشجيرات والغطاء الأرضي والصباريات','Shrubs, ground cover & cacti'],['شتلات جميع المزارع','All farms · Trees and plants']];
  const stamp=w=>w.update.replace(/^آخر (?:تحديث|تعديل)\s*/,'').replace(/\s+-\s+/,' ').replace('اغسطس','أغسطس').replace('اكتوبر','أكتوبر');
  const sizes=w=>w.rows.map(r=>{
   // Only transfer identification and measurement fields, never old counts, prices or notes.
-  const row={...makeRow(),name:String(r.name??''),pot:potName(r.pot),height:cm(r.height),diameter:grade(r.size),folded:true};
+  const row=cleanSize({...makeRow(),name:String(r.name??''),pot:potName(r.pot),height:cm(r.height),diameter:grade(r.size),spec:measureOf(r),folded:true});
   return {...row,area:isArea(row)};
  });
  let printPreset=null;
@@ -3034,7 +3158,7 @@ async function forms9(ctx){
   const packs=[],groups=[];
   let seq=0,tone=false;
   for(const row of o.rows){
-   if(!groups.length||groups.at(-1)[0].name!==row.name){groups.push([]);tone=!tone}
+   if(!o.source||!groups.length||groups.at(-1)[0].name!==row.name){groups.push([]);tone=!tone}
    groups.at(-1).push({...row,num:++seq,tone});
   }
   let pack=[];
@@ -3044,39 +3168,38 @@ async function forms9(ctx){
   }
   if(pack.length||!packs.length)packs.push(pack);
   const head=([k,a,b])=>`<div>${label(a,b)}<bdi dir="${k==='date'?'ltr':'auto'}">${h(o[k])}</bdi></div>`;
-  const useBar=o.rows.some(r=>r.barcode),useDia=o.rows.some(r=>r.diameter);
+  const useBar=!o.rows.length||o.rows.some(r=>r.barcode);
   const printColumns=part=>[
-   ['name','اسم الشتلة','Plant name',useBar?22:28],
+   ['name','اسم الشتلة','Plant name',useBar?22:26],
    ...(useBar?[['barcode','الباركود','Barcode',17]]:[]),
-   ['pot','الوعاء والمقاس','Container',useBar?15:19],
-   ...(useDia?[['diameter','قطر الساق','Caliper (in)',12]]:[]),
-   ...(part.some(r=>r.height)?[['height','الطول','Height (cm)',12]]:[]),
-   ['qty',o.rows.some(r=>r.area)?'الكمية الفعلية':'العدد الفعلي',o.rows.some(r=>r.area)?'Actual qty':'Actual count',useBar?14:17],
-   ['notes','ملاحظات','Notes',17]
+   ['spec','مواصفات البيع','Sale specifications',useBar?29:34],
+   ['qty',part.some(r=>r.area)?'الكمية الفعلية':'العدد الفعلي',part.some(r=>r.area)?'Actual qty':'Actual count',useBar?14:17],
+   ['notes','ملاحظات','Notes',19]
   ];
   const fmt=(r,k)=>{
-   if(!r)return '';
    const v=r[k]||'';
-   if(k==='pot'){
-    if(r.area)return '<b>م² / m²</b>';
-    if(/^مركن \d+$/.test(v))return `<span>مركن · Pot</span> <bdi dir="ltr">${h(v.slice(5))}</bdi>`;
-    if(/^كيس \d+ لتر$/.test(v))return `<span>كيس · Bag</span> <bdi dir="ltr">${v.match(/\d+/)[0]} L</bdi>`;
+   if(k==='spec'){
+    if(r.area)return '<b>المساحة · Area (m²)</b>';
+    const pot=r.pot||'';
+    const container=/^مركن \d+$/.test(pot)?`مركن · Pot <bdi dir="ltr">${h(pot.slice(5))}</bdi>`:
+      /^كيس \d+ لتر$/.test(pot)?`كيس · Bag <bdi dir="ltr">${pot.match(/\d+/)[0]} L</bdi>`:h(pot);
+    const dims=[r.diameter?h(r.diameter)+'″':'',r.height?h(r.height)+' cm':''].filter(Boolean);
+    return [container,dims.length?'<bdi dir="ltr"><b>'+dims.join(' · ')+'</b></bdi>':''].filter(Boolean).join(' · ');
    }
    if(k==='notes')return [r.stage,v].filter(Boolean).map(t=>'<span>'+h(t)+'</span>').join(' · ');
-   if(k==='diameter'&&v)return '<bdi dir="ltr">'+h(v)+'″</bdi>';
-   if(k==='qty'&&r.area&&v)return '<bdi dir="ltr">'+h(v)+'</bdi><small>m²</small>';
-   return `<bdi dir="${['barcode','qty','height'].includes(k)?'ltr':'auto'}" class="${v.length>30?'f9-long':''}">${h(v)}</bdi>`;
+   if(k==='qty'&&r.area)return `<bdi dir="ltr">${h(v)}</bdi> <small>m²</small>`;
+   return `<bdi dir="${['barcode','qty'].includes(k)?'ltr':'auto'}" class="${v.length>30?'f9-long':''}">${h(v)}</bdi>`;
   };
   paper.innerHTML=packs.map((part,p)=>{const columns=printColumns(part);return `<section class="f9-sheet g10-paper" dir="rtl">
    <div class="f9-paper-title"><div><canvas width="180" height="180"></canvas>${label('مشاتل النسيم','Al Naseem Nurseries')}</div>
    <h2>${label('جرد النباتات','Plant inventory')}</h2><div class="f9-page">${label('الصفحة','Page')}<bdi dir="ltr">${p+1} / ${packs.length}</bdi></div></div>
-   <div class="g10-reference"><span>مرجع المقاسات · ${h(o.source)}</span><span dir="ltr" lang="en">${h(o.english||'')}</span></div>
+   ${o.source?`<div class="g10-reference"><span>مرجع المقاسات · ${h(o.source)}</span><span dir="ltr" lang="en">${h(o.english||'')}</span></div>`:''}
    <div class="f9-paper-meta">${meta.map(head).join('')}</div>
    <table><colgroup><col style="width:5%">${columns.map(c=>`<col style="width:${c[3]*95/columns.reduce((n,v)=>n+v[3],0)}%">`).join('')}</colgroup>
     <thead><tr><th>#</th>${columns.map(([k,a,b])=>`<th class="p10-${k}">${label(a,b)}</th>`).join('')}</tr></thead>
-    <tbody>${part.map(r=>`<tr class="${r.tone?'g10-toned':''}"><th scope="row">${r.num}</th>${columns.map(([k])=>`<td class="p10-${k}">${fmt(r,k)}</td>`).join('')}</tr>`).join('')}
-    <tr class="g10-spare"><th>+</th>${columns.map(([k])=>`<td class="p10-${k}"></td>`).join('')}</tr></tbody></table>
-   <div class="f9-guidance">${label('عد كل نبتة مرة حسب مقاسها الحالي. أضف المقاس غير المدرج في صف (+). اكتب 0 للمقاس غير الموجود.','Count each plant once at its current size. Add any missing size in the (+) row. Write 0 if none.')}</div>
+    <tbody>${(o.source?part:Array.from({length:14},(_,i)=>part[i]||{num:p*14+i+1})).map(r=>`<tr class="${r.tone?'g10-toned':''}"><th scope="row">${r.num}</th>${columns.map(([k])=>`<td class="p10-${k}">${fmt(r,k)}</td>`).join('')}</tr>`).join('')}
+    ${o.source?`<tr class="g10-spare"><th>+</th>${columns.map(([k])=>`<td class="p10-${k}"></td>`).join('')}</tr>`:''}</tbody></table>
+   <div class="f9-guidance">${o.source?label('عد كل نبتة مرة حسب مقاسها الحالي. أضف المقاس غير المدرج في صف (+). اكتب 0 للمقاس غير الموجود.','Count each plant once at its current size. Add any missing size in the (+) row. Write 0 if none.'):instruction}</div>
    <div class="f9-paper-sign">${sign.map(head).join('')}</div>
   </section>`}).join('');
   const img=document.querySelector('#app .mast .brand img');
@@ -3084,7 +3207,7 @@ async function forms9(ctx){
  }
  $('#from10').onclick=()=>{
   if(model.saving)return;
-  const dialog=modal7(ctx,'طباعة من آخر جرد',`<div class="g10-setup">
+  const dialog=modal7(ctx,'العد من آخر جرد أو طباعته',`<div class="g10-setup">
    <div class="g10-groups" role="group" aria-label="مجموعة الجرد / Inventory group">
    ${sourceSheets.map((w,i)=>`<button data-source10="${i}" type="button" aria-pressed="${i===0}"><span>${glyph(i?'Trees':'Sprout')}<b>${h(stamp(w))}</b></span>${label(...sourceTitles[i])}</button>`).join('')}</div>
    <div class="g10-filters" id="filters10"></div>
@@ -3097,18 +3220,22 @@ async function forms9(ctx){
   function group(i){
    chosen=i;rawRows=sizes(sourceSheets[i]);
    dialog.querySelectorAll('[data-source10]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.source10===i)));
-   const filter=(k,a,b,list,fmt=String)=>`<label>${label(a,b)}<select data-filter10="${k}"><option value="">الكل · All</option>${list.map(v=>opt(v,fmt(v),false)).join('')}</select></label>`;
-   const values=k=>unique(rawRows.map(r=>r[k]));
-   q('#filters10').innerHTML=filter('name','الصنف','Plant',values('name').sort((a,b)=>a.localeCompare(b,'ar')))+
+   setFilters('');refresh();
+  }
+  function setFilters(name){
+   const part=rawRows.filter(r=>!name||r.name===name);
+   const filter=(k,a,b,list,fmt=String)=>list.length?`<label>${label(a,b)}<select data-filter10="${k}"><option value="">الكل · All</option>${list.map(v=>opt(v,fmt(v),k==='name'&&v===name)).join('')}</select></label>`:'';
+   const values=k=>unique(part.filter(r=>!r.area).map(r=>r[k]));
+   q('#filters10').innerHTML=filter('name','الصنف','Plant',unique(rawRows.map(r=>r.name)).sort((a,b)=>a.localeCompare(b,'ar')))+
       filter('pot','الوعاء','Container',values('pot'),potText)+
-      (i===1?filter('diameter','البوصة','Caliper (in)',values('diameter').sort(byNumber)):filter('height','الطول (سم)','Height (cm)',values('height').sort(byNumber)));
-   refresh();
+      filter('diameter','قطر الساق','Caliper (in)',values('diameter').sort(byNumber))+
+      (name||!chosen?filter('height','الارتفاع (سم)','Height (cm)',values('height').sort(byNumber)):'');
   }
   function preview(){
    const slice=selected.slice(previewPage*5,previewPage*5+5);
    const pages=Math.ceil(selected.length/5);
-   q('#preview10').innerHTML=selected.length?`<table><thead><tr><th>${label('اسم الشتلة','Plant')}</th><th>${label('الوعاء','Container')}</th><th>${chosen?label('البوصة','Caliper (in)'):label('الطول (سم)','Height (cm)')}</th><th>${chosen?label('العدد','Count'):label('الكمية','Qty')}</th></tr></thead>
-    <tbody>${slice.map(r=>`<tr><td>${h(r.name)}</td><td>${h(r.pot)}</td><td dir="ltr">${h(chosen?r.diameter:r.height)}</td><td></td></tr>`).join('')}</tbody></table>
+   q('#preview10').innerHTML=selected.length?`<table><thead><tr><th>${label('اسم الشتلة','Plant')}</th><th>${label('مواصفات البيع','Sale specifications')}</th><th>${label('الكمية','Qty')}</th></tr></thead>
+    <tbody>${slice.map(r=>`<tr><td>${h(r.name)}</td><td>${summarySize(r)}</td><td>${r.area?'m²':''}</td></tr>`).join('')}</tbody></table>
     ${pages>1?`<div class="g10-page"><button data-step10="-1" ${previewPage===0?'disabled':''}>السابق</button><bdi dir="ltr">${previewPage*5+1} – ${previewPage*5+slice.length} / ${selected.length}</bdi><button data-step10="1" ${previewPage+1===pages?'disabled':''}>التالي</button></div>`:''}`:'<div class="d7-empty">لا توجد بنود مطابقة · No matches</div>';
   }
   function refresh(){
@@ -3125,10 +3252,10 @@ async function forms9(ctx){
    if(btn.dataset.source10!=null)group(+btn.dataset.source10);
    if(btn.dataset.step10){previewPage+=+btn.dataset.step10;preview()}
   };
-  q('#filters10').onchange=refresh;
+  q('#filters10').onchange=e=>{if(e.target.dataset.filter10==='name')setFilters(e.target.value);refresh()};
   const pack=()=>({
    ...Object.fromEntries(meta.map(([k])=>[k,s[k].trim()])),counted:s.counted.trim(),checked:s.checked.trim(),
-   source:sourceTitles[chosen][0]+' · '+stamp(sourceSheets[chosen]),english:sourceTitles[chosen][1],
+   group:chosen,source:sourceTitles[chosen][0]+' · '+stamp(sourceSheets[chosen]),english:sourceTitles[chosen][1],
    rows:selected.map(r=>({...r}))
   });
   q('#blankPrint10').onclick=()=>{
@@ -3247,34 +3374,59 @@ function inventoryBook9(s){
  const row=(i,height,cells)=>`<row r="${i}" ht="${height}" customHeight="1">${cells}</row>`;
  const iso=String(s.date||''),ms=Date.parse(iso+'T00:00:00Z');
  const date=Number.isFinite(ms)&&iso>='1900-03-01'&&new Date(ms).toISOString().slice(0,10)===iso?ms/86400000+25569:iso;
- const columns='ABCDEFGHI',headers=['#','اسم الشتلة\nPlant name','الباركود\nBarcode','الوعاء والمقاس\nContainer / size','الطول (سم)\nHeight (cm)','قطر الساق (بوصة)\nStem Ø (in)','العدد\nCount','ملاحظات\nNotes','حالة النمو\nGrowth status'];
- const meta=(i,a,b,c,d)=>row(i,32,cell('A'+i,a,2)+cell('C'+i,b)+cell('E'+i,c,2)+cell('G'+i,d));
+ const columns='ABCDEFGHI',headers=['#','اسم الشتلة\nPlant name','الباركود\nBarcode','الوعاء والمقاس\nContainer / size','الارتفاع (سم)\nHeight (cm)','قطر الساق (بوصة)\nStem Ø (in)','العدد\nCount','ملاحظات\nNotes','حالة النمو\nGrowth status'];
+ const areaLabel='م² / m²',dynamicUnit=s.options?.pot?.includes(areaLabel);
+ const areaOf=r=>r.spec==='area'||r.area||r.pot===areaLabel;
+ const uses=(r,key)=>!areaOf(r)&&(!r.spec||r.spec==='both'||r.spec===key);
+ const showHeight=!rows.length||rows.some(r=>uses(r,'height'));
+ const showDiameter=!rows.length||rows.some(r=>uses(r,'diameter'));
+ if(rows.some(areaOf)){
+  headers[3]='الوعاء أو الوحدة\nContainer / unit';
+  headers[6]=rows.every(areaOf)?'المساحة (م²)\nArea (m²)':'الكمية\nQty';
+ }
+ // Keep merged headings anchored in visible columns when E or F is hidden.
+ const meta=(i,a,b,c,d)=>row(i,32,cell('A'+i,a,2)+cell('C'+i,b)+cell('D'+i,c,2)+cell('G'+i,d));
  const source=String(s.source||'').trim();
- let content=row(1,source?52:38,cell('A1','جرد النباتات | Plant inventory'+(source?'\n'+source:''),source?9:1)+cell('F1','التاريخ\nDate',2)+cell('H1',date,6))+
+ let content=row(1,source?52:38,cell('A1','جرد النباتات | Plant inventory'+(source?'\n'+source:''),source?9:1)+cell('G1','التاريخ\nDate',2)+cell('H1',date,6))+
   meta(2,'الموقع\nSite',s.site,'الحوض أو القسم\nBed or section',s.bed)+
   meta(3,'القائم بالجرد\nCounted by',s.counted,'المراجع\nChecked by',s.checked)+
   row(4,40,headers.map((v,j)=>cell(columns[j]+'4',v,4)).join(''));
- const areaLabel='م² / m²',dynamicUnit=s.options?.pot?.includes(areaLabel);
  const parts={},breaks=[],validations=[],definitions=[],whole=[],decimal=[];
+ const available={D:[],E:[],F:[],I:[]};
  for(let i=0;i<n;i++){
   const r=rows[i]||{},index=i+5;
+  const area=areaOf(r),height=showHeight&&uses(r,'height'),diameter=showDiameter&&uses(r,'diameter');
+  if(!area)available.D.push(index);
+  if(height)available.E.push(index);
+  if(diameter)available.F.push(index);
+  available.I.push(index);
   const q=String(r.qty??'').trim().replace(/[٠-٩۰-۹]/g,t=>String(t.charCodeAt(0)&15)).replace('٫','.');
-  if(q&&(!(r.area?/^(?:\d+\.?\d*|\.\d+)$/:/^\d+$/).test(q)||q.replace('.','').length>15))throw RangeError('invalid-count');
-  (r.area?decimal:whole).push(index);
-  const values=[i+1,r.name,r.barcode==null?'':String(r.barcode),r.area?areaLabel:r.pot,r.height,r.diameter,q===''?'':Number(q),r.notes,r.stage];
-  content+=row(index,35,values.map((v,j)=>cell(columns[j]+index,v,[2,3,5,3,3,3,dynamicUnit?10:r.area?8:7,3,3][j])).join(''));
+  if(q&&(!(area?/^(?:\d+\.?\d*|\.\d+)$/:/^\d+$/).test(q)||q.replace('.','').length>15))throw RangeError('invalid-count');
+  (area?decimal:whole).push(index);
+  const values=[i+1,r.name,r.barcode==null?'':String(r.barcode),area?areaLabel:r.pot,height?r.height:'',diameter?r.diameter:'',q===''?'':Number(q),r.notes,r.stage];
+  const styles=[2,3,5,3,height?3:11,diameter?3:11,dynamicUnit?10:area?8:7,3,3];
+  content+=row(index,35,values.map((v,j)=>cell(columns[j]+index,v,styles[j])).join(''));
   if(i&&i%14===0)breaks.push(`<brk id="${i+4}" min="0" max="16383" man="1"/>`);
  }
  // Excel uses workbook-scoped names to reference lists on a second sheet.
+ const refs=(col,numbers)=>{
+  const ranges=[];
+  for(let i=0;i<numbers.length;i++){
+   const a=numbers[i];
+   while(numbers[i+1]===numbers[i]+1)i++;
+   ranges.push(col+a+(a===numbers[i]?'':':'+col+numbers[i]));
+  }
+  return ranges.join(' ');
+ };
  const lists=[['D','pot','Containers'],['E','height','Heights'],['F','diameter','Calipers'],['I','stage','Stages']].map(([col,key,name])=>({
   col,name:'Choices_'+name,values:[...new Set((s.options?.[key]||[]).map(v=>String(v??'').trim()).filter(Boolean))]
- })).filter(l=>l.values.length);
+ })).filter(l=>l.values.length&&available[l.col].length);
  const hasLists=lists.length>0;
  if(hasLists){
   lists.forEach(({name,col,values},j)=>{
    const c=columns[j];
    definitions.push(`<definedName name="${name}">'الخيارات'!$${c}$2:$${c}$${values.length+1}</definedName>`);
-   validations.push(`<dataValidation type="list" allowBlank="1" showDropDown="0" showErrorMessage="0" sqref="${col}5:${col}${last}"><formula1>${name}</formula1></dataValidation>`);
+   validations.push(`<dataValidation type="list" allowBlank="1" showDropDown="0" showErrorMessage="0" sqref="${refs(col,available[col])}"><formula1>${name}</formula1></dataValidation>`);
   });
   let options=row(1,38,lists.map((l,j)=>cell(columns[j]+1,headers[columns.indexOf(l.col)],4)).join(''));
   const length=Math.max(...lists.map(l=>l.values.length));
@@ -3287,19 +3439,13 @@ function inventoryBook9(s){
   validations.push(`<dataValidation type="custom" allowBlank="1" showErrorMessage="1" errorStyle="stop" error="أدخل عددًا صحيحًا أو مساحة غير سالبة / Use whole counts or nonnegative areas." sqref="G5:G${last}"><formula1>OR(G5="",AND(ISNUMBER(G5),G5&gt;=0,OR($D5="${areaLabel}",G5=INT(G5))))</formula1></dataValidation>`);
  }else for(const [type,numbers,msg] of [['whole',whole,'أدخل عددا صحيحا غير سالب / Use a nonnegative whole number.'],['decimal',decimal,'أدخل مساحة غير سالبة / Use a nonnegative area.']]){
   if(!numbers.length)continue;
-  const ranges=[];
-  for(let i=0;i<numbers.length;i++){
-   const a=numbers[i];
-   while(numbers[i+1]===numbers[i]+1)i++;
-   ranges.push('G'+a+(a===numbers[i]?'':':G'+numbers[i]));
-  }
-  validations.push(`<dataValidation type="${type}" operator="greaterThanOrEqual" allowBlank="1" showErrorMessage="1" errorStyle="stop" error="${msg}" sqref="${ranges.join(' ')}"><formula1>0</formula1></dataValidation>`);
+  validations.push(`<dataValidation type="${type}" operator="greaterThanOrEqual" allowBlank="1" showErrorMessage="1" errorStyle="stop" error="${msg}" sqref="${refs('G',numbers)}"><formula1>0</formula1></dataValidation>`);
  }
  parts['xl/worksheets/sheet1.xml']=`<worksheet xmlns="${main}"><sheetPr><pageSetUpPr fitToPage="0"/></sheetPr><dimension ref="A1:I${last}"/>
  <sheetViews><sheetView workbookViewId="0" rightToLeft="1" showGridLines="0"><pane ySplit="4" topLeftCell="A5" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="B5" sqref="B5"/></sheetView></sheetViews>
- <sheetFormatPr defaultRowHeight="15"/><cols>${[5.5,21,20,20,13,16,12,19,22].map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols>
+ <sheetFormatPr defaultRowHeight="15"/><cols>${[5.5,21,25,20,13,16,15,19,22].map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"${(i===4&&!showHeight)||(i===5&&!showDiameter)?' hidden="1"':''}/>`).join('')}</cols>
  <sheetData>${content}</sheetData>
- <mergeCells count="11">${['A1:E1','F1:G1','H1:I1','A2:B2','C2:D2','E2:F2','G2:I2','A3:B3','C3:D3','E3:F3','G3:I3'].map(ref=>`<mergeCell ref="${ref}"/>`).join('')}</mergeCells>
+ <mergeCells count="8">${['A1:F1','H1:I1','A2:B2','D2:F2','G2:I2','A3:B3','D3:F3','G3:I3'].map(ref=>`<mergeCell ref="${ref}"/>`).join('')}</mergeCells>
  <dataValidations count="${validations.length}">${validations.join('')}</dataValidations>
  <printOptions horizontalCentered="1"/><pageMargins left="0.28" right="0.28" top="0.35" bottom="0.42" header="0.15" footer="0.18"/>
  <pageSetup paperSize="9" orientation="landscape" scale="80"/><headerFooter><oddFooter>&amp;C&amp;P / &amp;N</oddFooter></headerFooter>
@@ -3307,10 +3453,10 @@ function inventoryBook9(s){
  const xf=(font,fill,fmt=0)=>`<xf xfId="0" numFmtId="${fmt}" fontId="${font}" fillId="${fill}" borderId="1" applyFont="1" applyFill="1" applyAlignment="1" applyNumberFormat="1" applyBorder="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>`;
  parts['xl/styles.xml']=`<styleSheet xmlns="${main}"><numFmts count="2"><numFmt numFmtId="164" formatCode="yyyy-mm-dd"/><numFmt numFmtId="165" formatCode='General" m²"'/></numFmts>
  <fonts count="5">${['163E31','085238','12543B','FFFFFF','085238'].map((color,i)=>`<font><name val="Arial"/><sz val="${i===1?15:i===4?12:10}"/><color rgb="FF${color}"/>${i?'<b/>':''}</font>`).join('')}</fonts>
- <fills count="5"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>${['E7F3EB','10583F','FAF7E9'].map(color=>`<fill><patternFill patternType="solid"><fgColor rgb="FF${color}"/><bgColor indexed="64"/></patternFill></fill>`).join('')}</fills>
+ <fills count="6"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>${['E7F3EB','10583F','FAF7E9','E8EDEC'].map(color=>`<fill><patternFill patternType="solid"><fgColor rgb="FF${color}"/><bgColor indexed="64"/></patternFill></fill>`).join('')}</fills>
  <borders count="2"><border/><border>${['left','right','top','bottom'].map(side=>`<${side} style="thin"><color rgb="FFA6BBAF"/></${side}>`).join('')}</border></borders>
  <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
- <cellXfs count="11"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>${xf(1,0)+xf(2,2)+xf(0,0)+xf(3,3)+xf(0,0,49)+xf(0,0,164)+xf(2,4,3)+xf(2,4,165)+xf(4,0)+xf(2,4)}</cellXfs>
+ <cellXfs count="12"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>${xf(1,0)+xf(2,2)+xf(0,0)+xf(3,3)+xf(0,0,49)+xf(0,0,164)+xf(2,4,3)+xf(2,4,165)+xf(4,0)+xf(2,4)+xf(0,5)}</cellXfs>
  <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
  parts['xl/workbook.xml']=`<workbook xmlns="${main}" xmlns:r="${rel}"><bookViews><workbookView activeTab="0"/></bookViews><sheets><sheet name="الجرد" sheetId="1" r:id="rId1"/>${hasLists?'<sheet name="الخيارات" sheetId="2" state="hidden" r:id="rId3"/>':''}</sheets>
  <definedNames><definedName name="_xlnm.Print_Titles" localSheetId="0">'الجرد'!$1:$4</definedName><definedName name="_xlnm.Print_Area" localSheetId="0">'الجرد'!$A$1:$I$${last}</definedName>${definitions.join('')}</definedNames>
@@ -3791,7 +3937,7 @@ function entry11(ctx,opt){
   const host=group(which),panel=host.querySelector('.en11-custom'),to=which==='to';
   host.querySelectorAll('[aria-pressed]').forEach(b=>b.setAttribute('aria-pressed',String(b.hasAttribute('data-en-other'))));
   const fields=to&&repot?['pot']:['pot','diameter','height'];
-  const labels={pot:'الوعاء',diameter:'قطر الساق (بوصة)',height:'الطول (سم)'};
+  const labels={pot:'الوعاء',diameter:'قطر الساق (بوصة)',height:'الارتفاع الكلي (سم)'};
   panel.hidden=false;
   panel.innerHTML=fields.map(k=>{
    const initial=to&&!repot?item[k]:'',all=[...new Set([...(opt.choices?.[k]||[]),...grades.map(r=>r[k]),initial])].filter(v=>v&&!/²|متر مربع/.test(v));
