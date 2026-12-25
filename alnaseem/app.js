@@ -2021,7 +2021,7 @@ function summaryPage(){
 function navMarkup(idx){
  const labels=['المالية','المواقع','السوق','سوات','الملخص','الأولويات','الجرد','العمالة','الملاحظات','الملفات','الورشة'];
  const icons=['bars','pin','globe','leaf','view','steps','sprout','team','audit','files7','work7'];
- return [4,10,9,0,1,6,7,8,3,2,5].map(i=>`<button data-tab="${i}" type="button" aria-label="${tabs[i]}" title="${tabs[i]}" class="${i===idx?'on ':''}${[4,10,9,6,8].includes(i)?'s6-core':'s6-extra'}" ${i===idx?'aria-current="page"':''}>${ic(icons[i])}<span>${labels[i]}</span></button>`).join('')+`<button type="button" class="s6-more-nav${[0,1,7,3,2,5].includes(idx)?' selected':''}" aria-expanded="false">${glyph('SquareStack')}<span>المزيد</span></button>`;
+ return [4,9,0,1,6,7,8,3,2,5,10].map(i=>`<button data-tab="${i}" type="button" aria-label="${tabs[i]}" title="${tabs[i]}" class="${i===idx?'on ':''}${[4,9,0,6,8].includes(i)?'s6-core':'s6-extra'}" ${i===idx?'aria-current="page"':''}>${ic(icons[i])}<span>${labels[i]}</span></button>`).join('')+`<button type="button" class="s6-more-nav${[1,7,3,2,5,10].includes(idx)?' selected':''}" aria-expanded="false">${glyph('SquareStack')}<span>المزيد</span></button>`;
 }
 function bindNav(){
  const nav=$('#tabs'),btn=nav.querySelector('.s6-more-nav');
@@ -2263,76 +2263,213 @@ function fileSave7(ctx,bin,name){
  setTimeout(()=>{URL.revokeObjectURL(src);ctx.token.urls.delete(src)},30000);
 }
 
-// One card carries an issue through discussion, decision and the first action.
+// A turn on a shared screen, then a joint decision. The ideas stay hidden until both are in.
 async function work7(ctx){
  const {d,active,container:el}=ctx;
- try{d.work=await load7(d,'decisions')}
- catch{if(active()){el.innerHTML='<div class="panel d7-line">تعذر تحديث القرارات من حسابك.<button class="d7-text">إعادة المحاولة</button></div>';el.querySelector('button').onclick=()=>render()}return}
+ let names;
+ try{
+  [d.work,names]=await Promise.all([load7(d,'decisions'),open7(await d.key,'workshop','participants',raw('eh/az5byzC2DfB46Un4pOfDpj1pqlLCw7V7nisjPo+lM4f20znDg9m22ODcDaS0sFVXpKa/M')).then(data7)]);
+ }catch{if(active()){el.innerHTML='<div class="panel d7-line">تعذر جلب قرارات الورشة.<button class="d7-text">إعادة المحاولة</button></div>';el.querySelector('button').onclick=()=>render()}return}
  if(!active())return;
- const latest=data.stock.sheets[0],p=data.people.totals;
+ const h=esc7,w=data.stock.sheets[0],pay=data.people.totals;
  const prompts=[
-  ['Sprout','الجرد','ما الكمية التي نضمن تسليمها للعميل؟',latest.exactCount?'اختارا صنفا وطابقا المتاح مع الجرد.':num(latest.count)+' بندا بلا كمية محددة. اختارا صنفا وجربا تأكيد المتاح منه.'],
-  ['Wallet','الرواتب','كيف نحدد تكلفة العمالة الفعلية؟',num(p.missing)+' سجلات بأسماء دون راتب. اتفقا على مصدر المبلغ ومن يراجعه.'],
-  ['Tag','البيع','متى يحتاج البائع موافقة المالك؟','اختارا طلبا حقيقيا. أحدكما عميل والآخر بائع، ثم تبادلا الأدوار.'],
-  ['ClipboardCheck','موضوع آخر','','اكتبا السؤال الذي تريدان حسمه.']
+  {name:'الجرد',question:'متى نؤكد للعميل أن الكمية جاهزة؟',
+   fact:w.exactCount?'اختارا صنفا من ورقة '+w.name+'.':w.name+' · '+num(w.count)+' بندا دون كمية محددة.',
+   prompts:['وعدنا العميل بالكمية وتعذر التسليم. أين أخطأنا؟','اختارا شتلة. ما الذي يثبته الجرد وما الذي يحتاج معاينة؟','أحدكما بائع والآخر مسؤول المشتل. ما الذي يحتاجه البائع لتأكيد الطلب؟']},
+  {name:'الإنتاج',question:'أي صنف نزيد إنتاجه؟ ولماذا؟',
+   fact:'اختارا من أصناف المشتل الفعلية.',
+   prompts:['زاد الإنتاج وبقيت الشتلات دون بيع. ماذا أغفلنا؟','ما الدليل الذي قد يغير اختيار كل منكما؟','لو ضاقت المساحة، أي صنف سنقلل إنتاجه لنفسح المجال؟']},
+  {name:'البيع',question:'متى يحق للبائع منح خصم؟',
+   fact:'استحضرا طلبا حقيقيا من عميل.',
+   prompts:['أحدكما عميل يطلب خصما، والآخر بائع. تبادلا الأدوار، هل تغير رأيكما؟','فزنا بالطلب وخسرنا من الصفقة. أي تكلفة أغفلنا؟','كيف نحافظ على العميل إذا تعذر خفض السعر؟']},
+  {name:'الرواتب',question:'كيف نحدد تكلفة العمالة لكل موقع؟',
+   fact:pay.missing?'سجلات بأسماء دون راتب في الكشف · '+num(pay.missing):'اختارا موقعا من كشف الرواتب.',
+   prompts:['انتقل عامل بين موقعين خلال الشهر. كيف نوزع تكلفته؟','ما المستند الذي يؤكد المبلغ المدفوع فعلا؟','حسبنا تكلفة العامل مرتين. أين حدث التكرار؟']},
+  {name:'سؤال آخر',question:'',fact:'',prompts:['ما المعلومة التي قد تغير رأيكما؟','تخيلا أن القرار أخفق. ما السبب الأقرب؟','ما الحل الذي يجمع أفضل ما في الرأيين؟']}
  ];
- el.innerHTML=`<div class="panel w7-start">
- <div class="w7-flow"><span>${glyph('SearchCheck')}اختارا الأولوية</span>${ic('arr')}<span>${glyph('ClipboardCheck')}اتفقا على القرار</span>${ic('arr')}<span>${glyph('Users')}حددا من يبدأ</span></div>
- <p>كل منكما يختار أهم موضوع، ثم تقارنان الأسباب.</p>
- <div class="w7-choices">${prompts.map(([icon,name],i)=>`<button data-topic="${i}">${glyph(icon)}${name}</button>`).join('')}</div></div>
+ const figures=[
+  '<rect x="15" y="12" width="39" height="47" rx="5" fill="#fff"/><path d="M25 8h18v9H25z" fill="#b3d9bd"/><path d="m22 27 3 3 5-6m-8 15 3 3 5-6m5-9h11m-11 12h8"/><path d="M38 46h25l-4 15H42z" fill="#e8c398"/><path d="M50 46c0-12 4-18 13-19 0 9-4 12-12 12M50 45c-1-8-6-13-13-13 0 8 5 11 13 11" fill="#93c8a7"/>',
+  '<path d="M8 58h56M12 57q21-22 46 0" fill="#e5bd87"/><path d="M35 47V23M35 37Q32 14 10 16q2 22 25 21M35 30Q35 9 59 8q0 21-24 22" fill="#abd4a5"/><path d="m35 30 13-12M35 37 20 25M48 46l12-12m-8 0h8v8"/>',
+  '<path d="M37 11H15a5 5 0 0 0-5 5v21l26 25a4 4 0 0 0 6 0l20-20a4 4 0 0 0 0-6z" fill="#fffcf3"/><circle cx="22" cy="23" r="4" fill="#dfb66d"/><path d="M22 22C7 28 2 12 12 8" /><path d="M30 43q0-14 19-14 0 20-19 14" fill="#add4ba"/><path d="m28 47 12-10"/>',
+  '<rect x="10" y="12" width="43" height="47" rx="6" fill="#fff"/><path d="M10 25h43M20 18h21M19 34h6m9 0h6M19 43h6m9 0h6M19 51h6"/><circle cx="50" cy="49" r="14" fill="#f6d390"/><path d="M50 56V46m0 6q-8 0-8-8 8 0 8 8m0-3q0-8 8-8 0 8-8 8" fill="#fcf8e8"/>'
+ ];
+ const drawing=i=>`<svg class="w8-art" viewBox="0 0 72 72" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${figures[i]}</svg>`;
+ el.innerHTML=`<section class="panel w8-board"><div class="d7-line"><h2>اختارا سؤالا</h2>
+  <button class="d7-text" data-quick>${glyph('ClipboardCheck')}تسجيل قرار مباشر</button></div>
+  <div id="w8Resume"></div>
+  <div class="w7-choices w8-topics">${prompts.slice(0,4).map((p,i)=>`<button type="button" data-topic="${i}"><span class="w8-artbox">${drawing(i)}</span><strong>${p.name}</strong><span>${p.question}</span>${ic('arr')}</button>`).join('')}</div>
+  <button data-topic="4" class="w8-new"><span aria-hidden="true">+</span> سؤال آخر</button></section>
  <section class="panel w7-saved"><div class="d7-line"><h2>قرارات الورشة</h2><button id="copy7" class="d7-text">${glyph('ClipboardList')}نسخ الملخص</button></div>
  <div id="workRows"></div><p role="status" id="workState"></p><textarea id="summary7" readonly hidden aria-label="ملخص القرارات"></textarea></section>`;
  const ordered=()=>[...d.work].sort((a,b)=>Number(a.done)-Number(b.done)||a.created.localeCompare(b.created));
+ const label=r=>r.trial?'تجربة':'قرار';
+ const result=r=>(r.trial?'معيار الحسم · ':'أول خطوة · ')+r.action+(r.trial&&r.done&&r.outcome?'\nالقرار بعد التجربة · '+r.outcome:'');
  const update=()=>{
-  $('#copy7').disabled=!d.work.length;
+  $('#copy7').hidden=!d.work.length;
   $('#summary7').hidden=true;$('#workState').textContent='';
   $('#workRows').innerHTML=ordered().map(r=>`<article class="w7-row${r.done?' done':''}">
-   <button class="w7-tick" aria-label="${r.done?'إعادة فتح المهمة':'إنجاز المهمة'}" aria-pressed="${r.done}" data-finish="${r.id}">${glyph('Check')}</button>
-   <button class="w7-content" data-edit="${r.id}"><small>${esc7(r.topic)}</small><strong>${esc7(r.decision)}</strong><span>${esc7(r.action)}</span>
-   <small>${esc7(r.person)}${r.date?' · '+bi(esc7(r.date)):''}${r.done?' · منجزة':''}</small></button>
-   <button class="d7-text" data-edit="${r.id}">تعديل</button></article>`).join('')||'<p class="d7-empty">لم تسجل قرارات بعد.</p>';
+   <button class="w7-tick" aria-label="${r.done?'إعادة فتح':r.trial?'تسجيل نتيجة التجربة':'إنجاز'} · ${h(r.decision)}" aria-pressed="${r.done}" data-finish="${h(r.id)}">${glyph('Check')}</button>
+   <button class="w7-content" data-edit="${h(r.id)}"><small>${r.trial?'<b class="w8-test">تجربة</b> ':''}${h(r.topic)}</small><strong>${h(r.decision)}</strong><span>${h(result(r))}</span>
+   <small>${h(r.person)}${r.date?' · '+bi(h(r.date)):''}${r.done?' · تم الإنجاز':''}</small></button>
+   <button class="d7-text" data-edit="${h(r.id)}">تعديل</button></article>`).join('')||'<p class="d7-empty">لا توجد قرارات بعد.</p>';
  };
  const commit=async row=>{
-  const result=await decision7(d,row);if(!active())return;
-  d.work=[...d.work.filter(r=>r.id!==result.id),result];update();
-  $('#workState').textContent='تم الحفظ.';
+  const saved=await decision7(d,row);if(!active())return;
+  d.work=[...d.work.filter(r=>r.id!==saved.id),saved];update();$('#workState').textContent='تم الحفظ.';
  };
- function edit(current,which){
-  const prompt=prompts[which]||prompts[3],item=current||{id:uid7(),rev:0,done:false,created:new Date().toISOString()};
-  const topic=current?.topic||prompt[2];
-  const dialog=modal7(ctx,current?'تعديل القرار':prompt[1],`<form class="d7-form" autocomplete="off">
-   ${!current&&which!==3?`<div class="w7-prompt"><strong>${esc7(topic)}</strong><p>${esc7(prompt[3])}</p></div>`:`<label>الموضوع<input name="topic" required maxlength="150" value="${esc7(topic)}"></label>`}
-   <label>ماذا قررنا؟<textarea name="decision" required rows="2" maxlength="450">${esc7(item.decision)}</textarea></label>
-   <label>أول خطوة<input name="action" required maxlength="250" value="${esc7(item.action)}"></label>
-   <div class="d7-pair"><label>المسؤول<input name="person" required maxlength="65" value="${esc7(item.person)}"></label>
-   <label>الموعد<input type="date" name="date" required dir="ltr" value="${esc7(item.date)}"></label></div>
-   <span role="status"></span><button type="submit" class="d7-primary">${glyph('Check')}حفظ القرار</button></form>`);
-  const form=dialog.querySelector('form'),btn=form.querySelector('button'),status=form.querySelector('span[role=status]');
-  dialog.oncancel=e=>{if(btn.disabled)e.preventDefault()};
-  form.onsubmit=async e=>{
-   e.preventDefault();if(btn.disabled)return;
-   const obj={...item,topic:form.elements.namedItem('topic')?formValue7(form,'topic'):topic};
-   for(const k of ['decision','action','person','date'])obj[k]=formValue7(form,k);
-   if(!obj.topic||!obj.decision||!obj.action||!obj.person){status.textContent='أكمل الحقول.';return}
-   btn.disabled=dialog.querySelector('.d7-close').disabled=true;status.textContent='جار الحفظ…';
-   try{await commit(obj);dialog.close()}
-   catch(err){status.textContent=error7(err);btn.disabled=dialog.querySelector('.d7-close').disabled=false}
-  };
+ const drafts=d.ideas8??=new Map();
+ function resume(){
+  if(!active())return;
+  $('#w8Resume').innerHTML=Array.from(drafts,([key,draft])=>`<div class="w8-resume"><button data-resume="${h(key)}">${glyph('RotateCcw')}متابعة · ${h(draft.topic||'قرار جديد')}</button><button data-discard="${h(key)}" aria-label="إلغاء المسودة">×</button></div>`).join('');
  }
- el.querySelector('.w7-choices').onclick=e=>{const b=e.target.closest('[data-topic]');if(b)edit(null,+b.dataset.topic)};
+ function begin(key,record){
+  const index=Number(key),prompt=prompts[index]||prompts[4],editing=!!record;
+  const x=drafts.get(key)||{stage:editing||key==='quick'?3:0,topic:record?.topic||prompt.question,ideas:record?.ideas?.slice()||['',''],challenge:0,
+   origin:record?.rev||0,outcome:record?.outcome||'',trial:!!record?.trial,decision:record?.decision||'',action:record?.action||'',person:record?.person||'',date:record?.date||'',selected:-1};
+  if(editing&&x.origin!==record.rev){
+   if(!confirm('تغير القرار منذ فتح المسودة. تجاهل المسودة وعرض النسخة المحفوظة؟'))return;
+   drafts.delete(key);resume();begin(key,record);return;
+  }
+  const guided=!editing&&key!=='quick';
+  const title=editing?'تعديل '+(x.trial?'التجربة':'القرار'):guided?prompt.name:'تسجيل قرار';
+  const modal=modal7(ctx,title,'<div id="w8Body"></div>','w8-modal');
+  const body=modal.querySelector('#w8Body'),exit=modal.querySelector('.d7-close');
+  let busy=false,saved=false;
+  modal.oncancel=e=>{if(busy)e.preventDefault()};
+  const stash=()=>{
+   if(saved||!active())return;
+   const dirty=editing?['topic','decision','action','person','date','outcome'].some(k=>x[k]!==String(record[k]||'')):
+    x.ideas.some(v=>v.trim())||x.decision||x.action||x.person||x.date||x.topic!==prompt.question;
+   if(dirty)drafts.set(key,x);else drafts.delete(key);
+  };
+  modal.addEventListener('close',()=>{stash();resume()},{once:true});
+  const progress=()=>!guided?'':`<div class="w8-steps">${['الرأيان','المناقشة','القرار'].map((v,i)=>`<span ${i===Math.max(0,x.stage-1)?'aria-current="step"':''} class="${i<Math.max(0,x.stage-1)?'past':''}">${glyph(['Users','SearchCheck','ClipboardCheck'][i])}${v}</span>`).join('')}</div>`;
+  const topic=()=>`<div class="w8-q"><strong>${h(x.topic)}</strong>${prompt.fact&&x.stage<2?`<small>${h(prompt.fact)}</small>`:''}</div>`;
+  const field=(v,k,n)=>`<label>${v}<input type="text" name="${k}" value="${h(x[k])}" required maxlength="${n}"></label>`;
+  const text=(v,k,n,value,placeholder='')=>`<label>${v}<textarea rows="2" name="${k}" required maxlength="${n}" placeholder="${h(placeholder)}">${h(value)}</textarea></label>`;
+  const btn=(s,attr='',cl='d7-primary')=>`<button type="button" class="${cl}" ${attr}>${s}</button>`;
+  const opinions=(choose=false)=>`<div class="w8-ideas">${names.map((name,i)=>`<div><strong>${h(name)}</strong><p>${h(x.ideas[i])}</p>${choose?btn('اختيار هذا الرأي','data-pick="'+i+'"','w8-pick'):''}</div>`).join('')}</div>`;
+  const main=s=>`<button type="submit" class="d7-primary">${s}</button>`;
+  function draw(){
+   const stage=x.stage,trial=x.trial;
+   let ui='';
+   if(stage<2){
+    ui=(stage===0&&index===4?field('ما السؤال الذي تريدان حسمه؟','topic',150):topic())+
+     text(names[stage]+'، ما اقتراحك؟','idea',350,x.ideas[stage],'اكتب فكرتك والسبب')+
+     (stage===0?main('إخفاء رأيي وتمرير الجهاز إلى '+h(names[1])):main('عرض الرأيين معا'))+
+     (stage===0?btn('متفقان؟ سجلا القرار','data-skip','d7-text'):'');
+   }else if(stage===2){
+    ui=topic()+opinions(true)+`<div class="w8-prompt"><div><strong>اختبرا الفكرة</strong>${btn(glyph('RotateCcw')+'سؤال آخر','data-change','d7-text')}</div><p aria-live="polite">${h(prompt.prompts[x.challenge])}</p></div>`+
+     `<div class="w8-pair">${btn('صياغة مشتركة','data-joint')}${btn('نجرب أولا','data-trial','w8-pick')}</div>`;
+   }else{
+    ui=(editing||!guided?field('الموضوع','topic',150):topic())+
+     (x.ideas.every(v=>v.trim())?`<details class="w8-fold"><summary>الرأيان</summary>${opinions()}</details>`:'')+
+     text(trial?'ما الذي سنجربه؟':'ماذا قررنا؟','decision',450,x.decision)+
+     field(trial?'ما النتيجة التي تحسم القرار؟':'أول خطوة','action',250)+
+     (trial&&record?.done?text('القرار بعد التجربة','outcome',350,x.outcome):'')+
+     `<div class="w8-assignee"><label for="w8Person">المسؤول</label>${names.map((name,i)=>btn(h(name),'data-person="'+i+'" aria-pressed="'+(x.person===name)+'"','w8-pick')).join('')}</div>
+     <div class="d7-pair"><label><input id="w8Person" name="person" type="text" placeholder="الاسم" required maxlength="65" value="${h(x.person)}"></label>
+      <label>${trial?'المراجعة':'الموعد'}<input name="date" type="date" required dir="ltr" value="${h(x.date)}"></label></div>`+
+     main(glyph('Check')+(trial?'حفظ التجربة':'حفظ القرار'))+
+     (guided?btn(x.ideas.every(v=>v.trim())?'العودة للمناقشة':'العودة للسؤال','data-back','d7-text'):'');
+   }
+   body.innerHTML=progress()+`<form class="d7-form w8-form" autocomplete="off">${ui}<span role="status"></span></form>`;
+   modal.scrollTop=0;
+   const form=body.querySelector('form'),status=form.querySelector('[role=status]');
+   const sync=()=>{
+    for(const [k,v] of new FormData(form)){
+     if(k==='idea')x.ideas[stage]=v;else x[k]=v;
+    }
+    for(const b of form.querySelectorAll('[data-person]'))b.setAttribute('aria-pressed',String(names[+b.dataset.person]===x.person));
+    stash();
+   };
+   form.oninput=sync;form.onchange=sync;
+   const next=n=>{x.stage=n;stash();draw()};
+   const showFinal=(trial,id=-1)=>{
+    if(x.trial!==trial){x.action='';x.decision=''}
+    if(id>=0)x.decision=x.ideas[id].trim();
+    else if(x.selected>=0&&x.decision===x.ideas[x.selected].trim())x.decision='';
+    x.selected=id;x.trial=trial;next(3);
+   };
+   form.onclick=e=>{
+    const b=e.target.closest('button[type=button]');if(!b||busy)return;
+    const a=b.dataset;
+    if(a.skip!=null){
+     if(!x.topic.trim()){status.textContent='اكتبا السؤال.';return}
+     showFinal(false);
+    }else if(a.change!=null){
+     x.challenge=(x.challenge+1)%prompt.prompts.length;
+     form.querySelector('.w8-prompt p').textContent=prompt.prompts[x.challenge];
+    }else if(a.pick!=null)showFinal(false,+a.pick);
+    else if(a.joint!=null)showFinal(false);
+    else if(a.trial!=null)showFinal(true);
+    else if(a.back!=null)next(x.ideas.every(v=>v.trim())?2:0);
+    else if(a.person!=null){form.elements.namedItem('person').value=names[+a.person];sync()}
+   };
+   form.onsubmit=async e=>{
+    e.preventDefault();if(busy||!active())return;
+    sync();x.topic=x.topic.trim();
+    if(stage<2){
+     if(!x.topic||!x.ideas[stage].trim()){status.textContent='أكمل السؤال والرأي.';return}
+     next(stage+1);return;
+    }
+    if(stage!==3)return;
+    const item={...(record||{id:uid7(),rev:0,done:false,created:new Date().toISOString()}),topic:x.topic,trial:x.trial};
+    for(const k of ['decision','action','person','date'])item[k]=x[k].trim();
+    if(!item.topic||!item.decision||!item.action||!item.person||!item.date){status.textContent='أكمل الحقول.';return}
+    if(record?.trial&&record.done){item.outcome=x.outcome.trim();if(!item.outcome){status.textContent='أدخل نتيجة التجربة.';return}}
+    if(x.ideas.every(v=>v.trim()))item.ideas=x.ideas.map(v=>v.trim());
+    busy=true;exit.disabled=true;status.textContent='جار الحفظ…';
+    for(const f of form.elements)f.disabled=true;
+    try{await commit(item);saved=true;drafts.delete(key);if(active()){modal.close();resume()}}
+    catch(err){if(!active())return;busy=false;exit.disabled=false;for(const f of form.elements)f.disabled=false;status.textContent=error7(err)}
+   };
+  }
+  draw();
+ }
+
+
+ const resumeKey=key=>{
+  const r=d.work.find(r=>r.id===key);
+  if(r||key==='quick'||/^[0-4]$/.test(key))begin(key,r);
+ };
+ el.querySelector('.w8-board').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const a=b.dataset;
+  if(a.topic!=null)begin(a.topic);
+  else if(a.quick!=null)begin('quick');
+  else if(a.resume!=null)resumeKey(a.resume);
+  else if(a.discard!=null&&confirm('حذف هذه المسودة؟')){drafts.delete(a.discard);resume()}
+ };
  $('#workRows').onclick=async e=>{
   const b=e.target.closest('button');if(!b)return;
-  const row=d.work.find(r=>r.id===(b.dataset.edit||b.dataset.finish));if(!row)return;
-  if(b.dataset.edit){edit(row);return}
+  const id=b.dataset.edit||b.dataset.finish,row=d.work.find(r=>r.id===id);if(!row)return;
+  if(b.dataset.edit){begin(id,row);return}
+  if(row.trial&&!row.done){
+   const dialog=modal7(ctx,'نتيجة التجربة',`<form class="d7-form w8-form" autocomplete="off">
+    <div class="w8-q"><strong>${h(row.decision)}</strong><small>معيار الحسم · ${h(row.action)}</small></div>
+    <label>ماذا قررنا بعد التجربة؟<textarea name="outcome" required maxlength="350" rows="2">${h(row.outcome)}</textarea></label>
+    <span role="status"></span><button type="submit" class="d7-primary">حفظ النتيجة</button></form>`);
+   const f=dialog.querySelector('form'),submit=f.querySelector('button'),status=f.querySelector('[role=status]');
+   dialog.oncancel=ev=>{if(submit.disabled)ev.preventDefault()};
+   f.onsubmit=async ev=>{
+    ev.preventDefault();if(submit.disabled||!active())return;
+    const outcome=formValue7(f,'outcome');if(!outcome){status.textContent='اكتب نتيجة التجربة.';return}
+    submit.disabled=dialog.querySelector('.d7-close').disabled=true;status.textContent='جار الحفظ…';
+    try{await commit({...row,done:true,outcome});dialog.close()}
+    catch(err){submit.disabled=dialog.querySelector('.d7-close').disabled=false;status.textContent=error7(err)}
+   };
+   return;
+  }
   b.disabled=true;
   try{await commit({...row,done:!row.done})}catch(err){if(active())$('#workState').textContent=error7(err);b.disabled=false}
  };
  $('#copy7').onclick=async()=>{
-  const value='ورشة مشاتل النسيم\n\n'+ordered().map((r,i)=>`${i+1}. ${r.decision}\n${r.action} · ${r.person} · ${r.date}${r.done?' · منجزة':''}`).join('\n\n');
+  const value='ورشة مشاتل النسيم\n\n'+ordered().map((r,i)=>`${i+1}. ${r.topic}\n${label(r)} · ${r.decision}\n${result(r)}\n${r.person} · ${r.date}${r.done?' · تم الإنجاز':''}`).join('\n\n');
   try{await navigator.clipboard.writeText(value);if(active())$('#workState').textContent='تم نسخ الملخص.'}
   catch{if(!active())return;const t=$('#summary7');t.hidden=false;t.value=value;t.focus();t.select()}
  };
- update();
+ update();resume();
 }
 
 const makeStore7=uid=>authClient.workspace(uid);
