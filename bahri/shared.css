@@ -54,3 +54,25 @@ section.flow-empty p{color:var(--soft);margin:0 auto 9px;max-width:34em}
 }
 @media(max-width:365px){.flow-preview .i{display:none}#dashboard .tools{gap:4px}#dashboard #info{font-size:13px;padding:5px 8px}}
 @media print{.flow-preview{position:static}.flow-preview button,#dashboard .tools{display:none!important}}
+/* Optional goals stay separate from period settings and employee results. */
+#rules{scroll-margin-block-start:18px}
+#rules .control>div{flex:1 1 300px}
+.template-options{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-top:16px}
+.template-options button{min-height:42px;font-size:15px;padding:8px 13px}
+#open-template{background:#e8f7f6;border-color:#c5e7e4;color:#096961}
+#open-template:hover{background:#dbefee}
+.template-mode{border-top:4px solid #087f7c}
+.template-mode h2{color:#086963}
+.template-note{color:#336667;font-size:15px;margin-top:12px}
+#back-to-period{margin-inline-start:auto}
+#rules .config .first{overflow-wrap:anywhere;min-width:0}
+#rules .summary .flex{flex-wrap:wrap}
+#rules .template-options button:disabled{opacity:.55;cursor:default}
+@media(max-width:740px){
+ .template-options{gap:7px}
+ .template-options button{flex:auto;padding:8px;font-size:14px}
+ #back-to-period{flex-basis:100%}
+ #rules .control>.field{width:100%}
+ #rules .template-note{font-size:14px}
+ #rules .summary button{min-width:80px}
+}

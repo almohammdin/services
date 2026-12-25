@@ -22,7 +22,7 @@
       const entry = {key, state:'empty', score:null, earned:null, cap:month?.cap ?? null, sales, profit};
       if (!items.some(r => Number.isFinite(r.value))) return entry;
       entry.state = 'partial';
-      if ((!personal && (!Number.isFinite(sales) || sales <= 0 || !Number.isFinite(profit))) ||
+      if ((items.some(r=>r.unit==='ratio') && (!Number.isFinite(sales) || sales <= 0)) ||
           (personal && items.some(r => r.unit === 'ratio' || r.unit === 'sales')) ||
           !Number.isFinite(month.cap) || month.cap < 0 ||
           new Set(items.map(r => r.id)).size !== items.length ||
@@ -40,7 +40,7 @@
         // A custom ratio uses sales from just the months in which it existed.
         const group = grouped.get(id) || {id, name, unit, sum:0, sales:0, count:0, hits:0};
         group.sum += cents(item.value);
-        group.sales += cents(sales);
+        group.sales += cents(sales ?? 0);
         group.count++;
         if (item.status === 'full') group.hits++;
         grouped.set(id, group);
@@ -66,7 +66,7 @@
   }
 
   function defaults() {
-    const rules = Bahri.blank(Bahri.seed()['2026-12']);
+    const rules = Bahri.suggestedGoals();
     rules.cap = 10000;
     const sales = rules.items.find(r => r.id === 'sales');
     sales.target = 4320000;

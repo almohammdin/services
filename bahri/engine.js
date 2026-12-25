@@ -1,8 +1,8 @@
 (() => {
   'use strict';
 
-  // All figures below are illustrative. Ratio inputs are riyals, not percentages.
-  function seed() {
+  // Optional goals only. No results are generated.
+  function suggestedGoals() {
     const specs = [
       ['sales', 'المبيعات دون الضريبة', 360000, 20, 'min', 'sales', 330000, 'إجمالي مبيعات الشهر بعد الخصومات والمرتجعات ودون ضريبة القيمة المضافة.'],
       ['profit', 'هامش صافي الربح', 12, 25, 'min', 'ratio', 10, 'أدخل صافي ربح الشهر بالريال بعد جميع المصروفات، وسجل الخسارة بالسالب.'],
@@ -13,26 +13,9 @@
       ['reports', 'دقة التقارير', 100, 5, 'min', 'pct', 95, 'نسبة التقارير الصحيحة من أول تسليم من إجمالي التقارير المطلوبة.'],
       ['plan', 'إنجاز الخطط', 90, 5, 'min', 'pct', 80, 'نسبة المهام المنجزة في موعدها من إجمالي المهام المستحقة هذا الشهر.']
     ];
-    const samples = [
-      [335000, 36180, 147400, 73700, 20100, 94, 100, 88],
-      [365000, 43435, 156950, 76650, 20440, 96, 98, 92],
-      [349000, 42578, 146580, 76780, 20242, 93, 100, 86],
-      [378000, 48384, 156870, 77490, 18522, 97, 100, 86],
-      [365000, 39420, 159140, 75920, 19345, 96, 100, 94],
-      [382000, 49660, 164260, 76400, 24830, 97, 100, 93]
-    ];
-    const months = {};
-    samples.forEach((values, i) => {
-      const items = specs.map(([id, name, target, weight, dir, unit, partial, hint], j) => {
-        let note = '';
-        const decision = i === 5 && id === 'fees';
-        if (i === 5 && id === 'food') note = 'زاد الهدر في تجهيز الأسماك. بدأنا وزن الكميات قبل التجهيز وبعده، ونراجع الفرق نهاية الأسبوع.';
-        if (decision) note = 'ارتفعت تكلفة الطلبات عبر التطبيقات. نطلب الموافقة على تجربة عرض للطلبات المباشرة لمدة أسبوعين وقياس أثره على الربح.';
-        return {id, name, target, weight, dir, unit, value: values[j], partial, hint, note, decision};
-      });
-      months['2026-' + String(7 + i).padStart(2, '0')] = {cap: 5000, items};
-    });
-    return months;
+    return {cap:5000,items:specs.map(([id,name,target,weight,dir,unit,partial,hint])=>({
+      id,name,target,weight,dir,unit,partial,hint,value:null,note:'',decision:false
+    }))};
   }
 
   function blank(month) {
@@ -98,5 +81,5 @@
       earned: missing ? null : Number(paid) / 100, lost: missing ? null : Number(allocated - paid) / 100, full, missing};
   }
 
-  globalThis.Bahri = {seed, calculate, blank};
+  globalThis.Bahri = {suggestedGoals, calculate, blank};
 })();

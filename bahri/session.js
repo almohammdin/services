@@ -1,7 +1,7 @@
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
 import {getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signOut,browserSessionPersistence,setPersistence} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
-import {getFirestore,collection,getDocsFromServer,doc,runTransaction,onSnapshot,query,orderBy,limit,serverTimestamp} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
-import {installGuide} from './guide.js?v=8';
+import {getFirestore,collection,getDocFromServer,getDocsFromServer,doc,runTransaction,onSnapshot,query,orderBy,limit,serverTimestamp} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
+import {installGuide} from './guide.js?v=9';
 import config from './connection.js?v=6';
 import {decode,isAdmin,message,saveMember,saveRecord} from './data.js?v=6';
 
@@ -124,6 +124,14 @@ async function historyFor(workspace,period){
 function asRecords(snapshot){
   return Object.fromEntries(snapshot.docs.map(d=>[d.id,decode(d.data())]));
 }
+// Templates contain settings only. Removing a template preserves its revision.
+function templateBody(body){
+  if(body===null)return null;
+  if(!Array.isArray(body?.items)||!body.items.length||body.items.length>50)throw new Error('راجع مؤشرات النموذج الاسترشادي.');
+  return {cap:body.cap,items:body.items.map(item=>Object.fromEntries(
+    ['id','name','unit','target','partial','dir','weight','hint'].filter(k=>Object.hasOwn(item,k)).map(k=>[k,item[k]])
+  ))};
+}
 async function openBoard(member,preview=false){
   const own=revision,oldScreen=screenID;
   const preset=!!(mainAdmin&&member?.preset&&preview);
@@ -134,10 +142,10 @@ async function openBoard(member,preview=false){
   if(mainAdmin&&member&&!preset&&!roster.some(m=>m.email===member.email&&m.version===member.version))throw new Error('تغيرت بيانات العضو. أعد فتح لوحته.');
   resetView();
   const ticket=screenID;
-  const cloud={role,preview,preset,workspace,uid:user.uid,name:member?.name||'حتى',email:member?.email||user.email,records,
+  const cloud={role,preview,preset,workspace,uid:user.uid,name:member?.name||'حتى',email:preset?'':member?.email||user.email,records,
     memberEmail:member?.email,memberVersion:member?.version,
     openTeam:()=>mainAdmin?showAdmin():modal('حسابي',[member.name,labels[role],member.email]),
-    openHistory:key=>historyFor(workspace,key),
+    openHistory:key=>preset?undefined:historyFor(workspace,key),
     save:(period,op,version,body)=>wrap(async()=>{
       if(ticket!==screenID||own!==revision||preview||preset)throw new Error('الحفظ غير متاح في هذه الشاشة.');
       const saved=await saveRecord(db,cloud,period,op,version,body);
@@ -146,6 +154,35 @@ async function openBoard(member,preview=false){
     }),
     logout:()=>logout()
   };
+  if(!preview&&!preset&&['admin','owner'].includes(role)){
+    function guardTemplate(kind){
+      if(ticket!==screenID||own!==revision||!user||user.uid!==cloud.uid||auth.currentUser?.uid!==cloud.uid||
+        cloud.preview||cloud.preset||cloud.role!==role||!['monthly','annual'].includes(kind))
+        throw new Error('النموذج غير متاح في هذه الشاشة.');
+    }
+    cloud.loadTemplate=kind=>wrap(async()=>{
+      guardTemplate(kind);
+      const snap=await getDocFromServer(doc(db,'boards',workspace,'templates',kind));
+      guardTemplate(kind);
+      if(!snap.exists())return {version:0,body:null};
+      const {version,body}=snap.data();
+      return {version,body:templateBody(body)};
+    });
+    cloud.saveTemplate=(kind,version,body)=>wrap(async()=>{
+      guardTemplate(kind);
+      const ref=doc(db,'boards',workspace,'templates',kind);
+      const next={version:version+1,body:templateBody(body)};
+      return runTransaction(db,async tx=>{
+        guardTemplate(kind);
+        const snap=await tx.get(ref);
+        guardTemplate(kind);
+        if(!Number.isSafeInteger(version)||version<0||version!==(snap.exists()?snap.data().version:0))
+          throw new Error('تغير النموذج على جهاز آخر. أعد فتح الإعدادات لمراجعة التحديث.');
+        tx.set(ref,{...next,updatedAt:serverTimestamp()});
+        return next;
+      });
+    });
+  }
   globalThis.BahriCloud=cloud;
   try{await launch(cloud.logout)}catch(e){
     if(ticket===screenID&&mainAdmin){showAdmin();notify('تعذر تحميل اللوحة. أعد المحاولة.');return}
@@ -184,7 +221,7 @@ async function enter(account){
   if(own!==revision)return;
   if(manager){
     mainAdmin=true;
-    const [initial,team]=await Promise.all([prefWrite(true),getDocsFromServer(collection(db,'members')),import('./admin.js?v=8')]);
+    const [initial,team]=await Promise.all([prefWrite(true),getDocsFromServer(collection(db,'members')),import('./admin.js?v=9')]);
     if(own!==revision)return;
     prefs=initial;roster=team.docs.map(m=>m.data());showAdmin();
     monitor(profileRef,own,snap=>{

@@ -11,11 +11,11 @@
 <meta name="description" content="لوحة لمتابعة أداء المطعم وفريق العمل وحساب الحافز الشهري والسنوي.">
 <link rel="icon" href="icon.jpg">
 <link rel="stylesheet" href="dashboard.css?v=4">
-<link rel="stylesheet" href="gate.css?v=6">
+<link rel="stylesheet" href="gate.css?v=9">
 <link rel="stylesheet" href="admin.css?v=8">
-<link rel="stylesheet" href="shared.css?v=6">
+<link rel="stylesheet" href="shared.css?v=9">
 <link rel="stylesheet" href="guide.css?v=7">
-<script src="gate.js?v=8" defer></script>
+<script src="gate.js?v=9" defer></script>
 </head>
 <body>
 <div id="gate">
@@ -39,22 +39,8 @@
     </button>
     <div id="loginStatus" role="status">جار الاتصال…</div>
     <button id="retryLogin" hidden>إعادة المحاولة</button>
-    <a href="?v=8&amp;demo=1">فتح النموذج التجريبي</a>
     <noscript>فعّل جافاسكربت لفتح اللوحة.</noscript>
   </section>
-  <form id="unlock" hidden class="booting" autocomplete="off" novalidate>
-    <img src="bahri.jpg" alt="بحري BAHRI" width="172" height="88">
-    <h1>لوحة الأداء والحوافز</h1>
-    <label for="pin">رقم الدخول للتجربة المحلية</label>
-    <input id="pin" dir="ltr" type="password" inputmode="numeric" autocomplete="off" enterkeyhint="go" maxlength="6" required aria-describedby="pinError">
-    <div id="pinError" role="alert"></div>
-    <button type="submit" class="primary" disabled>
-      <svg class="i" aria-hidden="true" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0M12 15v2"/></svg>
-      فتح اللوحة
-    </button>
-    <a id="demo-access" href="./?v=8" hidden>العودة إلى دخول الحسابات</a>
-    <noscript>فعّل جافاسكربت في المتصفح لفتح اللوحة.</noscript>
-  </form>
 </div>
 <div id="adminPanel" hidden></div>
 <div id="dashboard" hidden></div>
@@ -66,8 +52,8 @@
     <a href="#bonus" data-icon="wallet">كشف الحافز</a>
     <a href="#settings" data-icon="tune">المؤشرات</a>
   </nav>
-  <div class="tools"><button id="info" title="عن النموذج وطريقة الحفظ" data-icon="info">نسخة تجريبية</button><button class="icon" id="print" aria-label="طباعة التقرير" title="طباعة التقرير" data-icon="print"></button>
-    <button class="icon" id="lock" aria-label="قفل اللوحة" title="قفل اللوحة"><svg class="i" aria-hidden="true" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 15v2"/></svg></button>
+  <div class="tools"><button id="info" title="الحساب والصلاحيات" data-icon="info">حسابي</button><button class="icon" id="print" aria-label="طباعة التقرير" title="طباعة التقرير" data-icon="print"></button>
+    <button class="icon" id="lock" aria-label="تسجيل الخروج" title="تسجيل الخروج"><svg class="i" aria-hidden="true" viewBox="0 0 24 24"><path d="M9 3H4v18h5M8 12h13m-5-5 5 5-5 5"/></svg></button>
   </div>
 </div></header>
 <main class="wrap">
