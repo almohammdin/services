@@ -1,7 +1,7 @@
 // Exclusively the standalone guest form. No Firebase response, link or
 // authenticated dashboard document belongs in this offline cache.
-const version='alnaseem-field-v1.0';
-const files=['./','./index.html','./field.css','./field.js','./transport.js','./format.js','./smart.js','../mark.png','../../assets/hatta/fonts/sans-bold.woff2'];
+const version='alnaseem-field-v2.0';
+const files=['./','./index.html','./field.css?v=2','./field.js?v=2','./transport.js','./format.js','./smart.js?v=2','../mark.png','../../assets/hatta/fonts/sans-bold.woff2'];
 const urls=new Set(files.map(path=>new URL(path,self.location.href).href));
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const cache=await caches.open(version);

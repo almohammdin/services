@@ -9,8 +9,8 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; worker-src 'self'; connect-src 'self' https://firestore.googleapis.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>جرد النباتات | مشاتل النسيم</title>
 <link rel="icon" href="../mark.png">
-<link rel="stylesheet" href="./field.css">
-<script src="./field.js" type="module"></script>
+<link rel="stylesheet" href="./field.css?v=2">
+<script src="./field.js?v=2" type="module"></script>
 </head>
 <body>
 <main>
@@ -19,12 +19,18 @@
     <div><small data-t="brand">مشاتل النسيم</small><h1 data-t="title">جرد النباتات</h1></div>
     <span id="connection" hidden></span>
   </header>
-  <div class="languages" id="languages" role="group" data-aria="language" aria-label="اللغة">
-    <button type="button" lang="ar" dir="rtl" aria-pressed="true">العربية</button>
-    <button type="button" lang="en" dir="ltr" aria-pressed="false">English</button>
-    <button type="button" lang="ur" dir="rtl" aria-pressed="false">اردو</button>
-    <button type="button" lang="bn" dir="ltr" aria-pressed="false">বাংলা</button>
-    <button type="button" lang="am" dir="ltr" aria-pressed="false">አማርኛ</button>
+  <div class="languages">
+    <label class="lang-picker">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>
+      <select id="languages" aria-label="اللغة" data-aria="language">
+        <option value="ar" lang="ar">العربية</option>
+        <option value="en" lang="en">English</option>
+        <option value="ur" lang="ur">اردو</option>
+        <option value="bn" lang="bn">বাংলা</option>
+        <option value="am" lang="am">አማርኛ</option>
+      </select>
+    </label>
+    <button type="button" id="bangla" lang="bn" dir="ltr"><span class="bd" aria-hidden="true"></span>বাংলা</button>
   </div>
   <section id="status" class="panel center" role="status">
     <div id="symbol" aria-hidden="true">…</div>
@@ -47,12 +53,11 @@
     </section>
     <div class="counter" id="counter">
       <div><b id="progress"></b><small id="memory" role="status"></small></div>
-      <button type="button" id="next"><span data-t="unfilled">العدد التالي</span> <span aria-hidden="true">↓</span></button>
+      <button type="button" id="next" hidden><span data-t="unfilled">العدد التالي</span> <span aria-hidden="true">↓</span></button>
       <progress id="gauge" value="0" max="1" data-aria="progress" aria-label="تقدم الجرد"></progress>
     </div>
-    <p class="hint" data-t="hint">اكتب 0 إذا لم تجد الصنف، واترك العدد فارغا حتى تعده.</p>
+    <p class="hint" id="hint" data-t="hint">اكتب 0 إذا لم تجد الصنف، واترك العدد فارغا حتى تعده.</p>
     <label id="finder" hidden><span data-t="search">بحث</span><input id="search" data-ph="searchHint" dir="auto" type="search" placeholder="اسم الشتلة أو المقاس أو الباركود"></label>
-    <datalist id="containers"></datalist><datalist id="plants"></datalist>
     <section id="rows" data-aria="items" aria-label="بنود الجرد"></section>
     <p id="empty" data-t="noResults" hidden>لا توجد نتائج لهذا البحث.</p>
     <div class="pager" id="pager" hidden><button type="button" id="back" data-t="prev">السابق</button><bdi id="page" dir="ltr"></bdi><button type="button" id="forward" data-t="next">التالي</button></div>
@@ -61,7 +66,7 @@
       <p role="alert" id="error" hidden></p>
       <div class="actions">
         <div><small data-t="total">إجمالي الشتلات</small><strong id="total" dir="ltr">0</strong></div>
-        <button class="primary" type="submit" data-t="send">إرسال الجرد</button>
+        <button class="primary send" type="submit"><span data-t="send">إرسال الجرد</span><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="m4 12 5 5 11-11"/></svg></button>
       </div>
     </footer>
   </form>

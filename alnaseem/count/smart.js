@@ -1,101 +1,345 @@
-// Suggestions are computed entirely on the worker's device, from this task.
-// No network lookup, cross-site counts, stock balances or prices.
-const words={
+export const potIcon=`<svg aria-hidden="true" focusable="false" width="52" height="47" viewBox="0 0 60 54" xmlns="http://www.w3.org/2000/svg">
+<path fill="#d7703d" stroke="#74331f" stroke-width="2" d="M11 23h38l-6 25q-13 5-26 0z"/>
+<path fill="#a74826" d="M13 26h34l-5 21-7 2 4-18q-12 1-25-1z"/>
+<path fill="#ffac6e" d="m17 32 4 1 2 12-3-1z"/>
+<path fill="#ed8951" stroke="#74331f" stroke-width="2" d="M7 18h46v8q-23 6-46 0z"/>
+<ellipse cx="30" cy="18" rx="23" ry="4.5" fill="#633e2a" stroke="#74331f" stroke-width="2"/>
+<ellipse cx="30" cy="18" rx="21" ry="3.2" fill="none" stroke="#ffc58c" stroke-width="1.6"/>
+<path d="M30 19v-6l5-5m-5 7-6-5" stroke="#155935" stroke-width="2.6" fill="none"/>
+<path fill="#389548" stroke="#155935" stroke-width="1.4" d="M29 13Q19 15 16 5q11-1 13 8Zm2-3Q33 1 44 2q-3 10-13 8Z"/>
+</svg>`;
+export const bagIcon=`<svg aria-hidden="true" focusable="false" width="52" height="47" viewBox="0 0 60 54" xmlns="http://www.w3.org/2000/svg">
+<path d="M9 21V12C9 3 20 3 20 12v10m20 0V12c0-9 11-9 11 0v9" fill="none" stroke="#182527" stroke-width="4.5"/>
+<path fill="#374446" stroke="#152224" stroke-width="2" stroke-linejoin="round" d="M5 18q24-7 50 0l-2 13 2 15q-6 5-25 5T5 46l2-15z"/>
+<path fill="#1c272b" d="m43 22 11-3-2 12 2 14-10 4 4-15Zm-37-3 8 3-3 9 3 17-8-3 2-14Z"/>
+<path fill="#76503a" stroke="#182527" stroke-width="1.7" d="M6 18q24-8 48 0-25 8-48 0Z"/>
+<path stroke="#889499" fill="none" stroke-width="1.6" d="M7 21q23 8 46 0M15 26l-2 9 3 12m28-21 2 9-2 12M9 44q20 7 42 0"/>
+<path fill="#556266" d="m17 27 11 4-10 2Zm25 4-1 11-10 2Zm-25 5 8 7-7-1Z"/>
+<path d="M30 19V9" stroke="#225e36" stroke-width="2.5"/>
+<path fill="#389548" stroke="#155935" stroke-width="1.3" d="M30 13Q23 13 22 6q8 0 8 7Zm0-3q0-8 9-8-1 8-9 8Z"/>
+</svg>`;
+
+// The link contains only a scoped list. Collect suggestions solely from that
+// list and this device's current rows, without reading sales or stock levels.
+const dict={
+ pot:['مركن','Pot','گملا','টব','ማሰሮ'],
+ bag:['كيس','Bag','تھیلا','ব্যাগ','ከረጢት'],
+ pick:['ابحث أو اختر المقاس','Search or choose a size','تلاش یا سائز منتخب کریں','খুঁজুন বা মাপ বাছুন','ይፈልጉ ወይም መጠን ይምረጡ'],
+ list:['المقاسات','Sizes','سائز','মাপ','መጠኖች'],
+ same:['لهذا الصنف','For this plant','اس پودے کے لیے','এই গাছের জন্য','ለዚህ ችግኝ'],
+ common:['الأكثر استخداما','Most used','زیادہ استعمال','বেশি ব্যবহৃত','ብዙ ጊዜ የተጠቀሙት'],
+ base:['مقاسات شائعة','Common sizes','عام سائز','প্রচলিত মাপ','የተለመዱ መጠኖች'],
+ other:['مقاس آخر','Other size','دوسرا سائز','অন্য মাপ','ሌላ መጠን'],
+ add:['استخدام','Use','استعمال کریں','নিন','ይጠቀሙ'],
+ empty:['لا يوجد مقاس مطابق','No matching size','کوئی سائز نہیں ملا','মাপ মেলেনি','ተዛማጅ መጠን የለም'],
+ enter:['اكتب المقاس','Enter size','سائز لکھیں','মাপ লিখুন','መጠን ያስገቡ'],
+ next:['اذهب للعدد','Go to count','گنتی پر جائیں','গণনায় যান','ወደ ቆጠራ ይሂዱ'],
  match:['موجود في البند','Already in row','پہلے سے قطار میں','ইতিমধ্যে সারিতে আছে','በረድፍ ውስጥ አለ'],
- jump:['انتقل للعد','Go to count','گنتی پر جائیں','গণনায় যান','ወደ ቆጠራ ይሂዱ'],
- sizes:['مقاسات الصنف','Plant sizes','پودے کے سائز','গাছের মাপ','የችግኝ መጠኖች'],
- same:['من الورقة','On this sheet','اسی فہرست سے','এই তালিকা থেকে','በዚህ ዝርዝር ላይ'],
- incomplete:['المتبقي فقط','Uncounted only','صرف باقی','শুধু বাকি','ያልተቆጠሩ ብቻ'],
- all:['عرض الكل','Show all','سب دکھائیں','সব দেখুন','ሁሉን አሳይ'],
- last:['الأكثر استخداما','Common pots','عام گملے','প্রচলিত টব','ተደጋጋሚ ማሰሮዎች']
+ repeat:['من الورقة','On this sheet','اسی فہرست سے','এই তালিকা থেকে','በዚህ ዝርዝር ላይ']
 };
-const digits=s=>String(s??'').replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)&15)).replace(/[০-৯]/g,c=>String(c.charCodeAt(0)-2534));
+const digits=s=>String(s??'').replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)&15)).replace(/[০-৯]/g,c=>String(c.charCodeAt(0)-2534)).replace(/٫/g,'.');
 const text=s=>digits(s).normalize('NFC').toLowerCase().trim().replace(/\s+/g,' ');
 const norm=s=>text(s).replace(/[أإآ]/g,'ا').replace(/[ً-ْـ]/g,'');
 const pot=s=>/^\d+$/.test(text(s))?'مركن '+text(s):text(s);
-const dim=s=>text(s).replace(/٫/g,'.').replace(/\s*(?:إلى|الى|[-–])\s*/g,'–').split('–').map(n=>/^\d+(?:\.\d+)?$/.test(n)?String(Number(n)):n).join('–');
+const dim=s=>text(s).replace(/\s*(?:إلى|الى|[-–])\s*/g,'–').split('–').map(n=>/^\d+(?:\.\d+)?$/.test(n)?String(Number(n)):n).join('–');
 const key=r=>JSON.stringify([text(r.name),pot(r.pot),dim(r.diameter),dim(r.height)]);
-const diff=(a,b)=>a.localeCompare(b);
-const btn=(title,handler)=>{
- const b=document.createElement('button');b.type='button';b.textContent=title;b.addEventListener('click',handler);return b;
+const node=(tag,cls,label)=>{
+ const el=document.createElement(tag);if(cls)el.className=cls;if(label!=null)el.textContent=label;return el;
 };
-export function setupSmart({sheet,getRows,go,draw,dirty,getLang,displayPot}){
+const btn=(title,handler,cls)=>{
+ const b=node('button',cls,title);b.type='button';b.addEventListener('click',handler);return b;
+};
+const tr=(lang,k)=>dict[k][['ar','en','ur','bn','am'].indexOf(lang)]||dict[k][0];
+const pots=[5,14,15,16,20,25,28,35,40,45,50,60,70].map(n=>'مركن '+n);
+const bags=[100,150,400,500].map(n=>'كيس '+n+' لتر');
+const kindOf=v=>/^مركن\s/.test(v)?'pot':/^كيس\s/.test(v)?'bag':'';
+const plainSize=v=>text(v).match(/\d+(?:\.\d+)?/)?.[0]||'';
+const ordered=a=>[...new Set(a)].sort((x,y)=>Number(plainSize(x))-Number(plainSize(y)));
+const findSame=(rows,r,i)=>r.name&&r.pot?rows.findIndex((other,j)=>j!==i&&key(other)===key(r)):-1;
+const ranks=list=>{
+ const score=new Map();
+ for(const v of list)if(v)score.set(v,(score.get(v)||0)+1);
+ return [...score.keys()].sort((a,b)=>score.get(b)-score.get(a));
+};
+const bagOrPot=(kind,n)=>kind==='bag'?'كيس '+n+' لتر':'مركن '+n;
+function typedKind(q){
+ const f=norm(q);
+ for(const kind of ['pot','bag']){
+  if(dict[kind].some(label=>f===norm(label)||f.startsWith(norm(label)+' ')||f.startsWith(norm(label))&&/^\d/.test(f.slice(norm(label).length))))return kind;
+ }
+ return '';
+}
+function canonical(s){
+ const str=digits(s).trim(),v=typedKind(str);
+ const m=text(str).match(/^[^0-9]*?(\d+(?:\.\d+)?)\s*(?:لتر|l|لیٹر|লিটার|ሊትር)?$/i);
+ if(m&&v)return bagOrPot(v,m[1]);
+ return /^\d+$/.test(str)?'مركن '+str:str;
+}
+let opened=null,pressing=false;
+function closeOutside(e){
+ if(opened&&(!opened.el.isConnected||!opened.el.contains(e.target)))opened.close(true);
+}
+export function containerPicker({r,i,rows,lang,t,displayPot,dirty,onPick}){
+ const msg=k=>tr(lang,k),id='pot-'+i;
+ const el=node('div','pot-picker'),label=node('label','pot-label',t('pot'));
+ label.htmlFor=id;
+ const kinds=node('div','pot-kinds');
+ const search=node('div','pot-search'),input=node('input','pot-input');
+ input.type='text';input.maxLength=34;input.autocomplete='off';input.spellcheck=false;input.enterKeyHint='search';
+ input.id=id;input.dataset.key='pot';input.placeholder=msg('pick');input.setAttribute('role','combobox');
+ input.setAttribute('aria-label',t('pot')+' · '+(i+1));input.setAttribute('aria-autocomplete','list');
+ input.setAttribute('aria-controls',id+'-list');input.setAttribute('aria-expanded','false');
+ const toggle=btn('',()=>panel.hidden?open():close(true),'pot-arrow');
+ toggle.setAttribute('aria-label',msg('list'));toggle.setAttribute('aria-controls',id+'-list');toggle.setAttribute('aria-expanded','false');
+ toggle.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linejoin="round" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg>';
+ const quick=node('div','pot-quick'),panel=node('div','pot-panel'),options=node('div','pot-options');
+ options.setAttribute('role','listbox');options.setAttribute('aria-label',msg('list'));options.id=id+'-list';
+ const note=node('div','pot-empty',msg('empty'));note.setAttribute('role','status');
+ panel.hidden=true;panel.append(options,note);search.append(input,toggle);
+ el.append(label,kinds,search,quick,panel);
+ let kind=kindOf(r.pot),query='',choices=[],active=-1,editing=false,prior=r.pot;
+ const display=v=>displayPot(v);
+ input.value=display(r.pot);
+ const controls={};
+ const self={el,close};
+ function mark(){
+  for(const k of ['pot','bag'])controls[k].setAttribute('aria-pressed',String(k===kind));
+  el.classList.toggle('picked',!!r.pot&&!editing);
+ }
+ function select(value,move=true){
+  const changed=r.pot!==value;prior=value;
+  r.pot=value;editing=false;query='';kind=kindOf(value);input.value=display(value);
+  input.removeAttribute('aria-invalid');close(false);if(changed)dirty();
+  el.dispatchEvent(new CustomEvent('picked',{bubbles:true}));
+  if(move)onPick();
+ }
+ function option(value,tag,custom=false){
+  const b=btn((custom?msg('add')+' ':'')+display(value),()=>select(value),tag);
+  b.dataset.pot=value;if(custom)b.dataset.manual='true';
+  if(tag==='pot-option'){
+   b.setAttribute('role','option');b.setAttribute('aria-selected',String(r.pot===value));b.tabIndex=-1;
+   b.id=id+'-opt-'+choices.length;choices.push(b);
+  }
+  // Keep the list mounted through pointer selection and keyboard navigation.
+  b.addEventListener('mousedown',e=>e.preventDefault());
+  return b;
+ }
+ function data(){
+  const sheet=rows.filter((o,j)=>j!==i&&o.pot);
+  const related=sheet.filter(o=>r.name&&norm(o.name)===norm(r.name));
+  const scoped=o=>!kind||kindOf(o)===kind;
+  const all=sheet.map(o=>canonical(o.pot));
+  const name=ranks(related.map(o=>canonical(o.pot)).filter(scoped));
+  const pool=ranks(all.filter(scoped));
+  const base=kind==='bag'?[bags[1],bags[2],bags[0]]:[pots[3],pots[7],pots[10]];
+  return {all:[...new Set([...pots,...bags,...all,r.pot].filter(v=>v&&scoped(v)))],name,pool,base};
+ }
+ function chips(d=data()){
+  quick.replaceChildren();
+  if((r.pot&&panel.hidden)||query){quick.hidden=true;return}
+  const exact=d.name.slice(0,3);
+  const popular=d.pool.filter(v=>!exact.includes(v)).slice(0,exact.length?2:3);
+  const row=(heading,values)=>{
+   if(!values.length)return;
+   const group=node('div','quick-line');
+   group.append(node('span','quick-label',msg(heading)),...values.map(v=>option(v,'pot-chip')));
+   quick.append(group);
+  };
+  row('same',exact);
+  if(popular.length)row('common',popular);
+  else if(!exact.length)row('base',d.base);
+  quick.hidden=!quick.childElementCount;
+ }
+ function render(){
+  mark();
+  const d=data();chips(d);
+  if(panel.hidden)return;
+  active=-1;choices=[];input.removeAttribute('aria-activedescendant');
+  const q=norm(query),n=plainSize(q);
+  const matchType=typedKind(q);
+  const filtered=d.all.filter(v=>{
+   if(!q)return true;
+   if(matchType)return kindOf(v)===matchType&&(!n||plainSize(v).includes(n));
+   return norm(display(v)).includes(q)||norm(v).includes(q);
+  });
+  const values=ordered(filtered).sort((a,b)=>Number(plainSize(b)===q)-Number(plainSize(a)===q));
+  const extras=[];
+  const numeric=/^\d{1,5}(?:\.\d{1,2})?$/;
+  const validNumber=numeric.test(q)||(matchType&&numeric.test(n)&&q.replace(/[^0-9.]/g,'')===n);
+  if(q&&n&&validNumber&&Number(n)>0){
+   if(kind||!values.length){
+    for(const type of kind?[kind]:['pot','bag']){
+     const v=bagOrPot(type,n);if(!values.includes(v))extras.push(v);
+    }
+   }
+  }else if(!kind&&q&&!values.length&&!matchType&&query.trim().length>1&&/[^0-9.\s]/.test(q)&&!/[\x00-\x1f<>]|متر مربع|م²|m²/i.test(q)){
+   extras.push(digits(query).trim());
+  }
+  options.replaceChildren(...values.map(v=>option(v,'pot-option')),...extras.map(v=>option(v,'pot-option',true)));
+  options.scrollTop=0;note.hidden=choices.length>0;
+ }
+ function exact(){
+  const queryText=norm(input.value);
+  const q=choices.filter(x=>!x.dataset.manual).map(x=>x.dataset.pot).filter(v=>norm(display(v))===queryText||norm(v)===queryText||plainSize(v)===queryText);
+  return q.length===1?q[0]:null;
+ }
+ function close(commit,cancel=false){
+  if(cancel&&r.pot!==prior){
+   r.pot=prior;dirty();el.dispatchEvent(new CustomEvent('picked',{bubbles:true}));
+  }
+  if(commit&&editing&&query){
+   const value=exact();if(value){select(value,false);return}
+  }
+  if(opened===self)opened=null;
+  editing=false;query='';kind=kindOf(r.pot);
+  input.value=display(r.pot);input.setAttribute('aria-expanded','false');toggle.setAttribute('aria-expanded','false');
+  input.removeAttribute('aria-activedescendant');panel.hidden=true;options.replaceChildren();choices=[];
+  prior=r.pot;mark();chips();
+ }
+ function open(){
+  if(opened&&opened!==self)opened.close(true);
+  if(panel.hidden&&!editing&&r.pot)prior=r.pot;
+  opened=self;panel.hidden=false;
+  input.setAttribute('aria-expanded','true');toggle.setAttribute('aria-expanded','true');
+  render();
+ }
+ for(const k of ['pot','bag']){
+  const b=btn('',()=>{
+   if(panel.hidden)prior=r.pot;
+   kind=k;query='';editing=false;
+   // A change of type invalidates the previous size, never the quantity.
+   if(r.pot&&kindOf(r.pot)!==kind){r.pot='';dirty();el.dispatchEvent(new CustomEvent('picked',{bubbles:true}))}
+   input.value=display(r.pot);open();
+   const rect=el.getBoundingClientRect();
+   if(rect.bottom>window.innerHeight&&rect.top>60)el.scrollIntoView({block:'start'});
+  },'kind-button');
+  b.dataset.kind=k;b.innerHTML=k==='pot'?potIcon:bagIcon;
+  b.append(node('span','',msg(k)));controls[k]=b;kinds.append(b);
+ }
+ input.addEventListener('focus',()=>{if(panel.hidden)open();input.select()});
+ input.addEventListener('click',()=>{if(panel.hidden)open();if(!editing)input.select()});
+ input.addEventListener('input',()=>{
+  editing=true;query=digits(input.value).trim();
+  const explicit=typedKind(query);
+  if(explicit)kind=explicit;
+  if(r.pot){r.pot='';dirty();el.dispatchEvent(new CustomEvent('picked',{bubbles:true}))}
+  open();
+ });
+ input.addEventListener('blur',e=>{
+  if(e.relatedTarget&&el.contains(e.relatedTarget))return;
+  // Wait for a touch click on an option, which may not receive focus on iOS.
+  setTimeout(()=>{if(!pressing&&el.isConnected&&opened===self&&!el.contains(document.activeElement))close(true)},120);
+ });
+ input.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){e.preventDefault();close(false,true);return}
+  if(e.key==='Enter'){
+   e.preventDefault();if(panel.hidden){open();return}
+   const value=choices[active]?.dataset.pot||exact();
+   if(value)select(value);return;
+  }
+  if(e.key!=='ArrowDown'&&e.key!=='ArrowUp')return;
+  e.preventDefault();if(panel.hidden)open();if(!choices.length)return;
+  active=(active<0?(e.key==='ArrowDown'?0:choices.length-1):(active+(e.key==='ArrowDown'?1:-1)+choices.length)%choices.length);
+  choices.forEach((b,j)=>b.classList.toggle('highlight',active===j));
+  input.setAttribute('aria-activedescendant',choices[active].id);choices[active].scrollIntoView({block:'nearest'});
+ });
+ el.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden){e.preventDefault();input.focus();close(false,true)}});
+ el.refresh=()=>{if(el.isConnected)render()};
+ mark();chips();return el;
+}
+export function diameterPicker({r,i,rows,lang,t,field,dirty}){
+ const msg=k=>tr(lang,k),outer=node('div','diameter'),label=node('label','',t('diameter'));
+ const select=node('select','diameter-select');select.id='caliper-'+i;label.htmlFor=select.id;
+ select.dataset.key='diameter';select.setAttribute('aria-label',t('diameter')+' · '+(i+1));
+ const manual=field(r,i,'diameter',10);manual.className='other-diameter';manual.firstChild.textContent=msg('enter');
+ const input=manual.querySelector('input');input.setAttribute('aria-label',msg('enter')+' · '+(i+1));
+ input.dataset.key='diameter-other';
+ const option=(v,title)=>new Option(title||v,v);
+ const choices=()=>{
+  const related=rows.filter((o,j)=>j!==i&&o.diameter&&r.name&&norm(o.name)===norm(r.name));
+  const obvious=ordered(related.filter(o=>!r.pot||pot(o.pot)===pot(r.pot)).map(o=>dim(o.diameter)));
+  const rest=ordered([...related.map(o=>dim(o.diameter)),...rows.filter(o=>o.diameter).map(o=>dim(o.diameter)),'0.5','1','1.5','2','2.5','3','3.5','4','5','6','8','10','12']).filter(v=>!obvious.includes(v));
+  select.replaceChildren(option('','—'));
+  if(obvious.length){
+   const suggested=node('optgroup');suggested.label=msg('same');
+   suggested.append(...obvious.map(v=>option(v)));select.append(suggested);
+  }
+  const group=node('optgroup');group.label=msg('list');group.append(...rest.map(v=>option(v)));select.append(group);
+  select.append(option('custom',msg('other')));
+  select.value=r.diameter?dim(r.diameter):'';
+  if(select.selectedIndex<0)select.value='custom';
+  manual.hidden=select.value!=='custom';
+ };
+ select.addEventListener('change',()=>{
+  const v=select.value;
+  manual.hidden=v!=='custom';
+  if(!manual.hidden){input.value='';r.diameter='';input.focus()}
+  else r.diameter=input.value=v;
+  select.removeAttribute('aria-invalid');dirty();
+  outer.dispatchEvent(new CustomEvent('picked',{bubbles:true}));
+ });
+ outer.refresh=()=>{if(manual.hidden)choices()};
+ outer.append(label,select,manual);choices();return outer;
+}
+export function setupSmart({sheet,getRows,go,draw,dirty,getLang}){
  const host=sheet.querySelector('#rows');
- const t=k=>words[k][['ar','en','ur','bn','am'].indexOf(getLang())]||words[k][0];
- const forRow=el=>el?.closest('article[data-row]');
+ const t=k=>tr(getLang(),k);
  const make=(item,cls)=>{
   let box=item.querySelector('.'+cls);
-  if(!box){box=document.createElement('div');box.className=cls;item.querySelector('.fields').after(box)}
+  if(!box){box=node('div',cls);item.querySelector('.fields').after(box)}
   return box;
  };
- const findSame=(r,i)=>r.name&&r.pot?getRows().findIndex((other,j)=>j!==i&&key(other)===key(r)):-1;
  function duplicate(item,r,i){
-  const j=findSame(r,i),existing=item.querySelector('.already');
+  const j=findSame(getRows(),r,i),existing=item.querySelector('.already');
   if(j<0){existing?.remove();return}
   const note=make(item,'already');
-  note.replaceChildren(document.createTextNode(t('match')+' '+(j+1)+' '),btn(t('jump'),()=>{
+  note.replaceChildren(document.createTextNode(t('match')+' '+(j+1)+' '),btn(t('next'),()=>{
    const rows=getRows();
    if(rows[i]!==r)return;
-   const dest=findSame(r,i);if(dest<0)return;
-   // Never remove measured quantities or a barcode entered by the worker.
+   const dest=findSame(rows,r,i);if(dest<0)return;
    if(!r.qty&&!r.barcode){rows.splice(i,1);draw();dirty();go(dest>i?dest-1:dest)}
    else go(dest);
   }));
  }
- function update(input){
-  const item=forRow(input),k=input?.dataset.key;
-  if(!item||!item.querySelector('.fields'))return;
-  const rows=getRows(),i=+item.dataset.row,r=rows[i];
-  if(!r)return;
+ function update(el){
+  const item=el.closest('article[data-row]');if(!item||!item.querySelector('.fields'))return;
+  const i=+item.dataset.row,r=getRows()[i];if(!r)return;
   duplicate(item,r,i);
   item.querySelector('.choices')?.remove();
-  if(!['name','pot','diameter','height'].includes(k))return;
-  const name=norm(r.name),filter=norm(input.value),opts=new Map();
-  const related=rows.filter((o,j)=>i!==j&&name&&norm(o.name)===name);
-  function suggest(value,score){
-   if(!value)return;
-   const title=k==='pot'?displayPot(value):value;
-   const n=norm(title);
-   if(filter&&(n===filter||(!n.includes(filter)&&!norm(value).includes(filter))))return;
-   const existing=opts.get(n);
-   if(existing){existing.score+=score;return}
-   opts.set(n,{value,title,score:score+(filter&&n.startsWith(filter)?100:0)});
-  }
-  if(k==='name'){
-   rows.forEach((o,j)=>{if(j!==i)suggest(o.name,o.qty===''?3:1)});
-  }else if(k==='pot'){
-   const source=related.length?related:rows;
-   for(const o of source)if(r!==o)suggest(o.pot,1);
-   if(!related.length)for(const n of [16,35,50])suggest('مركن '+n,0.1);
-  }else{
-   for(const o of related)if(!r.pot||pot(r.pot)===pot(o.pot))suggest(o[k],1);
-  }
-  const best=[...opts.values()].sort((a,b)=>b.score-a.score||diff(a.title,b.title)).slice(0,3);
-  if(!best.length)return;
-  const box=make(item,'choices');
-  if(k!=='name'&&k!=='pot')item.querySelector('.dims').after(box);
-  const small=document.createElement('small');small.textContent=t(k==='name'?'same':related.length?'sizes':'last');
-  box.append(small);
-  for(const {title} of best)box.append(btn(title,()=>{
-   input.value=title;input.dispatchEvent(new Event('input',{bubbles:true}));
-   if(k==='name')go(i,'pot');
-   else{
-    const exact=findSame(r,i);
-    if(exact>=0){item.querySelector('.already button')?.focus();return}
-    const examples=related.filter(o=>pot(o.pot)===pot(r.pot));
-    const next=['diameter','height'].find(f=>!r[f]&&k!==f&&examples.some(o=>o[f]));
-    go(i,next||'qty');
-   }
+  if(el.dataset.key!=='name')return;
+  item.querySelector('.pot-picker').refresh();
+  item.querySelector('.diameter').refresh();
+  const filter=norm(r.name);
+  const names=ranks(getRows().filter((v,j)=>i!==j&&v.name&&norm(v.name)!==filter&&norm(v.name).includes(filter)).map(v=>v.name)).slice(0,3);
+  if(!names.length)return;
+  const box=node('div','choices');item.querySelector('.name').after(box);
+  box.append(node('span','quick-label',t('repeat')));
+  for(const name of names)box.append(btn(name,()=>{
+   el.value=name;el.dispatchEvent(new Event('input',{bubbles:true}));box.remove();
+   const kind=item.querySelector('.kind-button');kind.focus({preventScroll:true});kind.scrollIntoView({block:'nearest'});
   }));
  }
- // Use one short ranked list instead of the browser's full, unrelated datalist.
- function refresh(){
-  host.querySelectorAll('input[list]').forEach(el=>el.removeAttribute('list'));
+ host.addEventListener('focusin',e=>{
+  if(!e.target.matches('[data-key=name]'))return;
+  host.querySelectorAll('.choices').forEach(el=>el.remove());update(e.target);
+ });
+ host.addEventListener('input',e=>{if(e.target.matches('input:not(.pot-input)'))update(e.target)});
+ host.addEventListener('picked',e=>{
+  update(e.target);
+  if(e.target.matches('.pot-picker'))e.target.closest('article').querySelector('.diameter').refresh();
+ });
+ // Let a tap reach its original target before collapsing an inline list.
+ document.addEventListener('pointerdown',()=>{pressing=true},true);
+ document.addEventListener('pointercancel',()=>{pressing=false},true);
+ document.addEventListener('pointerup',()=>setTimeout(()=>{pressing=false},0),true);
+ document.addEventListener('click',e=>{pressing=false;closeOutside(e)},true);
+ document.addEventListener('focusin',e=>{if(!pressing)closeOutside(e)},true);
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&opened)opened.close(false,true)});
+ sheet.addEventListener('submit',()=>{if(opened)opened.close(true)},true);
+ new MutationObserver(()=>{
+  if(opened&&!opened.el.isConnected)opened=null;
   host.querySelectorAll('article').forEach(item=>{
    if(item.querySelector('.fields'))duplicate(item,getRows()[+item.dataset.row],+item.dataset.row);
   });
- }
- host.addEventListener('focusin',e=>{if(e.target.matches('input')){host.querySelectorAll('.choices').forEach(el=>el.remove());update(e.target)}});
- host.addEventListener('input',e=>{if(e.target.matches('input'))update(e.target)});
- new MutationObserver(refresh).observe(host,{childList:true});refresh();
+ }).observe(host,{childList:true});
 }
