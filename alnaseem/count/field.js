@@ -6,7 +6,7 @@ const sheet=byId('sheet'), list=byId('rows'), modal=byId('confirm');
 const date=byId('date'),worker=byId('worker'),bed=byId('bed'),search=byId('search');
 const PAGE=35,MAX=1500;
 let task,rows=[],page=0,visible=[],saving=Promise.resolve(),timer,busy=false,version=0,payload;
-const langs=['ar','en','ur','bn','am'], prefKey='alnaseem.count.lang';
+const langs=['ar','en','ur','bn','am'];
 const words={
  language:['اللغة','Language','زبان','ভাষা','ቋንቋ'],
  brand:['مشاتل النسيم','Al Naseem Nurseries','النسیم نرسری','আল নাসিম নার্সারি','አል ነሲም ችግኝ ጣቢያ'],
@@ -122,16 +122,33 @@ function showError(){
   const text=t(key,number(MAX));
   byId('error').textContent=row?t('item',row,text):text;
 }
+// Keep the same four touch targets in place. The active language's slot
+// switches to Arabic so there is always a direct route back to the default.
+const languageSelect=byId('languages');
+const languageButtons=Array.from(languageSelect.options).slice(1).map(option=>{
+  const button=document.createElement('button');
+  button.type='button';
+  const flag=document.createElement('span');
+  flag.className='language-flag';flag.setAttribute('aria-hidden','true');
+  const label=document.createElement('span');
+  button.append(flag,label);
+  button.addEventListener('click',()=>language(button.dataset.lang));
+  languageSelect.parentElement.append(button);
+  return {button,flag,label,option};
+});
 function language(code){
   locale=Math.max(0,langs.indexOf(code));code=langs[locale];
   const root=document.documentElement;
   root.lang=code;root.dir=code==='ar'||code==='ur'?'rtl':'ltr';
   document.title=t('title')+' | '+t('brand');
-  byId('languages').value=code;
-  const shortcut=byId('bangla'),bn=code!=='bn';
-  shortcut.lang=bn?'bn':'ar';shortcut.dir=bn?'ltr':'rtl';
-  shortcut.querySelector('span').hidden=!bn;
-  shortcut.lastChild.textContent=bn?'বাংলা':'العربية';
+  languageSelect.value=code;
+  for(const {button,flag,label,option} of languageButtons){
+    const choice=option.value===code?languageSelect.options[0]:option;
+    button.lang=button.dataset.lang=choice.value;
+    button.dir=['ar','ur'].includes(choice.value)?'rtl':'ltr';
+    flag.textContent=choice.dataset.flag;
+    label.textContent=choice.textContent;
+  }
   for(const e of document.querySelectorAll('[data-t]'))e.textContent=t(e.dataset.t);
   for(const e of document.querySelectorAll('[data-ph]'))e.placeholder=t(e.dataset.ph);
   for(const e of document.querySelectorAll('[data-aria]'))e.setAttribute('aria-label',t(e.dataset.aria));
@@ -143,15 +160,9 @@ function language(code){
     for(const i of unfolded){const d=list.querySelector('[data-row="'+i+'"] details');if(d)d.open=true}
   }
 }
-function chooseLanguage(code){
-  language(code);
-  try{localStorage.setItem(prefKey,code)}catch{}
-}
-byId('languages').onchange=e=>chooseLanguage(e.target.value);
-byId('bangla').onclick=()=>chooseLanguage(langs[locale]==='bn'?'ar':'bn');
-let preferred=langs.includes(navigator.language?.split('-')[0])&&navigator.language.split('-')[0]!=='en'?navigator.language.split('-')[0]:'ar';
-try{preferred=localStorage.getItem(prefKey)||preferred}catch{}
-language(preferred);
+languageSelect.onchange=e=>language(e.target.value);
+// Start every invitation in Arabic regardless of device or past sessions.
+language('ar');
 function displayPot(v){
   const pot=/^مركن (\d+(?:\.\d+)?)$/.exec(v),bag=/^كيس (\d+(?:\.\d+)?) لتر$/.exec(v);
   return pot?t('potType',pot[1]):bag?t('bagType',bag[1]):v;

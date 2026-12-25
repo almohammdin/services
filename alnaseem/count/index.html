@@ -6,11 +6,11 @@
 <meta name="theme-color" content="#064b36">
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; worker-src 'self'; connect-src 'self' https://firestore.googleapis.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; worker-src 'self'; connect-src 'self' https://firestore.googleapis.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>جرد النباتات | مشاتل النسيم</title>
 <link rel="icon" href="../mark.png">
-<link rel="stylesheet" href="./field.css?v=2">
-<script src="./field.js?v=2" type="module"></script>
+<link rel="stylesheet" href="./field.css?v=2.1">
+<script src="./field.js?v=2.1" type="module"></script>
 </head>
 <body>
 <main>
@@ -19,18 +19,14 @@
     <div><small data-t="brand">مشاتل النسيم</small><h1 data-t="title">جرد النباتات</h1></div>
     <span id="connection" hidden></span>
   </header>
-  <div class="languages">
-    <label class="lang-picker">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>
-      <select id="languages" aria-label="اللغة" data-aria="language">
-        <option value="ar" lang="ar">العربية</option>
-        <option value="en" lang="en">English</option>
-        <option value="ur" lang="ur">اردو</option>
-        <option value="bn" lang="bn">বাংলা</option>
-        <option value="am" lang="am">አማርኛ</option>
-      </select>
-    </label>
-    <button type="button" id="bangla" lang="bn" dir="ltr"><span class="bd" aria-hidden="true"></span>বাংলা</button>
+  <div class="languages" role="group" dir="rtl" data-aria="language" aria-label="اللغة">
+    <select id="languages" hidden data-aria="language" aria-label="اللغة">
+      <option value="ar" lang="ar" data-flag="🇸🇦">العربية</option>
+      <option value="en" lang="en" data-flag="🇬🇧">English</option>
+      <option value="ur" lang="ur" data-flag="🇵🇰">اردو</option>
+      <option value="bn" lang="bn" data-flag="🇧🇩">বাংলা</option>
+      <option value="am" lang="am" data-flag="🇪🇹">አማርኛ</option>
+    </select>
   </div>
   <section id="status" class="panel center" role="status">
     <div id="symbol" aria-hidden="true">…</div>
