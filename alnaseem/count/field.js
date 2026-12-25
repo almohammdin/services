@@ -1,6 +1,6 @@
-import {setupSmart,containerPicker,diameterPicker,sizeIcon} from './smart.js?v=3.5';
-import {plantPicker,plantThumb,plantCaption,initPlants,plantMatches,guideResults} from './plants.js?v=3.5';
-import {openTask,loadDraft,saveDraft,clearDraft,sendCount,newCount} from './transport.js?v=3.5';
+import {setupSmart,containerPicker,diameterPicker,sizeIcon} from './smart.js?v=3.5.1';
+import {plantPicker,plantThumb,plantCaption,initPlants,plantMatches,guideResults} from './plants.js?v=3.5.1';
+import {openTask,loadDraft,saveDraft,clearDraft,sendCount,newCount} from './transport.js?v=3.5.1';
 
 const byId=id=>document.getElementById(id);
 const sheet=byId('sheet'), list=byId('rows'), modal=byId('confirm');

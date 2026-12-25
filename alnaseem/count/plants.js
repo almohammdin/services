@@ -1,5 +1,5 @@
 import {lookupPlant,referenceNames} from './plant-data.js?v=3';
-import {sizeIcon} from './smart.js?v=3.5';
+import {sizeIcon} from './smart.js?v=3.5.1';
 
 // Display and search names only. Submission keys always keep the original name.
 const localNames={

@@ -270,5 +270,8 @@ footer .send:active{background:#e2f4e9}
 @media(max-width:356px){.languages button{font-size:.87rem}.languages .language-flag{width:15px;height:15px;background-size:15px 15px}}
 @media(max-width:334px){.languages button{flex-direction:column;gap:0}.languages button:before{inset-block:2px}}
 .pot-quick{display:flex;align-items:start;gap:5px;flex-wrap:wrap}
-.pot-quick .quick-line{margin-top:5px;gap:4px;flex:0 1 auto}
+.pot-quick .quick-line{margin-top:5px;gap:4px;flex:0 1 auto;max-width:100%}
+.pot-quick .quick-line:not(:has(.pot-chip:not(.icon-option))){flex-wrap:nowrap}
+.pot-quick .quick-label{flex:0 1 auto;overflow-wrap:anywhere}
+.pot-quick .pot-chip.icon-option{flex:none}
 #rows .heading .row-state:before{content:"";display:inline-block;width:9px;height:9px;margin-inline-end:6px;background:#d89304;border-radius:50%}
