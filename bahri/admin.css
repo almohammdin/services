@@ -31,6 +31,17 @@
 .ba-person{min-width:0}
 .ba-person>div{min-width:0;overflow-wrap:anywhere}
 .ba-email{text-align:right}
+.ba-name{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;margin-bottom:3px}
+.ba-name h3{min-width:0;overflow-wrap:anywhere}
+.ba-invite{color:#066750;background:#e7f8f0;border:1px solid #bce8d5;font-size:13px;font-weight:600;border-radius:10px;min-height:34px;gap:5px;padding:5px 10px;white-space:nowrap}
+.ba-invite:not(:disabled):hover{color:#054839;background:#d0f3e3;border-color:#89ceae}
+.ba-invite:disabled{background:#f3f6f9;border-color:#d8e3ed;color:#546e84}
+.ba-invite svg.i{width:16px;height:16px}
+.ba-copy-dialog textarea{width:100%;height:min(44dvh,325px);resize:none;font:inherit;direction:rtl;text-align:start;color:var(--ink);background:#f7fafc;border:1px solid #cadce9;border-radius:12px;padding:14px;line-height:1.65;unicode-bidi:plaintext}
+.ba-copy-dialog .dlgFoot{display:flex;justify-content:flex-end}
+.ba-copy-dialog p{color:#456682;font-size:15px}
+@media(max-width:760px){.ba-name{gap:4px 9px}.ba-invite{min-height:39px}}
+@media(min-width:761px) and (max-width:880px){.ba-person>.mark{display:none}}
 .ba-duty{font-weight:500;font-size:15px}
 .ba-state{display:inline-flex;align-items:center;gap:6px;background:#e2f8f1;color:#076756;font-size:14px;border-radius:24px;padding:3px 11px;justify-self:start;white-space:nowrap}
 .ba-state:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}

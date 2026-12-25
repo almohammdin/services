@@ -1,7 +1,7 @@
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
 import {getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signOut,browserSessionPersistence,setPersistence} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
 import {getFirestore,collection,getDocsFromServer,doc,runTransaction,onSnapshot,query,orderBy,limit,serverTimestamp} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
-import {installGuide} from './guide.js?v=7';
+import {installGuide} from './guide.js?v=8';
 import config from './connection.js?v=6';
 import {decode,isAdmin,message,saveMember,saveRecord} from './data.js?v=6';
 
@@ -184,7 +184,7 @@ async function enter(account){
   if(own!==revision)return;
   if(manager){
     mainAdmin=true;
-    const [initial,team]=await Promise.all([prefWrite(true),getDocsFromServer(collection(db,'members')),import('./admin.js?v=6')]);
+    const [initial,team]=await Promise.all([prefWrite(true),getDocsFromServer(collection(db,'members')),import('./admin.js?v=8')]);
     if(own!==revision)return;
     prefs=initial;roster=team.docs.map(m=>m.data());showAdmin();
     monitor(profileRef,own,snap=>{

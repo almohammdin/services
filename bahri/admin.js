@@ -1,12 +1,28 @@
 (() => {
 'use strict';
 const roles = {
-  owner:    {label:'المالك', icon:'shield', hint:'يحدد مستهدفات المطعم والأوزان والحوافز ويعتمد النتائج.'},
-  manager:  {label:'مدير التشغيل', icon:'chart', hint:'يدخل نتائج المطعم ويرفعها للمالك للاعتماد.'},
-  employee: {label:'موظف', icon:'user', hint:'يدخل نتائجه في لوحة خاصة به ويطلع على حافزه فقط.'},
-  viewer:   {label:'مشاهد', icon:'eye', hint:'يطلع على نتائج المطعم والحوافز دون تعديل.'}
+  owner:    {label:'المالك', icon:'shield', hint:'يحدد مستهدفات المطعم والأوزان والحوافز ويعتمد النتائج.',
+    access:'يمكنك تحديد مستهدفات المطعم وأوزان المؤشرات وسقف الحافز الشهري والسنوي، ومراجعة النتائج واعتمادها أو إعادتها للتصحيح.'},
+  manager:  {label:'مدير التشغيل', icon:'chart', hint:'يدخل نتائج المطعم ويرفعها للمالك للاعتماد.',
+    access:'يمكنك إدخال نتائج المطعم وحفظها ورفعها للمالك للاعتماد، ومتابعة أدائك وحوافزك الشهرية والسنوية.'},
+  employee: {label:'موظف', icon:'user', hint:'يدخل نتائجه في لوحة خاصة به ويطلع على حافزه فقط.',
+    access:'من لوحتك الخاصة يمكنك متابعة مستهدفاتك وإدخال نتائجك ورفعها للاعتماد والاطلاع على حوافزك.'},
+  viewer:   {label:'مشاهد', icon:'eye', hint:'يطلع على نتائج المطعم والحوافز دون تعديل.',
+    access:'يمكنك الاطلاع على مؤشرات المطعم والنتائج والحوافز الشهرية والسنوية وطباعتها دون تعديل أو اعتماد.'}
 };
+function invitation(member){
+  const role=roles[member.role];
+  const name=member.name.replace(/[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g,'').replace(/\s+/g,' ').trim();
+  return [
+    'السلام عليكم '+name+'،',
+    'تم تفعيل حسابك في *منصة بحري* بصلاحية *'+role.label+'*.\n'+role.access,
+    'افتح رابط المنصة\nhttps://almohammdin.github.io/services/bahri/',
+    'اضغط «الدخول باستخدام Google» واختر بريدك المسجل\n'+member.email,
+    'في أول دخول تظهر لك جولة قصيرة، وتقدر تعيدها من «شرح المنصة».'
+  ].join('\n\n');
+}
 const paths = {
+  copy:'M9 9h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2zM5 15a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v1',
   user:'M17 8a5 5 0 1 1-10 0 5 5 0 1 1 10 0M3 21a9 6 0 0 1 18 0',
   shield:'M12 2c3 2 5 3 9 4v5c0 5-4 9-9 11-5-2-9-6-9-11V6c4-1 6-2 9-4zm-4 10 3 3 5-6',
   chart:'M3 3v18h18M8 16v-4m5 4V6m5 10V9',
@@ -83,11 +99,42 @@ window.mountAdmin = function(root,api){
       </div>
       <div class="dlgFoot flex"><button class="ba-cancel" type="button">إلغاء</button><button class="primary" type="submit">حفظ</button></div>
     </form>
+  </dialog>
+  <dialog class="ba-copy-dialog" aria-labelledby="ba-copy-title">
+    <div class="dlgHead hrow"><h2 id="ba-copy-title">رسالة واتساب</h2>
+      <button type="button" aria-label="إغلاق">${icon('close')}</button>
+    </div>
+    <div class="dlgBody">
+      <p>تعذر النسخ التلقائي. حدد الرسالة وانسخها، ثم الصقها في واتساب.</p>
+      <textarea aria-label="نص رسالة واتساب" readonly dir="rtl" spellcheck="false"></textarea>
+    </div>
+    <div class="dlgFoot"><button class="primary" type="button">تحديد النص</button></div>
   </dialog>`;
   root.replaceChildren(area);
   const $=q=>area.querySelector(q);
   const dlg=$('dialog'),form=$('form'),fields=form.elements,search=$('.ba-search input'),list=$('.ba-list');
   const error=$('form .ba-error'),globalError=$('.ba-global'),notice=$('.ba-message');
+  const manual=$('.ba-copy-dialog'),text=manual.querySelector('textarea');
+  let copying=null;
+  function selectMessage(){
+    text.focus();text.select();text.setSelectionRange(0,text.value.length);text.scrollTop=0;
+  }
+  manual.querySelector('.dlgHead button').onclick=()=>manual.close();
+  manual.querySelector('.dlgFoot button').onclick=selectMessage;
+  manual.onclose=()=>{copying=null;text.value=''};
+  const stillCurrent=m=>members.some(x=>x.email===m.email&&x.active&&x.version===m.version);
+  async function copyInvite(m){
+    if(!m.active)return;
+    clearTimeout(timer);notice.textContent='';
+    const message=invitation(m);
+    try{
+      await navigator.clipboard.writeText(message);
+    }catch{
+      if(!area.isConnected||!stillCurrent(m)||document.querySelector('dialog[open]'))return;
+      copying=m;text.value=message;manual.showModal();selectMessage();return;
+    }
+    if(area.isConnected)tell(stillCurrent(m)?'تم نسخ رسالة واتساب إلى الحافظة · '+m.name:'تغيرت بيانات العضو. انسخ الرسالة من جديد.');
+  }
   let timer;
   const tell=msg=>{
     clearTimeout(timer);
@@ -115,7 +162,12 @@ window.mountAdmin = function(root,api){
     list.innerHTML=members.map((m,i)=>{
       if(phrase&&![m.name,m.email,roles[m.role].label].some(s=>s.toLowerCase().includes(phrase)))return '';
       return `<article class="ba-row" data-index="${i}">
-        <div class="ba-person"><span class="mark">${icon(roles[m.role].icon)}</span><div><h3><bdi>${esc(m.name)}</bdi></h3><bdi dir="ltr" class="ba-email">${esc(m.email)}</bdi></div></div>
+        <div class="ba-person"><span class="mark">${icon(roles[m.role].icon)}</span><div>
+          <div class="ba-name"><h3><bdi>${esc(m.name)}</bdi></h3>
+            <button type="button" data-action="invite" class="ba-invite" aria-label="نسخ رسالة واتساب للعضو ${esc(m.name)}" ${m.active?'':'disabled title="الدخول موقوف"'}>${icon('copy')} نسخ رسالة واتساب</button>
+          </div>
+          <bdi dir="ltr" class="ba-email">${esc(m.email)}</bdi>
+        </div></div>
         <span class="ba-duty">${roles[m.role].label}</span>
         <span class="ba-state ${m.active?'':'ba-off'}">${m.active?'نشط':'موقوف'}</span>
         <div class="ba-buttons">
@@ -153,6 +205,7 @@ window.mountAdmin = function(root,api){
     renderPreviews();
     members=next.filter(m=>Object.hasOwn(roles,m.role)).slice().sort((a,b)=>
       Number(b.active)-Number(a.active)||a.name.localeCompare(b.name,'ar'));
+    if(copying&&manual.open&&!stillCurrent(copying))manual.close();
     drawMembers();
   }
   function describe(){
@@ -229,6 +282,7 @@ window.mountAdmin = function(root,api){
     const b=e.target.closest('button[data-action]');
     if(!b||b.disabled)return;
     const m=members[Number(b.closest('article').dataset.index)];
+    if(b.dataset.action==='invite')return run(()=>copyInvite(m));
     if(b.dataset.action==='edit')return edit(m);
     run(()=>api.openBoard(m,b.dataset.action==='preview'));
   };
