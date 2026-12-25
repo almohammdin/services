@@ -897,9 +897,19 @@ function bindStock(){
  if($('#stockSite'))$('#stockSite').onchange=e=>{stockSite=e.target.value;stockGrid()};
 }
 function resetStock(){stockMeasure='lines';stockField='';stockFilter=null;sheetQuery='';sheetKind=stockSite='all'}
+function hpHeadcount(t){
+ const metrics=[
+  ['Users','إجمالي العمالة',t.named],
+  ['ClipboardCheck','على رأس العمل',t.active],
+  ['CalendarDays','في إجازة',t.leave]
+ ];
+ return '<dl class="hp-headcount" aria-label="العمالة في جميع المواقع">'+
+  metrics.map(([icon,label,count])=>'<div><dt>'+glyph(icon)+label+'</dt><dd>'+val(count)+'</dd></div>').join('')+'</dl>';
+}
 function teamPage(){
  const modes=[['roster','الرواتب','Wallet'],['org','الهيكل المقترح','Network'],['papers','الإقامات','ContactRound']];
- return '<div class="row dtools hp-modes"><div class="seg">'+modes.map(([key,name,icon])=>'<button data-mode="'+key+'" class="'+(personView===key?'active':'')+'" aria-pressed="'+(personView===key)+'">'+glyph(icon)+name+'</button>').join('')+'</div>'+jump(personView==='papers'?'papers':'pay')+'</div>'+
+ return hpHeadcount(data.people.totals)+
+ '<div class="row dtools hp-modes"><div class="seg">'+modes.map(([key,name,icon])=>'<button data-mode="'+key+'" class="'+(personView===key?'active':'')+'" aria-pressed="'+(personView===key)+'">'+glyph(icon)+name+'</button>').join('')+'</div>'+jump(personView==='papers'?'papers':'pay')+'</div>'+
  (personView==='org'?orgView():personView==='papers'?papersView():payView());
 }
 function orgView(){
@@ -1824,8 +1834,8 @@ function hpPayroll(t){
   '<div>'+glyph('Wallet')+'<span>الرواتب الشهرية المسجلة<strong>'+money(t.payroll)+'</strong></span></div>'+
   '<div>'+glyph('Coins')+'<span>متوسط الراتب المسجل<strong>'+money(t.avg)+'</strong></span></div>'+
   '<details><summary>'+glyph('Info')+'تفاصيل الحساب</summary>'+
-  '<div><span>ملخص العمالة</span><b>'+val(t.summary)+'</b><small>'+val(t.farms)+' في المزارع و'+val(t.admin)+' في الإدارة</small></div>'+
-  '<div><span>كشف الرواتب</span><b>'+val(t.count)+'</b><small>يشمل '+val(t.branches)+' للفرعين</small></div>'+
+  '<div><span>المزارع والإدارة</span><b>'+val(t.summary)+'</b><small>'+val(t.farms)+' في المزارع و'+val(t.admin)+' في الإدارة</small></div>'+
+  '<div><span>سجلات الرواتب</span><b>'+val(t.count)+'</b><small>يشمل '+val(t.branches)+' للفرعين</small></div>'+
   '<div><span>الأسماء</span><b>'+val(t.named)+'</b><small>'+val(t.active)+' على رأس العمل و'+val(t.leave)+' إجازة</small></div>'+
   '<div><span>متوسط الملف</span><b>'+money(t.reportedAvg)+'</b><small>على '+val(t.count)+' سجلا، والمتوسط أعلاه على '+val(t.paid)+' راتبا مسجلا</small></div>'+
   '<p class="sub">الكشف لا يثبت الصرف أو شهر القيد. لم تضف الرواتب إلى المصروفات.</p>'+dFrom(data.people.files.org,safe(t.source))+'</details></section>';
