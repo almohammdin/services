@@ -1,5 +1,5 @@
-import {randomId,taskKey,seal,unseal,line,normalizeRow,cleanPayload} from './count/format.js';
-import {mount} from './count-manager.js?v=14';
+import {randomId,taskKey,seal,unseal,line,normalizeRow,cleanPayload} from './count/format.js?v=3.3';
+import {mount} from './count-manager.js?v=16';
 const invalid='تحقق من بيانات الجرد.';
 function assert(ok,msg=invalid){if(!ok)throw Error(msg)}
 function accessible(e){
@@ -9,21 +9,21 @@ function accessible(e){
  if(e?.code==='permission-denied')return Error('إدارة روابط الجرد متاحة لحساب المدير فقط.');
  return Error('تعذر الاتصال بالمنصة. تحقق من الإنترنت ثم حدث القائمة.');
 }
-export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,groups=[],getSales=()=>[],getPhotos=()=>[]}){
+export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,groups=[],getSales=()=>[],getPhotos=()=>[],guidePhotos=()=>[],setPhoto}){
  const inbox=new Map(),previews=new Map();
  const check=()=>assert(active(),'أعد فتح قسم النماذج.');
  function guarded(fn){return async(...a)=>{
   try{check();return await fn(...a)}catch(e){throw accessible(e)}
  }}
- const url=(id,secret)=>new URL('count/?v=3.2#'+id+'.'+secret,baseURL).href;
- const issue=guarded(async ({site,bed,label,rows})=>{
-  const id=randomId(),secret=randomId(),key=await taskKey(secret);
-  const task={site:line(site,42,true),bed:line(bed||'',34),rows:rows.map(r=>normalizeRow(r,true))};
-  assert(task.rows.length<=1500,'اختر أصنافا أقل. الحد 1,500 بند لكل رابط.');
+ const url=(id,secret)=>new URL('count/#'+id+'.'+secret,baseURL).href;
+ // The assignment is immutable. Updates are a separate encrypted guide,
+ // scoped to that assignment and never used as a source for identity fields.
+ function guideFor(assignment,available){
+  const {site,bed,rows}=assignment,task={site,bed,rows};
   // Limit a prefilled assignment to its own names. An empty form gets
   // names only from the plant catalog, never history, balances or prices.
   const source=task.rows.length?task.rows:groups.flatMap(g=>g.rows);
-  const photos=getPhotos();
+  const photos=available.filter(p=>p.src);
   task.plants=[...new Set(source.map(r=>line(r.name,96,true)))];
   if(!task.rows.length)for(const {name} of photos)if(!task.plants.includes(name))task.plants.push(name);
   const allowed=new Set(task.plants);
@@ -51,6 +51,30 @@ export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,gro
   }
   if(freq.size)task.calipers=[...freq.keys()].sort((a,b)=>(sold.get(b)||0)-(sold.get(a)||0)||freq.get(b)-freq.get(a)||parseFloat(a)-parseFloat(b));
   if(dimensions.size)task.sizes=[...dimensions.values()];
+  return hints(task);
+ }
+ function hints(t){
+  return {plants:t.plants||[],photos:t.photos||[],sizes:t.sizes||[],calipers:t.calipers||[]};
+ }
+ async function updateGuide(id,key,task,saved){
+  // Keep historical private pictures within their original invitations.
+  // Only photos saved with the live-links notice can extend that set.
+  const photos=new Map(task.photos||[]);
+  for(const {name,src} of guidePhotos()){
+   if(src)photos.set(name,src);else photos.delete(name);
+  }
+  const guide=guideFor(task,Array.from(photos,([name,src])=>({name,src})));
+  const prior=saved?await unseal(key,'guide/'+id,saved.box):hints(task);
+  if(JSON.stringify(prior)===JSON.stringify(guide))return;
+  const box=await seal(key,'guide/'+id,guide);
+  assert(box.length<=700000);
+  check();await storage.saveGuide(id,box,(saved?.rev||0)+1);
+ }
+ const issue=guarded(async ({site,bed,label,rows})=>{
+  const id=randomId(),secret=randomId(),key=await taskKey(secret);
+  const task={site:line(site,42,true),bed:line(bed||'',34),rows:rows.map(r=>normalizeRow(r,true))};
+  assert(task.rows.length<=1500,'اختر أصنافا أقل. الحد 1,500 بند لكل رابط.');
+  Object.assign(task,guideFor(task,getPhotos()));
   let body=await seal(key,'task/'+id,task);
   if(body.length>700000&&task.sizes){
    delete task.sizes;body=await seal(key,'task/'+id,task);
@@ -61,14 +85,18 @@ export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,gro
  });
  const revoke=guarded(async id=>{await storage.revoke(id);check()});
  const snapshot=guarded(async ()=>{
-  const {links,keys,inbox:rows}=await storage.list(),privateDocs=new Map(keys.map(x=>[x.id,x]));
+  const {links,keys,inbox:rows,guides=[]}=await storage.list(),privateDocs=new Map(keys.map(x=>[x.id,x]));
   const found=new Map(),tasks=new Map(),owner=await ownerKey;
-  const list=[];
+  const list=[],guidesById=new Map(guides.map(g=>[g.id,g]));
+  let unsynced=0;
   for(const {id,box,active} of links){
    if(!privateDocs.has(id))continue;
    const {label,secret,created}=await unseal(owner,'manager/'+id,privateDocs.get(id).box);
    const key=await taskKey(secret),task=await unseal(key,'task/'+id,box);
    tasks.set(id,{task,key});
+   if(active&&storage.saveGuide){
+    try{await updateGuide(id,key,task,guidesById.get(id))}catch{unsynced++}
+   }
    list.push({id,label,created,active,site:task.site,bed:task.bed,count:task.rows.length,url:active?url(id,secret):''});
   }
   for(const {id,link,box,at,state} of rows){
@@ -77,22 +105,14 @@ export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,gro
    try{
     const payload=await unseal(config.key,'count/'+link+'/'+id,box);
     const data=cleanPayload(config.task,payload);
-    // Aggregate repeated plant/size rows once, before comparing and applying.
-    const combined=new Map();
-    for(const r of data.rows){
-     const k=keyOf(r),prior=combined.get(k);
-     if(prior){
-      prior.qty=String(Number(prior.qty)+Number(r.qty));assert(prior.qty.length<=10);
-      if(prior.barcode!==r.barcode)prior.barcode='';
-     }else combined.set(k,{...r});
-    }
-    found.set(id,{...item,...data,rows:[...combined.values()]});
+    // The review, the approval and its history retain all submitted rows.
+    found.set(id,{...item,...data});
    }catch{
     found.set(id,{...item,invalid:true,site:config?.task.site||'',bed:config?.task.bed||'',date:'',worker:'',rows:[]});
    }
   }
   check();inbox.clear();for(const [id,r] of found)inbox.set(id,r);
-  return {links:list.sort((a,b)=>b.created.localeCompare(a.created)),
+  return {unsynced,links:list.sort((a,b)=>b.created.localeCompare(a.created)),
    submissions:[...found.values()].sort((a,b)=>b.at.localeCompare(a.at)||b.id.localeCompare(a.id))};
  });
  const pending=id=>{
@@ -107,7 +127,11 @@ export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,gro
   const other=old.filter(r=>!incoming.has(keyOf(r)));
   const confirmToken=randomId();
   previews.set(id,{confirmToken,context,other});
-  return {previous:sub.rows.map(r=>counts.get(keyOf(r))??null),remaining:other.length,confirmToken};
+  // Show a prior subtotal once, even for repeated entries in the same bed.
+  const previous=sub.rows.map(r=>{
+   const k=keyOf(r),n=counts.get(k)??null;counts.delete(k);return n;
+  });
+  return {previous,remaining:other.length,confirmToken};
  });
  const decide=guarded(async(id,state,confirmToken)=>{
   const sub=pending(id);let record;
@@ -120,7 +144,10 @@ export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,gro
   await storage.decide(id,state,record?.wire);
   previews.delete(id);sub.state=state;record?.done();return true;
  });
- return {snapshot,issue,revoke,review,decide};
+ return {snapshot,issue,revoke,review,decide,...(setPhoto?{setPhoto:guarded(async(name,src)=>{
+  await setPhoto(name,src);
+  try{return await snapshot()}catch{return {unsynced:1}}
+ })}:{})};
 }
 export function mountDesk(params){
  return mount({...params,...service(params)});

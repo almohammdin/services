@@ -34,7 +34,7 @@ function rowSize(r){
 }
 // Show pending collisions separately from the recorded quantities returned by review().
 function pendingOverlap(current,all){
- const key=row=>JSON.stringify([row.name,row.pot,row.diameter,row.height].map(norm));
+ const key=row=>JSON.stringify([row.name,row.pot,row.diameter,row.height,row.plot].map(norm));
  const same=new Set();
  for(const other of all){
   if(!pending(other)||other.invalid||other.id===current.id||other.date!==current.date||norm(place(other))!==norm(place(current)))continue;
@@ -98,6 +98,7 @@ export function mount({host,active,modal,sites,groups,recent=[],refreshRecent,sh
   try{
    const data=await snapshot();
    if(!active()||id!==revision)return;
+   if(data.unsynced)error.textContent='تعذر تحديث اقتراحات بعض الروابط. حدث القائمة لإعادة المحاولة.';
    links=[...data.links].sort((a,b)=>Number(b.active)-Number(a.active)||Date.parse(b.created)-Date.parse(a.created));
    requests=withVersions(data.submissions);
    loaded=true;
@@ -137,7 +138,7 @@ export function mount({host,active,modal,sites,groups,recent=[],refreshRecent,sh
    <p class="cm-note" role="status"></p>
    <details class="cm-pictures">
     <summary>صور المزرعة (اختياري)</summary>
-    <p>اختر الصنف ثم أضف صورة له. تظهر الصورة في الروابط الجديدة التي تشمل الصنف.</p>
+    <p>اختر الصنف ثم أضف صورة له. عند الحفظ تظهر الصورة على الروابط النشطة التي تشمل الصنف عند فتحها مجددا.</p>
     <label>اسم الشتلة<input class="cm-name" list="cm-plant-names" maxlength="42" placeholder="ابحث أو اكتب الاسم"></label>
     <datalist id="cm-plant-names"></datalist>
     <img hidden width="154" height="154" style="object-fit:contain" alt="معاينة صورة الشتلة">
@@ -207,7 +208,7 @@ export function mount({host,active,modal,sites,groups,recent=[],refreshRecent,sh
     const result=await issue(data);
     if(!live(dialog))return;
     form.outerHTML=`<div class="cm-done"><h3>صدر رابط الجرد</h3><strong>${safe(place(data))}</strong>
-     <p>انسخ الرابط وأرسله إلى القائم بالجرد. يمكنك إيقافه من «روابط الجرد والطلبات».</p>
+     <p>أرسل الرابط للعامل. تصله تحديثات النموذج على الرابط نفسه، ويمكنك إيقافه من «روابط الجرد والطلبات».</p>
      <button class="d7-primary cm-copy" type="button">${icons.copy}نسخ الرابط</button><div class="cm-status" role="status"></div></div>`;
     const copy=dialog.querySelector('.cm-copy');
     copy.onclick=()=>copyUrl(result.url,dialog.querySelector('.cm-status'));
@@ -307,8 +308,8 @@ export function mount({host,active,modal,sites,groups,recent=[],refreshRecent,sh
   const impact=box.querySelector('.cm-impact');
   function table(previous){
    if(!rows.length)return;
-   box.querySelector('.cm-rows').innerHTML=`<table><thead><tr><th scope="col">الصنف والمقاس</th>${previous?'<th scope="col">المعتمد لنفس اليوم</th>':''}<th scope="col">العدد المرسل</th></tr></thead>
-    <tbody>${rows.map((item,i)=>`<tr${previous?.[i]!=null?' class="cm-overlap"':''}><th scope="row">${safe(item.name)}<span>${safe(rowSize(item))}</span></th>${previous?'<td>'+iso(number(previous[i]))+'</td>':''}<td>${iso(number(item.qty))}</td></tr>`).join('')}</tbody></table>`;
+   box.querySelector('.cm-rows').innerHTML=`<table><thead><tr><th scope="col">البند والحوض والمقاس</th>${previous?'<th scope="col">المعتمد لنفس اليوم</th>':''}<th scope="col">العدد المرسل</th></tr></thead>
+    <tbody>${rows.map((item,i)=>`<tr${previous?.[i]!=null?' class="cm-overlap"':''}><th scope="row">${iso(i+1)} · ${safe(item.name)}${item.plot?'<span><strong>'+safe(item.plot)+'</strong></span>':''}<span>${safe(rowSize(item))}</span></th>${previous?'<td>'+iso(number(previous[i]))+'</td>':''}<td>${iso(number(item.qty))}</td></tr>`).join('')}</tbody></table>`;
   }
   table(null);
   if(!pending(r))return;
@@ -325,10 +326,12 @@ export function mount({host,active,modal,sites,groups,recent=[],refreshRecent,sh
     const overlaps=pendingOverlap(r,requests);
     const other=overlaps?'بنود مشتركة مع طلبات بانتظار المراجعة في الموقع والتاريخ نفسه ('+number(overlaps)+'). راجع الإرسال الأحدث.':'';
     const replaced=previous.filter(v=>v!=null).length;
-    const sameDay=replaced?'سيستبدل الاعتماد الأعداد المسجلة في البنود المتطابقة لهذا الموقع والتاريخ ('+number(replaced)+').':'';
+    const sameDay=replaced?'سيستبدل الاعتماد الأعداد المطابقة في الحوض نفسه لهذا الموقع والتاريخ ('+number(replaced)+').':'';
     const keep=remaining?'تبقى بقية البنود المعتمدة لهذا اليوم ('+number(remaining)+') كما هي.':'';
-    const notice=[other,sameDay,keep,'يبقى جرد التواريخ الأخرى محفوظا.'].filter(Boolean).join(' ');
-    impact.classList.toggle('cm-warn',!!(replaced||overlaps));impact.textContent=notice;
+    const duplicates=rows.length-new Set(rows.map(row=>JSON.stringify([row.name,row.pot,row.diameter,row.height,row.plot].map(norm)))).size;
+    const repeated=duplicates?'تكرر الصنف والمقاس دون تمييز الحوض في '+number(duplicates)+' من البنود. ستجمع الأعداد في الإجمالي.':'';
+    const notice=[repeated,other,sameDay,keep,'يبقى جرد التواريخ الأخرى محفوظا.'].filter(Boolean).join(' ');
+    impact.classList.toggle('cm-warn',!!(replaced||overlaps||duplicates));impact.textContent=notice;
     approve.disabled=false;
     approve.onclick=()=>confirmAction('اعتماد الجرد','سيعتمد جرد '+place(r)+' بتاريخ '+r.date+' بإجمالي '+number(total)+' شتلة في هذا الطلب. '+notice,'تأكيد الاعتماد',()=>decide(r.id,'approved',confirmToken),'تم اعتماد الجرد وتسجيله في المخزون.',box);
    }catch(e){
@@ -401,18 +404,18 @@ function managePhotos(dialog,items,getPhotos,setPhoto,live){
   try{
    const src=await thumbnail(selected);
    if(!live(dialog)||id!==revision)return;
-   pending=src;show(src,'اضغط حفظ الصورة لاعتمادها للروابط الجديدة.');save.disabled=false;
+   pending=src;show(src,'اضغط حفظ الصورة لتحديث روابط الصنف النشطة.');save.disabled=false;
   }catch(e){if(id===revision)note.textContent=e.name==='Error'?e.message:'تعذر فتح الصورة، جرب صورة أخرى.'}
  };
  async function change(src){
   const n=value();if(!n||/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/.test(n))return;
-  if(!src&&!window.confirm('إزالة صورة المزرعة لهذا الصنف من الروابط الجديدة؟'))return;
+  if(!src&&!window.confirm('إزالة صورة المزرعة لهذا الصنف من الروابط النشطة؟'))return;
   const restore=busy(dialog);
   try{
-   await setPhoto(n,src);
+   const result=await setPhoto(n,src);
    if(!live(dialog))return;
    restore();await render();
-   note.textContent=src?'حفظت الصورة للروابط الجديدة.':'تمت إزالة الصورة من الروابط الجديدة.';
+   note.textContent=result?.unsynced?'حفظت الصورة. حدث قائمة الروابط لإعادة محاولة المزامنة.':src?'حفظت الصورة للروابط النشطة.':'تمت إزالة الصورة من الروابط النشطة.';
   }catch{restore();note.textContent='تعذر حفظ الصورة. تحقق من الاتصال وحدث الصفحة.'}
  }
  save.onclick=()=>{if(pending)change(pending)};

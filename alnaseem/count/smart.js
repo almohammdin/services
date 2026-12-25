@@ -33,9 +33,9 @@ const dict={
  add:['استخدام','Use','استعمال کریں','নিন','ይጠቀሙ'],
  empty:['لا يوجد مقاس مطابق','No matching size','کوئی سائز نہیں ملا','মাপ মেলেনি','ተዛማጅ መጠን የለም'],
  enter:['اكتب المقاس','Enter size','سائز لکھیں','মাপ লিখুন','መጠን ያስገቡ'],
- next:['اذهب للعدد','Go to count','گنتی پر جائیں','গণনায় যান','ወደ ቆጠራ ይሂዱ'],
- match:['موجود في البند','Already in row','پہلے سے قطار میں','ইতিমধ্যে সারিতে আছে','በረድፍ ውስጥ አለ'],
- repeat:['من الورقة','On this sheet','اسی فہرست سے','এই তালিকা থেকে','በዚህ ዝርዝር ላይ']
+ previous:['آخر عدّ في البند','Last count in row','پچھلی گنتی، قطار','আগের গণনা, সারি','ያለፈው ቆጠራ በረድፍ'],
+ quantity:['العدد','Quantity','تعداد','সংখ্যা','ብዛት'],
+ another:['أضف العدد الجديد هنا.','Enter the new count here.','یہاں نئی گنتی لکھیں۔','নতুন সংখ্যা এখানে লিখুন।','አዲሱን ብዛት እዚህ ያስገቡ።']
 };
 const digits=s=>String(s??'').replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)&15)).replace(/[০-৯]/g,c=>String(c.charCodeAt(0)-2534)).replace(/٫/g,'.');
 const text=s=>digits(s).normalize('NFC').toLowerCase().trim().replace(/\s+/g,' ');
@@ -55,7 +55,6 @@ const bags=[100,150,400,500].map(n=>'كيس '+n+' لتر');
 const kindOf=v=>/^مركن\s/.test(v)?'pot':/^كيس\s/.test(v)?'bag':'';
 const plainSize=v=>text(v).match(/\d+(?:\.\d+)?/)?.[0]||'';
 const ordered=a=>[...new Set(a)].sort((x,y)=>Number(plainSize(x))-Number(plainSize(y)));
-const findSame=(rows,r,i)=>r.name&&r.pot?rows.findIndex((other,j)=>j!==i&&key(other)===key(r)):-1;
 const ranks=list=>{
  const score=new Map();
  for(const v of list)if(v)score.set(v,(score.get(v)||0)+1);
@@ -270,6 +269,16 @@ export function containerPicker({r,i,rows,lang,t,displayPot,dirty,onPick,sizes})
   input.setAttribute('aria-activedescendant',choices[active].id);choices[active].scrollIntoView({block:'nearest'});
  });
  el.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden){e.preventDefault();input.focus();close(false,true)}});
+ // A size shortcut fills just this row. Keep its quantity, plot and barcode.
+ el.useSize=size=>{
+  const item=el.closest('article');
+  for(const name of ['diameter','height']){
+   const field=item.querySelector('[data-key="'+name+'"]');
+   field.value=r[name]=size[name]||'';
+   field.removeAttribute('aria-invalid');
+  }
+  select(size.pot,false);
+ };
  el.refresh=()=>{if(el.isConnected)render()};
  mark();chips();return el;
 }
@@ -380,30 +389,46 @@ export function diameterPicker({r,i,rows,lang,t,field,sizes,calipers}){
  Object.defineProperty(outer,'hasSuggestions',{get:()=>values().specific});
  expanded(false);return outer;
 }
-export function setupSmart({sheet,getRows,go,draw,dirty,getLang}){
+export function setupSmart({sheet,getRows,getLang,onDuplicate}){
  const host=sheet.querySelector('#rows');
  const t=k=>tr(getLang(),k);
- const make=(item,cls)=>{
-  let box=item.querySelector('.'+cls);
-  if(!box){box=node('div',cls);item.querySelector('.fields').after(box)}
-  return box;
- };
- function duplicate(item,r,i){
-  const j=findSame(getRows(),r,i),existing=item.querySelector('.already');
-  if(j<0){existing?.remove();return}
-  const note=make(item,'already');
-  note.replaceChildren(document.createTextNode(t('match')+' '+(j+1)+' '),btn(t('next'),()=>{
-   const rows=getRows();
-   if(rows[i]!==r)return;
-   const dest=findSame(rows,r,i);if(dest<0)return;
-   if(!r.qty&&!r.barcode){rows.splice(i,1);draw();dirty();go(dest>i?dest-1:dest)}
-   else go(dest);
-  }));
+ const notices=new WeakMap();
+ function notice(item,rows,i,prior){
+  const stamp=JSON.stringify(prior.map(j=>[j,rows[j].qty,rows[j].plot]));
+  if(notices.get(item)===stamp)return;
+  notices.set(item,stamp);
+  let note=item.querySelector('.already');
+  if(!prior.length)note?.remove();
+  else{
+   if(!note){
+    note=node('div','already');note.setAttribute('role','status');
+    (item.querySelector('.fields')||item.querySelector('.split')).after(note);
+   }
+   const j=prior[prior.length-1],previous=rows[j];
+   const info=node('span','',t('previous')+' '+(j+1)+' · ');
+   info.append(node('b','',t('quantity')+' '+previous.qty));
+   if(previous.plot)info.append(' · ',node('bdi','',previous.plot));
+   note.replaceChildren(info,node('span','',t('another')));
+  }
+  onDuplicate?.(i,prior.slice());
+ }
+ function duplicates(){
+  // Walk once in row order, including previous pages. Only actual counts
+  // qualify, and zero is a count. Different plots can have the same size.
+  const rows=getRows(),seen=new Map();
+  const visible=new Map(Array.from(host.querySelectorAll('article[data-row]'),item=>[+item.dataset.row,item]));
+  for(let i=0;i<rows.length&&visible.size;i++){
+   const r=rows[i],id=r.name&&r.pot?key(r):'',prior=seen.get(id)||[];
+   if(visible.has(i)){
+    notice(visible.get(i),rows,i,prior);
+    visible.delete(i);
+   }
+   if(id&&/^\d{1,10}$/.test(r.qty)){prior.push(i);seen.set(id,prior)}
+  }
  }
  function update(el){
-  const item=el.closest('article[data-row]');if(!item||!item.querySelector('.fields'))return;
-  const i=+item.dataset.row,r=getRows()[i];if(!r)return;
-  duplicate(item,r,i);
+  const item=el.closest('article[data-row]');if(!item)return;
+  duplicates();
   if(el.dataset.key!=='name')return;
   item.querySelector('.pot-picker').refresh();
   item.querySelector('.diameter').refresh();
@@ -423,8 +448,6 @@ export function setupSmart({sheet,getRows,go,draw,dirty,getLang}){
  sheet.addEventListener('submit',()=>{if(opened)opened.close(true)},true);
  new MutationObserver(()=>{
   if(opened&&!opened.el.isConnected)opened=null;
-  host.querySelectorAll('article').forEach(item=>{
-   if(item.querySelector('.fields'))duplicate(item,getRows()[+item.dataset.row],+item.dataset.row);
-  });
+  duplicates();
  }).observe(host,{childList:true});
 }

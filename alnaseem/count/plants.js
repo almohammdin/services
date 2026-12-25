@@ -1,5 +1,5 @@
 import {lookupPlant,referenceNames} from './plant-data.js?v=3';
-import {potIcon,bagIcon} from './smart.js?v=3.2';
+import {potIcon,bagIcon} from './smart.js?v=3.3';
 
 const labels={
  photos:['الصور','Photos','تصاویر','ছবি','ፎቶዎች'],
@@ -12,7 +12,7 @@ const labels={
  credits:['مصدر الصورة','Photo credits','تصویر کا ماخذ','ছবির উৎস','የፎቶ ምንጭ'],
  use:['استخدام الاسم','Use name','یہ نام رکھیں','এই নাম ব্যবহার করুন','ስሙን ይጠቀሙ'],
  close:['إغلاق','Close','بند کریں','বন্ধ করুন','ዝጋ'],
- listed:['موجود بالورقة، اضغط لتسجيل العدد','On this sheet. Tap a size to count.','فہرست میں موجود ہے۔ گنتی کے لیے سائز دبائیں۔','তালিকায় আছে। গুনতে মাপ বেছে নিন।','በዝርዝሩ ላይ አለ። ለመቁጠር መጠኑን ይንኩ።'],
+ listed:['اختر مقاسًا لهذا البند','Use a size for this row','اس قطار کے لیے سائز چنیں','এই সারির জন্য মাপ বাছুন','ለዚህ ረድፍ መጠን ይምረጡ'],
  all:['كل الأصناف','All plants','تمام پودے','সব গাছ','ሁሉም ተክሎች'],
  tree:['أشجار','Trees','درخت','বড় গাছ','ዛፎች'],
  shrub:['شجيرات','Shrubs','جھاڑیاں','গুল্ম','ቁጥቋጦዎች'],
@@ -196,26 +196,35 @@ export function plantPicker({r,i,lang,t,field,displayPot=v=>v}){
   }else starters.replaceChildren();
   selected.hidden=!name||!panel.hidden;
   if(selected.hidden)return;
+  offerSizes();
   const thumb=plantThumb(name,lang);selected.append(thumb);
   if(thumb.tagName!=='BUTTON')return;
   const title=make('b','',name);title.dir='auto';selected.append(title);
  }
  function offerSizes(){
-  // A blank addition can route straight to an existing count. Never drop entered details.
   const rows=context.getRows(),n=context.getTask()?.rows?.length||0;
-  const untouched=()=>rows[i]===r&&i>=n&&!r.qty&&!r.barcode&&!r.diameter&&!r.height&&!r.pot;
-  const same=rows.slice(0,n).map((o,j)=>({o,j})).filter(({o})=>key(o.name)===key(r.name));
-  if(!untouched()||!same.length)return;
-  sizes.hidden=false;sizes.append(make('span','',msg('listed')));
-  for(const {o,j} of same){
+  const available=()=>rows[i]===r&&i>=n&&!r.diameter&&!r.height&&!r.pot;
+  if(!available())return;
+  const shown=new Set(),name=key(r.name);
+  const measure=v=>key(v).replace(/٫/g,'.').replace(/\s*(?:إلى|الى|[-–])\s*/g,'–');
+  const valid=v=>!v||v.length<=10&&/^\d+(?:\.\d+)?(?:–\d+(?:\.\d+)?)?$/.test(v);
+  for(let j=0;j<i;j++){
+   const o=rows[j];
+   if(!o.pot||key(o.name)!==name||j>=n&&!/^\d{1,10}$/.test(o.qty))continue;
+   const size={pot:o.pot,diameter:measure(o.diameter),height:measure(o.height)};
+   const id=JSON.stringify(size);
+   if(shown.has(id)||!valid(size.diameter)||!valid(size.height))continue;
+   if(!shown.size){sizes.hidden=false;sizes.append(make('span','',msg('listed')))}
+   shown.add(id);
    const b=button('plant-size',()=>{
-    if(!untouched()||context.getRows()!==rows||rows[j]!==o)return;
-    rows.splice(i,1);context.draw();context.dirty();context.go(j);
+    if(!available()||context.getRows()!==rows||!el.isConnected)return;
+    el.closest('article').querySelector('.pot-picker').useSize(size);
+    context.go(i,'qty');
    });
    if(/^مركن /.test(o.pot))b.innerHTML=potIcon;
    if(/^كيس /.test(o.pot))b.innerHTML=bagIcon;
    const text=[displayPot(o.pot),o.diameter&&t('inches',o.diameter),o.height&&t('cm',o.height)].filter(Boolean).join(' · ');
-   b.append(make('bdi','',text),make('bdi','plant-index',(o.qty!==''?'✓ ':'')+'#'+(j+1)));sizes.append(b);
+   b.append(make('bdi','',text));sizes.append(b);
   }
  }
  function resolved(){
@@ -249,7 +258,7 @@ export function plantPicker({r,i,lang,t,field,displayPot=v=>v}){
  function choose(name){
   choosing=true;input.value=name;input.removeAttribute('aria-invalid');
   input.dispatchEvent(new Event('input',{bubbles:true}));choosing=false;
-  if(panel.hidden)refresh();else close();offerSizes();next();
+  if(panel.hidden)refresh();else close();next();
  }
  function render(){
   active=-1;input.removeAttribute('aria-activedescendant');

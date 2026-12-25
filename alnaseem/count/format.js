@@ -50,7 +50,8 @@ export function cleanPayload(task,p){
   const preset=task.rows[i],row=normalizeRow(r,!!preset);
   if(preset)ensure(Object.keys(row).every(k=>row[k]===preset[k]));
   ensure(typeof r.qty==='string'&&/^\d{1,10}$/.test(r.qty));
-  return {...row,qty:String(Number(r.qty))};
+  const plot=line(r.plot===undefined?'':r.plot,34);
+  return {...row,...(plot?{plot}:{}),qty:String(Number(r.qty))};
  });
  return {worker,site:task.site,bed,date,rows};
 }

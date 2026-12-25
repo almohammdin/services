@@ -1223,8 +1223,14 @@ function fieldDeskAdapter(db,guard,deskCollection) {
      return {id:s.id,...data,box:data.box.toUint8Array(),at:data.at?.toDate().toISOString()};
     });
    };
-   const [links,keys,inbox]=await Promise.all(['countLinks','countKeys','countInbox'].map(load));
-   guard();return {links,keys,inbox};
+   const [links,keys,inbox,guides]=await Promise.all(['countLinks','countKeys','countInbox','countGuides'].map(load));
+   guard();return {links,keys,inbox,guides};
+  },
+  async saveGuide(id,box,rev){
+   guard();
+   const batch=Ic(db);
+   batch.set(doc('countGuides',id),{box:bytes(box),rev});
+   await batch.commit();guard();
   },
   async issue(id,body,priv){
    guard();

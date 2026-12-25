@@ -315,7 +315,7 @@ async function prepare(){
   message.textContent='افتح اللوحة في متصفح محدث عبر اتصال آمن.';return;
  }
  try{
-  const adapter=await import(new URL('access.js?v=13-links',rootURL).href);
+  const adapter=await import(new URL('access.js?v=14-guides',rootURL).href);
   authClient=await adapter.ready(uid=>{
    if(currentId&&currentId!==uid)lock('انتهت جلسة الدخول.');
   });
@@ -3082,13 +3082,14 @@ async function forms9(ctx){
   const id=i+1,n=`<span class="f9-num"><bdi>${id}</bdi></span>`;
   const edit=`<button type="button" data-modify="${i}" class="g10-edit" aria-label="تعديل المقاس · Edit size ${id}">${glyph('Tag')}${label('تعديل','Edit')}</button>`;
   const desc=`<button type="button" data-modify="${i}" class="g10-description">
-   <strong>${h(r.name)}</strong><span>${[summarySize(r),h(r.stage)].filter(Boolean).join(' · ')}</span></button>`;
+   <strong>${h(r.name)}</strong><span>${[summarySize(r),h(r.stage),h(r.plot||'')].filter(Boolean).join(' · ')}</span></button>`;
   if(r.folded)return `<div class="f9-entry g10-compact" data-idx="${i}">${n}${desc}${field(cols[5],r,i)}${edit}</div>`;
   const ask=!r.spec&&!!r.name.trim();
   return `<div class="f9-entry f9-adaptive" data-idx="${i}" data-spec="${r.spec||'unassigned'}">
    ${n}${field(cols[0],r,i)}
    <div class="f9-measures">${specsFor(r,i)}</div><div class="f9-ask">${ask?modePicker(r,i):''}</div>
    ${field(cols[5],r,i)}
+   ${r.plot!=null?field(['plot','الحوض','Bed',34],r,i):''}
    <button type="button" class="f9-remove" aria-label="حذف الصف / Remove row ${id}" title="حذف الصف / Remove row" data-remove9="${i}">×</button>
    <div class="g10-extra">
     <button type="button" class="g10-split" data-split="${i}">+ ${label('مقاس آخر للصنف','Add another size')}</button>
@@ -3134,7 +3135,7 @@ async function forms9(ctx){
   const seen=new Map(),repeats=new Set();
   s.rows.forEach((r,i)=>{
    if(!r.name.trim()||!r.qty.trim()||!Number(r.qty)||!(r.pot||r.diameter||r.height))return;
-   const key=JSON.stringify([r.name,r.pot,r.diameter,r.height,r.stage,r.barcode].map(v=>String(v||'').trim().toLowerCase()));
+   const key=JSON.stringify([r.name,r.pot,r.diameter,r.height,r.stage,r.barcode,r.plot].map(v=>String(v||'').trim().toLowerCase()));
    if(seen.has(key)){
     const first=seen.get(key);
     repeats.add(i);repeats.add(first);
@@ -3188,7 +3189,7 @@ async function forms9(ctx){
  const rows=$('#rows9'),notice=$('#notice9'),save=$('#save9'),paper=$('#paper9'),form=$('#count9');
  const clean=()=>({
   ...Object.fromEntries([...meta,...sign].map(([k])=>[k,s[k].trim()])),
-  source:s.source,english:s.english,rows:s.rows.filter(rowHasInfo).map(cleanSize).map(r=>({...Object.fromEntries(cols.map(([k])=>[k,r[k].trim()])),spec:r.spec,stage:r.stage||'',area:isArea(r)}))
+  source:s.source,english:s.english,rows:s.rows.filter(rowHasInfo).map(cleanSize).map(r=>({...Object.fromEntries(cols.map(([k])=>[k,r[k].trim()])),spec:r.spec,stage:r.stage||'',...(r.plot?.trim()?{plot:r.plot.trim()}:{}),area:isArea(r)}))
  });
  const legalCount=(v,area=false)=>!v.trim()||(area?/^\d{1,10}(?:\.\d{1,4})?$/:/^\d{1,10}$/).test(v.trim());
  function summary(){
@@ -3396,7 +3397,7 @@ async function forms9(ctx){
     const dims=[r.diameter?h(r.diameter)+'″':'',r.height?h(r.height)+' cm':''].filter(Boolean);
     return [container,dims.length?'<bdi dir="ltr"><b>'+dims.join(' · ')+'</b></bdi>':''].filter(Boolean).join(' · ');
    }
-   if(k==='notes')return [r.stage,v].filter(Boolean).map(t=>'<span>'+h(t)+'</span>').join(' · ');
+   if(k==='notes')return [r.plot,r.stage,v].filter(Boolean).map(t=>'<span>'+h(t)+'</span>').join(' · ');
    if(k==='qty'&&r.area)return `<bdi dir="ltr">${h(v)}</bdi> <small>m²</small>`;
    return `<bdi dir="${['barcode','qty'].includes(k)?'ltr':'auto'}" class="${v.length>30?'f9-long':''}">${h(v)}</bdi>`;
   };
@@ -3514,8 +3515,8 @@ async function forms9(ctx){
   const site=[o.site,o.bed].map(clean11).filter(Boolean).join(' / ');
   const x=d.stock11;
   const prior=entries11(d,'count').find(c=>match11(c.site)===match11(site)&&c.date===o.date);
-  const included=new Set(items.map(key11));
-  const other=prior&&!prior.void?prior.rows.filter(r=>!included.has(key11(r))):[];
+  const included=new Set(items.map(plotKey11));
+  const other=prior&&!prior.void?prior.rows.filter(r=>!included.has(plotKey11(r))):[];
   const overwritten=prior&&!prior.void?prior.rows.length-other.length:0;
   const full=[...other,...items];
   const already=prior&&!prior.void;
@@ -3525,7 +3526,7 @@ async function forms9(ctx){
    <p>الرصيد في نهاية اليوم بتوقيت السعودية. تدخل حركات اليوم ضمن هذا العدد.</p>
    ${o.rows.some(isArea)?'<p>المساحات منفصلة عن عدد الشتلات.</p>':''}
    ${rows.querySelector('.g10-repeat')?'<p class="mv11-risk">توجد مقاسات مكررة. ستجمع كمياتها.</p>':''}
-   ${already?'<p class="mv11-risk">يوجد جرد لهذا الموقع والتاريخ. ستستبدل الكميات المتطابقة ('+num(overwritten)+') وتبقى بقية البنود.</p>':''}
+   ${already?'<p class="mv11-risk">يوجد جرد لهذا الموقع والتاريخ. ستستبدل الكميات المتطابقة في الحوض نفسه ('+num(overwritten)+') وتبقى بقية البنود.</p>':''}
    <div role="alert"></div>
    <button class="d7-primary" id="confirm11">${glyph('ClipboardCheck')}${already?'تحديث الجرد':'اعتماد الجرد'}</button></div>`);
   const ok=dialog.querySelector('#confirm11'),close=dialog.querySelector('.d7-close');
@@ -3578,7 +3579,7 @@ async function forms9(ctx){
  loadPart('sheet-language.js?v=12').then(({mountSheet})=>{
   if(active())stopLanguage=mountSheet({container,active});
  }).catch(()=>{});
- loadPart('count-desk.js?v=15').then(({mountDesk})=>{
+ loadPart('count-desk.js?v=16').then(({mountDesk})=>{
   if(!active())return;
   const safeRows=list=>{
    const seen=new Set(),out=[];
@@ -3641,15 +3642,16 @@ async function forms9(ctx){
    sheet:()=>({site:s.site,bed:s.bed,rows:safeRows(s.rows)}),storage:d.storage.field,ownerKey:d.key,baseURL:deskRoot,
    getSales:()=>entries11(d,'move').filter(m=>m.type==='sale'&&!m.void&&!x.pending.has(m.id)&&m.date<=today11()),
    getPhotos:()=>entries11(d,'photo').filter(p=>p.src),
+   guidePhotos:()=>entries11(d,'photo').filter(p=>p.liveGuide),
    async setPhoto(name,src){
     const hash=await crypto.subtle.digest('SHA-256',json7(['photo',d.uid,name]));
     const id=prefix11+'p_'+Array.from(new Uint8Array(hash).slice(0,20),n=>n.toString(16).padStart(2,'0')).join('');
     available(id);
     const base=x.records.get(id)?.rev||0;
-    const saved=await write11(d,{id,kind:'photo',name,src,updated:new Date().toISOString(),token:uid7()},base);
+    const saved=await write11(d,{id,kind:'photo',name,src,liveGuide:true,updated:new Date().toISOString(),token:uid7()},base);
     if(d.alive&&(x.records.get(id)?.rev||0)<=saved.rev)x.records.set(id,saved);
    },
-   stock,prepare,keyOf:key11});
+   stock,prepare,keyOf:plotKey11});
  }).catch(()=>{if(active())linksHost.textContent='تعذر تحميل روابط الجرد. حدث الصفحة عند الاتصال.'});
  const baseCleanup=ctx.token.cleanup;
  ctx.token.cleanup=function(){
@@ -3702,7 +3704,7 @@ function inventoryBook9(s){
   const q=String(r.qty??'').trim().replace(/[٠-٩۰-۹]/g,t=>String(t.charCodeAt(0)&15)).replace('٫','.');
   if(q&&(!(area?/^(?:\d+\.?\d*|\.\d+)$/:/^\d+$/).test(q)||q.replace('.','').length>15))throw RangeError('invalid-count');
   (area?decimal:whole).push(index);
-  const values=[i+1,r.name,r.barcode==null?'':String(r.barcode),area?areaLabel:r.pot,height?r.height:'',diameter?r.diameter:'',q===''?'':Number(q),r.notes,r.stage];
+  const values=[i+1,r.name,r.barcode==null?'':String(r.barcode),area?areaLabel:r.pot,height?r.height:'',diameter?r.diameter:'',q===''?'':Number(q),[r.plot,r.notes].filter(Boolean).join(' · '),r.stage];
   const styles=[2,3,5,3,height?3:11,diameter?3:11,dynamicUnit?10:area?8:7,3,3];
   content+=row(index,35,values.map((v,j)=>cell(columns[j]+index,v,styles[j])).join(''));
   if(i&&i%14===0)breaks.push(`<brk id="${i+4}" min="0" max="16383" man="1"/>`);
@@ -3792,6 +3794,7 @@ const match11=s=>clean11(s).toLowerCase();
 const measure11=s=>clean11(s).replace(/٫/g,'.').replace(/\s*(?:إلى|الى|[-–])\s*/g,'–').split('–').map(x=>/^\d+(\.\d+)?$/.test(x)?String(Number(x)):x).join('–');
 const item11=r=>({name:clean11(r.name),pot:clean11(r.pot),diameter:measure11(r.diameter),height:measure11(r.height),barcode:clean11(r.barcode)});
 const key11=r=>JSON.stringify([r.name,r.pot,measure11(r.diameter),measure11(r.height)].map(match11));
+const plotKey11=r=>JSON.stringify([key11(r),match11(r.plot||'')]);
 const label11=r=>[r.pot,r.diameter?r.diameter+'″':'',r.height?r.height+' سم':''].filter(Boolean).join(' · ');
 const day11=s=>typeof s==='string'&&/^\d{4}-\d\d-\d\d$/.test(s)&&isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s;
 const types11={growth:'نمو',sale:'بيع',loss:'تالف',transfer:'نقل',in:'إضافة',repot:'تغيير وعاء'};
@@ -4603,7 +4606,7 @@ async function movement11(ctx){
   if(action==='copy')showForm11(d,r,true);
   if(action==='draft')showForm11(d,r.form,false);
   if(action==='resolve')resolve11(ctx,x.pending.get(a.r11));
-  if(action==='view')modal7(ctx,'بنود الجرد','<div class="mv11-confirm"><strong>'+stamp(r)+'</strong>'+r.rows.map(it=>'<div class="mv11-detail"><span>'+h(it.name)+' · '+h(label11(it))+'</span><bdi>'+num(+it.qty)+'</bdi></div>').join('')+'</div>');
+  if(action==='view')modal7(ctx,'بنود الجرد','<div class="mv11-confirm"><strong>'+stamp(r)+'</strong>'+r.rows.map((it,i)=>'<div class="mv11-detail"><span><bdi>'+num(i+1)+'</bdi> · '+h(it.name)+' · '+h(label11(it))+(it.plot?' · <strong>'+h(it.plot)+'</strong>':'')+'</span><bdi>'+num(+it.qty)+'</bdi></div>').join('')+'</div>');
  };
  d.refresh11=draw;draw();
  if(d.focusMetric){

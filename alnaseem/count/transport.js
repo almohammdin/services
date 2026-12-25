@@ -1,4 +1,4 @@
-import {as64,from64,taskKey,randomId,seal,unseal,cleanPayload} from './format.js';
+import {as64,from64,taskKey,randomId,seal,unseal,cleanPayload} from './format.js?v=3.3';
 const root='projects/alnaseem-nurseries/databases/(default)/documents';
 const endpoint='https://firestore.googleapis.com/v1/'+root;
 const invalid='الرابط غير صالح أو تم إيقافه.',failStore='تعذر حفظ الجرد على الجهاز. لا تغلق الصفحة.';
@@ -33,8 +33,8 @@ async function put(k,data){
  return local(s=>s.put(box,slot(k)));
 }
 const remove=k=>local(s=>s.delete(slot(k)));
-async function remote(suffix,body){
- const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),14000);
+async function remote(suffix,body,limit=14000){
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),limit);
  try{
   const r=await fetch(endpoint+suffix,{method:body?'POST':'GET',body:body?JSON.stringify(body):undefined,
    headers:body?{'Content-Type':'application/json'}:{},credentials:'omit',referrerPolicy:'no-referrer',
@@ -44,7 +44,26 @@ async function remote(suffix,body){
  }finally{clearTimeout(timeout)}
 }
 function permanent(e){return e.status>=400&&e.status<500&&![408,429].includes(e.status)}
+// Guests may read only the guide for an active invitation. It can supply
+// suggestions and images, never the site, assigned rows, quantities or state.
+async function getGuide(){
+ try{
+  const doc=await remote('/countGuides/'+id,undefined,4800);
+  const box=from64(doc.fields.box.bytesValue);
+  const guide=await unseal(key,'guide/'+id,box);
+  await local(s=>s.put(box,slot('guide'))).catch(()=>{});
+  return guide;
+ }catch(e){
+  if(e.status===404)return null;
+  try{
+   const box=await local(s=>s.get(slot('guide')));
+   if(box)return await unseal(key,'guide/'+id,box);
+  }catch{}
+  return null;
+ }
+}
 async function getTemplate(){
+ const hints=getGuide();
  let box,offline=false;
  try{
   const doc=await remote('/countLinks/'+id);
@@ -58,12 +77,30 @@ async function getTemplate(){
  let data;
  try{data=await unseal(key,'task/'+id,box)}catch{throw Error(invalid)}
  if(!offline)await local(s=>s.put(box,slot('template')));
+ const guide=await hints;
+ for(const k of ['plants','photos','sizes','calipers'])if(Array.isArray(guide?.[k]))data[k]=guide[k];
  return {...data,id,offline};
 }
 export async function openTask(){
  if(!cred)throw Error(invalid);
  key=await taskKey(cred[2]);
- if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).catch(()=>{});
+ if(navigator.serviceWorker){
+  const sw=navigator.serviceWorker;
+  let control=sw.controller;
+  sw.addEventListener?.('controllerchange',()=>{
+   if(control&&control!==sw.controller)window.dispatchEvent(new CustomEvent('count-update'));
+   control=sw.controller;
+  });
+  sw.register('./sw.js',{scope:'./',updateViaCache:'none'}).then(reg=>{
+   let last=Date.now();
+   const check=()=>{if(navigator.onLine&&!document.hidden&&Date.now()-last>60000){
+    last=Date.now();reg.update().catch(()=>{});
+   }};
+   window.addEventListener('online',check);
+   document.addEventListener('visibilitychange',check);
+   setInterval(check,300000);
+  }).catch(()=>{});
+ }
  let pending;
  try{pending=await read('outbox')}catch{throw Error(failStore)}
  if(pending&&!pending.sent){
@@ -125,6 +162,26 @@ async function sync(){
  try{const result=await push();waiting=result.queued;notify(result)}
  catch(e){waiting=false;notify({error:e.message})}
 }
+let lastGuide=Date.now(),refreshing=false;
+async function refresh(){
+ const task=current;
+ if(refreshing||!navigator.onLine||!task||task.pending||task.sent||document.hidden)return;
+ if(!task.offline&&Date.now()-lastGuide<60000)return;
+ lastGuide=Date.now();refreshing=true;
+ try{
+  const fresh=await getTemplate();
+  if(task!==current||task.pending||task.sent||fresh.offline)return;
+  const keys=['plants','photos','sizes','calipers'];
+  const changed=task.offline||keys.some(k=>JSON.stringify(task[k])!==JSON.stringify(fresh[k]));
+  if(changed){
+   for(const k of keys)task[k]=fresh[k];
+   task.offline=false;
+   window.dispatchEvent(new CustomEvent('count-hints'));
+  }
+ }catch{}finally{refreshing=false}
+}
+window.addEventListener('online',refresh);
+document.addEventListener('visibilitychange',refresh);
 window.addEventListener('online',sync);
 window.addEventListener('pageshow',sync);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
