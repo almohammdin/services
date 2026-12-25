@@ -1,5 +1,9 @@
 
-export const quoteContentFields=['brandMode','client','clientId','quoteNo','issuedDate','service','serviceName','successRate','successBasis','successTerms','amount','validDays','duration','scope','expertise','studyImpact','deliverables','extras','payment','terms','outSummary','outPoints','outRecs','outNext','freeNotes','owner','followDate','customName','customCR','customEmail','customPhone','customWeb','customSocial','customLogo'];
+export const quoteContentFields=['brandMode','client','clientId','quoteNo','compactVersion','issuedDate','service','serviceName','successRate','successBasis','successTerms','amount','validDays','duration','scope','expertise','studyImpact','deliverables','extras','payment','terms','outSummary','outPoints','outRecs','outNext','freeNotes','owner','followDate','customName','customCR','customEmail','customPhone','customWeb','customSocial','customLogo'];
+export function formatQuoteNumber(number, version, compact = false) {
+ if (version <= 1 || !version) return number;
+ return number + (compact ? '-' : ' · النسخة ') + String(version);
+}
 export const isIssued=row=>Boolean(row?.sentAt)||['تم إرسال العرض','مقبول'].includes(row?.status);
 export function fingerprint(row){const {updatedAtIso,...data}=row||{};return JSON.stringify(Object.keys(data).sort().map(k=>[k,data[k]]));}
 export function preserveIssuedContent(previous,current){

@@ -1,7 +1,14 @@
 import assert from 'node:assert/strict';
-import {isIssued,fingerprint,preserveIssuedContent,renameClientQuotes,buildMigrationPlan} from '../quote-model.js';
+import {formatQuoteNumber,isIssued,fingerprint,preserveIssuedContent,renameClientQuotes,buildMigrationPlan} from '../quote-model.js';
 const sent={id:'quote-a',seriesId:'series-a',version:1,client:'Old name',clientId:'client-a',status:'تم إرسال العرض',sentAt:'2026-11-01',scope:'Original scope',amount:45000};
 const draft={...sent,id:'quote-b',status:'لم يقدم بعد',sentAt:''};
+assert.equal(formatQuoteNumber('Q-001',1,true),'Q-001');
+assert.equal(formatQuoteNumber('Q-001',2),'Q-001 · النسخة 2');
+assert.equal(formatQuoteNumber('Q-001',2,true),'Q-001-2');
+assert.equal(formatQuoteNumber('Q-001',13,true),'Q-001-13');
+assert.equal(preserveIssuedContent({...sent,compactVersion:true},sent).compactVersion,true);
+assert.equal(preserveIssuedContent(sent,{...sent,compactVersion:true}).compactVersion,undefined);
+assert.equal(preserveIssuedContent(draft,{...draft,compactVersion:true}).compactVersion,true);
 const renamed=renameClientQuotes([sent,draft],'client-a','Old name','New name');
 assert.equal(renamed[0].client,'Old name');
 assert.equal(renamed[1].client,'New name');
