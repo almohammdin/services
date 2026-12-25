@@ -52,14 +52,19 @@ let annual=false,page,filter='all',timer,edit,templateEditor=null;
 // stale revisions even when another device has changed the period in the meantime.
 let shown={},saving=false;
 const periodKey=()=>annual?year:m;
-const roles={admin:'الإدارة',owner:'المالك',manager:'مدير التشغيل',employee:'الموظف',viewer:'مشاهد'};
+const roles={admin:'الإدارة',owner:'رئيس مجلس الإدارة',manager:'المدير التنفيذي',employee:'الموظف',viewer:'مشاهد'};
 const roleLabel=()=>Object.hasOwn(roles,cloud.role)?roles[cloud.role]:'حسابي';
 const personal=!!(cloud?.workspace&&cloud.workspace!=='main');
 const canRead=()=>(Object.hasOwn(roles,cloud.role)&&
  (cloud.role==='admin'||(personal?cloud.role==='employee':cloud.role!=='employee')));
 const configures=()=>['admin','owner'].includes(cloud?.role);
 const enters=()=>['employee','manager'].includes(cloud?.role);
-const author=personal?'الموظف':'المدير', reviewer=personal?'الإدارة':'المالك';
+const author=personal?'الموظف':'المدير التنفيذي', reviewer=personal?'الإدارة':'رئيس مجلس الإدارة';
+const planning=!personal&&['owner','admin','manager'].includes(cloud.role);
+let plans={},planner;
+const planLabel=k=>planner?.status(plans[k]?.status);
+const libraryOnly=()=>planning&&(!sharedRecord()||!!plans[periodKey()]);
+const showSettings=()=>may('rules')||(canManageTemplate()&&libraryOnly());
 const previewNotice='هذه معاينة فقط. لن تحفظ التغييرات.';
 const sourceRecords=()=>cloud.preset?{}:cloud.records||{};
 const complete=()=>annual?annualState().ready:!!current()&&!calculate(current()).missing;
@@ -72,7 +77,7 @@ function may(op){
  if(!canRead()||protectedYear())return false;
  const phase=sharedRecord()?.status;
  if(configures()){
-  if(op==='rules')return !phase||phase==='draft';
+  if(op==='rules')return !libraryOnly()&&(!phase||phase==='draft');
   if(op==='return')return phase==='submitted';
   if(op==='close')return phase==='submitted'&&complete();
   if(op==='reopen')return phase==='closed';
@@ -217,10 +222,10 @@ function setupCloud(){
  dlg.addEventListener('cancel',e=>{if(saving)e.preventDefault()});
  dlg.addEventListener('close',()=>{
   if(lifetime.signal.aborted||globalThis.BahriBusy())return;
-  if(Object.keys(shown).length!==Object.keys(sourceRecords()).length||
+  if(Object.keys(plans).length!==Object.keys(cloud.plans||{}).length||Object.keys(plans).some(k=>plans[k].version!==cloud.plans?.[k]?.version)||Object.keys(shown).length!==Object.keys(sourceRecords()).length||
    Object.keys(shown).some(k=>shown[k]?.version!==sourceRecords()[k]?.version))render();
  });
- globalThis.BahriBusy=()=>Boolean(saving||dlg.open||page==='settings');
+ globalThis.BahriBusy=()=>Boolean(saving||dlg.open||page==='settings'||planner?.busy());
  globalThis.BahriRefresh=()=>{
   if(!canRead()){if(dlg.open)dlg.close();edit=null;shown={}}
   else if(globalThis.BahriBusy())return false;
@@ -263,7 +268,7 @@ function years(base=Math.min(2088,Math.max(2000,+year-4))){
  if(!canRead()||saving)return;
  const opts=Array.from({length:12},(_,i)=>{
   const y=String(base+i),k=annualSummary(y).count;
-  return `<button type="button" data-year="${y}" class="${y===year?'primary':''}">${y}<small>${k?k+' من 12':'لا توجد نتائج'}</small></button>`;
+  return `<button type="button" data-year="${y}" class="${y===year?'primary':''}">${y}<small>${k?k+' من 12':planLabel(y)||'لا توجد نتائج'}</small></button>`;
  }).join('');
  openModal('اختر السنة',`<div class="hrow"><button class="icon" id="prev" aria-label="سنوات سابقة" ${base===2000?'disabled':''}>${icon('right')}</button><b class="n">${base} – ${base+11}</b><button class="icon" id="next" aria-label="سنوات لاحقة" ${base===2088?'disabled':''}>${icon('left')}</button></div><div class="monthGrid">${opts}</div>`);
  $('#prev').onclick=()=>years(Math.max(2000,base-12));$('#next').onclick=()=>years(Math.min(2088,base+12));
@@ -368,8 +373,8 @@ function openModal(title,html,foot='',ok=null){
 const buttons=label=>`<button data-close>إلغاء</button><button class="primary" data-ok>${label}</button>`;
 function periods(y=+m.slice(0,4)){
  if(!canRead()||saving)return;
-  const opts=months.map((name,i)=>{let key=y+'-'+String(i+1).padStart(2,'0'),v=get(key);return `<button data-month="${key}" class="${key===m?'primary':''}">${name}<small>${v?stages[sharedRecord(key).status]:'شهر جديد'}</small></button>`}).join('');
-  openModal('اختر الشهر',`<div class="hrow"><button class="icon" id="prev" aria-label="السنة السابقة" ${y<=2000?'disabled':''}>${icon('right')}</button><b class="n">${y}</b><button class="icon" id="next" aria-label="السنة التالية" ${y>=2099?'disabled':''}>${icon('left')}</button></div><div class="monthGrid">${opts}</div><p class="small separate">يبدأ الشهر الجديد بعد حفظ أهدافه.</p>`);
+  const opts=months.map((name,i)=>{let key=y+'-'+String(i+1).padStart(2,'0'),v=get(key);return `<button data-month="${key}" class="${key===m?'primary':''}">${name}<small>${v?stages[sharedRecord(key).status]:planLabel(key)||'شهر جديد'}</small></button>`}).join('');
+  openModal('اختر الشهر',`<div class="hrow"><button class="icon" id="prev" aria-label="السنة السابقة" ${y<=2000?'disabled':''}>${icon('right')}</button><b class="n">${y}</b><button class="icon" id="next" aria-label="السنة التالية" ${y>=2099?'disabled':''}>${icon('left')}</button></div><div class="monthGrid">${opts}</div><p class="small separate">اختر الشهر المطلوب لعرض خطته ونتائجه.</p>`);
   $('#prev').onclick=()=>periods(y-1);$('#next').onclick=()=>periods(y+1)
 }
 $('#period').onclick=()=>annual?years():periods();
@@ -512,6 +517,10 @@ const hasResults=()=>sharedRecord()?.body.items.some(r=>r.value!=null||r.note||r
 function settings(initial=sharedRecord()?.body??{cap:null,items:[]}){
  edit=structuredClone(initial);
  const model=!!templateEditor,scope=annual?'السنوي':'الشهري';
+ if(!model&&libraryOnly())return `<section class="panel pad" id="rules"><h2>النموذج الاسترشادي ${scope}</h2>
+ <p class="bp-sub">عدّل النموذج أو احذفه دون تغيير أي خطة معتمدة. يمكن لرئيس مجلس الإدارة استخدامه عند إدخال المؤشرات مباشرة.</p>
+ <div class="template-options"><button type="button" id="open-template">${icon('tune')} نموذج استرشادي</button>
+ <a class="btn" href="${annual?'#annual':'#home'}">العودة للخطة</a></div></section>`;
  const earlier=!model&&!sharedRecord()?previousKey():null;
  const period=annual?year:monthName(m);
  const title=model?'النموذج الاسترشادي '+scope:'أهداف '+period;
@@ -525,7 +534,7 @@ function settings(initial=sharedRecord()?.body??{cap:null,items:[]}){
  return `<form id="rules" class="panel settings${model?' template-mode':''}">
  <div class="hrow control"><div><h2>${title}</h2><p class="sub">${sub} اجعل مجموع الأوزان 100%.</p></div><label class="field">سقف الحافز ${scope}${inputNum(edit.cap,'id="cap" data-min="0" data-max="99999999" required',false,true)}</label></div>
  ${actions.trim()?'<div class="template-options">'+actions+'</div>':''}
- ${model?'<p class="template-note">'+(hasResults()?'هذه الفترة لها نتائج مسجلة. يمكنك تعديل النموذج واستخدامه لفترة جديدة.':'انسخ الأهداف والأوزان وسقف الحافز إلى '+period+'، ثم راجعها واضغط «حفظ المؤشرات».')+'</p>':''}
+ ${model?'<p class="template-note">'+(libraryOnly()?'يمكن استخدام النموذج من شاشة الخطة عند بدء فترة جديدة.':hasResults()?'هذه الفترة لها نتائج مسجلة. يمكنك تعديل النموذج واستخدامه لفترة جديدة.':'انسخ الأهداف والأوزان وسقف الحافز إلى '+period+'، ثم راجعها واضغط «حفظ المؤشرات».')+'</p>':''}
  <p class="tip separate">${annual?'تنتقل نتائج المؤشرات المرتبطة بالأشهر المكتملة تلقائيا. أضف مؤشرا سنويا لإدخال نتيجته يدويا. ':''}اضبط الهدف الكامل، ثم الحد الذي يمنح نصف حصة المؤشر. يمكن ترك حد النصف فارغا.${personal?'':' النسب المالية محسوبة من المبيعات.'}</p>
  <div id="configs"></div><button type="button" id="add" class="link separate">${icon('plus')} ${annual?'إضافة مؤشر سنوي':'إضافة مؤشر'}</button>
  <div class="summary hrow separate"><b id="weightSum"></b><div class="flex"><button type="button" id="cancel">${model?'العودة':'تراجع'}</button><button type="submit" class="primary">${model?'حفظ النموذج':'حفظ المؤشرات'}</button></div></div></form>`
@@ -537,7 +546,7 @@ function showConfig(values,editor=null){
  $('#rules').scrollIntoView({block:'start'});
 }
 function copyGoals(source,original){
- if(hasResults())return;
+ if(hasResults()||libraryOnly())return;
  const apply=()=>{
   if(dlg.open)dlg.close();
   showConfig(blank(rulesBody(source)));
@@ -547,7 +556,7 @@ function copyGoals(source,original){
  openModal('نسخ الأهداف','<p>ستستبدل الأهداف والأوزان وسقف الحافز في شاشة الإعدادات. لن يتغير شيء في اللوحة حتى تحفظ المؤشرات.</p>',buttons('نسخ الأهداف'),apply);
 }
 async function manageTemplate(form,action){
- if(saving||!form.isConnected||!canManageTemplate()||!may('rules')||lifetime.signal.aborted)return;
+ if(saving||!form.isConnected||!canManageTemplate()||!showSettings()||lifetime.signal.aborted)return;
  const kind=annual?'annual':'monthly',loading=action==='open';
  const model=templateEditor;
  if(!loading&&model?.kind!==kind)return;
@@ -560,7 +569,7 @@ async function manageTemplate(form,action){
  form.querySelector('.flow-error')?.remove();
  try{
   const row=loading?await cloud.loadTemplate(kind):await cloud.saveTemplate(kind,model.version,action==='delete'?null:rulesBody(edit));
-  if(!form.isConnected||lifetime.signal.aborted||!may('rules'))return;
+  if(!form.isConnected||lifetime.signal.aborted||!showSettings())return;
   if(loading){
    if(!Number.isSafeInteger(row.version)||row.version<0||(row.body&&(!validRecord([periodKey(),{...row,status:'draft'}])||
       !row.body.items.every(r=>/^[a-zA-Z][a-zA-Z0-9_-]{0,60}$/.test(r.id)&&r.name.trim()&&r.name.length<=100&&(!r.hint||typeof r.hint==='string')))))
@@ -614,7 +623,9 @@ function syncConfig(){
  $('#weightSum').innerHTML='مجموع الأوزان '+n(sum,'%');$('#weightSum').className=sum===100?'good':'bad';return sum===100;
 }
 function activateConfig(){
- configs();const form=$('#rules');form.oninput=event=>{editNumber(event);syncConfig()};
+ const form=$('#rules');
+ if(!templateEditor&&libraryOnly()){$('#open-template').onclick=()=>manageTemplate(form,'open');return}
+ configs();form.oninput=event=>{editNumber(event);syncConfig()};
  function validGoals(){
   const balanced=syncConfig();
   if(!edit.items.length){toast('أضف مؤشرا أو اختر نموذجا.');return false}
@@ -634,6 +645,7 @@ function activateConfig(){
  $('#cancel').onclick=()=>templateEditor?showConfig(templateEditor.original):render();
  if(templateEditor){
   $('#back-to-period').onclick=$('#cancel').onclick;
+  if(libraryOnly())$('#use-template').style.display='none';
   $('#use-template').onclick=()=>{if(validGoals())copyGoals(edit,templateEditor.original)};
   $('#delete-template').onclick=()=>openModal('حذف النموذج '+(annual?'السنوي':'الشهري'),
     '<p>سيحذف النموذج من إعدادات هذه اللوحة. تبقى مؤشرات الفترات ونتائجها كما هي.</p>',buttons('حذف النموذج'),
@@ -668,26 +680,30 @@ function activateConfig(){
 function render(){
  if(lifetime.signal.aborted)return;
  templateEditor=null;
+ planner?.reset();plans=planning?structuredClone(cloud.plans||{}):{};
  shown=canRead()?structuredClone(sourceRecords()):{};
  if(!renderAccess())return;
  const hash=location.hash.slice(1);
  annual=['annual','annual-bonus','annual-settings'].includes(hash);
  page=['annual-bonus','bonus'].includes(hash)?'bonus':['annual-settings','settings'].includes(hash)?'settings':'home';
- if(page==='settings'&&!may('rules')){
+ if(page==='settings'&&!showSettings()){
   page='home';
   if(globalThis.history?.replaceState)history.replaceState(null,'',annual?'#annual':'#home');
  }
  const destinations=annual?['annual','annual-bonus','annual-settings']:['home','bonus','settings'];
  const labels=annual?['ملخص السنة','الحافز السنوي','المؤشرات']:['نظرة عامة','كشف الحافز','المؤشرات'];
+ if(libraryOnly())labels[2]='النماذج';
  document.querySelectorAll('nav a').forEach((a,i)=>{
-   a.style.display=i===2&&!may('rules')?'none':'';
+   a.style.display=i===2&&!showSettings()?'none':'';
    a.href='#'+destinations[i];a.innerHTML=icon(a.dataset.icon)+labels[i];
    const selected=page===['home','bonus','settings'][i];a.classList.toggle('active',selected);
    if(selected)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')
  });
  const yearlyHash=page==='home'?'annual':'annual-'+page;
  $('#frequency').innerHTML=`<a href="#${page}" ${annual?'':'aria-current="true"'}>شهري</a><a href="#${yearlyHash}" ${annual?'aria-current="true"':''}>سنوي</a>`;
- $('#title').textContent=(annual?{home:'ملخص السنة',bonus:'التقييم والحافز السنوي',settings:'مؤشرات السنة'}:{home:personal?'أداء الموظف':'أداء مدير التشغيل',bonus:'كشف الحافز الشهري',settings:'إدارة المؤشرات الشهرية'})[page];
+ $('#title').textContent=(annual?{home:'ملخص السنة',bonus:'التقييم والحافز السنوي',settings:'مؤشرات السنة'}:{home:personal?'أداء الموظف':'أداء المدير التنفيذي',bonus:'كشف الحافز الشهري',settings:'إدارة المؤشرات الشهرية'})[page];
+ if(page==='settings'&&libraryOnly())$('#title').textContent='النماذج الاسترشادية';
+ if(page==='home'&&planning&&!sharedRecord())$('#title').textContent=annual?'خطة السنة':'خطة الشهر';
  const period=annual?year:monthName(m);
  $('#subtitle').textContent='مطاعم بحري   /   '+(personal?(cloud.preset?'لوحة الموظف':cloud.name||'لوحة الموظف'):'جميع الفروع')+'   ·   '+period;
  $('#period').innerHTML=icon('calendar')+period+icon('down');
@@ -695,14 +711,32 @@ function render(){
  $('#entry').innerHTML=icon('edit')+(annual?'نتائج السنة':'إدخال النتائج');
  $('#saved').textContent=roleLabel()+(cloud.preview?' · معاينة فقط':' · الحفظ السحابي');
  const bar=brief();
- if(page==='settings'){screen.innerHTML=bar+settings();activateConfig();return}
- if(annual){const a=annualState();screen.innerHTML=bar+(page==='bonus'?annualBonus(a):yearHome(a));return}
- if(!current()){screen.innerHTML=bar+emptyMonth();return}
- const c=calculate(current());
- screen.innerHTML=bar+(page==='bonus'?bonusView(c):`<div class="grid">${hero(c)}${watch(c)}${table(c)}<aside class="stack">${moneyPane(c)}${chart()}</aside></div>`);
+ if(page==='settings'){screen.innerHTML=(libraryOnly()?'':bar)+settings();activateConfig();return}
+ const key=periodKey(),waiting=planning&&!sharedRecord();
+ const tasks=planning?planner.tasks(plans,shown,key):'';
+ const planActive=planning&&page==='home'&&(waiting||plans[key]);
+ let results='';
+ if(annual){const a=annualState();results=page==='bonus'?annualBonus(a):yearHome(a)}
+ else if(!current()){results=planActive?'':emptyMonth()}
+ else{
+  const c=calculate(current());
+  results=page==='bonus'?bonusView(c):`<div class="grid">${hero(c)}${watch(c)}${table(c)}<aside class="stack">${moneyPane(c)}${chart()}</aside></div>`;
+ }
+ const empty=page==='bonus'&&waiting?`<div class="panel flow-strip"><span>يتاح الحافز بعد اعتماد الخطة.</span><a class="btn primary" href="${annual?'#annual':'#home'}">العودة للخطة</a></div>`:'';
+ screen.innerHTML=tasks+(waiting?empty:bar)+(planActive?'<div id="planning"></div>':'')+results;
+ if(planActive)planner.start({key,plans,records:shown,locked:protectedYear(),previous:sharedRecord(previousKey())?.body,annualRows:annual?annualSummary().rows:[]});
 }
 document.addEventListener('click',e=>{
  if(saving)return;
+ const jump=e.target.closest('[data-jump-plan]');
+ if(jump&&planning){
+  const key=jump.dataset.jumpPlan;
+  if(!plans[key]&&!shown[key])return;
+  year=key.slice(0,4);m=key.length===4?year+'-'+m.slice(-2):key;filter='all';
+  const destination=key.length===4?'#annual':'#home';
+  if(location.hash!==destination)location.hash=destination;else {render();window.scrollTo(0,0)}
+  return;
+ }
  const flow=e.target.closest('[data-flow]');
  if(flow)return flowAction(flow.dataset.flow);
  if(!canRead())return;
@@ -723,6 +757,11 @@ globalThis.BahriUnmount=()=>{
  delete globalThis.BahriBusy;
  delete globalThis.BahriUnmount;
 };
+if(planning)planner=BahriPlanner({
+ cloud,screen,dlg,esc,icon,amount,n,unit,inputNum,editNumber,numericValue,monthName,openModal,buttons,toast,condition,display,
+ pending:v=>{saving=v},busy:()=>saving,aborted:()=>lifetime.signal.aborted,refresh:render,
+ validTemplate:body=>validRecord([periodKey(),{body,version:1,status:'draft'}])
+});
 setupCloud();
 window.onhashchange=()=>{dlg.close();filter='all';render();window.scrollTo(0,0)};
 render();

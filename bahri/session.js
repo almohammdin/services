@@ -1,14 +1,15 @@
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
 import {getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signOut,browserSessionPersistence,setPersistence} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
 import {getFirestore,collection,getDocFromServer,getDocsFromServer,doc,runTransaction,onSnapshot,query,orderBy,limit,serverTimestamp} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
-import {installGuide} from './guide.js?v=9';
+import {installGuide} from './guide.js?v=10';
 import config from './connection.js?v=6';
 import {decode,isAdmin,message,saveMember,saveRecord} from './data.js?v=6';
+import {asPlans,savePlan} from './plan-data.js?v=10';
 
 const $=q=>document.querySelector(q),login=$('#signIn'),status=$('#loginStatus'),gate=$('#gate'),admin=$('#adminPanel'),board=$('#dashboard');
 const app=initializeApp(config,'bahri'),db=getFirestore(app),auth=getAuth(app);
 auth.languageCode='ar';
-const labels={admin:'الإدارة',owner:'المالك',manager:'مدير التشغيل',employee:'موظف',viewer:'مشاهد'};
+const labels={admin:'الإدارة',owner:'رئيس مجلس الإدارة',manager:'المدير التنفيذي',employee:'موظف',viewer:'مشاهد'};
 const ops={rules:'حفظ المؤشرات',results:'حفظ النتائج',submit:'رفع النتائج',return:'إعادة للتصحيح',close:'اعتماد وإقفال',reopen:'إعادة فتح'};
 let user,revision=0,screenID=0,roster=[],prefs,updateAdmin,launch,mainAdmin=false,pending='',stopBoard,stops=[];
 function showLogin(text='',busy=false){
@@ -137,23 +138,45 @@ async function openBoard(member,preview=false){
   const preset=!!(mainAdmin&&member?.preset&&preview);
   const workspace=member?.workspace||'main',role=mainAdmin&&!preview?'admin':member.role;
   const scope=preset?null:collection(db,'boards',workspace,'periods');
-  const records=preset?{}:asRecords(await getDocsFromServer(scope));
+  const planScope=scope&&workspace==='main'&&['admin','owner','manager'].includes(role)
+    ?collection(db,'boards','main','plans'):null;
+  const [records,plans]=await Promise.all([
+    scope?getDocsFromServer(scope).then(asRecords):{},
+    planScope?getDocsFromServer(planScope).then(asPlans):{}
+  ]);
   if(own!==revision||oldScreen!==screenID)return;
   if(mainAdmin&&member&&!preset&&!roster.some(m=>m.email===member.email&&m.version===member.version))throw new Error('تغيرت بيانات العضو. أعد فتح لوحته.');
   resetView();
   const ticket=screenID;
-  const cloud={role,preview,preset,workspace,uid:user.uid,name:member?.name||'حتى',email:preset?'':member?.email||user.email,records,
+  const cloud={role,preview,preset,workspace,uid:user.uid,name:member?.name||'حتى',email:preset?'':member?.email||user.email,records,plans,
     memberEmail:member?.email,memberVersion:member?.version,
     openTeam:()=>mainAdmin?showAdmin():modal('حسابي',[member.name,labels[role],member.email]),
     openHistory:key=>preset?undefined:historyFor(workspace,key),
     save:(period,op,version,body)=>wrap(async()=>{
       if(ticket!==screenID||own!==revision||preview||preset)throw new Error('الحفظ غير متاح في هذه الشاشة.');
+      if(workspace==='main'&&op==='rules'&&(!cloud.records[period]||cloud.plans[period]))
+        throw new Error('تعتمد مؤشرات المطعم من الخطة، ثم تقفل الأهداف والأوزان.');
       const saved=await saveRecord(db,cloud,period,op,version,body);
       if(ticket===screenID&&(cloud.records[period]?.version||0)<saved.version)cloud.records[period]=saved;
       notify('');
     }),
     logout:()=>logout()
   };
+  if(planScope&&!preview&&['owner','manager'].includes(role)){
+    const guard=()=>{
+      if(ticket!==screenID||own!==revision||user?.uid!==cloud.uid||auth.currentUser?.uid!==cloud.uid||
+        cloud.role!==role||cloud.preview||cloud.preset||cloud.workspace!==workspace)
+        throw new Error('تغيرت جلسة الحساب. أعد فتح اللوحة.');
+    };
+    cloud.savePlan=(period,op,version,payload)=>wrap(async()=>{
+      const saved=await savePlan(db,cloud,period,op,version,payload,guard);
+      guard();
+      if((cloud.plans[period]?.version||0)<saved.plan.version)cloud.plans[period]=saved.plan;
+      if(saved.record&&(cloud.records[period]?.version||0)<saved.record.version)cloud.records[period]=saved.record;
+      notify('');
+      return saved;
+    });
+  }
   if(!preview&&!preset&&['admin','owner'].includes(role)){
     function guardTemplate(kind){
       if(ticket!==screenID||own!==revision||!user||user.uid!==cloud.uid||auth.currentUser?.uid!==cloud.uid||
@@ -191,18 +214,27 @@ async function openBoard(member,preview=false){
   if(ticket!==screenID)return;
   help(board,{role,preview,personal:workspace!=='main'});
   if(preset)return;
-  stopBoard=onSnapshot(scope,{includeMetadataChanges:true},snap=>{
+  const listen=(ref,key,read)=>onSnapshot(ref,{includeMetadataChanges:true},snap=>{
     if(ticket!==screenID||snap.metadata.hasPendingWrites)return;
-    if(snap.metadata.fromCache){notify('بانتظار الاتصال للتحقق من أحدث النتائج.');return}
+    if(snap.metadata.fromCache){notify('بانتظار الاتصال للتحقق من أحدث البيانات.');return}
     try{
-      const next=asRecords(snap),current=cloud.records;
-      const changed=Object.keys(next).length!==Object.keys(current).length||
-        Object.keys(next).some(k=>next[k].version!==(current[k]?.version||0));
-      cloud.records=next;
-      if(changed&&globalThis.BahriRefresh?.()===false)notify('تغيرت البيانات على جهاز آخر. أغلق التعديل وراجع آخر النتائج.');
+      const next=read(snap),current=cloud[key];
+      // Both collections are append/update only. Ignore stale listener events that
+      // predate the local transaction result or a newer snapshot.
+      let changed=false;
+      for(const [period,row] of Object.entries(next)){
+        if(!current[period]||row.version>current[period].version){
+          current[period]=row;
+          changed=true;
+        }
+      }
+      if(changed&&globalThis.BahriRefresh?.()===false)notify('تغيرت البيانات على جهاز آخر. أغلق التعديل وراجع آخر تحديث.');
       else if(!globalThis.BahriBusy?.())notify('');
     }catch{notify('تعذر عرض التحديث الأخير. أعد تحميل اللوحة.')}
   },e=>{if(ticket===screenID)logout(message(e))});
+  const stopRecords=listen(scope,'records',asRecords);
+  const stopPlans=planScope?listen(planScope,'plans',asPlans):null;
+  stopBoard=()=>{stopRecords();stopPlans?.()};
 }
 function monitor(ref,own,process){
   const error=e=>{if(own===revision)logout(message(e))};
@@ -221,7 +253,7 @@ async function enter(account){
   if(own!==revision)return;
   if(manager){
     mainAdmin=true;
-    const [initial,team]=await Promise.all([prefWrite(true),getDocsFromServer(collection(db,'members')),import('./admin.js?v=9')]);
+    const [initial,team]=await Promise.all([prefWrite(true),getDocsFromServer(collection(db,'members')),import('./admin.js?v=10')]);
     if(own!==revision)return;
     prefs=initial;roster=team.docs.map(m=>m.data());showAdmin();
     monitor(profileRef,own,snap=>{
