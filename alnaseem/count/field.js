@@ -1,0 +1,379 @@
+import {setupSmart} from './smart.js';
+import {openTask,loadDraft,saveDraft,clearDraft,sendCount,newCount} from './transport.js';
+
+const byId=id=>document.getElementById(id);
+const sheet=byId('sheet'), list=byId('rows'), modal=byId('confirm');
+const date=byId('date'),worker=byId('worker'),bed=byId('bed'),search=byId('search');
+const PAGE=35,MAX=1500;
+let task,rows=[],page=0,visible=[],saving=Promise.resolve(),timer,busy=false,version=0,payload;
+const langs=['ar','en','ur','bn','am'], prefKey='alnaseem.count.lang';
+const words={
+ language:['اللغة','Language','زبان','ভাষা','ቋንቋ'],
+ brand:['مشاتل النسيم','Al Naseem Nurseries','النسیم نرسری','আল নাসিম নার্সারি','አል ነሲም ችግኝ ጣቢያ'],
+ title:['جرد النباتات','Plant count','پودوں کی گنتی','গাছ গণনা','የችግኝ ቆጠራ'],
+ loading:['جار فتح الجرد…','Opening count…','گنتی کا فارم کھل رہا ہے…','গণনার ফর্ম খুলছে…','የቆጠራ ቅጹ እየተከፈተ ነው…'],
+ restart:['جرد جديد','New count','نئی گنتی','নতুন গণনা','አዲስ ቆጠራ'],
+ retry:['إعادة المحاولة','Try again','دوبارہ کوشش کریں','আবার চেষ্টা করুন','እንደገና ይሞክሩ'],
+ worker:['اسمك','Your name','آپ کا نام','আপনার নাম','ስምዎ'],
+ date:['تاريخ الجرد','Count date','گنتی کی تاریخ','গণনার তারিখ','የቆጠራ ቀን'],
+ bed:['الحوض أو القسم','Bed or section','کیاری یا حصہ','বেড বা সেকশন','መደብ ወይም ክፍል'],
+ yourName:['اكتب اسمك','Enter your name','اپنا نام لکھیں','আপনার নাম লিখুন','ስምዎን ያስገቡ'],
+ optional:['اختياري','Optional','اختیاری','ঐচ্ছিক','አማራጭ'],
+ unfilled:['العدد التالي','Next blank','اگلا خالی خانہ','পরের খালি ঘর','ቀጣዩ ባዶ ቦታ'],
+ progress:['تقدم الجرد','Count progress','گنتی کی پیش رفت','গণনার অগ্রগতি','የቆጠራ ሂደት'],
+ done:['تم عد {0} من {1}','{0} of {1} counted','{1} میں سے {0} مکمل','{1}টির মধ্যে {0}টি গণনা হয়েছে','ከ{1} ውስጥ {0} ተቆጥሯል'],
+ hint:['اكتب 0 إذا لم تجد الصنف، واترك العدد فارغا حتى تعده.','Enter 0 if there are none. Leave the field blank until you count.','اگر اس قسم کا کوئی پودا نہ ہو تو 0 لکھیں۔ گنتی سے پہلے خانہ خالی رکھیں۔','গাছ না থাকলে 0 লিখুন। গোনা শেষ না হওয়া পর্যন্ত ঘর খালি রাখুন।','የዚህ ዓይነት ችግኝ ከሌለ 0 ይጻፉ። እስኪቆጥሩ ድረስ ባዶ ይተዉት።'],
+ search:['بحث','Search','تلاش','খুঁজুন','ፈልግ'],
+ searchHint:['اسم الشتلة أو المقاس أو الباركود','Plant name, size or barcode','پودے کا نام، سائز یا بارکوڈ','গাছের নাম, মাপ বা বারকোড','የችግኝ ስም፣ መጠን ወይም ባርኮድ'],
+ items:['بنود الجرد','Count items','گنتی کی فہرست','গণনার তালিকা','የቆጠራ ዝርዝር'],
+ noResults:['لا توجد نتائج لهذا البحث.','No matches found.','کوئی نتیجہ نہیں ملا۔','কোনো ফল পাওয়া যায়নি।','ምንም ውጤት አልተገኘም።'],
+ prev:['السابق','Previous','پچھلا','আগের পৃষ্ঠা','ቀዳሚ'],
+ next:['التالي','Next','اگلا','পরের পৃষ্ঠা','ቀጣይ'],
+ add:['+ إضافة صنف','+ Add plant','+ قسم شامل کریں','+ নতুন গাছ যোগ করুন','+ ችግኝ ይጨምሩ'],
+ total:['إجمالي الشتلات','Total plants','کل پودے','মোট গাছ','ጠቅላላ ችግኞች'],
+ send:['إرسال الجرد','Send count','گنتی بھیجیں','গণনা পাঠান','ቆጠራውን ይላኩ'],
+ confirmQuestion:['إرسال الجرد للمراجعة؟','Send this count for review?','گنتی جائزے کے لیے بھیجیں؟','যাচাইয়ের জন্য গণনা পাঠাবেন?','ቆጠራው ለግምገማ ይላክ?'],
+ confirmBody:['ستصل نسخة إلى المدير بانتظار اعتماده.','The manager will receive a copy for approval.','ایک نقل منظوری کے لیے منیجر کو بھیجی جائے گی۔','অনুমোদনের জন্য ম্যানেজারের কাছে একটি কপি যাবে।','ቅጂው ለማጽደቅ ወደ ሥራ አስኪያጁ ይላካል።'],
+ confirm:['تأكيد الإرسال','Confirm & send','تصدیق کر کے بھیجیں','নিশ্চিত করে পাঠান','አረጋግጠው ይላኩ'],
+ back:['رجوع','Go back','واپس','ফিরুন','ተመለስ'],
+ sending:['جار الإرسال…','Sending…','بھیجا جا رہا ہے…','পাঠানো হচ্ছে…','እየተላከ ነው…'],
+ review:['{0} بند · {1} شتلة','Items {0} · Plants {1}','اندراجات {0} · پودے {1}','{0}টি আইটেম · {1}টি গাছ','{0} ዓይነት · {1} ችግኞች'],
+ name:['اسم الشتلة','Plant name','پودے کا نام','গাছের নাম','የችግኙ ስም'],
+ pot:['الوعاء والمقاس','Container & size','گملا اور سائز','পাত্র ও মাপ','የዕቃ ዓይነትና መጠን'],
+ potType:['مركن {0}','Pot {0}','گملا {0}','টব {0}','ማሰሮ {0}'],
+ bagType:['كيس {0} لتر','Bag {0} L','تھیلا {0} لیٹر','ব্যাগ {0} লিটার','ከረጢት {0} ሊትር'],
+ diameter:['القطر (بوصة)','Stem dia. (in)','تنے کا قطر (انچ)','কাণ্ডের ব্যাস (ইঞ্চি)','የግንድ ዲያሜትር (ኢንች)'],
+ height:['الطول (سم)','Height (cm)','اونچائی (سم)','উচ্চতা (সেমি)','ቁመት (ሴሜ)'],
+ barcode:['الباركود','Barcode','بارکوڈ','বারকোড','ባርኮድ'],
+ qty:['العدد','Count','تعداد','সংখ্যা','ብዛት'],
+ inches:['{0} بوصة','{0} in','{0} انچ','{0} ইঞ্চি','{0} ኢንች'],
+ cm:['{0} سم','{0} cm','{0} سینٹی میٹر','{0} সেমি','{0} ሴሜ'],
+ dimensions:['القطر والطول والباركود (اختياري)','Diameter, height & barcode (optional)','قطر، اونچائی اور بارکوڈ (اختیاری)','ব্যাস, উচ্চতা ও বারকোড (ঐচ্ছিক)','ዲያሜትር፣ ቁመት እና ባርኮድ (አማራጭ)'],
+ size:['+ مقاس آخر','+ Another size','+ دوسرا سائز','+ অন্য মাপ','+ ሌላ መጠን'],
+ remove:['حذف الصف','Remove row','قطار ہٹائیں','সারি মুছুন','ረድፉን ያስወግዱ'],
+ deleteQuestion:['حذف هذا الصف من المسودة؟','Remove this row from the draft?','مسودے سے یہ قطار ہٹائیں؟','খসড়া থেকে এই সারিটি মুছবেন?','ይህ ረድፍ ከረቂቁ ውስጥ ይወገድ?'],
+ local:['نسخة الجهاز','Local copy','مقامی نقل','স্থানীয় কপি','የመሣሪያ ቅጂ'],
+ offline:['دون اتصال','Offline','آف لائن','অফলাইন','ኢንተርኔት የለም'],
+ saved:['مسودة محفوظة على الجهاز','Draft saved on this device','مسودہ اس ڈیوائس پر محفوظ ہے','খসড়া এই ডিভাইসে সেভ হয়েছে','ረቂቁ በዚህ መሣሪያ ላይ ተቀምጧል'],
+ saving:['جار الحفظ…','Saving…','محفوظ ہو رہا ہے…','সেভ হচ্ছে…','እየተቀመጠ ነው…'],
+ restored:['استعدنا مسودة هذا الجهاز','Draft restored from this device','مسودہ بحال ہو گیا ہے','খসড়া ফিরে এসেছে','ረቂቁ ተመልሷል'],
+ tooMany:['الحد الأعلى للجرد {0} بند.','Limit reached ({0} items).','گنتی میں زیادہ سے زیادہ {0} اندراجات ہو سکتے ہیں۔','সর্বোচ্চ {0}টি আইটেম রাখা যাবে।','ከ{0} በላይ መጨመር አይቻልም።'],
+ enterDate:['حدد تاريخ الجرد حتى اليوم.','Choose today or an earlier date.','آج کی یا اس سے پہلے کی تاریخ منتخب کریں۔','আজ বা আগের কোনো তারিখ দিন।','የዛሬን ወይም ቀደም ያለ ቀን ይምረጡ።'],
+ item:['البند {0} · {1}','Item {0} · {1}','قطار {0} · {1}','সারি {0} · {1}','ረድፍ {0} · {1}'],
+ enterName:['اكتب اسم الشتلة.','Enter the plant name.','پودے کا نام لکھیں۔','গাছের নাম লিখুন।','የችግኙን ስም ያስገቡ።'],
+ enterPot:['حدد الوعاء ومقاسه.','Enter the container and size.','گملا اور اس کا سائز درج کریں۔','পাত্র ও তার মাপ দিন।','የዕቃውን ዓይነትና መጠን ያስገቡ።'],
+ enterQty:['أدخل عددا صحيحا أو 0 إذا لم تجد الشتلة.','Enter a whole number or 0 if none.','پورا عدد لکھیں، اگر پودا نہ ہو تو 0 لکھیں۔','পূর্ণসংখ্যা লিখুন। গাছ না থাকলে 0 দিন।','ሙሉ ቁጥር ያስገቡ። ችግኝ ከሌለ 0 ይጻፉ።'],
+ enterSize:['أدخل المقاس بالأرقام.','Use numbers for the size.','سائز ہندسوں میں لکھیں۔','মাপ সংখ্যায় লিখুন।','መጠኑን በቁጥር ይጻፉ።'],
+ pending:['محفوظ على هذا الجهاز','Saved on this device','اس ڈیوائس پر محفوظ ہے','এই ডিভাইসে সেভ হয়েছে','በዚህ መሣሪያ ላይ ተቀምጧል'],
+ pendingInfo:['بانتظار الاتصال لإرسال الجرد. اترك الصفحة مفتوحة أو افتح الرابط نفسه على هذا الجهاز عند عودة الإنترنت.','Waiting for internet to send your count. Keep this page open or reopen the same link on this device when back online.','انٹرنیٹ ملتے ہی گنتی بھیج دی جائے گی۔ یہ صفحہ کھلا رکھیں یا انٹرنیٹ بحال ہونے پر اسی ڈیوائس پر یہی لنک دوبارہ کھولیں۔','ইন্টারনেট ফিরলে গণনা পাঠানো হবে। এই পৃষ্ঠা খোলা রাখুন অথবা সংযোগ ফিরলে এই ডিভাইসে একই লিংক আবার খুলুন।','ቆጠራው ኢንተርኔት ሲገኝ ይላካል። ገጹን ክፍት ይተዉ ወይም ኢንተርኔት ሲመለስ በዚሁ መሣሪያ ተመሳሳዩን አገናኝ ይክፈቱ።'],
+ sent:['تم إرسال الجرد','Count sent','گنتی بھیج دی گئی','গণনা পাঠানো হয়েছে','ቆጠራው ተልኳል'],
+ sentInfo:['نسختك بانتظار اعتماد المدير. يمكنك إغلاق الصفحة الآن.','Your count is waiting for manager approval. You can close this page now.','گنتی منیجر کی منظوری کی منتظر ہے۔ اب آپ صفحہ بند کر سکتے ہیں۔','গণনা ম্যানেজারের অনুমোদনের অপেক্ষায় আছে। এখন পৃষ্ঠা বন্ধ করতে পারেন।','ቆጠራው የሥራ አስኪያጁን ይሁንታ ይጠብቃል። አሁን ገጹን መዝጋት ይችላሉ።'],
+ failed:['تعذر إرسال الجرد','Count not sent','گنتی نہیں بھیجی جا سکی','গণনা পাঠানো যায়নি','ቆጠራው አልተላከም'],
+ keep:['احتفظ بالبيانات على هذا الجهاز.','Keep your data on this device.','ڈیٹا اسی ڈیوائس پر محفوظ رکھیں۔','এই ডিভাইসে তথ্য রেখে দিন।','መረጃውን በዚህ መሣሪያ ላይ ያስቀምጡ።'],
+ openFailed:['تعذر فتح الجرد','Cannot open count','گنتی کا فارم نہیں کھل سکا','গণনার ফর্ম খোলা যায়নি','የቆጠራ ቅጹ አልተከፈተም'],
+ restartFailed:['تعذر فتح جرد جديد','Cannot start a new count','نئی گنتی شروع نہیں ہو سکی','নতুন গণনা শুরু করা যায়নি','አዲስ ቆጠራ መጀመር አልተቻለም'],
+ invalid:['الرابط غير صالح أو تم إيقافه.','This link is invalid or disabled.','یہ لنک درست نہیں یا اسے بند کر دیا گیا ہے۔','লিংকটি ভুল বা বন্ধ করা হয়েছে।','አገናኙ ልክ አይደለም ወይም ተዘግቷል።'],
+ first:['افتح الرابط أول مرة مع اتصال بالإنترنت.','Connect to the internet the first time you open this link.','پہلی بار یہ لنک کھولنے کے لیے انٹرنیٹ سے جڑیں۔','প্রথমবার লিংক খোলার সময় ইন্টারনেট চালু রাখুন।','አገናኙን ለመጀመሪያ ጊዜ ሲከፍቱ ከኢንተርኔት ጋር ይገናኙ።'],
+ saveFailed:['تعذر حفظ الجرد على الجهاز. لا تغلق الصفحة.','Could not save on this device. Keep this page open.','گنتی محفوظ نہیں ہو سکی۔ صفحہ بند نہ کریں۔','গণনা সেভ করা যায়নি। পৃষ্ঠা বন্ধ করবেন না।','ቆጠራውን ማስቀመጥ አልተቻለም። ገጹን አይዝጉ።'],
+ sendFailed:['تعذر الإرسال. حاول مرة أخرى.','Could not send. Try again.','بھیجا نہیں جا سکا۔ دوبارہ کوشش کریں۔','পাঠানো যায়নি। আবার চেষ্টা করুন।','መላክ አልተቻለም። እንደገና ይሞክሩ።'],
+ large:['حجم الجرد كبير. قلل عدد البنود.','Count too large. Use fewer items.','گنتی بہت بڑی ہے۔ اندراجات کم کریں۔','গণনার ফাইল বড়। আইটেম কমান।','የቆጠራው ፋይል ትልቅ ነው። የረድፎቹን ብዛት ይቀንሱ።'],
+ reopen:['أعد فتح الرابط لبدء جرد جديد.','Reopen this link to start a new count.','نئی گنتی کے لیے لنک دوبارہ کھولیں۔','নতুন গণনার জন্য লিংকটি আবার খুলুন।','አዲስ ቆጠራ ለመጀመር አገናኙን እንደገና ይክፈቱ።'],
+ stopped:['تم إيقاف الرابط. تواصل مع المدير.','This link has been disabled. Contact the manager.','لنک بند کر دیا گیا ہے۔ منیجر سے رابطہ کریں۔','লিংকটি বন্ধ করা হয়েছে। ম্যানেজারের সঙ্গে যোগাযোগ করুন।','አገናኙ ተዘግቷል። ሥራ አስኪያጁን ያነጋግሩ።'],
+ badData:['تحقق من بيانات الجرد.','Check the count details.','گنتی کی تفصیلات چیک کریں۔','গণনার তথ্য যাচাই করুন।','የቆጠራውን መረጃ ያረጋግጡ።'],
+ fallback:['تحقق من الاتصال وحاول مجددا.','Check your connection and try again.','انٹرنیٹ چیک کر کے دوبارہ کوشش کریں۔','ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।','የኢንተርኔት ግንኙነቱን አረጋግጠው እንደገና ይሞክሩ።']
+};
+let locale=0;
+const t=(key,...args)=>key?words[key][locale].replace(/\{(\d+)\}/g,(_,i)=>args[i]):'';
+const getError=e=>['invalid','first','saveFailed','sendFailed','large','reopen','stopped','badData'].find(k=>words[k][0]===(e?.message||e))||'fallback';
+const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Riyadh',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+const digits=s=>String(s??'').replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632)).replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-1776)).replace(/[০-৯]/g,c=>String(c.charCodeAt(0)-2534));
+const clean=s=>digits(s).normalize('NFC').replace(/[\u200e\u200f\u061c\u202a-\u202e\u2066-\u2069]/g,'').trim().replace(/\s+/g,' ');
+const norm=s=>clean(s).toLowerCase();
+const measure=s=>clean(s).replace(/٫/g,'.').replace(/\s*(?:إلى|الى|[-–])\s*/g,'–').split('–').map(x=>/^\d+(\.\d+)?$/.test(x)?String(Number(x)):x).join('–');
+const number=n=>n.toLocaleString('en-US');
+const counted=r=>/^\d{1,10}$/.test(r.qty);
+const initial=(name='')=>({name,pot:'',height:'',diameter:'',spec:'',barcode:'',qty:''});
+const presets=()=>task.rows.map(r=>({...initial(),...r,qty:''}));
+let lastMessage=['loading','','…'],draftKey='',lastError=[];
+function renderMessage(){
+  const [heading,body,icon,action]=lastMessage;
+  byId('heading').textContent=t(heading);
+  byId('explain').textContent=t(body)+(heading==='failed'?'\n'+t('keep'):'');
+  byId('symbol').textContent=icon; byId('restart').hidden=action!=='restart'; byId('retry').hidden=action!=='retry';
+}
+function message(...args){
+  lastMessage=args;sheet.hidden=true;byId('status').hidden=false;renderMessage();
+}
+function syncState({queued,error}){
+  if(error)message('failed',getError(error),'!','retry');
+  else if(queued)message('pending','pendingInfo','↑','retry');
+  else message('sent','sentInfo','✓','restart');
+}
+function network(){
+  byId('connection').hidden=navigator.onLine && !task?.offline;
+  byId('connection').textContent=t(navigator.onLine?'local':'offline');
+}
+function draftStatus(key,warning=false){
+  draftKey=key;byId('memory').textContent=t(key);
+  byId('memory').classList.toggle('alert',warning);
+}
+function showError(){
+  const [key,row]=lastError;
+  const text=t(key,number(MAX));
+  byId('error').textContent=row?t('item',row,text):text;
+}
+function language(code){
+  locale=Math.max(0,langs.indexOf(code));code=langs[locale];
+  const root=document.documentElement;
+  root.lang=code;root.dir=code==='ar'||code==='ur'?'rtl':'ltr';
+  document.title=t('title')+' | '+t('brand');
+  for(const b of byId('languages').children)b.setAttribute('aria-pressed',String(b.lang===code));
+  for(const e of document.querySelectorAll('[data-t]'))e.textContent=t(e.dataset.t);
+  for(const e of document.querySelectorAll('[data-ph]'))e.placeholder=t(e.dataset.ph);
+  for(const e of document.querySelectorAll('[data-aria]'))e.setAttribute('aria-label',t(e.dataset.aria));
+  network();renderMessage();showError();
+  byId('memory').textContent=t(draftKey);
+  if(!sheet.hidden){
+    const unfolded=Array.from(list.querySelectorAll('details[open]'),el=>el.closest('article').dataset.row);
+    containers();draw();
+    for(const i of unfolded){const d=list.querySelector('[data-row="'+i+'"] details');if(d)d.open=true}
+  }
+}
+for(const b of byId('languages').children)b.onclick=()=>{
+  language(b.lang);
+  try{localStorage.setItem(prefKey,b.lang)}catch{}
+};
+let preferred='ar';try{preferred=localStorage.getItem(prefKey)||preferred}catch{}
+language(preferred);
+function displayPot(v){
+  const pot=/^مركن (\d+)$/.exec(v),bag=/^كيس (\d+) لتر$/.exec(v);
+  return pot?t('potType',pot[1]):bag?t('bagType',bag[1]):v;
+}
+function canonicalPot(v){
+  const n=digits(v).match(/\d+/)?.[0];if(!n)return v;
+  for(const key of ['potType','bagType']){
+    const labels=words[key].map(label=>label.replace('{0}',n));
+    if(labels.some(label=>norm(label)===norm(v)))return labels[0];
+  }
+  return v;
+}
+function containers(){
+  const standard=[...[16,35,50,5,14,15,20,25,28,40,45,60,70].map(n=>'مركن '+n),...[150,400,100,500].map(n=>'كيس '+n+' لتر')];
+  options('containers',[...rows.map(r=>r.pot),...standard].map(displayPot));
+}
+function store(){
+  clearTimeout(timer);timer=null;
+  const v=version;
+  const data={worker:worker.value,bed:bed.value,date:date.value,rows:rows.map(r=>({...r}))};
+  saving=saving.then(()=>saveDraft(task,data)).then(()=>{
+    if(v===version)draftStatus('saved');
+  }).catch(()=>{
+    if(v===version)draftStatus('saveFailed',true);
+  });
+  return saving;
+}
+function dirty(){
+  version++;clearTimeout(timer);timer=setTimeout(store,280);
+  draftStatus('saving');byId('error').hidden=true;summary();
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden && timer)store()});
+window.addEventListener('pagehide',()=>{if(timer)store()});
+function summary(){
+  let done=0,total=0;
+  for(const row of rows)if(counted(row)){done++;total+=Number(row.qty)}
+  byId('progress').textContent=t('done',number(done),number(rows.length));
+  byId('gauge').max=Math.max(rows.length,1);byId('gauge').value=done;
+  byId('total').textContent=number(total);
+  byId('next').disabled=done===rows.length;byId('add').disabled=rows.length>=MAX;
+  return total;
+}
+function fail(key,input,row){
+  lastError=[key,row];byId('error').hidden=false;showError();
+  if(input){
+    input.setAttribute('aria-invalid','true');
+    input.focus({preventScroll:true});input.scrollIntoView({block:'center'});
+  }
+}
+function node(tag,cls,text){
+  const e=document.createElement(tag);if(cls)e.className=cls;
+  if(text!==undefined)e.textContent=text;return e;
+}
+function button(cls,text,fn){
+  const btn=node('button',cls,text);btn.type='button';btn.onclick=fn;return btn;
+}
+function field(row,i,key,max){
+  const label=node('label',key,t(key));
+  const input=node('input');input.type='text';input.maxLength=max;input.value=key==='pot'?displayPot(row.pot):row[key]||'';
+  input.dataset.key=key;
+  input.setAttribute('aria-label',t(key)+' · '+(i+1));
+  input.dir=['name','pot'].includes(key)?'auto':'ltr';
+  if(key==='name'){input.placeholder=t('name')}
+  if(key==='pot'){input.placeholder=t('potType',16)}
+  if(key==='diameter'||key==='height')input.inputMode='decimal';
+  if(key==='qty'){
+    input.required=true;input.inputMode='numeric';input.enterKeyHint='next';
+    input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();next(i)}};
+  }
+  input.oninput=()=>{
+    if(input.dir==='ltr'){
+      const fixed=digits(input.value).replace(/٫/g,'.');
+      if(fixed!==input.value)input.value=fixed;
+    }
+    row[key]=key==='pot'?canonicalPot(input.value):input.value;
+    if(key==='qty')input.closest('article').classList.toggle('done',counted(row));
+    dirty();
+  };
+  label.append(input);return label;
+}
+function card(i){
+  const r=rows[i],fixed=i<task.rows.length;
+  const item=node('article',counted(r)?'done':'');item.dataset.row=i;
+  const n=node('bdi','number',i+1),qty=field(r,i,'qty',10);
+  const split=node('div','split'),size=button('size',t('size'),()=>add(i));
+  size.setAttribute('aria-label',t('size')+' · '+(i+1));
+  if(fixed){
+    const description=node('div','description'),name=node('div');
+    const title=node('b',null,r.name);title.dir='auto';
+    name.append(title,node('span',null,[displayPot(r.pot),r.diameter?t('inches',r.diameter):'',r.height?t('cm',r.height):'',r.barcode].filter(Boolean).join(' · ')),size);
+    description.append(n,name);split.append(description,qty);item.append(split);
+  }else{
+    const head=node('div','heading');head.append(n);
+    if(rows.length>1)head.append(button('remove',t('remove'),()=>{
+      if(Object.values(r).some(Boolean)&&!window.confirm(t('deleteQuestion')))return;
+      rows.splice(i,1);draw();dirty();
+    }));
+    const fields=node('div','fields');
+    fields.append(field(r,i,'name',42),field(r,i,'pot',34));
+    const more=node('details'),dims=node('div','dims');
+    const barcode=field(r,i,'barcode',32);barcode.classList.add('wide');
+    dims.append(field(r,i,'diameter',10),field(r,i,'height',10),barcode);
+    more.append(node('summary',null,t('dimensions')),dims);
+    more.open=!!(r.diameter||r.height||r.barcode);
+    split.append(size,qty);item.append(head,fields,more,split);
+  }
+  return item;
+}
+function draw(){
+  const query=norm(search.value);
+  visible=rows.map((r,i)=>i).filter(i=>{
+    const r=rows[i];
+    return !query||norm([r.name,r.pot,displayPot(r.pot),r.diameter,r.height,r.barcode].join(' ')).includes(query);
+  });
+  const pages=Math.ceil(visible.length/PAGE);page=Math.max(0,Math.min(page,pages-1));
+  list.replaceChildren(...visible.slice(PAGE*page,PAGE*(page+1)).map(card));
+  byId('finder').hidden=rows.length<10&&!query;
+  byId('empty').hidden=!!visible.length;
+  byId('pager').hidden=pages<2;byId('page').textContent=(page+1)+' / '+pages;
+  byId('back').disabled=!page;byId('forward').disabled=page>=pages-1;
+  summary();
+}
+function go(i,key='qty'){
+  let input=list.querySelector('[data-row="'+i+'"] [data-key="'+key+'"]');
+  if(!input){
+    search.value='';page=Math.floor(i/PAGE);draw();
+    input=list.querySelector('[data-row="'+i+'"] [data-key="'+key+'"]');
+  }
+  if(input){
+    const more=input.closest('details');if(more)more.open=true;
+    input.focus({preventScroll:true});input.scrollIntoView({block:'center'});
+  }
+  return input;
+}
+function add(i){
+  if(rows.length>=MAX)return fail('tooMany');
+  const name=i==null?'':clean(rows[i].name);
+  if(i!=null&&!name)return fail('enterName',go(i,'name'));
+  rows.push(initial(name));search.value='';page=Math.floor((rows.length-1)/PAGE);
+  draw();dirty();go(rows.length-1,name?'pot':'name');
+}
+function next(after=-1){
+  const i=rows.findIndex((r,n)=>n>after&&!counted(r));
+  if(i>=0)go(i);
+  else if(rows.some(r=>!counted(r)))go(rows.findIndex(r=>!counted(r)));
+  else sheet.querySelector('[type=submit]').focus();
+}
+function options(id,values){
+  byId(id).replaceChildren(...Array.from(new Set(values.filter(Boolean)),value=>new Option(value,value)));
+}
+function start(draft){
+  worker.value=draft?.worker||'';bed.value=task.bed||draft?.bed||'';
+  byId('bedField').hidden=!!task.bed;bed.disabled=!!task.bed;
+  date.max=today();date.value=draft?.date||date.max;
+  byId('place').textContent=[task.site,task.bed].filter(Boolean).join(' · ');
+  rows=presets();
+  if(draft&&Array.isArray(draft.rows)){
+    for(let i=0;i<rows.length;i++)rows[i].qty=String(draft.rows[i]?.qty??'');
+    rows.push(...draft.rows.slice(rows.length,MAX).map(r=>({...initial(),...r})));
+  }
+  if(!rows.length)rows.push(initial());
+  options('plants',rows.map(r=>r.name));
+  containers();
+  search.value='';page=0;byId('status').hidden=true;sheet.hidden=false;byId('error').hidden=true;
+  draftStatus(draft?'restored':'');draw();
+}
+function review(e){
+  e.preventDefault();if(busy)return;
+  if(!clean(worker.value))return fail('yourName',worker);
+  date.max=today();
+  if(!date.value||date.value>date.max)return fail('enterDate',date);
+  const items=[];
+  for(const [i,row] of rows.entries()){
+    const fixed=i<task.rows.length;
+    const issue=(code,key)=>fail(code,go(i,key),i+1);
+    if(!clean(row.name))return issue('enterName','name');
+    if(!fixed&&(!clean(row.pot)||/متر مربع|م²|m²/i.test(row.pot)))return issue('enterPot','pot');
+    if(!counted(row))return issue('enterQty','qty');
+    if(fixed){items.push({...task.rows[i],qty:row.qty});continue}
+    const diameter=measure(row.diameter),height=measure(row.height);
+    for(const [key,value] of [['diameter',diameter],['height',height]]){
+      if(value&&(value.length>10||!/^\d+(?:\.\d+)?(?:–\d+(?:\.\d+)?)?$/.test(value)))return issue('enterSize',key);
+    }
+    const pot=clean(canonicalPot(row.pot));
+    items.push({name:clean(row.name),pot:/^\d+$/.test(pot)?'مركن '+pot:pot,diameter,height,spec:diameter?(height?'both':'diameter'):height?'height':'pot',barcode:clean(row.barcode),qty:row.qty});
+  }
+  payload={worker:clean(worker.value),date:date.value,site:task.site,bed:task.bed||clean(bed.value),rows:items};
+  byId('review').textContent=[payload.site,payload.bed].filter(Boolean).join(' · ')+'\n'+payload.worker+' · '+payload.date+'\n'+t('review',number(items.length),number(summary()));
+  modal.showModal();
+}
+async function submit(){
+  if(busy||!payload)return;
+  busy=true;byId('submit').disabled=byId('cancel').disabled=true;byId('submit').textContent=t('sending');
+  try{
+    await store();
+    const result=await sendCount(task,payload);
+    payload=null;modal.close();syncState(result);
+    await clearDraft(task).catch(()=>{});
+  }catch(e){modal.close();fail(getError(e))}
+  finally{busy=false;byId('submit').disabled=byId('cancel').disabled=false;byId('submit').textContent=t('confirm')}
+}
+sheet.oninput=e=>{e.target.removeAttribute('aria-invalid');if([worker,bed,date].includes(e.target))dirty()};
+sheet.onsubmit=review;
+search.oninput=()=>{page=0;draw()};
+search.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();search.blur()}};
+byId('next').onclick=()=>next();
+byId('add').onclick=()=>add();
+for(const [id,delta] of [['back',-1],['forward',1]]){
+  byId(id).onclick=()=>{page+=delta;draw();list.scrollIntoView({block:'start'})};
+}
+byId('submit').onclick=submit;
+modal.oncancel=e=>{if(busy)e.preventDefault()};
+byId('cancel').onclick=()=>modal.close();
+byId('restart').onclick=async()=>{
+  if(busy)return;
+  busy=true;
+  try{await newCount(task);start(null)}
+  catch(e){message('restartFailed',getError(e),'!','retry')}
+  finally{busy=false}
+};
+byId('retry').onclick=()=>location.reload();
+window.addEventListener('online',network);window.addEventListener('offline',network);
+window.addEventListener('count-sync',e=>{if(task&&sheet.hidden)syncState(e.detail)});
+async function open(){
+  try{
+    task=await openTask();network();
+    if(task.pending||task.sent)return syncState({queued:!!task.pending});
+    start(await loadDraft(task));
+  }catch(e){message('openFailed',getError(e),'!','retry')}
+}
+setupSmart({sheet,getRows:()=>rows,getTask:()=>task,go,draw,add,dirty,getLang:()=>langs[locale],displayPot,canonicalPot});
+open();

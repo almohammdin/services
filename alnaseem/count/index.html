@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ar-SA" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#064b36">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; worker-src 'self'; connect-src 'self' https://firestore.googleapis.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>جرد النباتات | مشاتل النسيم</title>
+<link rel="icon" href="../mark.png">
+<link rel="stylesheet" href="./field.css">
+<script src="./field.js" type="module"></script>
+</head>
+<body>
+<main>
+  <header>
+    <img src="../mark.png" width="46" height="46" alt="">
+    <div><small data-t="brand">مشاتل النسيم</small><h1 data-t="title">جرد النباتات</h1></div>
+    <span id="connection" hidden></span>
+  </header>
+  <div class="languages" id="languages" role="group" data-aria="language" aria-label="اللغة">
+    <button type="button" lang="ar" dir="rtl" aria-pressed="true">العربية</button>
+    <button type="button" lang="en" dir="ltr" aria-pressed="false">English</button>
+    <button type="button" lang="ur" dir="rtl" aria-pressed="false">اردو</button>
+    <button type="button" lang="bn" dir="ltr" aria-pressed="false">বাংলা</button>
+    <button type="button" lang="am" dir="ltr" aria-pressed="false">አማርኛ</button>
+  </div>
+  <section id="status" class="panel center" role="status">
+    <div id="symbol" aria-hidden="true">…</div>
+    <h2 id="heading">جار فتح الجرد</h2><p id="explain"></p>
+    <button type="button" id="restart" data-t="restart" class="primary" hidden>جرد جديد</button>
+    <button type="button" id="retry" data-t="retry" hidden>إعادة المحاولة</button>
+    <noscript>شغل JavaScript لفتح نموذج الجرد.</noscript>
+  </section>
+  <form id="sheet" autocomplete="off" novalidate hidden>
+    <section class="panel">
+      <div class="site">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></svg>
+        <h2 dir="auto" id="place"></h2>
+      </div>
+      <div class="meta">
+        <label><span data-t="worker">اسمك</span><input id="worker" name="worker" maxlength="42" required dir="auto" data-ph="yourName" placeholder="اكتب اسمك" enterkeyhint="next"></label>
+        <label><span data-t="date">تاريخ الجرد</span><input id="date" name="date" type="date" required dir="ltr"></label>
+        <label id="bedField"><span data-t="bed">الحوض أو القسم</span><input id="bed" name="bed" maxlength="34" dir="auto" data-ph="optional" placeholder="اختياري"></label>
+      </div>
+    </section>
+    <div class="counter" id="counter">
+      <div><b id="progress"></b><small id="memory" role="status"></small></div>
+      <button type="button" id="next"><span data-t="unfilled">العدد التالي</span> <span aria-hidden="true">↓</span></button>
+      <progress id="gauge" value="0" max="1" data-aria="progress" aria-label="تقدم الجرد"></progress>
+    </div>
+    <p class="hint" data-t="hint">اكتب 0 إذا لم تجد الصنف، واترك العدد فارغا حتى تعده.</p>
+    <label id="finder" hidden><span data-t="search">بحث</span><input id="search" data-ph="searchHint" dir="auto" type="search" placeholder="اسم الشتلة أو المقاس أو الباركود"></label>
+    <datalist id="containers"></datalist><datalist id="plants"></datalist>
+    <section id="rows" data-aria="items" aria-label="بنود الجرد"></section>
+    <p id="empty" data-t="noResults" hidden>لا توجد نتائج لهذا البحث.</p>
+    <div class="pager" id="pager" hidden><button type="button" id="back" data-t="prev">السابق</button><bdi id="page" dir="ltr"></bdi><button type="button" id="forward" data-t="next">التالي</button></div>
+    <button type="button" id="add" data-t="add">+ إضافة صنف</button>
+    <footer>
+      <p role="alert" id="error" hidden></p>
+      <div class="actions">
+        <div><small data-t="total">إجمالي الشتلات</small><strong id="total" dir="ltr">0</strong></div>
+        <button class="primary" type="submit" data-t="send">إرسال الجرد</button>
+      </div>
+    </footer>
+  </form>
+  <dialog id="confirm" aria-labelledby="title">
+    <h2 id="title" data-t="confirmQuestion">إرسال الجرد للمراجعة؟</h2>
+    <p id="review" dir="auto"></p>
+    <p data-t="confirmBody">ستصل نسخة إلى المدير بانتظار اعتماده.</p>
+    <div class="actions">
+      <button type="button" id="submit" data-t="confirm" class="primary">تأكيد الإرسال</button>
+      <button type="button" id="cancel" data-t="back">رجوع</button>
+    </div>
+  </dialog>
+</main>
+</body>
+</html>

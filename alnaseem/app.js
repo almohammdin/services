@@ -315,7 +315,7 @@ async function prepare(){
   message.textContent='افتح اللوحة في متصفح محدث عبر اتصال آمن.';return;
  }
  try{
-  const adapter=await import(new URL('access.js?v=7',rootURL).href);
+  const adapter=await import(new URL('access.js?v=13-links',rootURL).href);
   authClient=await adapter.ready(uid=>{
    if(currentId&&currentId!==uid)lock('انتهت جلسة الدخول.');
   });
@@ -3028,8 +3028,12 @@ async function forms9(ctx){
   const matches=x=>x.spec===rec.spec&&(!rec.pot||k==='pot'||x.pot===rec.pot);
   let known=list.filter(matches);
   if(!known.length&&rec.override&&k!=='stage')known=(historic.get(nameKey(rec.name))||[]).filter(matches);
-  const common=unique(known.map(x=>x[k])).filter(v=>v!=='م² / m²');
-  const rest=list=>list.filter(v=>!common.includes(v));
+  // Prefer sizes counted at this location, then exact plant/pot matches.
+  // Keep the current value and a manual entry for sizes not in the catalogue.
+  const local=k==='stage'||!rec.name?[]:s.rows.filter(v=>v!==rec&&v.name&&nameKey(v.name)===nameKey(rec.name)&&matches(v));
+  const common=unique([...local,...known].map(x=>x[k])).filter(v=>v!=='م² / m²');
+  if(common.length&&sel&&choices[k].includes(sel)&&!common.includes(sel))common.push(sel);
+  const rest=list=>common.length?[]:list;
   const other=sel!==''&&!choices[k].includes(sel)&&!common.includes(sel);
   const tag=ar+' / '+en+' · '+(i+1);
   const html=optGroup('مقاسات الصنف · Plant sizes',common,sel,k==='pot'?potText:String)+(k==='pot'?
@@ -3150,7 +3154,7 @@ async function forms9(ctx){
  const title9=label('جرد النباتات','Plant inventory');
  const instruction=label('سجل كل صنف ومقاس في صف مستقل. اكتب 0 إذا لم تجد شتلات، واترك العدد فارغا إذا لم تحصها بعد.','Use a separate row for each plant and size. Enter 0 if none. Leave the count blank if not checked.');
  const icon=`<svg class="f9-plant" viewBox="0 0 54 54" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="9" width="32" height="39" rx="5" fill="#fff"/><rect x="15" y="5" width="14" height="9" rx="2" fill="#b6dabe"/><path d="m12 22 2 2 4-5M22 22h9m-19 9 2 2 4-5M22 31h4m-14 9h10"/><path d="M28 36h21l-4 13H32z" fill="#efce97"/><path d="M38 36q0-15 12-15 0 11-12 11m0 4q0-11-11-11 0 9 11 9" fill="#9bcba7"/></svg>`;
- container.innerHTML=`<section class="f9-panel panel">
+ container.innerHTML=`<div id="countLinksMount"></div><section class="f9-panel panel">
    <div class="f9-top">
     <div class="f9-title">${icon}<h2>${title9}</h2></div>
     <div class="f9-actions">
@@ -3220,7 +3224,7 @@ async function forms9(ctx){
   const t=e.target,k=t.dataset.input9||t.dataset.free;if(!k||t.tagName==='SELECT')return;
   const row=t.closest('[data-idx]'),rec=row?s.rows[+row.dataset.idx]:s;
   if(['height','diameter','pot','barcode','qty'].includes(k)){
-   const v=barDigits7(t.value).replace(/٫/g,'.');
+   const v=barDigits7(t.value).replace(/[০-৯]/g,c=>String(c.charCodeAt(0)-2534)).replace(/٫/g,'.');
    if(v!==t.value){const a=t.selectionStart;t.value=v;t.setSelectionRange(a,a)}
   }
   if(k==='name'){
@@ -3565,6 +3569,85 @@ async function forms9(ctx){
  window.addEventListener('beforeprint',printLayout);window.addEventListener('afterprint',endPrint);
  $('#print9').onclick=()=>{if(!isValid())return;printPreset=null;printLayout();window.print()};
  redraw();printLayout();
+
+ // Manager tools and the paper language selector are independent of a new
+ // or partially filled sheet. Never transmit counts, prices or notes in a URL.
+ const linksHost=container.querySelector('#countLinksMount');
+ const loadPart=path=>import(new URL(path,deskRoot).href);
+ let stopLanguage,stopLinks;
+ loadPart('sheet-language.js?v=12').then(({mountSheet})=>{
+  if(active())stopLanguage=mountSheet({container,active});
+ }).catch(()=>{});
+ loadPart('count-desk.js?v=12').then(({mountDesk})=>{
+  if(!active())return;
+  const safeRows=list=>{
+   const seen=new Set(),out=[];
+   for(const r of list){
+    if(!isPlant11(r)||isArea(r))continue;
+    const item=item11(r),k=key11(item);
+    if(seen.has(k))continue;
+    seen.add(k);out.push({...item,spec:r.spec||'pot'});
+   }
+   return out;
+  };
+  const x=d.stock11;
+  const recent=()=>{
+   const seen=new Set(),list=[];
+   for(const c of entries11(d,'count')){
+    const site=c.location||c.site,bed=c.bed||'',k=JSON.stringify([site,bed].map(match11));
+    if(c.void||x.pending.has(c.id)||seen.has(k))continue;
+    seen.add(k);list.push({site,bed,date:c.date,rows:safeRows(c.rows)});
+   }
+   return list;
+  };
+  const available=id=>{
+   if(!active()||!d.alive||expire())throw Error('أعد فتح قسم النماذج.');
+   if(x.pending.has(id))throw Error('انتظر مزامنة جرد الموقع قبل اعتماد نسخة أخرى.');
+  };
+  const stock=async sub=>{
+   const site=[sub.site,sub.bed].map(clean11).filter(Boolean).join(' / ');
+   const hash=await crypto.subtle.digest('SHA-256',json7(['count',d.uid,match11(site),sub.date]));
+   const id=prefix11+'c_'+Array.from(new Uint8Array(hash).slice(0,20),n=>n.toString(16).padStart(2,'0')).join('');
+   available(id);
+   const doc=await d.storage.field.readStock(id);
+   const previous=doc?await read11(d,doc):null;
+   available(id);return {id,site,previous};
+  };
+  const prepare=async(sub,{id,site,previous},other)=>{
+   available(id);
+   const base=previous?.rev||0,rev=base+1,key=await d.key;
+   const rows=[...other,...sub.rows.map(r=>({...r,notes:'',stage:'',area:false}))];
+   const saved={kind:'count',id,site,location:sub.site,bed:sub.bed,date:sub.date,rows,counted:sub.worker,
+    checked:'مدير المنصة',source:'',english:'',fieldSubmission:sub.id,rev,token:uid7(),updated:new Date().toISOString()};
+   let bytes=await zip11(json7(saved));const blocks=[];
+   if(bytes.length>16384-28){
+    const batch=uid7(),parts=Math.ceil(bytes.length/partSize);
+    for(let i=0;i<parts;i++){
+     const name=blockId(batch,i);
+     blocks.push({id:name,box:await wrap7(key,'blocks',name,bytes.slice(i*partSize,(i+1)*partSize))});
+    }
+    bytes=json7({long11:{id:batch,parts,size:bytes.length}});
+   }
+   const box=await wrap7(key,'decisions',id,bytes,rev);
+   available(id);
+   return {wire:{id,base,box,blocks},done(){
+    if(!d.alive)return;
+    if(!x.pending.has(id)&&(x.records.get(id)?.rev||0)<=rev)x.records.set(id,saved);
+    x.lastSite=site;notify11(d);
+   }};
+  };
+  stopLinks=mountDesk({host:linksHost,active,modal:(...args)=>modal7(ctx,...args),sites:sites11(d),get recent(){return recent()},refreshRecent:recent,
+   groups:sourceSheets.map((w,i)=>({title:sourceTitles[i][0],rows:safeRows(sizes(w))})),
+   sheet:()=>({site:s.site,bed:s.bed,rows:safeRows(s.rows)}),storage:d.storage.field,ownerKey:d.key,baseURL:deskRoot,
+   stock,prepare,keyOf:key11});
+ }).catch(()=>{if(active())linksHost.textContent='تعذر تحميل روابط الجرد. حدث الصفحة عند الاتصال.'});
+ const baseCleanup=ctx.token.cleanup;
+ ctx.token.cleanup=function(){
+  if(typeof stopLanguage==='function')stopLanguage();
+  if(typeof stopLinks==='function')stopLinks();
+  baseCleanup.call(this);
+ };
+
 }
 
 // Client-side XLSX download. Only known numeric fields use <v>; all other entries are literal text.
