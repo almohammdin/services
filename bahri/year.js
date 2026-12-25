@@ -10,7 +10,7 @@
     return Number((2n * BigInt(n) + divisor) / (2n * divisor)) / 100;
   }
 
-  function summarize(year, get) {
+  function summarize(year, get, {personal = false} = {}) {
     const grouped = new Map();
     let count = 0, paid = 0, cap = 0, scores = 0;
     const months = Array.from({length:12}, (_, index) => {
@@ -22,7 +22,8 @@
       const entry = {key, state:'empty', score:null, earned:null, cap:month?.cap ?? null, sales, profit};
       if (!items.some(r => Number.isFinite(r.value))) return entry;
       entry.state = 'partial';
-      if (!Number.isFinite(sales) || sales <= 0 || !Number.isFinite(profit) ||
+      if ((!personal && (!Number.isFinite(sales) || sales <= 0 || !Number.isFinite(profit))) ||
+          (personal && items.some(r => r.unit === 'ratio' || r.unit === 'sales')) ||
           !Number.isFinite(month.cap) || month.cap < 0 ||
           new Set(items.map(r => r.id)).size !== items.length ||
           items.some(r => !Number.isFinite(r.weight) || r.weight <= 0) ||

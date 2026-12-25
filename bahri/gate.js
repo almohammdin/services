@@ -7,6 +7,20 @@
   const submit = form.querySelector('button');
   const gate = document.querySelector('#gate');
   const dashboard = document.querySelector('#dashboard');
+  // A local sample is only available from an explicit demo link.
+  const demo = new URLSearchParams(location.search).get('demo')==='1';
+  if(!demo) {
+    form.remove();
+    const retry=document.querySelector('#retryLogin');
+    retry.onclick=()=>location.reload();
+    import('./session.js?v=6').then(mod=>mod.start(openDashboard)).catch(()=>{
+      document.querySelector('#loginStatus').textContent='تعذر بدء الاتصال. تحقق من الشبكة وأعد المحاولة.';
+      retry.hidden=false;
+    });
+    return;
+  }
+  document.querySelector('#googleGate').remove();
+  form.hidden=false;
   const digits = value => value.replace(/[٠-٩۰-۹]/g, c => String(c.charCodeAt(0) & 15)).replace(/[^0-9]/g, '').slice(0, 6);
   async function matches(code) {
     const salt = Uint8Array.from(atob('QeFXvTXvnXkkMrDUKq16Uw=='), c => c.charCodeAt(0));
@@ -49,20 +63,7 @@
         return invalid('الرقم السري غير صحيح. حاول مرة أخرى.');
       }
       pin.value = '';
-      await import('./engine.js');
-      dashboard.replaceChildren(document.querySelector('#layout').content.cloneNode(true));
-      await import('./year.js?v=4');
-      await import('./dashboard.js?v=4');
-      document.querySelector('#lock').onclick = () => {
-        clearView();
-        location.reload();
-      };
-      gate.hidden = true;
-      dashboard.hidden = false;
-      window.scrollTo(0,0);
-      const title = document.querySelector('#title');
-      title.tabIndex = -1;
-      title.focus({preventScroll:true});
+      await openDashboard();
     } catch {
       error.textContent = 'تعذر فتح اللوحة. حدّث الصفحة وحاول مرة أخرى.';
     } finally {
@@ -70,5 +71,36 @@
       submit.disabled = false;
     }
   });
-  submit.disabled = false;
+  async function openDashboard(onLock){
+      await import('./engine.js');
+      dashboard.replaceChildren(document.querySelector('#layout').content.cloneNode(true));
+      await import('./year.js?v=6');
+      if(globalThis.BahriMount) globalThis.BahriMount();
+      else await import('./dashboard.js?v=6');
+      if(!document.querySelector('#lock'))return;
+      if(onLock) {
+        const lock=document.querySelector('#lock');
+        lock.setAttribute('aria-label','تسجيل الخروج');
+        lock.title='تسجيل الخروج';
+      }
+      document.querySelector('#lock').onclick = onLock || (() => {
+        clearView();
+        location.reload();
+      });
+      gate.hidden = true;
+      dashboard.hidden = false;
+      window.scrollTo(0,0);
+      const title = document.querySelector('#title');
+      title.tabIndex = -1;
+      title.focus({preventScroll:true});
+  }
+  function openDemo(available=true){
+    if(!location.hash.startsWith('#annual')&&!['#settings','#bonus'].includes(location.hash))
+      history.replaceState(null,'',location.pathname+location.search+'#demo');
+    const cloudLabel=document.querySelector('#demo-access');
+    if(cloudLabel)cloudLabel.hidden=!available;
+    form.classList.remove('booting');
+    submit.disabled=false;
+  }
+  openDemo();
 })();
