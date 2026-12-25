@@ -6,12 +6,12 @@
 <meta name="theme-color" content="#064b36">
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://apis.google.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; frame-src https://alnaseem-nurseries.firebaseapp.com; form-action 'none'; object-src 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://apis.google.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; worker-src 'self'; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; frame-src blob: https://alnaseem-nurseries.firebaseapp.com; form-action 'none'; object-src 'none'; base-uri 'none'">
 <title>أرقام من السوق | مشاتل النسيم</title>
 <link rel="icon" type="image/png" href="/services/alnaseem/mark.png">
 <link rel="preload" href="../../assets/hatta/fonts/sans-bold.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../style.css?v=6">
-<script src="../app.js?v=6" defer></script>
+<link rel="stylesheet" href="../style.css?v=7">
+<script src="../app.js?v=7" defer></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -36,10 +36,10 @@
 <symbol id="sprout" viewBox="0 0 24 24"><path d="M12 21v-8C12 6 18 4 22 4c0 6-3 10-10 10M12 16C5 16 2 12 2 7c6 0 10 2 10 9M6 21h12"/></symbol></defs></svg>
 <section id="gate">
  <div class="access">
-  <div class="brand"><img src="/services/alnaseem/mark.png" alt="شعار مشاتل بساتين النسيم الزراعية"><div>مشاتل النسيم<small>بساتين النسيم الزراعية</small></div></div>
+  <div class="brand"><img src="/services/alnaseem/mark.png" alt=""><h1>مشاتل النسيم</h1></div>
   <form id="login" autocomplete="off">
     <h1>أرقام من السوق</h1>
-    <p class="hint">استخدم حساب Google المصرح له لعرض بيانات المشاتل.</p>
+    
     <button id="go" type="submit" disabled aria-describedby="message">
       <svg width="20" height="20" viewBox="0 0 18 18" aria-hidden="true" dir="ltr">
        <path fill="#4285F4" d="M17.64 9.205c0-.638-.057-1.252-.164-1.841H9v3.482h4.844a4.14 4.14 0 0 1-1.796 2.716v2.258h2.909c1.702-1.567 2.683-3.875 2.683-6.615z"/>
@@ -57,7 +57,7 @@
 <dialog id="loadOld" aria-labelledby="importTitle">
  <form method="dialog" autocomplete="off">
   <h2 id="importTitle">نقل ملاحظات سوات</h2>
-  <p>تم تسجيل الدخول. على هذا الجهاز ملاحظات مرتبطة برابطك السابق. أدخل الرقم السابق لنقل الملاحظات والأولويات على جهازك.</p>
+  <p>أدخل الرقم السابق لنقل ملاحظاتك وأولوياتك.</p>
   <label for="oldNotesCode">الرقم السري السابق</label>
   <input type="password" dir="ltr" id="oldNotesCode" inputmode="numeric" autocomplete="off" maxlength="6" required>
   <button value="import">نقل الملاحظات</button><button formnovalidate value="skip">لاحقا</button>
@@ -65,12 +65,11 @@
 </dialog>
 <div id="app" hidden>
  <header><div class="wrap mast">
-   <div class="brand"><img src="/services/alnaseem/mark.png" alt=""><div>مشاتل النسيم<small>بساتين النسيم الزراعية</small></div></div>
+   <div class="brand"><img src="/services/alnaseem/mark.png" alt=""><div>مشاتل النسيم</div></div>
    <nav id="tabs" aria-label="أقسام اللوحة"></nav>
    <button class="quit" id="logout"><svg class="i"><use href="#exit"/></svg> خروج</button>
  </div></header>
  <main class="wrap" id="main" tabindex="-1"></main>
- <footer class="wrap"><svg class="i"><use href="#lock"/></svg>للاستخدام الداخلي <span>مشاتل بساتين النسيم الزراعية</span></footer>
 </div>
 </body>
 </html>

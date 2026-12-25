@@ -191,25 +191,25 @@ var GardenGraphics=(()=>{var ft=Object.defineProperty;var Ia=Object.getOwnProper
 
 const $=s=>document.querySelector(s), all=s=>Array.from(document.querySelectorAll(s));
 const {glyph,d3}=GardenGraphics;
-const marks={view:'LayoutDashboard',pin:'MapPinned',bars:'ChartColumn',globe:'Globe',doc:'FileChartColumn',steps:'ClipboardCheck',sprout:'Sprout',team:'Users',audit:'FileSearch',sales:'TrendingUp',cost:'Wallet',gain:'Coins',rate:'Percent',leaf:'Leaf',info:'Info'};
+const marks={files7:'BookOpen',work7:'BriefcaseBusiness',view:'LayoutDashboard',pin:'MapPinned',bars:'ChartColumn',globe:'Globe',doc:'FileChartColumn',steps:'ClipboardCheck',sprout:'Sprout',team:'Users',audit:'FileSearch',sales:'TrendingUp',cost:'Wallet',gain:'Coins',rate:'Percent',leaf:'Leaf',info:'Info'};
 const ic=id=>marks[id]?glyph(marks[id]):`<svg class="i" aria-hidden="true"><use href="#${id}"/></svg>`;
 const message=$('#message'), go=$('#go');
 const month='يناير فبراير مارس أبريل مايو يونيو يوليو أغسطس سبتمبر أكتوبر نوفمبر ديسمبر'.split(' ');
-const tabs=['الأداء المالي','أداء المواقع','أرقام من السوق','تحليل سوات','الملخص التنفيذي','أولويات العمل','جرد النباتات','الهيكل والعمالة','الملاحظات'];
-const routeTab=()=>({notes:8,team:7,inventory:6})[new URLSearchParams(location.search).get('section')]||4;
+const tabs=['الأداء المالي','أداء المواقع','أرقام من السوق','تحليل سوات','الملخص التنفيذي','أولويات العمل','جرد النباتات','الهيكل والعمالة','الملاحظات','مستندات المشروع','ورشة النسيم'];
+const routeTab=()=>({notes:8,team:7,inventory:6,documents:9,workshop:10})[new URLSearchParams(location.search).get('section')]||4;
 const marketRoute=()=>/\/market\/(index\.html)?$/.test(location.pathname);
 const rootURL=new URL('.',document.currentScript.src);
 function switchPage(id){
  const path=id===2?'market/':'./';
  const to=new URL(path,rootURL);
- to.search=location.search;to.searchParams.delete('section');if(id>=6)to.searchParams.set('section',({6:'inventory',7:'team',8:'notes'})[id]);
+ to.search=location.search;to.searchParams.delete('section');if(id>=6)to.searchParams.set('section',({6:'inventory',7:'team',8:'notes',9:'documents',10:'workshop'})[id]);
  if(location.pathname!==to.pathname)history.pushState({section:id},'',to);
  else history.replaceState({section:id},'',to);
  state.tab=id;render(true);
 }
 window.addEventListener('popstate',e=>{
  const i=e.state?.section;
- state.tab=marketRoute()?2:[0,1,3,4,5,6,7,8].includes(i)?i:routeTab();
+ state.tab=marketRoute()?2:[0,1,3,4,5,6,7,8,9,10].includes(i)?i:routeTab();
  if(isOpen)render(true);
 });
 const state={tab:marketRoute()?2:routeTab(),scope:'all',yr:2026,range:'auto',chart:'flow',rank:'s'};
@@ -229,6 +229,7 @@ const waiting=busy=>{
  if(busy)go.textContent='جار التحقق من الحساب…';else go.innerHTML=originalButton;
 };
 function lock(reason=''){
+ endDesk();
  ++epoch;
  if($('#loadOld').open)$('#loadOld').close('skip');
  controller?.abort();controller=null;
@@ -301,7 +302,7 @@ $('#login').onsubmit=async e=>{
   await readNotes(master,grant.uid,grant.canImport===true,still);
   if(!still())return;
   oldFragment='';
-  data=parsed;
+  data=parsed;for(const s of data.stock.sheets)for(const r of s.rows)r.barcode=String(r.barcode??'');startDesk(grant);
   isOpen=true;opening=false;lastAction=lastCheck=Date.now();$('#gate').hidden=true;$('#app').hidden=false;
   render(true);
  }catch(err){
@@ -313,7 +314,7 @@ async function prepare(){
   message.textContent='افتح اللوحة في متصفح محدث عبر اتصال آمن.';return;
  }
  try{
-  const adapter=await import(new URL('access.js?v=5',rootURL).href);
+  const adapter=await import(new URL('access.js?v=7',rootURL).href);
   authClient=await adapter.ready(uid=>{
    if(currentId&&currentId!==uid)lock('انتهت جلسة الدخول.');
   });
@@ -748,7 +749,7 @@ function meetingPdf(logo,makeCanvas=()=>document.createElement('canvas')){
   write(title,1165,248,50,green,1070,true);
   write(caption,1165,325,28,gray);
   box(75,1625,1090,2,'#d6e4db');
-  write('مشاتل بساتين النسيم الزراعية   ·   للاستخدام الداخلي',1165,1680,23,gray);
+
   write('0'+page+' / 04',75,1680,23,green,170,true,true,'left');
  }
  function finish(){images.push(raw(canvas.toDataURL('image/jpeg',.94).split(',')[1]))}
@@ -815,7 +816,7 @@ function meetingPdf(logo,makeCanvas=()=>document.createElement('canvas')){
  });
  finish();
  const t=data.people.totals,w=data.people.workers;
- begin(4,'الجرد والعمالة','نتائج كل مستند على حدة');
+ begin(4,'الجرد والعمالة','');
  const groups=[
   ['جرد النباتات',data.stock.sheets[0].title.replace(/\s+/g,' ').trim()+' · '+data.stock.sheets[0].update,num(data.stock.sheets[0].count)+' بندا بعلامة ∞. الرصيد والقيمة غير محددين.'],
   ['الهيكل المقترح والتقرير المالي',data.financeIssues[0].title,data.financeIssues[0].action],
@@ -872,23 +873,23 @@ const dBlank='<div class="dblank">لا توجد سجلات تطابق البحث
 function gridPage(rows,heads,area,page=0,format,per=12){
  const root=$('#'+area);if(!root)return;
  const last=Math.max(0,Math.ceil(rows.length/per)-1);
- page=Math.max(0,Math.min(page,last));const start=page*per;
+ page=Math.max(0,Math.min(page,last));const start=page*per;root.dataset.page=page;
  root.innerHTML=rows.length?dTable(heads,rows.slice(start,start+per).map(format))+'<div class="pager"><span>'+bi(num(start+1)+' – '+num(Math.min(rows.length,start+per)))+' من '+val(rows.length)+'</span>'+(last?'<button '+(page===0?'disabled':'')+' data-shift="-1">السابق</button><button '+(page===last?'disabled':'')+' data-shift="1">التالي</button>':'')+'</div>':dBlank;
  root.querySelectorAll('[data-shift]').forEach(el=>el.onclick=()=>{gridPage(rows,heads,area,page+Number(el.dataset.shift),format,per);root.scrollIntoView({block:'start'})});
 }
-function stockGrid(){
- const w=data.stock.sheets[focusSheet],q=plain(sheetQuery);
- const matches=w.rows.filter(r=>(stockMeasure!=='qty'||r.kind==='exact')&&(!q||plain([r.name,r.serial,r.qtyCell,r.priceCell,r.pot,r.size,r.height,r.site,r.notes,r.breakdown?.flat().join(' ')].join(' ')).includes(q))&&(sheetKind==='all'||r.kind===sheetKind||(sheetKind==='priced'&&r.price!=null)||(sheetKind==='noPrice'&&r.price==null)||(sheetKind==='hidden'&&r.hidden))&&(stockSite==='all'||stockSite===r.site));
+function stockGrid(page=0){
+ const w=data.stock.sheets[focusSheet],q=plain(barDigits7(sheetQuery));
+ const matches=w.rows.filter(r=>(stockMeasure!=='qty'||r.kind==='exact')&&(!q||plain([r.name,r.barcode,r.serial,r.qtyCell,r.priceCell,r.pot,r.size,r.height,r.site,r.notes,r.breakdown?.flat().join(' ')].join(' ')).includes(q))&&(sheetKind==='all'||r.kind===sheetKind||(sheetKind==='priced'&&r.price!=null)||(sheetKind==='noPrice'&&r.price==null)||(sheetKind==='hidden'&&r.hidden))&&(stockSite==='all'||stockSite===r.site));
  const rows=matches.filter(r=>stockFilter===null||stockCode(r,stockField)===stockFilter);
  updateStockStory(w,matches,rows);
  const hasSite=w.rows.some(r=>r.site),hasNote=w.rows.some(r=>r.notes),hasSize=w.rows.some(r=>r.size!=null||r.breakdown?.length),hasHeight=w.rows.some(r=>r.height!=null),hasPot=w.rows.some(r=>r.pot!=null);
- const cols=[['اسم البند',r=>showText(r.name)+(r.serial!=null?' <small class="serial">#'+safe(r.serial)+'</small>':'')+(r.hidden?' '+dChip('مخفي','neutral'):'')],...(hasSite?[['الموقع',r=>showText(r.site)+(r.siteNo!=null?' · '+showText(r.siteNo):'')+(r.bed!=null?' · حوض '+showText(r.bed):'')]]:[]),...(hasPot?[['المركن',r=>showText(r.pot)]]:[]),...(hasHeight?[['الطول',r=>showText(r.height)]]:[]),...(hasSize?[['السمك أو المقاس',r=>r.breakdown?.length?'<details class="breakdown"><summary>تفصيل المقاسات</summary>'+r.breakdown.map(([a,b,c])=>'<p>'+showText(a)+' · العدد '+showText(b)+' '+ref(c)+'</p>').join('')+'</details>':showText(r.size)]]:[]),
+ const cols=[['اسم البند',r=>showText(r.name)+(r.serial!=null?' <small class="serial">#'+safe(r.serial)+'</small>':'')+(r.hidden?' '+dChip('مخفي','neutral'):'')],['الباركود',barCell7],...(hasSite?[['الموقع',r=>showText(r.site)+(r.siteNo!=null?' · '+showText(r.siteNo):'')+(r.bed!=null?' · حوض '+showText(r.bed):'')]]:[]),...(hasPot?[['المركن',r=>showText(r.pot)]]:[]),...(hasHeight?[['الطول',r=>showText(r.height)]]:[]),...(hasSize?[['السمك أو المقاس',r=>r.breakdown?.length?'<details class="breakdown"><summary>تفصيل المقاسات</summary>'+r.breakdown.map(([a,b,c])=>'<p>'+showText(a)+' · العدد '+showText(b)+' '+ref(c)+'</p>').join('')+'</details>':showText(r.size)]]:[]),
  ['العدد',r=>(r.kind==='infinite'?dChip('∞ غير محدد','warn'):r.kind==='plus'?dChip(bi(safe(r.qty)),'warn'):showText(r.qty))+' '+ref(r.qtyCell)],
  ...(w.priceRange?[['السعر',r=>showText(r.price)+' '+(r.priceCell?ref(r.priceCell):'')]]:[]),...(hasNote?[['ملاحظات',r=>r.notes?showText(r.notes):'—']]:[])];
- gridPage(rows,cols.map(c=>c[0]),'stockGrid',0,r=>cols.map(c=>c[1](r)));
+ gridPage(rows,cols.map(c=>c[0]),'stockGrid',page,r=>cols.map(c=>c[1](r)));
 }
 function bindStock(){
- stockGrid();bindStockStory();
+ if(desk)desk.barReady=false;stockGrid();bindStockStory();barBind7();
  $('#sheetFile').onchange=e=>{focusSheet=Number(e.target.value);resetStock();render(true)};
  $('#resetSheet').onclick=resetStockInputs;
  $('#sheetSearch').oninput=e=>{sheetQuery=e.target.value;stockGrid()};
@@ -917,7 +918,7 @@ function payView(){
  dFrom(p.files.org,safe(t.source))+'</details>'+
  '<details class="panel fold hp-details" id="hrRows"><summary>سجل الرواتب</summary><div class="row"><button id="clearHr" class="action">مسح التصفية</button></div><div class="dcontrols">'+
  dSelect('siteIndex','الموقع',[['all','جميع المواقع'],...sites.map((s,i)=>[i,s.site])],siteIndex)+dSelect('payState','حالة السجل',[['all','جميع السجلات'],['named','باسم'],['noname','بلا اسم'],['nopay','باسم دون مبلغ'],['paid','براتب مدخل'],['leave','إجازة']],payState)+
- dSearch('roleSearch','الاسم، المسمى أو الخلية',workerQuery)+'</div><div class="dresults" id="hrResult" role="status"></div><div class="dgrid" id="hrGrid"></div><p class="sub">قد تتكرر الأسماء. يعرض الاسم الأول والأخير أو الاسم المفرد فقط.</p></details>';
+ dSearch('roleSearch','الاسم، المسمى أو الخلية',workerQuery)+'</div><div class="dresults" id="hrResult" role="status"></div><div class="dgrid" id="hrGrid"></div><p class="sub">قد تتكرر الأسماء.</p></details>';
 }
 function hrGrid(){
  const groups=phPayGroups();
@@ -956,7 +957,7 @@ function papersView(){
 
  phPapersPanels(w)+
  hpExpiry(w)+
- '<details class="panel fold hp-details" id="phPassRecords"><summary>سجل العاملين</summary><p class="sub">بيانات الهوية والجواز والتواصل محجوبة.</p><div class="dcontrols">'+dSearch('passSearch','الاسم، الموقع، الوظيفة أو الخلية','')+dSelect('passState','تاريخ التأمين',[['all','كل السجلات'],['insured','مسجل'],['unlisted','غير مسجل']],'all')+'</div><div id="phPassSummary" class="ph-actions"></div><div class="dgrid" id="passGrid"></div>'+dFrom(p.files.workers,safe(w.source))+'</details>'+
+ '<details class="panel fold hp-details" id="phPassRecords"><summary>سجل العاملين</summary><div class="dcontrols">'+dSearch('passSearch','الاسم، الموقع، الوظيفة أو الخلية','')+dSelect('passState','تاريخ التأمين',[['all','كل السجلات'],['insured','مسجل'],['unlisted','غير مسجل']],'all')+'</div><div id="phPassSummary" class="ph-actions"></div><div class="dgrid" id="passGrid"></div>'+dFrom(p.files.workers,safe(w.source))+'</details>'+
  '<details class="panel fold"><summary>التأشيرات المؤرشفة</summary><p class="sub">الأرقام من «'+safe(v.sheet)+'» فقط. العملة غير مذكورة. المتبقي من نصوص الدفع ولا يثبت استحقاقا حاليا.</p>'+
  '<div class="dstats">'+dStat('قيم رقمية',val(v.count))+dStat('إجمالي القيمة',val(v.amount))+dStat('دفعات مسجلة',val(v.paid))+dStat('المتبقي المسجل',val(v.balance))+'</div>'+
  dTable(['الاسم الأول والأخير','المرجع','التسليم','القيمة','نص الدفع','المدفوع','المتبقي'],v.rows.map(r=>[showText(r.display),ref(r.source),showText(r.date),val(r.amount),safe(r.status),val(r.paid),val(r.balance)]))+dFrom(p.files.workers,safe(v.source))+'</details>'+
@@ -1011,6 +1012,8 @@ function render(reset=false){
  if(idx===6)html=stockPage();
  if(idx===7)html=teamPage();
  if(idx===8)html=reviewPage();
+ if(idx===9||idx===10)html=getDeskPanel7();
+ detach7();
  $('#main').innerHTML=top+'<div id="actionStatus" class="sub" role="status"></div><div class="layout">'+html+'</div>';
  $('#main').dataset.view=idx;bindSections(idx,v);
  if(idx===0){draw(v);bindHeat(v)}
@@ -1020,6 +1023,7 @@ function render(reset=false){
  if(idx===6)bindStock();
  if(idx===7)bindTeam();
  if(idx===8)bindAudit();
+ if(idx===9||idx===10)bindDesk7(idx);
  if($('#getPdf'))$('#getPdf').onclick=exportMeeting;
  if(reset){window.scrollTo(0,0);$('#main').focus({preventScroll:true})}
 }
@@ -1733,9 +1737,9 @@ function stockPage(){
  '<div id="ivLabels"></div><div id="ivBars" class="iv6-bars" role="group"></div>'+
  '<div class="iv-origin" id="ivContext" aria-live="polite"></div></section></div>'+
  '<details class="panel fold" id="stockRows"><summary>'+glyph('ListFilter')+' تفاصيل الجرد <span id="stockResult" aria-live="polite"></span></summary>'+
- '<div class="dcontrols">'+dSearch('sheetSearch','الاسم، التسلسل، المقاس أو الخلية',sheetQuery)+
+ '<div class="dcontrols">'+dSearch('sheetSearch','الاسم، الباركود، المقاس أو رقم البند',sheetQuery)+
  (sites.length?dSelect('stockSite','الموقع',[['all','جميع المواقع'],...sites.map(t=>[t,t])],stockSite):'')+dSelect('sheetKind','حالة البند',[['all','جميع البنود'],...kinds.concat(pricing).map(k=>k.slice(0,2)),...(w.hiddenCount?[['hidden','مخفي في الأصل']]:[])],sheetKind)+'<button id="resetSheet" class="action">'+glyph('RotateCcw')+'مسح التصفية</button></div>'+
- '<div id="ivSelected"></div><div class="dgrid" id="stockGrid"></div></details>'+
+ '<div id="ivSelected"></div><div id="barNote7" role="status"></div><div class="dgrid" id="stockGrid"></div></details>'+
  '<details class="panel fold"><summary>'+glyph('BookOpen')+' فهرس أوراق الجرد ('+num(names.length)+')</summary><p class="sub">كل إصدار مستقل ويشمل الصفوف المخفية.</p>'+
  dTable(['الورقة','آخر تحديث','بنود','أعداد صريحة','مجموعها','مخفية'],data.stock.sheets.map((s,i)=>['<button class="action" data-sheet="'+i+'">'+safe(s.name)+'</button>',safe(s.update),val(s.count),val(s.exactCount),s.qtySum==null?'غير متاح':val(s.qtySum),val(s.hiddenCount)]))+'</details>';
 }
@@ -1898,7 +1902,7 @@ function reviewPage(){
   ${auditStory(a)}
   <div class="dcontrols"><label class="ax-search">${glyph('SearchCheck')}<input type="search" id="reviewSearch" autocomplete="off" placeholder="رقم الملاحظة، الخلية أو الموضوع" aria-label="بحث برقم الملاحظة أو الخلية أو الموضوع" value="${safe(reviewQuery)}"></label><p class="sub" id="reviewResult" role="status"></p></div>
  </section><section id="auditEntries" aria-label="الملاحظات"></section>
- <details class="panel fold"><summary>المصادر وطريقة المطابقة</summary><div class="file-log">${data.sources.map((f,i)=>'<div>'+ic('doc')+'<span><strong>'+['مالية المزارع','مالية الفرعين','الهيكل والرواتب','بيانات العمال','جرد النباتات'][i]+'</strong><small>'+safe(f)+'</small></span></div>').join('')}</div><p>طابقنا الأشهر والعمالة والرواتب مع ملخصاتها دون تعديل الملفات. كل جرد مستقل، والفراغ لا يعني صفرا. تحقق من نطاق كل نسخة قبل التعديل.</p></details>`;
+ <details class="panel fold"><summary>المصادر</summary><div class="file-log">${data.sources.map((f,i)=>'<div>'+ic('doc')+'<span><strong>'+['مالية المزارع','مالية الفرعين','الهيكل والرواتب','بيانات العمال','جرد النباتات'][i]+'</strong><small>'+safe(f)+'</small></span></div>').join('')}</div><p>كل جرد مستقل. الخانة الفارغة لا تعني صفرا.</p></details>`;
 }
 const xlText=v=>safe(v).replace(/\b[A-Z]{1,3}\d+(?::[A-Z]{1,3}\d+)?\b/g,a=>ref(a));
 function reviewRows(){
@@ -2015,9 +2019,9 @@ function summaryPage(){
  return summaryMetrics(v)+financeStory(v)+'<div class="s6-context">'+drivers+context(v)+'</div><div class="s6-duo">'+breakdown(v)+checkpoints()+'</div>';
 }
 function navMarkup(idx){
- const labels=['المالية','المواقع','السوق','سوات','الملخص','الأولويات','الجرد','العمالة','الملاحظات'];
- const icons=['bars','pin','globe','leaf','view','steps','sprout','team','audit'];
- return [4,0,1,6,7,8,3,2,5].map(i=>`<button data-tab="${i}" type="button" aria-label="${tabs[i]}" title="${tabs[i]}" class="${i===idx?'on ':''}${[4,0,6,7,8].includes(i)?'s6-core':'s6-extra'}" ${i===idx?'aria-current="page"':''}>${ic(icons[i])}<span>${labels[i]}</span></button>`).join('')+`<button type="button" class="s6-more-nav${[1,3,2,5].includes(idx)?' selected':''}" aria-expanded="false">${glyph('SquareStack')}<span>المزيد</span></button>`;
+ const labels=['المالية','المواقع','السوق','سوات','الملخص','الأولويات','الجرد','العمالة','الملاحظات','الملفات','الورشة'];
+ const icons=['bars','pin','globe','leaf','view','steps','sprout','team','audit','files7','work7'];
+ return [4,10,9,0,1,6,7,8,3,2,5].map(i=>`<button data-tab="${i}" type="button" aria-label="${tabs[i]}" title="${tabs[i]}" class="${i===idx?'on ':''}${[4,10,9,6,8].includes(i)?'s6-core':'s6-extra'}" ${i===idx?'aria-current="page"':''}>${ic(icons[i])}<span>${labels[i]}</span></button>`).join('')+`<button type="button" class="s6-more-nav${[0,1,7,3,2,5].includes(idx)?' selected':''}" aria-expanded="false">${glyph('SquareStack')}<span>المزيد</span></button>`;
 }
 function bindNav(){
  const nav=$('#tabs'),btn=nav.querySelector('.s6-more-nav');
@@ -2087,7 +2091,7 @@ function bindSections(idx,v){
  }
 }
 function swChips(){
- return '<div class="s6-sw" role="group" aria-label="تصفية عوامل سوات">'+['الكل','القوة','الضعف','الفرص','التهديدات'].map((label,i)=>`<button aria-pressed="${i===0}" data-sw-filter="${i?i-1:'all'}">${glyph(['Layers3','TrendingUp','TrendingDown','Sprout','CircleAlert'][i])}${label}</button>`).join('')+'</div>';
+ return '<div class="s6-sw" role="group" aria-label="عوامل سوات">'+['الكل','القوة','الضعف','الفرص','التهديدات'].map((label,i)=>`<button aria-pressed="${i===0}" data-sw-filter="${i?i-1:'all'}">${glyph(['Layers3','TrendingUp','TrendingDown','Sprout','CircleAlert'][i])}${label}</button>`).join('')+'</div>';
 }
 // Component bars use a shared zero and the two endpoints of each running total.
 function varianceGraphic(v){
@@ -2130,6 +2134,395 @@ function reduceAuditList(rs){
   area.appendChild(wrap);
   for(const row of arr)wrap.appendChild(row);
  });
+}
+
+
+// Encrypted library and workshop. Object names contain no filenames or employee identifiers.
+const encoder=new TextEncoder(), decoder=new TextDecoder();
+const keyContext='alnaseem:private-desk:1';
+const partSize=512*1024,maximum=20*1024*1024;
+const uid7=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
+const signed=(kind,id,rev=1)=>encoder.encode(keyContext+'/'+kind+'/'+id+'/'+rev);
+async function deskKey(secret){
+ const material=await crypto.subtle.importKey('raw',raw(secret),'HKDF',false,['deriveKey']);
+ return crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt:encoder.encode(keyContext),info:encoder.encode('files-and-decisions')},material,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+async function wrap7(key,kind,id,data,rev=1){
+ const nonce=crypto.getRandomValues(new Uint8Array(12));
+ const encrypted=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv:nonce,additionalData:signed(kind,id,rev)},key,data));
+ const box=new Uint8Array(nonce.length+encrypted.length);
+ box.set(nonce);box.set(encrypted,nonce.length);return box;
+}
+async function open7(key,kind,id,box,rev=1){
+ return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:box.slice(0,12),additionalData:signed(kind,id,rev)},key,box.slice(12)));
+}
+const json7=x=>encoder.encode(JSON.stringify(x));
+const data7=bytes=>JSON.parse(decoder.decode(bytes));
+const safeName7=s=>String(s).replace(/[\x00-\x1F\x7F\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069\/\\]/g,'').trim();
+const size7=n=>n>=1048576?num(n/1048576,2)+' MB':n>=1024?num(n/1024,1)+' KB':num(n)+' B';
+const suffix7=name=>String(name).includes('.')?String(name).split('.').pop().toLowerCase():'';
+const deskRoot=new URL('./',rootURL);
+let desk=null,viewHandle=null;
+function detach7(){
+ if(viewHandle){viewHandle.alive=false;viewHandle.cleanup?.();viewHandle=null}
+}
+function endDesk(){
+ detach7();if(desk)desk.alive=false;desk=null;
+}
+function startDesk(grant){
+ endDesk();
+ if(!grant.canImport)return;
+ const key=deskKey(grant.noteSecret);
+ desk={key,alive:true,uid:grant.uid,storage:makeStore7(grant.uid),work:[],files:[],seeds:[],seedError:false};
+}
+const blockId=(id,n)=>id+'_'+n.toString().padStart(3,'0');
+async function packed7(d,path){
+ const r=await fetch(new URL('archive/'+path+'.bin',deskRoot),{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'});
+ if(!r.ok||!d.alive)throw Error('archive');
+ return open7(await d.key,'archive',path,new Uint8Array(await r.arrayBuffer()));
+}
+async function load7(d,kind){
+ const key=await d.key;
+ const values=await d.storage.list(kind);
+ return Promise.all(values.map(async r=>{
+  const item=data7(await open7(key,kind,r.id,r.box,r.rev));
+  return {...item,id:r.id,rev:r.rev,seed:false};
+ }));
+}
+async function bytes7(d,file){
+ if(!d.alive)throw Error('lock');
+ if(file.seed){
+  const parts=[];
+  for(const path of file.assets){if(!d.alive)throw Error('lock');parts.push(await packed7(d,path))}
+  const bytes=new Uint8Array(await new Blob(parts).arrayBuffer());
+  if(bytes.length!==file.size)throw Error('incomplete');
+  return bytes;
+ }
+ const bytes=new Uint8Array(file.size),key=await d.key;
+ for(let i=0;i<file.parts;i+=5){
+  if(!d.alive)throw Error('lock');
+  await Promise.all(list(Math.min(5,file.parts-i)).map(async l=>{
+   const n=i+l,id=blockId(file.id,n);
+   const part=await open7(key,'blocks',id,await d.storage.read(id));
+   if(part.length!==Math.min(partSize,file.size-n*partSize))throw Error('incomplete');
+   bytes.set(part,n*partSize);
+  }));
+ }
+ return bytes;
+}
+async function upload7(d,file,opts,progress){
+ const key=await d.key,id=uid7(),parts=Math.ceil(file.size/partSize);
+ const item={...opts,name:safeName7(file.name),size:file.size,parts,created:new Date().toISOString()};
+ const rows=[];
+ for(let i=0;i<parts;i++){
+  if(!d.alive)throw Error('lock');
+  const name=blockId(id,i);
+  const buf=await file.slice(i*partSize,(i+1)*partSize).arrayBuffer();
+  rows.push({kind:'blocks',id:name,box:await wrap7(key,'blocks',name,buf)});
+  if(rows.length===5&&i+1<parts){await d.storage.write(rows.splice(0));progress((i+1)/parts)}
+ }
+ if(!d.alive)throw Error('lock');
+ rows.push({kind:'files',id,box:await wrap7(key,'files',id,json7(item))});
+ await d.storage.write(rows);progress(1);
+ return {...item,id,rev:1};
+}
+async function decision7(d,item){
+ const {id,rev,seed,...fields}=item;
+ const box=await wrap7(await d.key,'decisions',id,json7(fields),rev+1);
+ if(!d.alive)throw Error('lock');
+ await d.storage.save(id,rev,box);
+ return {...fields,id,rev:rev+1};
+}
+function getDeskPanel7(){
+ return desk?'<div id="desk7" class="d7"><p role="status">جار الفتح…</p></div>':'<p>هذا القسم خاص بمالك اللوحة.</p>';
+}
+function bindDesk7(idx){
+ if(!desk)return;
+ const container=$('#desk7');
+ const token={alive:true,urls:new Set(),cleanup(){for(const src of this.urls)URL.revokeObjectURL(src);this.urls.clear();container.querySelectorAll('dialog[open]').forEach(x=>x.close())}};
+ viewHandle=token;
+ const active=()=>token.alive&&container.isConnected;
+ const ctx={container,d:desk,token,active};
+ (idx===9?docs7(ctx):work7(ctx)).catch(()=>{if(active())container.innerHTML='<p role="alert">تعذر فتح القسم. تحقق من الاتصال ثم حاول مجددا.</p>'});
+}
+const error7=err=>err.message==='conflict'?'تغير القرار على جهاز آخر. انسخ تعديلاتك وأعد فتح الورشة.':err.code==='permission-denied'?'لا يملك الحساب صلاحية الحفظ.':err.code==='resource-exhausted'||err.name==='QuotaExceededError'?'بلغ التخزين حده المتاح.':'تعذر الحفظ. تحقق من الاتصال ثم أعد المحاولة.';
+const esc7=s=>String(s??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+function modal7(ctx,title,ui,style=''){
+ const box=document.createElement('dialog');
+ box.setAttribute('class','d7-modal '+style);
+ box.setAttribute('aria-label',title);
+ box.innerHTML=`<div class="d7-bar"><h2>${esc7(title)}</h2><button type="button" class="d7-close" aria-label="إغلاق">×</button></div>`+ui;
+ ctx.container.append(box);box.showModal();box.querySelector('.d7-close').onclick=()=>box.close();
+ box.addEventListener('close',()=>box.remove(),{once:true});return box;
+}
+function fileSave7(ctx,bin,name){
+ const blob=new Blob([bin],{type:'application/octet-stream'});
+ const a=document.createElement('a'),src=URL.createObjectURL(blob);ctx.token.urls.add(src);
+ a.href=src;a.download=safeName7(name);a.rel='noopener noreferrer';
+ document.body.append(a);a.click();a.remove();
+ setTimeout(()=>{URL.revokeObjectURL(src);ctx.token.urls.delete(src)},30000);
+}
+
+// One card carries an issue through discussion, decision and the first action.
+async function work7(ctx){
+ const {d,active,container:el}=ctx;
+ try{d.work=await load7(d,'decisions')}
+ catch{if(active()){el.innerHTML='<div class="panel d7-line">تعذر تحديث القرارات من حسابك.<button class="d7-text">إعادة المحاولة</button></div>';el.querySelector('button').onclick=()=>render()}return}
+ if(!active())return;
+ const latest=data.stock.sheets[0],p=data.people.totals;
+ const prompts=[
+  ['Sprout','الجرد','ما الكمية التي نضمن تسليمها للعميل؟',latest.exactCount?'اختارا صنفا وطابقا المتاح مع الجرد.':num(latest.count)+' بندا بلا كمية محددة. اختارا صنفا وجربا تأكيد المتاح منه.'],
+  ['Wallet','الرواتب','كيف نحدد تكلفة العمالة الفعلية؟',num(p.missing)+' سجلات بأسماء دون راتب. اتفقا على مصدر المبلغ ومن يراجعه.'],
+  ['Tag','البيع','متى يحتاج البائع موافقة المالك؟','اختارا طلبا حقيقيا. أحدكما عميل والآخر بائع، ثم تبادلا الأدوار.'],
+  ['ClipboardCheck','موضوع آخر','','اكتبا السؤال الذي تريدان حسمه.']
+ ];
+ el.innerHTML=`<div class="panel w7-start">
+ <div class="w7-flow"><span>${glyph('SearchCheck')}اختارا الأولوية</span>${ic('arr')}<span>${glyph('ClipboardCheck')}اتفقا على القرار</span>${ic('arr')}<span>${glyph('Users')}حددا من يبدأ</span></div>
+ <p>كل منكما يختار أهم موضوع، ثم تقارنان الأسباب.</p>
+ <div class="w7-choices">${prompts.map(([icon,name],i)=>`<button data-topic="${i}">${glyph(icon)}${name}</button>`).join('')}</div></div>
+ <section class="panel w7-saved"><div class="d7-line"><h2>قرارات الورشة</h2><button id="copy7" class="d7-text">${glyph('ClipboardList')}نسخ الملخص</button></div>
+ <div id="workRows"></div><p role="status" id="workState"></p><textarea id="summary7" readonly hidden aria-label="ملخص القرارات"></textarea></section>`;
+ const ordered=()=>[...d.work].sort((a,b)=>Number(a.done)-Number(b.done)||a.created.localeCompare(b.created));
+ const update=()=>{
+  $('#copy7').disabled=!d.work.length;
+  $('#summary7').hidden=true;$('#workState').textContent='';
+  $('#workRows').innerHTML=ordered().map(r=>`<article class="w7-row${r.done?' done':''}">
+   <button class="w7-tick" aria-label="${r.done?'إعادة فتح المهمة':'إنجاز المهمة'}" aria-pressed="${r.done}" data-finish="${r.id}">${glyph('Check')}</button>
+   <button class="w7-content" data-edit="${r.id}"><small>${esc7(r.topic)}</small><strong>${esc7(r.decision)}</strong><span>${esc7(r.action)}</span>
+   <small>${esc7(r.person)}${r.date?' · '+bi(esc7(r.date)):''}${r.done?' · منجزة':''}</small></button>
+   <button class="d7-text" data-edit="${r.id}">تعديل</button></article>`).join('')||'<p class="d7-empty">لم تسجل قرارات بعد.</p>';
+ };
+ const commit=async row=>{
+  const result=await decision7(d,row);if(!active())return;
+  d.work=[...d.work.filter(r=>r.id!==result.id),result];update();
+  $('#workState').textContent='تم الحفظ.';
+ };
+ function edit(current,which){
+  const prompt=prompts[which]||prompts[3],item=current||{id:uid7(),rev:0,done:false,created:new Date().toISOString()};
+  const topic=current?.topic||prompt[2];
+  const dialog=modal7(ctx,current?'تعديل القرار':prompt[1],`<form class="d7-form" autocomplete="off">
+   ${!current&&which!==3?`<div class="w7-prompt"><strong>${esc7(topic)}</strong><p>${esc7(prompt[3])}</p></div>`:`<label>الموضوع<input name="topic" required maxlength="150" value="${esc7(topic)}"></label>`}
+   <label>ماذا قررنا؟<textarea name="decision" required rows="2" maxlength="450">${esc7(item.decision)}</textarea></label>
+   <label>أول خطوة<input name="action" required maxlength="250" value="${esc7(item.action)}"></label>
+   <div class="d7-pair"><label>المسؤول<input name="person" required maxlength="65" value="${esc7(item.person)}"></label>
+   <label>الموعد<input type="date" name="date" required dir="ltr" value="${esc7(item.date)}"></label></div>
+   <span role="status"></span><button type="submit" class="d7-primary">${glyph('Check')}حفظ القرار</button></form>`);
+  const form=dialog.querySelector('form'),btn=form.querySelector('button'),status=form.querySelector('span[role=status]');
+  dialog.oncancel=e=>{if(btn.disabled)e.preventDefault()};
+  form.onsubmit=async e=>{
+   e.preventDefault();if(btn.disabled)return;
+   const obj={...item,topic:form.elements.namedItem('topic')?formValue7(form,'topic'):topic};
+   for(const k of ['decision','action','person','date'])obj[k]=formValue7(form,k);
+   if(!obj.topic||!obj.decision||!obj.action||!obj.person){status.textContent='أكمل الحقول.';return}
+   btn.disabled=dialog.querySelector('.d7-close').disabled=true;status.textContent='جار الحفظ…';
+   try{await commit(obj);dialog.close()}
+   catch(err){status.textContent=error7(err);btn.disabled=dialog.querySelector('.d7-close').disabled=false}
+  };
+ }
+ el.querySelector('.w7-choices').onclick=e=>{const b=e.target.closest('[data-topic]');if(b)edit(null,+b.dataset.topic)};
+ $('#workRows').onclick=async e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const row=d.work.find(r=>r.id===(b.dataset.edit||b.dataset.finish));if(!row)return;
+  if(b.dataset.edit){edit(row);return}
+  b.disabled=true;
+  try{await commit({...row,done:!row.done})}catch(err){if(active())$('#workState').textContent=error7(err);b.disabled=false}
+ };
+ $('#copy7').onclick=async()=>{
+  const value='ورشة مشاتل النسيم\n\n'+ordered().map((r,i)=>`${i+1}. ${r.decision}\n${r.action} · ${r.person} · ${r.date}${r.done?' · منجزة':''}`).join('\n\n');
+  try{await navigator.clipboard.writeText(value);if(active())$('#workState').textContent='تم نسخ الملخص.'}
+  catch{if(!active())return;const t=$('#summary7');t.hidden=false;t.value=value;t.focus();t.select()}
+ };
+ update();
+}
+
+const makeStore7=uid=>authClient.workspace(uid);
+const fileTypes7=['الكل','جرد','مالية','عمالة','سجلات ورخص','عقود','أخرى'];
+const choose7=items=>items.map(v=>'<option>'+esc7(v)+'</option>').join('');
+const formValue7=(form,name)=>form.elements.namedItem(name).value.trim();
+const class7=n=>['xlsx','xls','xlsm','csv','tsv'].includes(n)?'sheet':n==='pdf'?'pdf':n==='docx'?'word':['png','jpg','jpeg','gif','webp','avif'].includes(n)?'pic':'other';
+const format7=n=>'<span class="d7-type t-'+class7(n)+'">'+glyph(({sheet:'Layers3',pdf:'FileChartColumn',word:'BookOpen',pic:'ScanLine',other:'ClipboardList'})[class7(n)])+'<bdi>'+esc7(n.toUpperCase().slice(0,6)||'FILE')+'</bdi></span>';
+const fold7=s=>plain(s.normalize('NFKC').replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)&15)).replace(/[\u200e\u200f\u2066-\u2069]/g,''));
+async function docs7(ctx){
+ const {d,container:el,active}=ctx;
+ const both=await Promise.allSettled([packed7(d,'index').then(data7),load7(d,'files')]);
+ if(!active())return;
+ if(both[0].status==='fulfilled')d.seeds=both[0].value;
+ if(both[1].status==='fulfilled')d.files=both[1].value;
+ const privateError=both[1].status==='rejected',seedError=both[0].status==='rejected';
+ el.innerHTML=`<section class="d7-tools panel">
+ <div class="d7-header"><label class="d7-search">${glyph('SearchCheck')}<input id="docSearch" aria-label="بحث في المستندات" autocomplete="off" type="search" placeholder="اسم الملف أو وصفه أو نوعه"></label>
+ <button class="d7-primary" id="attach7">${glyph('ArrowUpLeft')}رفع ملف</button></div>
+ <div id="cats7" class="d7-chips" role="group" aria-label="التصنيف"></div>
+ <div class="d7-line"><span id="total7" role="status"></span><button class="d7-text" id="reload7">${glyph('RotateCcw')}تحديث</button></div></section>
+ <p class="d7-alert" role="status" id="note7" ${privateError||seedError?'':'hidden'}>${seedError?'تعذر جلب ملفات المشروع. ':''}${privateError?'تعذر تحديث ملفاتك السحابية. ':''}أعد المحاولة من «تحديث».</p>
+ <div class="d7-list" id="docList"></div>`;
+ let category='الكل',query='';
+ const renderList=()=>{
+  const allFiles=[...d.files].sort((a,b)=>b.created.localeCompare(a.created)).concat(d.seeds);
+  const candidates=allFiles.filter(f=>{
+   const text=fold7([f.name,f.title,f.info,f.cat,f.expiry||''].join(' '));
+   return fold7(query).split(/\s+/).every(w=>text.includes(w));
+  });
+  const counts=k=>candidates.filter(f=>k==='الكل'||f.cat===k).length;
+  $('#cats7').innerHTML=fileTypes7.filter(k=>k==='الكل'||k===category||allFiles.some(f=>f.cat===k)).map(k=>`<button data-doc-cat="${k}" aria-pressed="${k===category}">${k} <bdi>${num(counts(k))}</bdi></button>`).join('');
+  const shown=candidates.filter(f=>category==='الكل'||f.cat===category);
+  $('#total7').textContent='الملفات '+num(shown.length)+' من '+num(allFiles.length);
+  $('#docList').innerHTML=shown.map((f,i)=>{
+   const type=suffix7(f.name),caption=[f.cat,bi(size7(f.size)),f.expiry?'ينتهي '+bi(esc7(f.expiry)):'',f.seed&&f.cat==='عمالة'?'نسخة محجوبة':''].filter(Boolean).join(' · ');
+   return `<article class="d7-file panel"><button class="d7-file-open" data-doc-open="${i}" aria-label="معاينة ${esc7(f.name)}">${format7(type)}<span class="d7-caption"><strong dir="auto">${esc7(f.title||f.name)}</strong><small>${caption}</small></span></button>
+   <div class="d7-actions"><button type="button" data-doc-open="${i}">${glyph('BookOpen')}معاينة</button>
+   <button type="button" data-doc-save="${i}" aria-label="تحميل ${esc7(f.name)}">${glyph('ArrowDown')}تحميل</button></div></article>`
+  }).join('')||'<p class="d7-empty">لا توجد ملفات مطابقة.</p>';
+  $('#docList').onclick=async e=>{
+   const b=e.target.closest('button');if(!b)return;
+   const x=b.dataset,f=shown[Number(x.docOpen??x.docSave)];
+   if(x.docOpen!=null){preview7(ctx,f);return}
+   b.disabled=true;const label=b.innerHTML;b.textContent='جار التحميل…';
+   try{const bytes=await bytes7(d,f);if(active())fileSave7(ctx,bytes,f.name)}
+   catch{if(active()){const n=$('#note7');n.hidden=false;n.textContent='تعذر تحميل الملف. أعد المحاولة.'}}
+   finally{b.disabled=false;b.innerHTML=label}
+  };
+ };
+ $('#reload7').onclick=()=>render();
+ $('#cats7').onclick=e=>{const b=e.target.closest('[data-doc-cat]');if(!b)return;category=b.dataset.docCat;renderList()};
+ $('#docSearch').oninput=e=>{query=e.target.value;renderList()};
+ $('#attach7').onclick=()=>addFile7(ctx,()=>{
+  category='الكل';query='';$('#docSearch').value='';renderList();
+  $('#note7').hidden=false;$('#note7').textContent='حفظ الملف في حسابك.';
+ });
+ renderList();
+}
+function addFile7(ctx,done){
+ const {d,active}=ctx;
+ const dlg=modal7(ctx,'رفع ملف',`<form class="d7-form" autocomplete="off">
+ <label class="d7-upload">${glyph('FileSearch')}اختر من الجهاز<input type="file" required name="file"></label>
+ <label>التصنيف<select name="category">${choose7(['أخرى','سجلات ورخص','عقود','جرد','مالية','عمالة'])}</select></label>
+ <label>وصف للبحث <small>اختياري</small><input name="info" maxlength="230" placeholder="مثل رخصة المشتل الرئيسي"></label>
+ <label>تاريخ الانتهاء <small>اختياري</small><input type="date" name="expiry" dir="ltr"></label>
+ <p class="sub">حتى 20 ميغابايت. يحفظ الملف كما ترفعه. احجب بيانات الهوية والجواز قبل الرفع.</p>
+ <span role="status"></span><button class="d7-primary" type="submit">${glyph('Check')}حفظ في المستندات</button></form>`);
+ const form=dlg.querySelector('form'),message=form.querySelector('[role=status]'),submit=form.querySelector('[type=submit]'),quit=dlg.querySelector('.d7-close');
+ dlg.oncancel=e=>{if(submit.disabled)e.preventDefault()};
+ form.onsubmit=async e=>{
+  e.preventDefault();if(submit.disabled)return;
+  const file=form.elements.namedItem('file').files[0];if(!file)return;
+  if(!file.size||file.size>maximum){message.textContent=file.size?'حجم الملف يتجاوز 20 ميغابايت.':'الملف فارغ.';return}
+  quit.disabled=submit.disabled=true;message.textContent='جار حفظ الملف…';
+  try{
+   const meta={cat:formValue7(form,'category'),info:formValue7(form,'info'),expiry:formValue7(form,'expiry'),title:safeName7(file.name)};
+   const result=await upload7(d,file,meta,n=>{message.textContent='جار الحفظ '+num(n*100)+'%'});
+   if(!active())return;d.files.unshift(result);dlg.close();done();
+  }catch(err){message.textContent=error7(err);quit.disabled=submit.disabled=false}
+ };
+}
+async function preview7(ctx,f){
+ const ext=suffix7(f.name),type=class7(ext);
+ const dlg=modal7(ctx,f.name,`<div class="d7-preview-meta"><span>${esc7(f.cat)} · ${bi(size7(f.size))}${f.info?' · '+esc7(f.info):''}${f.expiry?' · ينتهي '+bi(esc7(f.expiry)):''}</span><button type="button" class="d7-primary" disabled>${glyph('ArrowDown')}تحميل</button></div><div class="d7-display">جار فتح الملف…</div>`,'d7-reader');
+ const target=dlg.querySelector('.d7-display'),download=dlg.querySelector('button.d7-primary');
+ const ok=()=>ctx.active()&&dlg.open;
+ let reader,url;
+ dlg.addEventListener('close',()=>{reader?.close(target);if(url){URL.revokeObjectURL(url);ctx.token.urls.delete(url)}},{once:true});
+ try{
+  const bytes=await bytes7(ctx.d,f);if(!ok())return;
+  download.disabled=false;download.onclick=()=>fileSave7(ctx,bytes,f.name);
+  if(type==='sheet'||type==='word'){
+   reader=await import(new URL('reader.js?v=7',deskRoot).href);
+   if(!ok())return;
+   await reader.show(target,bytes,ext);
+  }else if(type==='pic'||(type==='pdf'&&decoder.decode(bytes.slice(0,5))==='%PDF-')){
+   const mime=type==='pdf'?'application/pdf':'image/'+(ext==='jpg'?'jpeg':ext);
+   url=URL.createObjectURL(new Blob([bytes],{type:mime}));ctx.token.urls.add(url);
+   const view=document.createElement(type==='pdf'?'iframe':'img');
+   view.title=f.name;view.referrerPolicy='no-referrer';view.alt=f.name;view.src=url;
+   view.onerror=()=>{if(ok())target.textContent='تعذرت المعاينة. يمكنك تحميل الملف.'};
+   target.replaceChildren(view);
+  }else if(['txt','md','json','log'].includes(ext)&&bytes.length<=1048576){
+   const pre=document.createElement('pre');pre.dir='auto';pre.textContent=decoder.decode(bytes);target.replaceChildren(pre);
+  }else target.textContent='المعاينة غير متاحة لهذا النوع. حمّل الملف لفتحه في تطبيقه.';
+ }catch{if(ok())target.textContent=download.disabled?'تعذر فتح الملف. تحقق من الاتصال وأعد المحاولة.':'تعذرت المعاينة. يمكنك تحميل الملف.'}
+}
+
+// Keep assignments separate from the immutable source and from workshop decisions.
+// The sheet and source cell identify an entry even when the table is filtered or paged.
+const barDigits7=x=>String(x??'').replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)&15));
+const barLabel7=r=>[r.name,r.pot,r.height,r.size,r.site,r.siteNo,r.bed,r.serial];
+const barIcon7='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 8V3h5m10 0h5v5M2 16v5h5m10 0h5v-5M6 7v10m3-10v10m2-10v10m4-10v10m3-10v10"/></svg>';
+function barCell7(r){
+ const code=r.barcode||'';
+ if(!desk)return code?showText(code):'—';
+ return '<button type="button" class="bar7" data-bc="'+esc7(r.qtyCell)+'" aria-label="'+esc7((code?'تعديل باركود ':'إضافة باركود ')+r.name+(code?' '+code:''))+'" '+(desk.barReady?'':'disabled')+'>'+barIcon7+(code?'<bdi dir="ltr">'+esc7(code)+'</bdi>':desk.barReady?'إضافة':'…')+'</button>';
+}
+function barBind7(){
+ if(!desk)return;
+ const d=desk,w=data.stock.sheets[focusSheet],grid=$('#stockGrid'),note=$('#barNote7'),container=$('#stockRows');
+ const rows=new Map(w.rows.map(r=>[r.qtyCell,r]));
+ const token={alive:true,cleanup(){container.querySelector('dialog[open]')?.close()}};
+ viewHandle=token;
+ const active=()=>d.alive&&token.alive&&grid.isConnected;
+ const byCell=new Map();
+ d.barReady=false;
+ const redraw=()=>stockGrid(Number(grid.dataset.page||0));
+ let prefix;
+ async function load(){
+  note.textContent='';d.barReady=false;
+  try{
+   const hash=await crypto.subtle.digest('SHA-256',json7(['stock-v1',w.name]));
+   prefix='z_'+Array.from(new Uint8Array(hash).slice(0,16),c=>c.toString(16).padStart(2,'0')).join('')+'_';
+   if(!active())return;
+   const list=await d.storage.list('decisions',prefix),key=await d.key;
+   const items=await Promise.all(list.map(async v=>({...data7(await open7(key,'barcode',v.id,v.box,v.rev)),rev:v.rev,id:v.id})));
+   if(!active())return;
+   byCell.clear();
+   for(const item of items){
+    const row=rows.get(item.cell);
+    if(!row||item.sheet!==w.name||item.id!==prefix+item.cell.toLowerCase()||JSON.stringify(item.entry)!==JSON.stringify(barLabel7(row)))throw Error('mismatch');
+    byCell.set(item.cell,item);
+   }
+   for(const row of rows.values())row.barcode=byCell.get(row.qtyCell)?.barcode??'';
+   d.barReady=true;redraw();
+  }catch{
+   if(!active())return;
+   note.innerHTML='تعذر جلب الباركود. <button type="button" class="d7-text">إعادة المحاولة</button>';
+   note.querySelector('button').onclick=load;
+  }
+ }
+ grid.addEventListener('click',e=>{
+  const b=e.target.closest('button[data-bc]');
+  if(!b||!active()||!d.barReady)return;
+  const cell=b.dataset.bc,r=rows.get(cell),code=r.barcode||'',id=prefix+cell.toLowerCase(),rev=byCell.get(cell)?.rev||0;
+  const hint=[r.pot!=null?'المركن '+r.pot:'',r.height,r.size,r.site,cell].filter(Boolean).join(' · ');
+  const dialog=modal7({container},code?'تعديل الباركود':'إضافة باركود',
+   '<form class="d7-form" autocomplete="off"><div><strong>'+esc7(r.name)+'</strong><div class="sub">'+esc7(hint)+'</div></div><label>الباركود<input name="barcode" type="text" dir="ltr" maxlength="128" autocapitalize="off" spellcheck="false" value="'+esc7(code)+'" autofocus></label><span role="status"></span><button class="d7-primary" type="submit">حفظ</button></form>');
+  const form=dialog.querySelector('form'),input=form.elements.namedItem('barcode'),status=form.querySelector('[role=status]'),submit=form.querySelector('button'),exit=dialog.querySelector('.d7-close');
+  input.select();
+  dialog.oncancel=e=>{if(submit.disabled)e.preventDefault()};
+  form.onsubmit=async ev=>{
+   ev.preventDefault();if(submit.disabled||!active())return;
+   const barcode=barDigits7(input.value.trim());
+   if(barcode===code){dialog.close();return}
+   if(/[\x00-\x1f\x7f\u200e\u200f\u202a-\u202e\u2066-\u2069]/.test(barcode)){status.textContent='راجع الرموز المدخلة.';return}
+   if(!barcode&&code&&!confirm('مسح باركود هذا البند؟'))return;
+   const item={sheet:w.name,cell,entry:barLabel7(r),barcode};
+   submit.disabled=exit.disabled=true;status.textContent='جار الحفظ…';
+   try{
+    const box=await wrap7(await d.key,'barcode',id,json7(item),rev+1);
+    if(!active())return;
+    await d.storage.save(id,rev,box);
+    if(!active())return;
+    byCell.set(cell,{...item,id,rev:rev+1});r.barcode=barcode;dialog.close();redraw();
+    note.textContent=barcode?'تم حفظ الباركود.':'تم مسح الباركود.';
+   }catch(err){
+    if(!active())return;
+    submit.disabled=exit.disabled=false;
+    if(err.message==='conflict'){
+     submit.disabled=true;exit.disabled=false;dialog.oncancel=null;
+     status.textContent='تغير الباركود من جهاز آخر. أغلق النافذة لمراجعة التعديل.';
+     dialog.addEventListener('close',()=>{if(active())load()},{once:true});
+    }else status.textContent=error7(err);
+   }
+  };
+ });
+ load();
 }
 
 })();
