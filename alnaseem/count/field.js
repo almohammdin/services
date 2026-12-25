@@ -1,5 +1,5 @@
 import {setupSmart,containerPicker,diameterPicker,potIcon,bagIcon} from './smart.js?v=3';
-import {plantPicker,plantThumb,initPlants} from './plants.js?v=3';
+import {plantPicker,plantThumb,initPlants} from './plants.js?v=3.1';
 import {openTask,loadDraft,saveDraft,clearDraft,sendCount,newCount} from './transport.js';
 
 const byId=id=>document.getElementById(id);

@@ -78,7 +78,10 @@ function choices(i){
   list.set(k,{name,plant,preset,times,terms});
  }
  context.getRows().forEach((r,j)=>{if(j!==i&&r.name)add(r.name.trim(),j<presetCount,1)});
- for(const name of task?.plants??(presetCount?[]:referenceNames))add(name);
+ for(const name of task?.plants||[])add(name);
+ // Extra rows are free entry even on a preset sheet. Keep those presets
+ // first, then offer the public guide without exposing any other task.
+ if(presetCount||!task?.plants?.length)for(const name of referenceNames)add(name);
  return [...list.values()].sort((a,b)=>b.preset-a.preset||b.times-a.times||Number(!!b.plant?.src)-Number(!!a.plant?.src));
 }
 
