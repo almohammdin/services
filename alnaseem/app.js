@@ -191,25 +191,25 @@ var GardenGraphics=(()=>{var ft=Object.defineProperty;var Ia=Object.getOwnProper
 
 const $=s=>document.querySelector(s), all=s=>Array.from(document.querySelectorAll(s));
 const {glyph,d3}=GardenGraphics;
-const marks={files7:'BookOpen',work7:'BriefcaseBusiness',view:'LayoutDashboard',pin:'MapPinned',bars:'ChartColumn',globe:'Globe',doc:'FileChartColumn',steps:'ClipboardCheck',sprout:'Sprout',team:'Users',audit:'FileSearch',sales:'TrendingUp',cost:'Wallet',gain:'Coins',rate:'Percent',leaf:'Leaf',info:'Info'};
+const marks={forms9:'ClipboardList',files7:'BookOpen',work7:'BriefcaseBusiness',view:'LayoutDashboard',pin:'MapPinned',bars:'ChartColumn',globe:'Globe',doc:'FileChartColumn',steps:'ClipboardCheck',sprout:'Sprout',team:'Users',audit:'FileSearch',sales:'TrendingUp',cost:'Wallet',gain:'Coins',rate:'Percent',leaf:'Leaf',info:'Info'};
 const ic=id=>marks[id]?glyph(marks[id]):`<svg class="i" aria-hidden="true"><use href="#${id}"/></svg>`;
 const message=$('#message'), go=$('#go');
 const month='يناير فبراير مارس أبريل مايو يونيو يوليو أغسطس سبتمبر أكتوبر نوفمبر ديسمبر'.split(' ');
-const tabs=['الأداء المالي','أداء المواقع','أرقام من السوق','تحليل سوات','الملخص التنفيذي','أولويات العمل','جرد النباتات','الهيكل والعمالة','الملاحظات','مستندات المشروع','ورشة النسيم'];
-const routeTab=()=>({notes:8,team:7,inventory:6,documents:9,workshop:10})[new URLSearchParams(location.search).get('section')]||4;
+const tabs=['الأداء المالي','أداء المواقع','أرقام من السوق','تحليل سوات','الملخص التنفيذي','أولويات العمل','جرد النباتات','الهيكل والعمالة','الملاحظات','مستندات المشروع','ورشة النسيم','النماذج'];
+const routeTab=()=>({notes:8,team:7,inventory:6,documents:9,workshop:10,forms:11})[new URLSearchParams(location.search).get('section')]||4;
 const marketRoute=()=>/\/market\/(index\.html)?$/.test(location.pathname);
 const rootURL=new URL('.',document.currentScript.src);
 function switchPage(id){
  const path=id===2?'market/':'./';
  const to=new URL(path,rootURL);
- to.search=location.search;to.searchParams.delete('section');if(id>=6)to.searchParams.set('section',({6:'inventory',7:'team',8:'notes',9:'documents',10:'workshop'})[id]);
+ to.search=location.search;to.searchParams.delete('section');if(id>=6)to.searchParams.set('section',({6:'inventory',7:'team',8:'notes',9:'documents',10:'workshop',11:'forms'})[id]);
  if(location.pathname!==to.pathname)history.pushState({section:id},'',to);
  else history.replaceState({section:id},'',to);
  state.tab=id;render(true);
 }
 window.addEventListener('popstate',e=>{
  const i=e.state?.section;
- state.tab=marketRoute()?2:[0,1,3,4,5,6,7,8,9,10].includes(i)?i:routeTab();
+ state.tab=marketRoute()?2:[0,1,3,4,5,6,7,8,9,10,11].includes(i)?i:routeTab();
  if(isOpen)render(true);
 });
 const state={tab:marketRoute()?2:routeTab(),scope:'all',yr:2026,range:'auto',chart:'flow',rank:'s'};
@@ -1022,7 +1022,7 @@ function render(reset=false){
  if(idx===6)html=stockPage();
  if(idx===7)html=teamPage();
  if(idx===8)html=reviewPage();
- if(idx===9||idx===10)html=getDeskPanel7();
+ if(idx===9||idx===10||idx===11)html=getDeskPanel7();
  detach7();
  $('#main').innerHTML=top+'<div id="actionStatus" class="sub" role="status"></div><div class="layout">'+html+'</div>';
  $('#main').dataset.view=idx;bindSections(idx,v);
@@ -1033,7 +1033,7 @@ function render(reset=false){
  if(idx===6)bindStock();
  if(idx===7)bindTeam();
  if(idx===8)bindAudit();
- if(idx===9||idx===10)bindDesk7(idx);
+ if(idx===9||idx===10||idx===11)bindDesk7(idx);
  if($('#getPdf'))$('#getPdf').onclick=exportMeeting;
  if(reset){window.scrollTo(0,0);$('#main').focus({preventScroll:true})}
 }
@@ -2029,9 +2029,9 @@ function summaryPage(){
  return summaryMetrics(v)+financeStory(v)+'<div class="s6-context">'+drivers+context(v)+'</div><div class="s6-duo">'+breakdown(v)+checkpoints()+'</div>';
 }
 function navMarkup(idx){
- const labels=['المالية','المواقع','السوق','سوات','الملخص','الأولويات','الجرد','العمالة','الملاحظات','الملفات','الورشة'];
- const icons=['bars','pin','globe','leaf','view','steps','sprout','team','audit','files7','work7'];
- return [4,9,0,1,6,7,8,3,2,5,10].map(i=>`<button data-tab="${i}" type="button" aria-label="${tabs[i]}" title="${tabs[i]}" class="${i===idx?'on ':''}${[4,9,0,6,8].includes(i)?'s6-core':'s6-extra'}" ${i===idx?'aria-current="page"':''}>${ic(icons[i])}<span>${labels[i]}</span></button>`).join('')+`<button type="button" class="s6-more-nav${[1,7,3,2,5,10].includes(idx)?' selected':''}" aria-expanded="false">${glyph('SquareStack')}<span>المزيد</span></button>`;
+ const labels=['المالية','المواقع','السوق','سوات','الملخص','الأولويات','الجرد','العمالة','الملاحظات','الملفات','الورشة','النماذج'];
+ const icons=['bars','pin','globe','leaf','view','steps','sprout','team','audit','files7','work7','forms9'];
+ return [4,9,11,0,1,6,7,8,3,2,5,10].map(i=>`<button data-tab="${i}" type="button" aria-label="${tabs[i]}" title="${tabs[i]}" class="${i===idx?'on ':''}${[4,9,11,0,6,8].includes(i)?'s6-core':'s6-extra'}" ${i===idx?'aria-current="page"':''}>${ic(icons[i])}<span>${labels[i]}</span></button>`).join('')+`<button type="button" class="s6-more-nav${[1,7,3,2,5,10].includes(idx)?' selected':''}" aria-expanded="false">${glyph('SquareStack')}<span>المزيد</span></button>`;
 }
 function bindNav(){
  const nav=$('#tabs'),btn=nav.querySelector('.s6-more-nav');
@@ -2253,7 +2253,7 @@ function bindDesk7(idx){
  viewHandle=token;
  const active=()=>token.alive&&container.isConnected;
  const ctx={container,d:desk,token,active};
- (idx===9?docs7(ctx):work7(ctx)).catch(()=>{if(active())container.innerHTML='<p role="alert">تعذر فتح القسم. تحقق من الاتصال ثم حاول مجددا.</p>'});
+ (idx===9?docs7(ctx):idx===11?forms9(ctx):work7(ctx)).catch(()=>{if(active())container.innerHTML='<p role="alert">تعذر فتح القسم. تحقق من الاتصال ثم حاول مجددا.</p>'});
 }
 const error7=err=>err.message==='conflict'?'تغير القرار على جهاز آخر. انسخ تعديلاتك وأعد فتح الورشة.':err.code==='permission-denied'?'لا يملك الحساب صلاحية الحفظ.':err.code==='resource-exhausted'||err.name==='QuotaExceededError'?'بلغ التخزين حده المتاح.':'تعذر الحفظ. تحقق من الاتصال ثم أعد المحاولة.';
 const esc7=s=>String(s??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -2670,6 +2670,262 @@ function barBind7(){
   };
  });
  load();
+}
+
+
+
+// Private templates. A count sheet is independent from source stock and barcode assignments.
+async function forms9(ctx){
+ const {d,container,active}=ctx,h=esc7;
+ const meta=[['site','الموقع','Site',42],['bed','الحوض أو القسم','Bed or section',34],['date','تاريخ الجرد','Count date',10]];
+ const sign=[['counted','القائم بالجرد','Counted by',42],['checked','المراجع','Checked by',42]];
+ const cols=[['name','اسم الشتلة','Plant name',42],['barcode','الباركود','Barcode',32],['pot','المركن','Pot size',14],['height','الطول (سم)','Height (cm)',10],['diameter','قطر الساق (بوصة)','Stem Ø (in)',10],['qty','العدد','Count',10],['notes','ملاحظات','Notes',58]];
+ const makeRow=()=>Object.fromEntries(cols.map(([k])=>[k,'']));
+ const blank=()=>({site:'',bed:'',date:'',counted:'',checked:'',rows:[makeRow()]});
+ const model=d.form9??={s:blank(),saving:false,last:''};
+ const s=model.s;
+ const label=(ar,en)=>`<span class="f9-label"><span>${ar}</span><span dir="ltr" lang="en">${en}</span></span>`;
+ const printIcon='<svg aria-hidden="true" class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8V3h12v5m0 9h3V8H3v9h3"/><path d="M6 14h12v7H6zM17 11h1"/></svg>';
+ const names=[...new Set(data.stock.sheets.flatMap(w=>w.rows.map(r=>String(r.name??'').trim()).filter(Boolean)))];
+ function field([k,ar,en,len],rec,i){
+  const numeric=['height','diameter','qty'].includes(k),left=numeric||k==='date'||k==='barcode';
+  const a11y=ar+' / '+en+(i!=null?' · '+(i+1):'');
+  return `<label class="f9-cell f9-${k}">${label(ar,en)}<input aria-label="${a11y}" type="${k==='date'?'date':'text'}" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="${len}" dir="${left?'ltr':'auto'}" data-input9="${k}" ${numeric?'inputmode="'+(k==='qty'?'numeric':'decimal')+'"':''} ${k==='name'?'list="plants9"':''} value="${h(rec[k])}"></label>`;
+ }
+ const rowHasInfo=r=>cols.some(([k])=>r[k].trim()!=='');
+ function rowUI(r,i){
+  return `<div class="f9-entry" data-idx="${i}"><span class="f9-num"><bdi>${i+1}</bdi></span>
+   ${cols.map(c=>field(c,r,i)).join('')}
+   <button type="button" class="f9-remove" aria-label="حذف الصف / Remove row ${i+1}" title="حذف الصف / Remove row" data-remove9="${i}">×</button></div>`;
+ }
+ const title9=label('جرد النباتات','Plant inventory');
+ const instruction=label('سجل كل صنف ومقاس في صف مستقل. اكتب 0 إذا لم تجد شتلات، واترك العدد فارغا إذا لم تحصها بعد.','Use a separate row for each plant and size. Enter 0 if none. Leave the count blank if not checked.');
+ const icon=`<svg class="f9-plant" viewBox="0 0 54 54" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="9" width="32" height="39" rx="5" fill="#fff"/><rect x="15" y="5" width="14" height="9" rx="2" fill="#b6dabe"/><path d="m12 22 2 2 4-5M22 22h9m-19 9 2 2 4-5M22 31h4m-14 9h10"/><path d="M28 36h21l-4 13H32z" fill="#efce97"/><path d="M38 36q0-15 12-15 0 11-12 11m0 4q0-11-11-11 0 9 11 9" fill="#9bcba7"/></svg>`;
+ container.innerHTML=`<section class="f9-panel panel">
+   <div class="f9-top">
+    <div class="f9-title">${icon}<h2>${title9}</h2></div>
+    <div class="f9-actions">
+     <button type="button" id="print9">${printIcon}${label('طباعة','Print / PDF')}</button>
+     <button type="button" id="excel9">${glyph('ArrowDown')}${label('تحميل','Excel')}</button>
+     <button type="button" id="save9">${glyph('Check')}${label('حفظ في الملفات','Save to files')}</button>
+    </div>
+   </div>
+   <div id="notice9" role="status" aria-live="polite"></div>
+   <form id="count9" autocomplete="off" novalidate>
+    <div class="f9-meta">${meta.map(m=>field(m,s)).join('')}</div>
+    <datalist id="plants9">${names.map(n=>`<option value="${h(n)}"></option>`).join('')}</datalist>
+    <div class="f9-grid">
+     <div class="f9-head" aria-hidden="true"><span>#</span>${cols.map(([k,a,b])=>label(a,b)).join('')}<span></span></div>
+     <div id="rows9"></div>
+    </div>
+    <div class="f9-line"><button type="button" id="add9"><span aria-hidden="true">+</span>${label('إضافة صف','Add row')}</button>
+     <div class="f9-sum" aria-live="polite">${label('مجموع الأعداد المسجلة','Recorded total')} <bdi id="sum9"></bdi></div>
+    </div>
+    <div class="f9-sign">${sign.map(m=>field(m,s)).join('')}</div>
+    <div class="f9-bottom"><div class="f9-instructions">${instruction}</div><button type="button" id="reset9">${glyph('RotateCcw')}${label('ورقة جديدة','New sheet')}</button></div>
+   </form>
+  </section><div id="paper9" aria-hidden="true"></div>`;
+ const rows=$('#rows9'),notice=$('#notice9'),save=$('#save9'),paper=$('#paper9'),form=$('#count9');
+ const clean=()=>({
+  ...Object.fromEntries([...meta,...sign].map(([k])=>[k,s[k].trim()])),
+  rows:s.rows.filter(rowHasInfo).map(r=>Object.fromEntries(cols.map(([k])=>[k,r[k].trim()])))
+ });
+ const legalCount=v=>!v.trim()||/^\d{1,10}$/.test(v.trim());
+ function summary(){
+  const vals=s.rows.map(r=>r.qty.trim()).filter(Boolean);
+  $('#sum9').textContent=vals.length&&vals.every(legalCount)?num(vals.reduce((t,n)=>t+Number(n),0)):'—';
+  save.disabled=model.saving||model.last===JSON.stringify(clean());
+  $('#reset9').disabled=model.saving;
+ }
+ function dirty(){if(!model.saving)notice.replaceChildren();summary()}
+ function status(ar,en,err=false){
+  notice.classList.toggle('f9-err',err);
+  notice.innerHTML=label(h(ar),h(en));
+ }
+ function redraw(){rows.innerHTML=s.rows.map(rowUI).join('');summary()}
+ form.onsubmit=e=>e.preventDefault();
+ form.oninput=e=>{
+  const t=e.target,k=t.dataset.input9;if(!k)return;
+  const row=t.closest('[data-idx]'),rec=row?s.rows[+row.dataset.idx]:s;
+  if(['height','diameter','pot','barcode','qty'].includes(k)){
+   const v=barDigits7(t.value).replace(/٫/g,'.');
+   if(v!==t.value){const a=t.selectionStart;t.value=v;t.setSelectionRange(a,a)}
+  }
+  rec[k]=t.value;
+  if(k==='qty')t.setAttribute('aria-invalid',String(!legalCount(rec[k])));
+  dirty();
+ };
+ const add=()=>{
+  s.rows.push(makeRow());rows.insertAdjacentHTML('beforeend',rowUI(s.rows.at(-1),s.rows.length-1));
+  rows.lastElementChild.querySelector('input').focus();
+ };
+ $('#add9').onclick=add;
+ form.onkeydown=e=>{
+  if(e.key!=='Enter'||e.isComposing||e.target.localName!=='input')return;
+  e.preventDefault();const key=e.target.dataset.input9;
+  const row=e.target.closest('[data-idx]');
+  if(row&&(key==='qty'||key==='notes')){
+    const dest=row.nextElementSibling;
+    if(dest)dest.querySelector('input').focus();else add();
+    return;
+  }
+  if(row&&key==='barcode'){row.querySelector('[data-input9="qty"]').focus();return}
+  const inputs=Array.from(form.querySelectorAll('input'));
+  inputs[inputs.indexOf(e.target)+1]?.focus();
+ };
+ rows.onclick=e=>{
+  const b=e.target.closest('button[data-remove9]');if(!b)return;
+  const i=+b.dataset.remove9;
+  if(rowHasInfo(s.rows[i])&&!confirm('حذف هذا الصف؟\nRemove this row?'))return;
+  s.rows.splice(i,1);if(!s.rows.length)s.rows.push(makeRow());
+  redraw();dirty();
+ };
+ $('#reset9').onclick=()=>{
+  if(model.saving)return;
+  const current=clean();
+  if((current.rows.length||[...sign,...meta].some(([k])=>current[k]))&&JSON.stringify(current)!==model.last&&
+   !confirm('مسح البيانات الحالية وبدء جرد جديد؟\nClear this sheet and start a new count?'))return;
+  Object.assign(s,blank());model.last='';
+  form.querySelectorAll('.f9-sign input,.f9-meta input').forEach(f=>f.value='');
+  redraw();dirty();form.querySelector('input').focus();
+ };
+ function isValid(archive=false){
+  for(const [i,r] of s.rows.entries()){
+   if(!rowHasInfo(r))continue;
+   const error=!legalCount(r.qty)?['qty','أدخل عددا صحيحا من 0 فأكثر.','Use a whole number of 0 or more.']:
+    archive&&!r.name.trim()&&!r.barcode.trim()?['name','أدخل اسم الشتلة أو الباركود.','Enter a plant name or barcode.']:null;
+   if(error){
+    const t=rows.children[i].querySelector('[data-input9="'+error[0]+'"]');
+    status('الصف '+(i+1)+' · '+error[1],'Row '+(i+1)+' · '+error[2],true);
+    t.focus();t.setCustomValidity(error[1]+' / '+error[2]);t.reportValidity();t.setCustomValidity('');return false;
+   }
+  }
+  if(archive&&!s.rows.some(rowHasInfo)){
+   status('أضف صنفا لحفظ الجرد.','Add a plant to save the sheet.',true);rows.querySelector('input').focus();return false;
+  }
+  return true;
+ }
+ const filename=o=>['جرد النباتات',safeName7(o.site),safeName7(o.bed),o.date].filter(Boolean).join(' - ')+'.xlsx';
+ $('#excel9').onclick=()=>{
+  if(!isValid())return;
+  try{const o=clean();fileSave7(ctx,inventoryBook9(o),filename(o))}
+  catch{status('تعذر إنشاء الملف.','Could not create the workbook.',true)}
+ };
+ save.onclick=async()=>{
+  if(model.saving||!isValid(true))return;
+  const o=clean(),id=JSON.stringify(o);
+  if(model.last===id)return;
+  model.saving=true;summary();status('جار الحفظ…','Saving…');
+  try{
+   const f=new File([inventoryBook9(o)],filename(o),{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+   const meta={cat:'جرد',info:[o.site,o.bed,o.date].filter(Boolean).join(' · '),title:f.name,expiry:''};
+   const entry=await upload7(d,f,meta,()=>{});
+   if(!d.alive)return;
+   d.files=[entry,...d.files.filter(item=>item.id!==entry.id)];model.last=id;
+   if(active()){
+    if(JSON.stringify(clean())===id)status('تم الحفظ في الملفات.','Saved to files.');
+    else status('تم حفظ النسخة السابقة. التعديلات الأخيرة لم تحفظ.','Earlier version saved. Latest edits are unsaved.');
+    notice.insertAdjacentHTML('beforeend','<button class="d7-text" type="button">فتح الملفات · Open files</button>');
+    notice.querySelector('button').onclick=()=>switchPage(9);
+   }
+  }catch(error){if(active())status(error7(error),'Could not save. Download Excel to keep a copy.',true)}
+  finally{model.saving=false;if(active())summary();else if(d.alive&&d.onForm9)d.onForm9()}
+ };
+ d.onForm9=()=>{if(active())summary()};
+ function printLayout(){
+  if(!active())return;
+  const o=clean(),pages=Math.max(1,Math.ceil(o.rows.length/14));
+  const block=([k,a,b])=>`<div>${label(a,b)}<bdi dir="${k==='date'?'ltr':'auto'}">${h(o[k])}</bdi></div>`;
+  paper.innerHTML=Array.from({length:pages},(_,p)=>`<section class="f9-sheet" dir="rtl">
+   <div class="f9-paper-title"><div><canvas width="180" height="180"></canvas>${label('مشاتل النسيم','Al Naseem Nurseries')}</div>
+   <h2>${title9}</h2><div class="f9-page">${label('الصفحة','Page')}<bdi dir="ltr">${p+1} / ${pages}</bdi></div></div>
+   <div class="f9-paper-meta">${meta.map(block).join('')}</div>
+   <table><colgroup>${[4,20,18,10,9,10,9,20].map(n=>'<col style="width:'+n+'%">').join('')}</colgroup>
+   <thead><tr><th>#</th>${cols.map(([k,a,b])=>'<th>'+label(a,b)+'</th>').join('')}</tr></thead>
+   <tbody>${Array.from({length:14},(_,j)=>{
+    const i=p*14+j,r=o.rows[i]||{};
+    return '<tr><th scope="row">'+(i+1)+'</th>'+cols.map(([k])=>`<td class="f9-p-${k}"><bdi class="${(r[k]?.length||0)>(k==='notes'||k==='name'?32:k==='barcode'?17:8)?'f9-long':''}" dir="${['barcode','qty','height','diameter'].includes(k)?'ltr':'auto'}">${h(r[k])}</bdi></td>`).join('')+'</tr>';
+   }).join('')}</tbody></table>
+   <div class="f9-guidance">${instruction}</div>
+   <div class="f9-paper-sign">${sign.map(block).join('')}</div>
+  </section>`).join('');
+  const logo=document.querySelector('#app .mast .brand img');
+  if(logo?.naturalWidth)paper.querySelectorAll('canvas').forEach(c=>c.getContext('2d').drawImage(logo,0,0,c.width,c.height));
+ }
+ const cleanup=ctx.token.cleanup;
+ ctx.token.cleanup=function(){window.removeEventListener('beforeprint',printLayout);d.onForm9=null;cleanup.call(this)};
+ window.addEventListener('beforeprint',printLayout);
+ $('#print9').onclick=()=>{if(!isValid())return;printLayout();window.print()};
+ redraw();printLayout();
+}
+
+// Client-side XLSX download. Only known numeric fields use <v>; all other entries are literal text.
+function inventoryBook9(s){
+ const rows=s.rows||[],n=Math.max(14,rows.length),last=4+n;
+ const main='http://schemas.openxmlformats.org/spreadsheetml/2006/main',rel='http://schemas.openxmlformats.org/officeDocument/2006/relationships',pkg='http://schemas.openxmlformats.org/package/2006';
+ const xml=v=>String(v).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]/g,'').replace(/_x[\da-f]{4}_/gi,t=>'_x005F_'+t.slice(1)).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\r/g,'&#13;');
+ const cell=(ref,v,style=3)=>{
+  const c=`<c r="${ref}" s="${style}"`;
+  if(v==null||v==='')return c+'/>';
+  return typeof v==='number'&&Number.isFinite(v)?`${c}><v>${v}</v></c>`:`${c} t="inlineStr"><is><t xml:space="preserve">${xml(v)}</t></is></c>`;
+ };
+ const row=(i,height,cells)=>`<row r="${i}" ht="${height}" customHeight="1">${cells}</row>`;
+ const iso=String(s.date||''),ms=Date.parse(iso+'T00:00:00Z');
+ const date=Number.isFinite(ms)&&iso>='1900-03-01'&&new Date(ms).toISOString().slice(0,10)===iso?ms/86400000+25569:iso;
+ const columns='ABCDEFGH',headers=['#','اسم الشتلة\nPlant name','الباركود\nBarcode','المركن\nPot size','الطول (سم)\nHeight (cm)','قطر الساق (بوصة)\nStem Ø (in)','العدد\nCount','ملاحظات\nNotes'];
+ const meta=(i,a,b,c,d)=>row(i,35,cell('A'+i,a,2)+cell('C'+i,b)+cell('E'+i,c,2)+cell('G'+i,d));
+ let content=row(1,38,cell('A1','جرد النباتات | Plant inventory',1)+cell('F1','التاريخ\nDate',2)+cell('H1',date,6))+
+  meta(2,'الموقع\nSite',s.site,'الحوض أو القسم\nBed or section',s.bed)+
+  meta(3,'القائم بالجرد\nCounted by',s.counted,'المراجع\nChecked by',s.checked)+
+  row(4,43,headers.map((v,j)=>cell(columns[j]+'4',v,4)).join(''));
+ let breaks='';
+ for(let i=0;i<n;i++){
+  const r=rows[i]||{},q=String(r.qty??'').trim().replace(/[٠-٩۰-۹]/g,t=>String(t.charCodeAt(0)&15));
+  const values=[i+1,r.name,r.barcode==null?'':String(r.barcode),r.pot,r.height,r.diameter,/^\d{1,15}$/.test(q)?Number(q):q,r.notes];
+  content+=row(i+5,41,values.map((v,j)=>cell(columns[j]+(i+5),v,[2,3,5,3,3,3,7,3][j])).join(''));
+  if(i&&i%14===0)breaks+=`<brk id="${i+4}" min="0" max="16383" man="1"/>`;
+ }
+ const parts={},nb=Math.floor((n-1)/14);
+ parts['xl/worksheets/sheet1.xml']=`<worksheet xmlns="${main}"><sheetPr><pageSetUpPr fitToPage="0"/></sheetPr><dimension ref="A1:H${last}"/>
+ <sheetViews><sheetView workbookViewId="0" rightToLeft="1" showGridLines="0"><pane ySplit="4" topLeftCell="A5" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="B5" sqref="B5"/></sheetView></sheetViews>
+ <sheetFormatPr defaultRowHeight="15"/><cols>${[4,20,19,10,12,15,9,19].map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols>
+ <sheetData>${content}</sheetData>
+ <mergeCells count="10">${['A1:E1','F1:G1','A2:B2','C2:D2','E2:F2','G2:H2','A3:B3','C3:D3','E3:F3','G3:H3'].map(ref=>`<mergeCell ref="${ref}"/>`).join('')}</mergeCells>
+ <printOptions horizontalCentered="1"/><pageMargins left="0.28" right="0.28" top="0.35" bottom="0.42" header="0.15" footer="0.18"/>
+ <pageSetup paperSize="9" orientation="portrait" scale="90"/><headerFooter><oddFooter>&amp;C&amp;P / &amp;N</oddFooter></headerFooter>
+ ${nb?`<rowBreaks count="${nb}" manualBreakCount="${nb}">${breaks}</rowBreaks>`:''}</worksheet>`;
+ const xf=(font,fill,fmt=0)=>`<xf xfId="0" numFmtId="${fmt}" fontId="${font}" fillId="${fill}" borderId="1" applyFont="1" applyFill="1" applyAlignment="1" applyNumberFormat="1" applyBorder="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>`;
+ parts['xl/styles.xml']=`<styleSheet xmlns="${main}"><numFmts count="1"><numFmt numFmtId="164" formatCode="yyyy-mm-dd"/></numFmts>
+ <fonts count="4">${['163E31','085238','12543B','FFFFFF'].map((color,i)=>`<font><name val="Arial"/><sz val="${i===1?15:10}"/><color rgb="FF${color}"/>${i?'<b/>':''}</font>`).join('')}</fonts>
+ <fills count="5"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>${['E7F3EB','10583F','FAF7E9'].map(color=>`<fill><patternFill patternType="solid"><fgColor rgb="FF${color}"/><bgColor indexed="64"/></patternFill></fill>`).join('')}</fills>
+ <borders count="2"><border/><border>${['left','right','top','bottom'].map(side=>`<${side} style="thin"><color rgb="FFA6BBAF"/></${side}>`).join('')}</border></borders>
+ <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+ <cellXfs count="8"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>${xf(1,0)+xf(2,2)+xf(0,0)+xf(3,3)+xf(0,0,49)+xf(0,0,164)+xf(2,4,3)}</cellXfs>
+ <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+ parts['xl/workbook.xml']=`<workbook xmlns="${main}" xmlns:r="${rel}"><bookViews><workbookView activeTab="0"/></bookViews><sheets><sheet name="الجرد" sheetId="1" r:id="rId1"/></sheets>
+ <definedNames><definedName name="_xlnm.Print_Titles" localSheetId="0">'الجرد'!$1:$4</definedName><definedName name="_xlnm.Print_Area" localSheetId="0">'الجرد'!$A$1:$H$${last}</definedName></definedNames>
+ </workbook>`;
+ const links=items=>`<Relationships xmlns="${pkg}/relationships">${items.map(([k,v],i)=>`<Relationship Id="rId${i+1}" Type="${rel}/${k}" Target="${v}"/>`).join('')}</Relationships>`;
+ parts['_rels/.rels']=links([['officeDocument','xl/workbook.xml']]);
+ parts['xl/_rels/workbook.xml.rels']=links([['worksheet','worksheets/sheet1.xml'],['styles','styles.xml']]);
+ parts['[Content_Types].xml']=`<Types xmlns="${pkg}/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>${[['workbook','sheet.main'],['styles','styles'],['worksheets/sheet1','worksheet']].map(([path,t])=>`<Override PartName="/xl/${path}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.${t}+xml"/>`).join('')}</Types>`;
+ // Fixed internal ASCII paths, uncompressed UTF-8 XML and a ZIP32 central directory.
+ const enc=new TextEncoder(),local=[],directory=[];
+ let offset=0;
+ const le=(v,n=4)=>Array.from({length:n},(_,i)=>(v>>>(i*8))&255);
+ for(const [name,part] of Object.entries(parts)){
+  const bytes=enc.encode('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+part);
+  let crc=-1;for(const byte of bytes){crc^=byte;for(let k=0;k<8;k++)crc=(crc>>>1)^(crc&1?0xedb88320:0)}
+  const fields=[20,0,0,0,0,0,0,0,33,0,...le(~crc),...le(bytes.length),...le(bytes.length),...le(name.length,2),0,0];
+  const path=enc.encode(name),record=new Uint8Array([80,75,3,4,...fields,...path]);
+  local.push(record,bytes);directory.push(80,75,1,2,20,0,...fields,...le(0),...le(0),0,0,...le(offset),...path);
+  offset+=record.length+bytes.length;
+ }
+ const count=le(local.length/2,2);
+ const out=new Uint8Array(offset+directory.length+22);let p=0;
+ for(const chunk of local){out.set(chunk,p);p+=chunk.length}
+ out.set(directory,p);out.set([80,75,5,6,0,0,0,0,...count,...count,...le(directory.length),...le(offset),0,0],p+directory.length);
+ return out;
 }
 
 })();
