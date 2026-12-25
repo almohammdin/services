@@ -1,0 +1,279 @@
+import {lookupPlant,referenceNames} from './plant-data.js?v=3';
+import {potIcon,bagIcon} from './smart.js?v=3';
+
+const labels={
+ photos:['الصور','Photos','تصاویر','ছবি','ፎቶዎች'],
+ search:['ابحث أو اكتب الاسم','Search or type a name','نام تلاش کریں یا لکھیں','নাম খুঁজুন বা লিখুন','ስም ይፈልጉ ወይም ይጻፉ'],
+ empty:['لا توجد نتائج. يمكنك استخدام الاسم الذي كتبته.','No match. You can use the name you typed.','نام نہیں ملا۔ آپ لکھا ہوا نام استعمال کر سکتے ہیں۔','মিল নেই। আপনার লেখা নাম ব্যবহার করতে পারেন।','ምንም አልተገኘም። የጻፉትን ስም መጠቀም ይችላሉ።'],
+ missing:['لا توجد صورة','No photo','تصویر نہیں ہے','ছবি নেই','ፎቶ የለም'],
+ reference:['صورة تقريبية','Example photo','نمونہ تصویر','নমুনা ছবি','የምሳሌ ፎቶ'],
+ notice:['صورة للتوضيح، قد تختلف عن شتلة المزرعة.','Example photo. The plant on the farm may look different.','یہ نمونہ تصویر ہے۔ فارم کا پودا مختلف ہو سکتا ہے۔','এটি নমুনা ছবি। খামারের চারা দেখতে ভিন্ন হতে পারে।','ይህ የምሳሌ ፎቶ ነው። የእርሻው ችግኝ ሊለይ ይችላል።'],
+ zoom:['تكبير الصورة','Enlarge photo','تصویر بڑی کریں','ছবি বড় করুন','ፎቶውን ያሳድጉ'],
+ credits:['مصدر الصورة','Photo credits','تصویر کا ماخذ','ছবির উৎস','የፎቶ ምንጭ'],
+ use:['استخدام الاسم','Use name','یہ نام رکھیں','এই নাম ব্যবহার করুন','ስሙን ይጠቀሙ'],
+ close:['إغلاق','Close','بند کریں','বন্ধ করুন','ዝጋ'],
+ listed:['موجود بالورقة، اضغط لتسجيل العدد','On this sheet. Tap a size to count.','فہرست میں موجود ہے۔ گنتی کے لیے سائز دبائیں۔','তালিকায় আছে। গুনতে মাপ বেছে নিন।','በዝርዝሩ ላይ አለ። ለመቁጠር መጠኑን ይንኩ።'],
+ all:['كل الأصناف','All plants','تمام پودے','সব গাছ','ሁሉም ተክሎች'],
+ tree:['أشجار','Trees','درخت','বড় গাছ','ዛፎች'],
+ shrub:['شجيرات','Shrubs','جھاڑیاں','গুল্ম','ቁጥቋጦዎች'],
+ flower:['زهور','Flowers','پھول','ফুল','አበቦች'],
+ herb:['أعشاب','Herbs','جڑی بوٹیاں','ভেষজ গাছ','ዕፅዋት'],
+ succulent:['صبّار وعصاريات','Cacti and succulents','کیکٹس اور رسیلے پودے','ক্যাকটাস ও রসালো গাছ','ቁልቋልና ሥጋማ ተክሎች'],
+ grass:['نجيل وحشائش','Grasses','گھاس','ঘাস','ሣሮች'],
+ climber:['متسلقات','Climbers','بیلیں','লতানো গাছ','ሐረጋማ ተክሎች']
+};
+const tr=(lang,k)=>labels[k][['ar','en','ur','bn','am'].indexOf(lang)]||labels[k][0];
+const groups=['tree','shrub','flower','herb','succulent','grass','climber'];
+const make=(tag,cls,text)=>{
+ const el=document.createElement(tag);
+ if(cls)el.className=cls;
+ if(text!=null)el.textContent=text;
+ return el;
+};
+const button=(cls,fn)=>{
+ const b=make('button',cls);b.type='button';b.onclick=fn;return b;
+};
+const icon=path=>{
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+ svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
+ const p=document.createElementNS(svg.namespaceURI,'path');p.setAttribute('d',path);svg.append(p);
+ return svg;
+};
+const picture=()=>icon('M3 5h18v14H3zM3 16l6-6 5 5 3-3 4 4M16 8h.5');
+const key=v=>String(v??'').normalize('NFKC').trim().toLowerCase()
+ .replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)&15)).replace(/[০-৯]/g,c=>String(c.charCodeAt(0)-2534))
+ .replace(/ـ/g,'').replace(/\s+/g,' ');
+const searchKey=v=>key(v).replace(/[ً-ْٰ]/g,'').replace(/[أإآٱ]/g,'ا').replace(/[ىی]/g,'ي').replace(/ک/g,'ك').replace(/ة/g,'ه');
+
+let context,opened,pressing=false;
+const lookup=name=>name?lookupPlant(name,context.getTask()):null;
+export function initPlants(opts){
+ context=opts;
+ const outside=e=>{if(opened&&!opened.el.contains(e.target))opened.close()};
+ // Collapsing a list on pointerdown moves the next control out from under the finger.
+ document.addEventListener('pointerdown',()=>{pressing=true},true);
+ document.addEventListener('pointercancel',()=>{pressing=false},true);
+ document.addEventListener('pointerup',()=>setTimeout(()=>{pressing=false},0),true);
+ document.addEventListener('click',e=>{pressing=false;outside(e)},true);
+ document.addEventListener('focusin',e=>{if(!pressing)outside(e)},true);
+ opts.sheet.addEventListener('submit',()=>opened?.close(),true);
+ const hideSizes=e=>{
+  const sizes=e.target.closest('article')?.querySelector('.plant-sizes');
+  if(sizes&&!sizes.hidden){sizes.hidden=true;sizes.replaceChildren()}
+ };
+ opts.sheet.addEventListener('input',hideSizes);
+ opts.sheet.addEventListener('picked',hideSizes);
+ new MutationObserver(()=>{if(opened&&!opened.el.isConnected)opened=null})
+  .observe(opts.sheet.querySelector('#rows'),{childList:true});
+}
+function choices(i){
+ const task=context.getTask(),list=new Map(),presetCount=task?.rows?.length||0;
+ function add(name,preset=false,times=0){
+  const k=key(name);
+  if(!k)return;
+  const old=list.get(k);
+  if(old){old.times+=times;old.preset||=preset;return}
+  const plant=lookup(name);
+  const terms=[name,...(plant?.aliases||[])].map(searchKey).filter(Boolean);
+  list.set(k,{name,plant,preset,times,terms});
+ }
+ context.getRows().forEach((r,j)=>{if(j!==i&&r.name)add(r.name.trim(),j<presetCount,1)});
+ for(const name of task?.plants??(presetCount?[]:referenceNames))add(name);
+ return [...list.values()].sort((a,b)=>b.preset-a.preset||b.times-a.times||Number(!!b.plant?.src)-Number(!!a.plant?.src));
+}
+
+function photo(plant,lang,cls,failed){
+ const box=make('span','plant-photo '+cls);
+ function missing(){
+  box.classList.add('plant-missing');
+  box.replaceChildren(make('span','',tr(lang,'missing')));failed?.();
+ }
+ if(!plant?.src){missing();return box}
+ const img=make('img');img.alt='';img.loading='lazy';img.decoding='async';img.onerror=missing;
+ img.src=plant.src;box.append(img);
+ if(plant.color){
+  const sample=make('i','plant-color color-'+plant.color);
+  sample.setAttribute('aria-hidden','true');box.append(sample);
+ }
+ return box;
+}
+function preview(name,plant,lang){
+ const dialog=make('dialog','plant-preview'),title=make('h2','',name);
+ title.dir='auto';dialog.setAttribute('aria-label',name);
+ const close=button('primary',()=>dialog.close());
+ close.textContent=tr(lang,'close');close.autofocus=true;
+ dialog.append(title,photo(plant,lang,'plant-full'));
+ if(plant.id||plant.reference)dialog.append(make('p','',tr(lang,'notice')));
+ if(plant.id){
+  const link=make('a','plant-credits',tr(lang,'credits'));
+  link.href='./credits.html#'+encodeURIComponent(plant.id);
+  link.target='_blank';link.rel='noopener noreferrer';dialog.append(link);
+ }
+ dialog.append(close);document.body.append(dialog);
+ dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+ dialog.onclick=e=>{if(e.target===dialog)dialog.close()};
+ dialog.showModal();
+}
+export function plantThumb(name,lang){
+ const plant=lookup(name);
+ if(!plant?.src)return photo(null,lang,'plant-no-thumb');
+ const b=button('plant-thumb',()=>preview(name,plant,lang));
+ b.setAttribute('aria-label',tr(lang,'zoom')+' · '+name+(plant.reference?' · '+tr(lang,'reference'):''));
+ b.append(photo(plant,lang,'plant-small',()=>b.replaceWith(photo(null,lang,'plant-no-thumb'))));
+ b.append(icon('M15 15l6 6M13 10H7m3-3v6M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0'));
+ if(plant.reference)b.append(make('span','plant-ref',tr(lang,'reference')));
+ return b;
+}
+
+export function plantPicker({r,i,lang,t,field,displayPot=v=>v}){
+ const msg=k=>tr(lang,k),id='plant-'+i;
+ const el=make('div','plant-picker'),label=field(r,i,'name',42),input=label.querySelector('input');
+ const row=make('div','plant-search'),panel=make('div','plant-panel');
+ const list=make('div','plant-options'),empty=make('div','plant-empty',msg('empty'));
+ const group=make('select','plant-group'),selected=make('div','plant-selected'),sizes=make('div','plant-sizes');
+ let all=[],options=[],active=-1,choosing=false,query='',original='';
+ const use=button('plant-use',()=>choose(input.value.trim()));
+ const browse=button('plant-browse',()=>{
+  if(panel.hidden||query){
+   if(!panel.hidden&&original)input.value=original;
+   browse.focus({preventScroll:true});open('');reveal();
+  }
+  else close();
+ });
+ browse.append(picture(),make('span','',msg('photos')),icon('M5 9l7 7 7-7'));
+ const self={el,close};
+ label.htmlFor=id;input.id=id;input.placeholder=msg('search');input.autocomplete='off';input.enterKeyHint='next';
+ input.setAttribute('role','combobox');input.setAttribute('aria-autocomplete','list');
+ list.id=id+'-list';list.setAttribute('role','listbox');list.setAttribute('aria-label',t('name'));
+ empty.setAttribute('role','status');
+ for(const control of [input,browse]){
+  control.setAttribute('aria-controls',list.id);control.setAttribute('aria-expanded','false');
+ }
+ group.setAttribute('aria-label',msg('all'));
+ group.onchange=render;
+ row.append(input,browse);
+ panel.hidden=true;panel.append(group,use,list,empty);el.append(label,row,panel,selected,sizes);
+
+ function refresh(){
+  selected.replaceChildren();sizes.replaceChildren();sizes.hidden=true;
+  const name=input.value.trim();
+  selected.hidden=!name||!panel.hidden;
+  if(selected.hidden)return;
+  const thumb=plantThumb(name,lang);selected.append(thumb);
+  if(thumb.tagName!=='BUTTON')return;
+  const title=make('b','',name);title.dir='auto';selected.append(title);
+ }
+ function offerSizes(){
+  // A blank addition can route straight to an existing count. Never drop entered details.
+  const rows=context.getRows(),n=context.getTask()?.rows?.length||0;
+  const untouched=()=>rows[i]===r&&i>=n&&!r.qty&&!r.barcode&&!r.diameter&&!r.height&&!r.pot;
+  const same=rows.slice(0,n).map((o,j)=>({o,j})).filter(({o})=>key(o.name)===key(r.name));
+  if(!untouched()||!same.length)return;
+  sizes.hidden=false;sizes.append(make('span','',msg('listed')));
+  for(const {o,j} of same){
+   const b=button('plant-size',()=>{
+    if(!untouched()||context.getRows()!==rows||rows[j]!==o)return;
+    rows.splice(i,1);context.draw();context.dirty();context.go(j);
+   });
+   if(/^مركن /.test(o.pot))b.innerHTML=potIcon;
+   if(/^كيس /.test(o.pot))b.innerHTML=bagIcon;
+   const text=[displayPot(o.pot),o.diameter&&t('inches',o.diameter),o.height&&t('cm',o.height)].filter(Boolean).join(' · ');
+   b.append(make('bdi','',text),make('bdi','plant-index',(o.qty!==''?'✓ ':'')+'#'+(j+1)));sizes.append(b);
+  }
+ }
+ function close(){
+  if(panel.hidden)return;
+  if(opened===self)opened=null;
+  input.value=r.name||'';
+  panel.hidden=true;all=[];options=[];list.replaceChildren();active=-1;
+  input.removeAttribute('aria-activedescendant');
+  for(const control of [input,browse])control.setAttribute('aria-expanded','false');
+  refresh();
+ }
+ function next(){
+  const control=sizes.querySelector('button')||el.closest('article')?.querySelector('.kind-button');
+  if(control){control.focus({preventScroll:true});control.scrollIntoView({block:'nearest'})}
+ }
+ function choose(name){
+  choosing=true;input.value=name;input.removeAttribute('aria-invalid');
+  input.dispatchEvent(new Event('input',{bubbles:true}));choosing=false;
+  close();offerSizes();next();
+ }
+ function render(){
+  active=-1;input.removeAttribute('aria-activedescendant');
+  use.hidden=!original||!query||query===original;
+  use.replaceChildren(document.createTextNode(msg('use')+' '),make('bdi','',query));
+  const terms=searchKey(query).split(' ');
+  const matches=all.filter(o=>(!group.value||o.plant?.group===group.value)&&terms.every(term=>o.terms.some(v=>v.includes(term))));
+  if(query){
+   const q=searchKey(query);
+   matches.sort((a,b)=>Number(b.terms.includes(q))-Number(a.terms.includes(q)));
+  }
+  options=matches.map(({name,plant},j)=>{
+   const b=button('plant-option',()=>choose(name));
+   b.tabIndex=-1;b.id=id+'-opt-'+j;b.setAttribute('role','option');
+   b.setAttribute('aria-selected',String(key(input.value)===key(name)));
+   const title=make('bdi','',name),ref=make('span','plant-ref',msg('reference'));
+   b.append(photo(plant,lang,'plant-tile',()=>ref.hidden=true),title);
+   if(plant?.reference)b.append(ref);
+   return b;
+  });
+  list.replaceChildren(...options);list.scrollTop=0;
+  empty.hidden=!!options.length;list.hidden=!options.length;
+ }
+ function open(value){
+  if(opened!==self)opened?.close();
+  if(panel.hidden){
+   opened=self;panel.hidden=false;selected.hidden=true;sizes.hidden=true;original=r.name;
+   all=choices(i);
+   const used=groups.filter(k=>all.some(o=>o.plant?.group===k));
+   group.replaceChildren();
+   for(const k of ['all',...used]){
+    const opt=make('option','',msg(k));opt.value=k==='all'?'':k;group.append(opt);
+   }
+   group.hidden=all.length<14||used.length<2;
+   for(const control of [input,browse])control.setAttribute('aria-expanded','true');
+  }
+  query=value;group.value='';render();
+ }
+ function reveal(){
+  const rect=el.getBoundingClientRect();
+  if(rect.bottom>window.innerHeight&&rect.top>48)el.scrollIntoView({block:'start'});
+ }
+ input.addEventListener('focus',()=>{
+  if(panel.hidden)open('');
+  if(original&&!query)input.select();
+  reveal();
+ });
+ input.addEventListener('click',()=>{if(panel.hidden)open('')});
+ input.addEventListener('input',e=>{
+  if(choosing)return;
+  open(input.value.trim());
+  // Do not send partial searches to the draft handler when replacing a name.
+  // Empty new rows retain the ordinary free-entry handler.
+  if(original)e.stopImmediatePropagation();
+ },true);
+ el.addEventListener('keydown',e=>{
+  if(e.isComposing)return;
+  if(e.key==='Escape'&&!panel.hidden){
+   e.preventDefault();if(e.target!==input)browse.focus({preventScroll:true});close();return;
+  }
+  if(e.target!==input&&e.target!==browse)return;
+  if(e.key==='Enter'&&(e.target===input||active>=0)){
+   e.preventDefault();
+   if(active>=0)options[active].click();
+   else if(input.value.trim()&&original&&input.value!==original)choose(input.value.trim());
+   else if(input.value.trim()){close();next()}
+   else if(panel.hidden)open('');
+   return;
+  }
+  if(!['ArrowDown','ArrowUp'].includes(e.key))return;
+  e.preventDefault();if(panel.hidden)open('');if(!options.length)return;
+  const diff=e.key==='ArrowDown'?1:-1;
+  if(active>=0)options[active].classList.remove('highlight');
+  active=active<0?(diff>0?0:options.length-1):(active+diff+options.length)%options.length;
+  options[active].classList.add('highlight');input.setAttribute('aria-activedescendant',options[active].id);
+  options[active].scrollIntoView({block:'nearest'});
+ });
+ refresh();return el;
+}

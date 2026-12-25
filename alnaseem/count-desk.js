@@ -1,5 +1,5 @@
 import {randomId,taskKey,seal,unseal,line,normalizeRow,cleanPayload} from './count/format.js';
-import {mount} from './count-manager.js';
+import {mount} from './count-manager.js?v=14';
 const invalid='تحقق من بيانات الجرد.';
 function assert(ok,msg=invalid){if(!ok)throw Error(msg)}
 function accessible(e){
@@ -9,7 +9,7 @@ function accessible(e){
  if(e?.code==='permission-denied')return Error('إدارة روابط الجرد متاحة لحساب المدير فقط.');
  return Error('تعذر الاتصال بالمنصة. تحقق من الإنترنت ثم حدث القائمة.');
 }
-export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf}){
+export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,groups=[],getPhotos=()=>[]}){
  const inbox=new Map(),previews=new Map();
  const check=()=>assert(active(),'أعد فتح قسم النماذج.');
  function guarded(fn){return async(...a)=>{
@@ -20,9 +20,18 @@ export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf}){
   const id=randomId(),secret=randomId(),key=await taskKey(secret);
   const task={site:line(site,42,true),bed:line(bed||'',34),rows:rows.map(r=>normalizeRow(r,true))};
   assert(task.rows.length<=1500,'اختر أصنافا أقل. الحد 1,500 بند لكل رابط.');
+  // Limit a prefilled assignment to its own names. An empty form gets
+  // names only from the plant catalog, never history, balances or prices.
+  const source=task.rows.length?task.rows:groups.flatMap(g=>g.rows);
+  const photos=getPhotos();
+  task.plants=[...new Set(source.map(r=>line(r.name,96,true)))];
+  if(!task.rows.length)for(const {name} of photos)if(!task.plants.includes(name))task.plants.push(name);
+  const allowed=new Set(task.plants);
+  const attached=photos.filter(p=>p.src&&allowed.has(p.name)).map(p=>[p.name,p.src]);
+  if(attached.length)task.photos=attached;
   const body=await seal(key,'task/'+id,task);
   const priv=await seal(await ownerKey,'manager/'+id,{label:line(label||'',42),secret,created:new Date().toISOString()});
-  assert(body.length<=700000,'اختر أصنافا أقل حتى يتسع لها الرابط.');
+  assert(body.length<=700000,'حجم النموذج كبير. اختر مجموعة أصغر من الأصناف والصور.');
   check();await storage.issue(id,body,priv);check();return {url:url(id,secret)};
  });
  const revoke=guarded(async id=>{await storage.revoke(id);check()});

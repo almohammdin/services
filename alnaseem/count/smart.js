@@ -305,24 +305,10 @@ export function setupSmart({sheet,getRows,go,draw,dirty,getLang}){
   const item=el.closest('article[data-row]');if(!item||!item.querySelector('.fields'))return;
   const i=+item.dataset.row,r=getRows()[i];if(!r)return;
   duplicate(item,r,i);
-  item.querySelector('.choices')?.remove();
   if(el.dataset.key!=='name')return;
   item.querySelector('.pot-picker').refresh();
   item.querySelector('.diameter').refresh();
-  const filter=norm(r.name);
-  const names=ranks(getRows().filter((v,j)=>i!==j&&v.name&&norm(v.name)!==filter&&norm(v.name).includes(filter)).map(v=>v.name)).slice(0,3);
-  if(!names.length)return;
-  const box=node('div','choices');item.querySelector('.name').after(box);
-  box.append(node('span','quick-label',t('repeat')));
-  for(const name of names)box.append(btn(name,()=>{
-   el.value=name;el.dispatchEvent(new Event('input',{bubbles:true}));box.remove();
-   const kind=item.querySelector('.kind-button');kind.focus({preventScroll:true});kind.scrollIntoView({block:'nearest'});
-  }));
  }
- host.addEventListener('focusin',e=>{
-  if(!e.target.matches('[data-key=name]'))return;
-  host.querySelectorAll('.choices').forEach(el=>el.remove());update(e.target);
- });
  host.addEventListener('input',e=>{if(e.target.matches('input:not(.pot-input)'))update(e.target)});
  host.addEventListener('picked',e=>{
   update(e.target);

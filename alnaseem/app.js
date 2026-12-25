@@ -3578,7 +3578,7 @@ async function forms9(ctx){
  loadPart('sheet-language.js?v=12').then(({mountSheet})=>{
   if(active())stopLanguage=mountSheet({container,active});
  }).catch(()=>{});
- loadPart('count-desk.js?v=12').then(({mountDesk})=>{
+ loadPart('count-desk.js?v=14').then(({mountDesk})=>{
   if(!active())return;
   const safeRows=list=>{
    const seen=new Set(),out=[];
@@ -3639,6 +3639,15 @@ async function forms9(ctx){
   stopLinks=mountDesk({host:linksHost,active,modal:(...args)=>modal7(ctx,...args),sites:sites11(d),get recent(){return recent()},refreshRecent:recent,
    groups:sourceSheets.map((w,i)=>({title:sourceTitles[i][0],rows:safeRows(sizes(w))})),
    sheet:()=>({site:s.site,bed:s.bed,rows:safeRows(s.rows)}),storage:d.storage.field,ownerKey:d.key,baseURL:deskRoot,
+   getPhotos:()=>entries11(d,'photo').filter(p=>p.src),
+   async setPhoto(name,src){
+    const hash=await crypto.subtle.digest('SHA-256',json7(['photo',d.uid,name]));
+    const id=prefix11+'p_'+Array.from(new Uint8Array(hash).slice(0,20),n=>n.toString(16).padStart(2,'0')).join('');
+    available(id);
+    const base=x.records.get(id)?.rev||0;
+    const saved=await write11(d,{id,kind:'photo',name,src,updated:new Date().toISOString(),token:uid7()},base);
+    if(d.alive&&(x.records.get(id)?.rev||0)<=saved.rev)x.records.set(id,saved);
+   },
    stock,prepare,keyOf:key11});
  }).catch(()=>{if(active())linksHost.textContent='تعذر تحميل روابط الجرد. حدث الصفحة عند الاتصال.'});
  const baseCleanup=ctx.token.cleanup;

@@ -1,4 +1,5 @@
-import {setupSmart,containerPicker,diameterPicker,potIcon,bagIcon} from './smart.js?v=2';
+import {setupSmart,containerPicker,diameterPicker,potIcon,bagIcon} from './smart.js?v=3';
+import {plantPicker,plantThumb,initPlants} from './plants.js?v=3';
 import {openTask,loadDraft,saveDraft,clearDraft,sendCount,newCount} from './transport.js';
 
 const byId=id=>document.getElementById(id);
@@ -254,7 +255,7 @@ function card(i){
     const pictogram=r.pot.startsWith('كيس ')?bagIcon:r.pot.startsWith('مركن ')?potIcon:'';
     if(pictogram)info.innerHTML=pictogram;
     info.append(node('bdi','',[displayPot(r.pot),r.diameter?t('inches',r.diameter):''].filter(Boolean).join(' · ')));
-    name.append(title,info);
+    name.append(plantThumb(r.name,langs[locale]),title,info);
     if(r.height||r.barcode){
       const more=node('details','preset-more');
       const peek=heightKeys.has(sizeKey(r))&&r.height?t('cm',r.height):t('dimensions');
@@ -279,7 +280,7 @@ function card(i){
       if(hasDiameter&&!r.diameter)go(i,'diameter');
       else go(i,'qty');
     }});
-    fields.append(field(r,i,'name',42),vessel);
+    fields.append(plantPicker(opts),vessel);
     const more=node('details'),dims=node('div','dims');
     const barcode=field(r,i,'barcode',32);barcode.classList.add('wide');
     dims.append(field(r,i,'height',10),barcode);
@@ -326,7 +327,7 @@ function add(i){
   if(name){
     const first=list.querySelector('[data-row="'+(rows.length-1)+'"] .kind-button');
     first.focus({preventScroll:true});first.scrollIntoView({block:'center'});
-  }else go(rows.length-1,'name');
+  }else list.querySelector('[data-row="'+(rows.length-1)+'"] .plant-browse').click();
 }
 function next(after=-1){
   const i=rows.findIndex((r,n)=>n>after&&!counted(r));
@@ -416,9 +417,13 @@ window.addEventListener('count-sync',e=>{if(task&&sheet.hidden)syncState(e.detai
 async function open(){
   try{
     task=await openTask();network();
+    if(navigator.serviceWorker?.ready&&navigator.onLine){
+      navigator.serviceWorker.ready.then(reg=>reg.active?.postMessage('cache-plant-photos')).catch(()=>{});
+    }
     if(task.pending||task.sent)return syncState({queued:!!task.pending});
     start(await loadDraft(task));
   }catch(e){message('openFailed',getError(e),'!','retry')}
 }
+initPlants({sheet,getRows:()=>rows,getTask:()=>task,getLang:()=>langs[locale],go,dirty,draw});
 setupSmart({sheet,getRows:()=>rows,go,draw,dirty,getLang:()=>langs[locale]});
 open();
