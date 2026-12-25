@@ -9,13 +9,13 @@ function accessible(e){
  if(e?.code==='permission-denied')return Error('إدارة روابط الجرد متاحة لحساب المدير فقط.');
  return Error('تعذر الاتصال بالمنصة. تحقق من الإنترنت ثم حدث القائمة.');
 }
-export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,groups=[],getPhotos=()=>[]}){
+export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,groups=[],getSales=()=>[],getPhotos=()=>[]}){
  const inbox=new Map(),previews=new Map();
  const check=()=>assert(active(),'أعد فتح قسم النماذج.');
  function guarded(fn){return async(...a)=>{
   try{check();return await fn(...a)}catch(e){throw accessible(e)}
  }}
- const url=(id,secret)=>new URL('count/#'+id+'.'+secret,baseURL).href;
+ const url=(id,secret)=>new URL('count/?v=3.2#'+id+'.'+secret,baseURL).href;
  const issue=guarded(async ({site,bed,label,rows})=>{
   const id=randomId(),secret=randomId(),key=await taskKey(secret);
   const task={site:line(site,42,true),bed:line(bed||'',34),rows:rows.map(r=>normalizeRow(r,true))};
@@ -29,7 +29,32 @@ export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,gro
   const allowed=new Set(task.plants);
   const attached=photos.filter(p=>p.src&&allowed.has(p.name)).map(p=>[p.name,p.src]);
   if(attached.length)task.photos=attached;
-  const body=await seal(key,'task/'+id,task);
+  // Only the order of permitted dimensions goes into the encrypted form.
+  // No sale amounts, prices, quantities or transactions are shared.
+  const catalogue=groups.flatMap(g=>g.rows);
+  const dimensions=new Map(),freq=new Map(),sold=new Map();
+  const grade=v=>String(v??'').trim().replace(/\s*(?:إلى|الى|[-–])\s*/g,'–').split('–').map(t=>/^\d+(?:\.\d+)?$/.test(t)?String(Number(t)):t).join('–');
+  const valid=v=>/^\d+(?:\.\d+)?(?:–\d+(?:\.\d+)?)?$/.test(v)&&v.split('–').every(t=>+t>0&&+t<=8);
+  for(const plant of catalogue){
+   const g=grade(plant.diameter);
+   if(valid(g))freq.set(g,(freq.get(g)||0)+1);
+   if(!allowed.has(plant.name))continue;
+   const hint=[plant.name,String(plant.pot||''),valid(g)?g:''];
+   if(hint[1]||hint[2])dimensions.set(JSON.stringify(hint),hint);
+  }
+  const place=[task.site,task.bed].filter(Boolean).join(' / ').toLowerCase();
+  for(const m of getSales()){
+   const loc=String(m.site||'').trim().toLowerCase(),g=grade(m.item?.diameter);
+   if(!freq.has(g)||!allowed.has(m.item?.name)||!(Number(m.qty)>0))continue;
+   if(loc!==place&&(task.bed||!loc.startsWith(place+' / ')))continue;
+   sold.set(g,(sold.get(g)||0)+Number(m.qty));
+  }
+  if(freq.size)task.calipers=[...freq.keys()].sort((a,b)=>(sold.get(b)||0)-(sold.get(a)||0)||freq.get(b)-freq.get(a)||parseFloat(a)-parseFloat(b));
+  if(dimensions.size)task.sizes=[...dimensions.values()];
+  let body=await seal(key,'task/'+id,task);
+  if(body.length>700000&&task.sizes){
+   delete task.sizes;body=await seal(key,'task/'+id,task);
+  }
   const priv=await seal(await ownerKey,'manager/'+id,{label:line(label||'',42),secret,created:new Date().toISOString()});
   assert(body.length<=700000,'حجم النموذج كبير. اختر مجموعة أصغر من الأصناف والصور.');
   check();await storage.issue(id,body,priv);check();return {url:url(id,secret)};

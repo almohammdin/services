@@ -3578,7 +3578,7 @@ async function forms9(ctx){
  loadPart('sheet-language.js?v=12').then(({mountSheet})=>{
   if(active())stopLanguage=mountSheet({container,active});
  }).catch(()=>{});
- loadPart('count-desk.js?v=14').then(({mountDesk})=>{
+ loadPart('count-desk.js?v=15').then(({mountDesk})=>{
   if(!active())return;
   const safeRows=list=>{
    const seen=new Set(),out=[];
@@ -3639,6 +3639,7 @@ async function forms9(ctx){
   stopLinks=mountDesk({host:linksHost,active,modal:(...args)=>modal7(ctx,...args),sites:sites11(d),get recent(){return recent()},refreshRecent:recent,
    groups:sourceSheets.map((w,i)=>({title:sourceTitles[i][0],rows:safeRows(sizes(w))})),
    sheet:()=>({site:s.site,bed:s.bed,rows:safeRows(s.rows)}),storage:d.storage.field,ownerKey:d.key,baseURL:deskRoot,
+   getSales:()=>entries11(d,'move').filter(m=>m.type==='sale'&&!m.void&&!x.pending.has(m.id)&&m.date<=today11()),
    getPhotos:()=>entries11(d,'photo').filter(p=>p.src),
    async setPhoto(name,src){
     const hash=await crypto.subtle.digest('SHA-256',json7(['photo',d.uid,name]));

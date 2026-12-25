@@ -1,9 +1,9 @@
 import {lookupPlant,referenceNames} from './plant-data.js?v=3';
-import {potIcon,bagIcon} from './smart.js?v=3';
+import {potIcon,bagIcon} from './smart.js?v=3.2';
 
 const labels={
  photos:['الصور','Photos','تصاویر','ছবি','ፎቶዎች'],
- search:['ابحث أو اكتب الاسم','Search or type a name','نام تلاش کریں یا لکھیں','নাম খুঁজুন বা লিখুন','ስም ይፈልጉ ወይም ይጻፉ'],
+ search:['ابحث عن الشتلة','Search for a plant','نام تلاش کریں یا لکھیں','নাম খুঁজুন বা লিখুন','ስም ይፈልጉ ወይም ይጻፉ'],
  empty:['لا توجد نتائج. يمكنك استخدام الاسم الذي كتبته.','No match. You can use the name you typed.','نام نہیں ملا۔ آپ لکھا ہوا نام استعمال کر سکتے ہیں۔','মিল নেই। আপনার লেখা নাম ব্যবহার করতে পারেন।','ምንም አልተገኘም። የጻፉትን ስም መጠቀም ይችላሉ።'],
  missing:['لا توجد صورة','No photo','تصویر نہیں ہے','ছবি নেই','ፎቶ የለም'],
  reference:['صورة تقريبية','Example photo','نمونہ تصویر','নমুনা ছবি','የምሳሌ ፎቶ'],
@@ -46,17 +46,25 @@ const key=v=>String(v??'').normalize('NFKC').trim().toLowerCase()
 const searchKey=v=>key(v).replace(/[ً-ْٰ]/g,'').replace(/[أإآٱ]/g,'ا').replace(/[ىی]/g,'ي').replace(/ک/g,'ك').replace(/ة/g,'ه');
 
 let context,opened,pressing=false;
+const searchTerms=value=>searchKey(value).split(' ').map(t=>t.replace(/^ال(?=[ء-ي]{3})/,''));
+function namesFor(name,plant){
+ const aliases=[name,...(plant?.aliases||[])];
+ if(aliases.includes('سدر بلدي'))aliases.push('سدر','السدر','sidr','sidra','سدر محلي');
+ return aliases.map(searchKey).filter(Boolean);
+}
+const matchesQuery=(terms,q)=>searchTerms(q).every(t=>terms.some(term=>term.includes(t)));
+export function plantMatches(name,q){return matchesQuery(namesFor(name,lookup(name)),q)}
 const lookup=name=>name?lookupPlant(name,context.getTask()):null;
 export function initPlants(opts){
  context=opts;
- const outside=e=>{if(opened&&!opened.el.contains(e.target))opened.close()};
+ const outside=e=>{if(opened&&!opened.el.contains(e.target))opened.close(true)};
  // Collapsing a list on pointerdown moves the next control out from under the finger.
  document.addEventListener('pointerdown',()=>{pressing=true},true);
  document.addEventListener('pointercancel',()=>{pressing=false},true);
  document.addEventListener('pointerup',()=>setTimeout(()=>{pressing=false},0),true);
  document.addEventListener('click',e=>{pressing=false;outside(e)},true);
  document.addEventListener('focusin',e=>{if(!pressing)outside(e)},true);
- opts.sheet.addEventListener('submit',()=>opened?.close(),true);
+ opts.sheet.addEventListener('submit',()=>opened?.close(true),true);
  const hideSizes=e=>{
   const sizes=e.target.closest('article')?.querySelector('.plant-sizes');
   if(sizes&&!sizes.hidden){sizes.hidden=true;sizes.replaceChildren()}
@@ -74,15 +82,19 @@ function choices(i){
   const old=list.get(k);
   if(old){old.times+=times;old.preset||=preset;return}
   const plant=lookup(name);
-  const terms=[name,...(plant?.aliases||[])].map(searchKey).filter(Boolean);
+  const terms=namesFor(name,plant);
   list.set(k,{name,plant,preset,times,terms});
  }
  context.getRows().forEach((r,j)=>{if(j!==i&&r.name)add(r.name.trim(),j<presetCount,1)});
  for(const name of task?.plants||[])add(name);
  // Extra rows are free entry even on a preset sheet. Keep those presets
  // first, then offer the public guide without exposing any other task.
- if(presetCount||!task?.plants?.length)for(const name of referenceNames)add(name);
- return [...list.values()].sort((a,b)=>b.preset-a.preset||b.times-a.times||Number(!!b.plant?.src)-Number(!!a.plant?.src));
+ const assigned=new Set([...list.values()].map(v=>v.plant?.id).filter(Boolean));
+ for(const name of referenceNames){
+  const p=lookup(name);
+  if(!assigned.has(p?.id))add(name);
+ }
+ return [...list.values()].sort((a,b)=>b.preset-a.preset||b.times-a.times||Number(b.terms.includes('سدر بلدي'))-Number(a.terms.includes('سدر بلدي'))||Number(!!b.plant?.src)-Number(!!a.plant?.src));
 }
 
 function photo(plant,lang,cls,failed){
@@ -128,6 +140,20 @@ export function plantThumb(name,lang){
  return b;
 }
 
+function tile({name,plant},lang,fn,cls){
+ const b=button(cls,fn);
+ const title=make('bdi','',name),ref=make('span','plant-ref',tr(lang,'reference'));
+ b.append(photo(plant,lang,'plant-tile',()=>ref.hidden=true),title);
+ if(plant?.reference)b.append(ref);
+ return b;
+}
+export function guideResults(query,lang,pick){
+ const box=make('div','plant-options plant-found');
+ if(!query)return box;
+ const matches=choices(-1).filter(o=>o.plant?.src&&matchesQuery(o.terms,query));
+ for(const o of matches)box.append(tile(o,lang,()=>pick(o.name),'plant-option'));
+ return box;
+}
 export function plantPicker({r,i,lang,t,field,displayPot=v=>v}){
  const msg=k=>tr(lang,k),id='plant-'+i;
  const el=make('div','plant-picker'),label=field(r,i,'name',42),input=label.querySelector('input');
@@ -135,13 +161,15 @@ export function plantPicker({r,i,lang,t,field,displayPot=v=>v}){
  const list=make('div','plant-options'),empty=make('div','plant-empty',msg('empty'));
  const group=make('select','plant-group'),selected=make('div','plant-selected'),sizes=make('div','plant-sizes');
  let all=[],options=[],active=-1,choosing=false,query='',original='';
+ const starters=make('div','plant-options plant-starters');
  const use=button('plant-use',()=>choose(input.value.trim()));
  const browse=button('plant-browse',()=>{
   if(panel.hidden||query){
-   if(!panel.hidden&&original)input.value=original;
-   browse.focus({preventScroll:true});open('');reveal();
-  }
-  else close();
+   browse.focus({preventScroll:true});
+   if(panel.hidden)open('');
+   else if(!options.length){input.value=original;open('')}
+   reveal();
+  }else close();
  });
  browse.append(picture(),make('span','',msg('photos')),icon('M5 9l7 7 7-7'));
  const self={el,close};
@@ -155,11 +183,17 @@ export function plantPicker({r,i,lang,t,field,displayPot=v=>v}){
  group.setAttribute('aria-label',msg('all'));
  group.onchange=render;
  row.append(input,browse);
- panel.hidden=true;panel.append(group,use,list,empty);el.append(label,row,panel,selected,sizes);
+ panel.hidden=true;panel.append(group,use,list,empty);el.append(label,row,panel,starters,selected,sizes);
 
  function refresh(){
   selected.replaceChildren();sizes.replaceChildren();sizes.hidden=true;
   const name=input.value.trim();
+  starters.hidden=!!name||!panel.hidden;
+  if(!starters.hidden){
+   const initial=choices(i).filter(o=>o.plant?.src).slice(0,2);
+   starters.replaceChildren(...initial.map(o=>tile(o,lang,()=>choose(o.name),'plant-option plant-start')));
+   starters.hidden=!initial.length;
+  }else starters.replaceChildren();
   selected.hidden=!name||!panel.hidden;
   if(selected.hidden)return;
   const thumb=plantThumb(name,lang);selected.append(thumb);
@@ -184,8 +218,23 @@ export function plantPicker({r,i,lang,t,field,displayPot=v=>v}){
    b.append(make('bdi','',text),make('bdi','plant-index',(o.qty!==''?'✓ ':'')+'#'+(j+1)));sizes.append(b);
   }
  }
- function close(){
+ function resolved(){
+  const q=searchKey(query);
+  const exact=all.find(o=>searchKey(o.name)===q);
+  if(exact)return exact.name;
+  const hits=all.filter(o=>o.terms.includes(q));
+  return hits.length===1?hits[0].name:'';
+ }
+ function close(commit=false){
   if(panel.hidden)return;
+  if(commit&&!original&&query&&!choosing){
+   // Preserve an unlisted typed name. Never infer a variety from a substring.
+   const actual=resolved()||query;
+   if(actual!==r.name){
+    choosing=true;input.value=actual;
+    input.dispatchEvent(new Event('input',{bubbles:true}));choosing=false;
+   }
+  }
   if(opened===self)opened=null;
   input.value=r.name||'';
   panel.hidden=true;all=[];options=[];list.replaceChildren();active=-1;
@@ -200,34 +249,33 @@ export function plantPicker({r,i,lang,t,field,displayPot=v=>v}){
  function choose(name){
   choosing=true;input.value=name;input.removeAttribute('aria-invalid');
   input.dispatchEvent(new Event('input',{bubbles:true}));choosing=false;
-  close();offerSizes();next();
+  if(panel.hidden)refresh();else close();offerSizes();next();
  }
  function render(){
   active=-1;input.removeAttribute('aria-activedescendant');
+  group.hidden=!!query||all.length<14||group.options.length<3;
   use.hidden=!original||!query||query===original;
   use.replaceChildren(document.createTextNode(msg('use')+' '),make('bdi','',query));
-  const terms=searchKey(query).split(' ');
-  const matches=all.filter(o=>(!group.value||o.plant?.group===group.value)&&terms.every(term=>o.terms.some(v=>v.includes(term))));
+
+  const matches=all.filter(o=>(!group.value||o.plant?.group===group.value)&&matchesQuery(o.terms,query));
   if(query){
    const q=searchKey(query);
    matches.sort((a,b)=>Number(b.terms.includes(q))-Number(a.terms.includes(q)));
   }
+  if(matches.length)use.hidden=true;
   options=matches.map(({name,plant},j)=>{
-   const b=button('plant-option',()=>choose(name));
+   const b=tile({name,plant},lang,()=>choose(name),'plant-option');
    b.tabIndex=-1;b.id=id+'-opt-'+j;b.setAttribute('role','option');
    b.setAttribute('aria-selected',String(key(input.value)===key(name)));
-   const title=make('bdi','',name),ref=make('span','plant-ref',msg('reference'));
-   b.append(photo(plant,lang,'plant-tile',()=>ref.hidden=true),title);
-   if(plant?.reference)b.append(ref);
    return b;
   });
   list.replaceChildren(...options);list.scrollTop=0;
   empty.hidden=!!options.length;list.hidden=!options.length;
  }
  function open(value){
-  if(opened!==self)opened?.close();
+  if(opened!==self)opened?.close(true);
   if(panel.hidden){
-   opened=self;panel.hidden=false;selected.hidden=true;sizes.hidden=true;original=r.name;
+   opened=self;panel.hidden=false;starters.hidden=true;starters.replaceChildren();selected.hidden=true;sizes.hidden=true;original=r.name;
    all=choices(i);
    const used=groups.filter(k=>all.some(o=>o.plant?.group===k));
    group.replaceChildren();
@@ -252,9 +300,8 @@ export function plantPicker({r,i,lang,t,field,displayPot=v=>v}){
  input.addEventListener('input',e=>{
   if(choosing)return;
   open(input.value.trim());
-  // Do not send partial searches to the draft handler when replacing a name.
-  // Empty new rows retain the ordinary free-entry handler.
-  if(original)e.stopImmediatePropagation();
+  // A search is not a new row name. Unlisted names remain free entry.
+  if(original||options.length&&query)e.stopImmediatePropagation();
  },true);
  el.addEventListener('keydown',e=>{
   if(e.isComposing)return;
@@ -265,6 +312,7 @@ export function plantPicker({r,i,lang,t,field,displayPot=v=>v}){
   if(e.key==='Enter'&&(e.target===input||active>=0)){
    e.preventDefault();
    if(active>=0)options[active].click();
+   else if(!panel.hidden&&query)choose(resolved()||query);
    else if(input.value.trim()&&original&&input.value!==original)choose(input.value.trim());
    else if(input.value.trim()){close();next()}
    else if(panel.hidden)open('');

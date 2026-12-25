@@ -75,11 +75,36 @@ function canonical(s){
  if(m&&v)return bagOrPot(v,m[1]);
  return /^\d+$/.test(str)?'مركن '+str:str;
 }
+// Link-specific hints are separate from counted rows. Never mix one task's
+// size list into another task or include hints in popularity/quantity totals.
+const sizeIndexes=new WeakMap();
+function plantSizes(sizes,name){
+ const key=norm(name);
+ if(!key||!Array.isArray(sizes)||!sizes.length)return [];
+ let index=sizeIndexes.get(sizes);
+ if(!index){
+  index=new Map();
+  for(const row of sizes){
+   if(!Array.isArray(row)||row.length!==3||typeof row[0]!=='string')continue;
+   const plant=norm(row[0]);
+   if(!plant)continue;
+   const rawPot=typeof row[1]==='string'||typeof row[1]==='number'?canonical(row[1]):'';
+   if(rawPot.length>64||/[\x00-\x1f<>]|متر مربع|م²|m²/i.test(rawPot))continue;
+   const rawDiameter=typeof row[2]==='string'||typeof row[2]==='number'?dim(row[2]):'';
+   const diameter=rawDiameter.length<=10&&/^\d+(?:\.\d+)?(?:–\d+(?:\.\d+)?)?$/.test(rawDiameter)?rawDiameter:'';
+   if(!rawPot&&!diameter)continue;
+   if(!index.has(plant))index.set(plant,[]);
+   index.get(plant).push({pot:rawPot,diameter});
+  }
+  sizeIndexes.set(sizes,index);
+ }
+ return index.get(key)||[];
+}
 let opened=null,pressing=false;
 function closeOutside(e){
  if(opened&&(!opened.el.isConnected||!opened.el.contains(e.target)))opened.close(true);
 }
-export function containerPicker({r,i,rows,lang,t,displayPot,dirty,onPick}){
+export function containerPicker({r,i,rows,lang,t,displayPot,dirty,onPick,sizes}){
  const msg=k=>tr(lang,k),id='pot-'+i;
  const el=node('div','pot-picker'),label=node('label','pot-label',t('pot'));
  label.htmlFor=id;
@@ -129,10 +154,11 @@ export function containerPicker({r,i,rows,lang,t,displayPot,dirty,onPick}){
   const related=sheet.filter(o=>r.name&&norm(o.name)===norm(r.name));
   const scoped=o=>!kind||kindOf(o)===kind;
   const all=sheet.map(o=>canonical(o.pot));
-  const name=ranks(related.map(o=>canonical(o.pot)).filter(scoped));
+  const hints=plantSizes(sizes,r.name).map(o=>o.pot).filter(v=>v&&scoped(v));
+  const name=[...new Set([...ranks(related.map(o=>canonical(o.pot)).filter(scoped)),...hints])];
   const pool=ranks(all.filter(scoped));
   const base=kind==='bag'?[bags[1],bags[2],bags[0]]:[pots[3],pots[7],pots[10]];
-  return {all:[...new Set([...pots,...bags,...all,r.pot].filter(v=>v&&scoped(v)))],name,pool,base};
+  return {all:[...new Set([...pots,...bags,...all,...hints,r.pot].filter(v=>v&&scoped(v)))],name,pool,base};
  }
  function chips(d=data()){
   quick.replaceChildren();
@@ -247,39 +273,112 @@ export function containerPicker({r,i,rows,lang,t,displayPot,dirty,onPick}){
  el.refresh=()=>{if(el.isConnected)render()};
  mark();chips();return el;
 }
-export function diameterPicker({r,i,rows,lang,t,field,dirty}){
- const msg=k=>tr(lang,k),outer=node('div','diameter'),label=node('label','',t('diameter'));
- const select=node('select','diameter-select');select.id='caliper-'+i;label.htmlFor=select.id;
- select.dataset.key='diameter';select.setAttribute('aria-label',t('diameter')+' · '+(i+1));
- const manual=field(r,i,'diameter',10);manual.className='other-diameter';manual.firstChild.textContent=msg('enter');
- const input=manual.querySelector('input');input.setAttribute('aria-label',msg('enter')+' · '+(i+1));
- input.dataset.key='diameter-other';
- const option=(v,title)=>new Option(title||v,v);
- const choices=()=>{
-  const related=rows.filter((o,j)=>j!==i&&o.diameter&&r.name&&norm(o.name)===norm(r.name));
-  const obvious=ordered(related.filter(o=>!r.pot||pot(o.pot)===pot(r.pot)).map(o=>dim(o.diameter)));
-  const rest=ordered([...related.map(o=>dim(o.diameter)),...rows.filter(o=>o.diameter).map(o=>dim(o.diameter)),'0.5','1','1.5','2','2.5','3','3.5','4','5','6','8','10','12']).filter(v=>!obvious.includes(v));
-  select.replaceChildren(option('','—'));
-  if(obvious.length){
-   const suggested=node('optgroup');suggested.label=msg('same');
-   suggested.append(...obvious.map(v=>option(v)));select.append(suggested);
+// Only the recorded sizes can appear in the list. An unlisted manual
+// measurement is still kept in the row, but cannot become a suggestion.
+const plainCalipers=['1','1.5','2','2.5','3','4','5','6','7','8'];
+const allCalipers=new Set([...plainCalipers,'1.5–2','6–7']);
+const caliperValue=s=>dim(digits(s).replace(/[,،]/g,'.'));
+export function diameterPicker({r,i,rows,lang,t,field,sizes,calipers}){
+ const outer=node('div','diameter'),id='caliper-'+i;
+ const label=field(r,i,'diameter',10),input=label.querySelector('input');
+ label.className='diameter-label';label.htmlFor=id;
+ input.id=id;input.autocomplete='off';input.enterKeyHint='next';input.inputMode='decimal';
+ input.className='diameter-input';input.placeholder='—';
+ input.setAttribute('role','combobox');input.setAttribute('aria-autocomplete','list');
+ input.setAttribute('aria-controls',id+'-list');
+ const search=node('div','pot-search diameter-search'),panel=node('div','pot-panel diameter-panel');
+ const list=node('div','pot-options diameter-options');list.id=id+'-list';
+ list.setAttribute('role','listbox');list.setAttribute('aria-label',t('diameter'));
+ const toggle=btn('',()=>panel.hidden?open():close(),'pot-arrow diameter-arrow');
+ toggle.setAttribute('aria-label',tr(lang,'list')+' · '+t('diameter'));
+ toggle.setAttribute('aria-controls',list.id);
+ toggle.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linejoin="round" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg>';
+ panel.append(list);search.append(input,toggle);outer.append(label,search,panel);
+ const ranking=Array.isArray(calipers)?calipers.filter(v=>typeof v==='string').map(caliperValue).filter(v=>allCalipers.has(v)):[];
+ const ranked=ranking.length?[...new Set(ranking)]:[...allCalipers];
+ const self={el:outer,close};
+ let previous=input.value,active=-1,editing=false,internal=false;
+ function values(){
+  const name=norm(r.name),vessel=pot(r.pot);
+  const hints=plantSizes(sizes,r.name);
+  const matched=o=>o.diameter&&(!vessel||pot(o.pot)===vessel);
+  const fromLink=hints.filter(matched);
+  const source=fromLink.length?fromLink:hints.some(o=>o.diameter)?hints:
+    rows.filter((o,j)=>j!==i&&name&&norm(o.name)===name&&matched(o));
+  const allowed=new Set(source.map(o=>caliperValue(o.diameter)).filter(v=>allCalipers.has(v)));
+  return {specific:allowed.size>0,list:ranked.filter(v=>allowed.size?allowed.has(v):plainCalipers.includes(v))};
+ }
+ function expanded(show){
+  panel.hidden=!show;
+  for(const b of [input,toggle])b.setAttribute('aria-expanded',String(show));
+  input.removeAttribute('aria-activedescendant');active=-1;
+ }
+ function write(value){
+  if(input.value===value)return;
+  internal=true;
+  try{input.value=value;input.dispatchEvent(new Event('input',{bubbles:true}))}
+  finally{internal=false}
+ }
+ function close(commit=true,cancel=false){
+  if(opened===self)opened=null;
+  if(cancel)write(previous);
+  editing=false;expanded(false);list.replaceChildren();
+ }
+ function choose(value){
+  write(value);close();
+  const qty=outer.closest('article')?.querySelector('input[data-key=qty]');
+  if(qty){qty.focus({preventScroll:true});qty.scrollIntoView({block:'nearest'})}
+ }
+ function render(){
+  const query=editing?caliperValue(input.value):'';
+  const options=values().list.filter(v=>!query||v.includes(query));
+  list.replaceChildren(...options.map((v,j)=>{
+   const b=btn(v,()=>choose(v),'pot-option diameter-option');
+   b.dir='ltr';b.id=id+'-opt-'+j;b.dataset.diameter=v;b.tabIndex=-1;
+   b.setAttribute('role','option');b.setAttribute('aria-selected',String(caliperValue(r.diameter)===v));
+   b.addEventListener('mousedown',e=>e.preventDefault());return b;
+  }));
+  expanded(options.length>0);list.scrollTop=0;
+ }
+ function open(){
+  if(opened&&opened!==self)opened.close(true);
+  if(opened!==self)previous=input.value;
+  opened=self;editing=false;render();
+ }
+ input.addEventListener('focus',()=>{open();input.select()});
+ input.addEventListener('click',()=>{if(opened!==self)open()});
+ input.addEventListener('input',()=>{
+  const normalized=digits(input.value).replace(/[,،]/g,'.');
+  if(normalized!==input.value)input.value=normalized;
+  if(internal)return;
+  if(opened!==self){
+   if(opened)opened.close(true);
+   previous=r.diameter||'';opened=self;
   }
-  const group=node('optgroup');group.label=msg('list');group.append(...rest.map(v=>option(v)));select.append(group);
-  select.append(option('custom',msg('other')));
-  select.value=r.diameter?dim(r.diameter):'';
-  if(select.selectedIndex<0)select.value='custom';
-  manual.hidden=select.value!=='custom';
- };
- select.addEventListener('change',()=>{
-  const v=select.value;
-  manual.hidden=v!=='custom';
-  if(!manual.hidden){input.value='';r.diameter='';input.focus()}
-  else r.diameter=input.value=v;
-  select.removeAttribute('aria-invalid');dirty();
-  outer.dispatchEvent(new CustomEvent('picked',{bubbles:true}));
+  editing=true;render();
+ },true);
+ input.addEventListener('blur',e=>{
+  if(e.relatedTarget&&outer.contains(e.relatedTarget))return;
+  setTimeout(()=>{if(!pressing&&outer.isConnected&&opened===self&&!outer.contains(document.activeElement))close()},120);
  });
- outer.refresh=()=>{if(manual.hidden)choices()};
- outer.append(label,select,manual);choices();return outer;
+ outer.addEventListener('keydown',e=>{
+  if(e.isComposing)return;
+  if(e.key==='Escape'&&opened===self){e.preventDefault();close(false,true);return}
+  if(e.key==='Enter'&&(e.target===input||active>=0)){
+   e.preventDefault();choose(list.children[active]?.dataset.diameter??input.value);return;
+  }
+  if(!['ArrowDown','ArrowUp'].includes(e.key))return;
+  e.preventDefault();if(panel.hidden)open();
+  const buttons=[...list.children];if(!buttons.length)return;
+  const step=e.key==='ArrowDown'?1:-1;
+  active=active<0?(step>0?0:buttons.length-1):(active+step+buttons.length)%buttons.length;
+  buttons.forEach((b,j)=>b.classList.toggle('highlight',j===active));
+  input.setAttribute('aria-activedescendant',buttons[active].id);
+  buttons[active].scrollIntoView({block:'nearest'});
+ });
+ outer.refresh=()=>{if(opened===self)render()};
+ Object.defineProperty(outer,'hasSuggestions',{get:()=>values().specific});
+ expanded(false);return outer;
 }
 export function setupSmart({sheet,getRows,go,draw,dirty,getLang}){
  const host=sheet.querySelector('#rows');

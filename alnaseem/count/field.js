@@ -1,5 +1,5 @@
-import {setupSmart,containerPicker,diameterPicker,potIcon,bagIcon} from './smart.js?v=3';
-import {plantPicker,plantThumb,initPlants} from './plants.js?v=3.1';
+import {setupSmart,containerPicker,diameterPicker,potIcon,bagIcon} from './smart.js?v=3.2';
+import {plantPicker,plantThumb,initPlants,plantMatches,guideResults} from './plants.js?v=3.2';
 import {openTask,loadDraft,saveDraft,clearDraft,sendCount,newCount} from './transport.js';
 
 const byId=id=>document.getElementById(id);
@@ -273,11 +273,11 @@ function card(i){
       rows.splice(i,1);draw();dirty();
     }));
     const fields=node('div','fields');
-    const opts={r,i,rows,lang:langs[locale],t,field,displayPot,dirty};
+    const opts={r,i,rows,sizes:task.sizes,calipers:task.calipers,lang:langs[locale],t,field,displayPot,dirty};
     const vessel=containerPicker({...opts,onPick(){
       if(item.querySelector('.already')){item.querySelector('.already button')?.focus();return}
       const hasDiameter=rows.some((o,j)=>i!==j&&o.diameter&&norm(r.name)===norm(o.name)&&norm(o.pot)===norm(r.pot));
-      if(hasDiameter&&!r.diameter)go(i,'diameter');
+      if((hasDiameter||item.querySelector('.diameter').hasSuggestions)&&!r.diameter)go(i,'diameter');
       else go(i,'qty');
     }});
     fields.append(plantPicker(opts),vessel);
@@ -295,12 +295,19 @@ function draw(){
   const query=norm(search.value);
   visible=rows.map((r,i)=>i).filter(i=>{
     const r=rows[i];
-    return !query||norm([r.name,r.pot,displayPot(r.pot),r.diameter,r.height,r.barcode].join(' ')).includes(query);
+    return !query||plantMatches(r.name,query)||norm([r.name,r.pot,displayPot(r.pot),r.diameter,r.height,r.barcode].join(' ')).includes(query);
   });
   const pages=Math.ceil(visible.length/PAGE);page=Math.max(0,Math.min(page,pages-1));
   list.replaceChildren(...visible.slice(PAGE*page,PAGE*(page+1)).map(card));
   byId('finder').hidden=rows.length<10&&!query;
-  byId('empty').hidden=!!visible.length;
+  const matches=byId('guideMatches');
+  matches.replaceChildren();
+  if(query&&!visible.length&&rows.length<MAX){
+    const results=guideResults(query,langs[locale],name=>add(null,name));
+    if(results.childElementCount)matches.append(results);
+  }
+  matches.hidden=!matches.childElementCount;
+  byId('empty').hidden=!!visible.length||!matches.hidden;
   byId('pager').hidden=pages<2;byId('page').textContent=(page+1)+' / '+pages;
   byId('back').disabled=!page;byId('forward').disabled=page>=pages-1;
   summary();
@@ -312,15 +319,14 @@ function go(i,key='qty'){
     input=list.querySelector('[data-row="'+i+'"] [data-key="'+key+'"]');
   }
   if(input){
-    if(key==='diameter'&&input.value==='custom')input=input.closest('.diameter').querySelector('input');
     const more=input.closest('details');if(more)more.open=true;
     input.focus({preventScroll:true});input.scrollIntoView({block:'center'});
   }
   return input;
 }
-function add(i){
+function add(i,chosenName){
   if(rows.length>=MAX)return fail('tooMany');
-  const name=i==null?'':clean(rows[i].name);
+  const name=chosenName||(i==null?'':clean(rows[i].name));
   if(i!=null&&!name)return fail('enterName',go(i,'name'));
   rows.push(initial(name));search.value='';page=Math.floor((rows.length-1)/PAGE);
   draw();dirty();
