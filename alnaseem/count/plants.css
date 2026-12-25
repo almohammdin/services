@@ -69,3 +69,7 @@ input.diameter-input{margin:0;font-weight:700;min-height:54px;padding-inline:8px
 [dir=rtl] .diameter-search input.diameter-input{padding-inline:46px 8px}
 .diameter .diameter-options{grid-template-columns:repeat(auto-fit,minmax(min(100%,3.5rem),1fr));max-height:min(15rem,38vh);gap:4px;padding:2px}
 .diameter .diameter-option{font:700 1rem/1.15 Arial,sans-serif;min-height:44px;padding:5px 2px}
+.diameter-manual{display:flex;width:100%;gap:5px;justify-content:center;align-items:center;padding:7px 4px;min-height:46px;color:var(--green);background:var(--soft);border-color:var(--green);line-height:1.35}
+.diameter-manual::before{content:"✎";font:1.28rem/1 Arial,sans-serif;flex-shrink:0}
+.diameter-common{display:block;text-align:center;line-height:1.35;padding:5px 0 1px;color:var(--sub)}
+.diameter-panel .diameter-options{margin-top:4px}

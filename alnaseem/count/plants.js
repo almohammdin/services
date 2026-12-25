@@ -1,5 +1,5 @@
 import {lookupPlant,referenceNames} from './plant-data.js?v=3';
-import {potIcon,bagIcon} from './smart.js?v=3.3';
+import {potIcon,bagIcon} from './smart.js?v=3.4';
 
 const labels={
  photos:['الصور','Photos','تصاویر','ছবি','ፎቶዎች'],

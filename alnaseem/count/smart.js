@@ -33,6 +33,8 @@ const dict={
  add:['استخدام','Use','استعمال کریں','নিন','ይጠቀሙ'],
  empty:['لا يوجد مقاس مطابق','No matching size','کوئی سائز نہیں ملا','মাপ মেলেনি','ተዛማጅ መጠን የለም'],
  enter:['اكتب المقاس','Enter size','سائز لکھیں','মাপ লিখুন','መጠን ያስገቡ'],
+ typeHere:['اكتب هنا','Type here','یہاں لکھیں','লিখুন','ይጻፉ'],
+ otherDiameter:['قطر آخر','Other diameter','دوسرا قطر','অন্য ব্যাস','ሌላ ዲያሜትር'],
  previous:['آخر عدّ في البند','Last count in row','پچھلی گنتی، قطار','আগের গণনা, সারি','ያለፈው ቆጠራ በረድፍ'],
  quantity:['العدد','Quantity','تعداد','সংখ্যা','ብዛት'],
  another:['أضف العدد الجديد هنا.','Enter the new count here.','یہاں نئی گنتی لکھیں۔','নতুন সংখ্যা এখানে লিখুন।','አዲሱን ብዛት እዚህ ያስገቡ።']
@@ -292,7 +294,7 @@ export function diameterPicker({r,i,rows,lang,t,field,sizes,calipers}){
  const label=field(r,i,'diameter',10),input=label.querySelector('input');
  label.className='diameter-label';label.htmlFor=id;
  input.id=id;input.autocomplete='off';input.enterKeyHint='next';input.inputMode='decimal';
- input.className='diameter-input';input.placeholder='—';
+ input.className='diameter-input';input.placeholder=tr(lang,'typeHere');
  input.setAttribute('role','combobox');input.setAttribute('aria-autocomplete','list');
  input.setAttribute('aria-controls',id+'-list');
  const search=node('div','pot-search diameter-search'),panel=node('div','pot-panel diameter-panel');
@@ -302,20 +304,27 @@ export function diameterPicker({r,i,rows,lang,t,field,sizes,calipers}){
  toggle.setAttribute('aria-label',tr(lang,'list')+' · '+t('diameter'));
  toggle.setAttribute('aria-controls',list.id);
  toggle.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linejoin="round" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg>';
- panel.append(list);search.append(input,toggle);outer.append(label,search,panel);
+ const manual=btn(tr(lang,'otherDiameter'),startManual,'diameter-manual');
+ manual.setAttribute('aria-controls',id);
+ manual.addEventListener('mousedown',e=>e.preventDefault());
+ const common=node('span','diameter-common',tr(lang,'base'));
+ panel.append(manual,common,list);search.append(input,toggle);outer.append(label,search,panel);
  const ranking=Array.isArray(calipers)?calipers.filter(v=>typeof v==='string').map(caliperValue).filter(v=>allCalipers.has(v)):[];
  const ranked=ranking.length?[...new Set(ranking)]:[...allCalipers];
  const self={el:outer,close};
- let previous=input.value,active=-1,editing=false,internal=false;
+ let previous=input.value,active=-1,editing=false,internal=false,manualMode=false;
  function values(){
   const name=norm(r.name),vessel=pot(r.pot);
   const hints=plantSizes(sizes,r.name);
   const matched=o=>o.diameter&&(!vessel||pot(o.pot)===vessel);
   const fromLink=hints.filter(matched);
-  const source=fromLink.length?fromLink:hints.some(o=>o.diameter)?hints:
+  // A diameter from a different pot is not a match for the selected one.
+  const source=fromLink.length?fromLink:
     rows.filter((o,j)=>j!==i&&name&&norm(o.name)===name&&matched(o));
   const allowed=new Set(source.map(o=>caliperValue(o.diameter)).filter(v=>allCalipers.has(v)));
-  return {specific:allowed.size>0,list:ranked.filter(v=>allowed.size?allowed.has(v):plainCalipers.includes(v))};
+  const exact=ranked.filter(v=>allowed.has(v));
+  return {specific:exact.length>0,known:hints.some(o=>o.diameter),
+    list:exact.length?exact:ranked.filter(v=>plainCalipers.includes(v))};
  }
  function expanded(show){
   panel.hidden=!show;
@@ -331,7 +340,13 @@ export function diameterPicker({r,i,rows,lang,t,field,sizes,calipers}){
  function close(commit=true,cancel=false){
   if(opened===self)opened=null;
   if(cancel)write(previous);
-  editing=false;expanded(false);list.replaceChildren();
+  editing=false;manualMode=false;expanded(false);list.replaceChildren();
+ }
+ function startManual(){
+  // Keep the old value until the worker types. Focus synchronously on touch.
+  input.focus({preventScroll:true});input.select();
+  manualMode=true;expanded(false);list.replaceChildren();
+  input.scrollIntoView({block:'nearest'});
  }
  function choose(value){
   write(value);close();
@@ -340,19 +355,23 @@ export function diameterPicker({r,i,rows,lang,t,field,sizes,calipers}){
  }
  function render(){
   const query=editing?caliperValue(input.value):'';
-  const options=values().list.filter(v=>!query||v.includes(query));
+  if(manualMode)return;
+  const choices=values();
+  const options=choices.list.filter(v=>!query||v.includes(query));
+  common.hidden=choices.specific||!options.length;
+  list.hidden=!options.length;
   list.replaceChildren(...options.map((v,j)=>{
    const b=btn(v,()=>choose(v),'pot-option diameter-option');
    b.dir='ltr';b.id=id+'-opt-'+j;b.dataset.diameter=v;b.tabIndex=-1;
    b.setAttribute('role','option');b.setAttribute('aria-selected',String(caliperValue(r.diameter)===v));
    b.addEventListener('mousedown',e=>e.preventDefault());return b;
   }));
-  expanded(options.length>0);list.scrollTop=0;
+  expanded(!editing||options.length>0);list.scrollTop=0;
  }
  function open(){
   if(opened&&opened!==self)opened.close(true);
   if(opened!==self)previous=input.value;
-  opened=self;editing=false;render();
+  opened=self;editing=false;manualMode=false;render();
  }
  input.addEventListener('focus',()=>{open();input.select()});
  input.addEventListener('click',()=>{if(opened!==self)open()});
@@ -386,7 +405,9 @@ export function diameterPicker({r,i,rows,lang,t,field,sizes,calipers}){
   buttons[active].scrollIntoView({block:'nearest'});
  });
  outer.refresh=()=>{if(opened===self)render()};
- Object.defineProperty(outer,'hasSuggestions',{get:()=>values().specific});
+ Object.defineProperty(outer,'hasSuggestions',{get:()=>{
+  const choices=values();return choices.specific||choices.known;
+ }});
  expanded(false);return outer;
 }
 export function setupSmart({sheet,getRows,getLang,onDuplicate}){

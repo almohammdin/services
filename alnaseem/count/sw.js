@@ -1,6 +1,6 @@
 // Exclusively the standalone guest form. No Firebase response, link or
 // authenticated dashboard document belongs in this offline cache.
-const release='3.3',version='alnaseem-field-v'+release,gallery='alnaseem-count-photos';
+const release='3.4',version='alnaseem-field-v'+release,gallery='alnaseem-count-photos';
 const root=new URL('./',self.location.href),shell=new URL('./?v='+release,root),index=new URL('./index.html',root);
 const names=['field.css','field.js','transport.js','format.js','smart.js','plants.css','plants.js'];
 const file=(name,v)=>'./'+name+'?v='+v;
