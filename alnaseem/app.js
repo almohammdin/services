@@ -2285,206 +2285,412 @@ async function work7(ctx){
   [d.work,names]=await Promise.all([load7(d,'decisions'),open7(await d.key,'workshop','participants',raw('eh/az5byzC2DfB46Un4pOfDpj1pqlLCw7V7nisjPo+lM4f20znDg9m22ODcDaS0sFVXpKa/M')).then(data7)]);
  }catch{if(active()){el.innerHTML='<div class="panel d7-line">تعذر جلب قرارات الورشة.<button class="d7-text">إعادة المحاولة</button></div>';el.querySelector('button').onclick=()=>render()}return}
  if(!active())return;
- const h=esc7,w=data.stock.sheets[0],pay=data.people.totals;
- const prompts=[
-  {name:'الجرد',question:'متى نؤكد للعميل أن الكمية جاهزة؟',
-   fact:w.exactCount?'اختارا صنفا من ورقة '+w.name+'.':w.name+' · '+num(w.count)+' بندا دون كمية محددة.',
-   prompts:['وعدنا العميل بالكمية وتعذر التسليم. أين أخطأنا؟','اختارا شتلة. ما الذي يثبته الجرد وما الذي يحتاج معاينة؟','أحدكما بائع والآخر مسؤول المشتل. ما الذي يحتاجه البائع لتأكيد الطلب؟']},
-  {name:'الإنتاج',question:'أي صنف نزيد إنتاجه؟ ولماذا؟',
-   fact:'اختارا من أصناف المشتل الفعلية.',
-   prompts:['زاد الإنتاج وبقيت الشتلات دون بيع. ماذا أغفلنا؟','ما الدليل الذي قد يغير اختيار كل منكما؟','لو ضاقت المساحة، أي صنف سنقلل إنتاجه لنفسح المجال؟']},
-  {name:'البيع',question:'متى يحق للبائع منح خصم؟',
-   fact:'استحضرا طلبا حقيقيا من عميل.',
-   prompts:['أحدكما عميل يطلب خصما، والآخر بائع. تبادلا الأدوار، هل تغير رأيكما؟','فزنا بالطلب وخسرنا من الصفقة. أي تكلفة أغفلنا؟','كيف نحافظ على العميل إذا تعذر خفض السعر؟']},
-  {name:'الرواتب',question:'كيف نحدد تكلفة العمالة لكل موقع؟',
-   fact:pay.missing?'سجلات بأسماء دون راتب في الكشف · '+num(pay.missing):'اختارا موقعا من كشف الرواتب.',
-   prompts:['انتقل عامل بين موقعين خلال الشهر. كيف نوزع تكلفته؟','ما المستند الذي يؤكد المبلغ المدفوع فعلا؟','حسبنا تكلفة العامل مرتين. أين حدث التكرار؟']},
-  {name:'سؤال آخر',question:'',fact:'',prompts:['ما المعلومة التي قد تغير رأيكما؟','تخيلا أن القرار أخفق. ما السبب الأقرب؟','ما الحل الذي يجمع أفضل ما في الرأيين؟']}
+
+ // Draft, discussion and approved output share the same revision-checked record.
+ const h=esc7,q=s=>el.querySelector(s);
+ const cats=[
+  ['issue','المشكلات','المشكلة','CircleAlert',5],
+  ['opp','الفرص','الفرصة','Sprout',5],
+  ['goal','أهداف السنة','الهدف','TrendingUp',3],
+  ['role','الأدوار والصلاحيات','المسؤولية أو الصلاحية','Users'],
+  ['plan','خطة أول 90 يوما','خطوة التنفيذ','CalendarDays'],
+  ['metric','مؤشرات النجاح','المؤشر وطريقة قياسه','ChartColumn'],
+  ['owner','قرارات تحتاج موافقة المالك','المطلوب من المالك','ClipboardCheck'],
+  ['decision','قرارات أخرى','القرار','Check']
  ];
- const figures=[
-  '<rect x="15" y="12" width="39" height="47" rx="5" fill="#fff"/><path d="M25 8h18v9H25z" fill="#b3d9bd"/><path d="m22 27 3 3 5-6m-8 15 3 3 5-6m5-9h11m-11 12h8"/><path d="M38 46h25l-4 15H42z" fill="#e8c398"/><path d="M50 46c0-12 4-18 13-19 0 9-4 12-12 12M50 45c-1-8-6-13-13-13 0 8 5 11 13 11" fill="#93c8a7"/>',
-  '<path d="M8 58h56M12 57q21-22 46 0" fill="#e5bd87"/><path d="M35 47V23M35 37Q32 14 10 16q2 22 25 21M35 30Q35 9 59 8q0 21-24 22" fill="#abd4a5"/><path d="m35 30 13-12M35 37 20 25M48 46l12-12m-8 0h8v8"/>',
-  '<path d="M37 11H15a5 5 0 0 0-5 5v21l26 25a4 4 0 0 0 6 0l20-20a4 4 0 0 0 0-6z" fill="#fffcf3"/><circle cx="22" cy="23" r="4" fill="#dfb66d"/><path d="M22 22C7 28 2 12 12 8" /><path d="M30 43q0-14 19-14 0 20-19 14" fill="#add4ba"/><path d="m28 47 12-10"/>',
-  '<rect x="10" y="12" width="43" height="47" rx="6" fill="#fff"/><path d="M10 25h43M20 18h21M19 34h6m9 0h6M19 43h6m9 0h6M19 51h6"/><circle cx="50" cy="49" r="14" fill="#f6d390"/><path d="M50 56V46m0 6q-8 0-8-8 8 0 8 8m0-3q0-8 8-8 0 8-8 8" fill="#fcf8e8"/>'
+ const meta=k=>cats.find(c=>c[0]===k)||cats.at(-1);
+ const steps=[
+  ['فهم الواقع','ما الذي يعطل العمل اليوم؟','SearchCheck',[
+    ['الربح','هل نعرف الربح الحقيقي لكل مزرعة وفرع؟','issue','أي تكلفة غائبة قد تغير النتيجة؟'],
+    ['المخزون','هل نعرف الكمية المتاحة للبيع بالمواصفات التي طلبها العميل؟','issue','اختارا آخر طلب تعذر تسليمه. أين وقع الخلل؟'],
+    ['التشغيل','ماذا يتعطل لو غاب المالك شهرا؟','issue','لماذا يتوقف هذا العمل؟ كررا «لماذا؟» حتى تصلا إلى السبب.'],
+    ['العمالة','كيف نعرف أن عدد العمال يناسب حجم العمل في كل موقع؟','issue','ما العمل الذي يتأخر في موقع ويتكرر في موقع آخر؟']
+  ]],
+  ['اكتشاف الفرص','أين نقدر نزيد الربح؟','Sprout',[
+    ['النمو','متى نبيع الشتلة ومتى ننتظر نموها لمقاس أكبر؟','opp','هل فرق سعر البيع يغطي تكلفة الرعاية والمساحة ومدة الانتظار؟'],
+    ['الأصناف','أي الأصناف نزيدها وأيها نقللها؟','opp','لو احتجنا مساحة اليوم، أي صنف نستغني عنه أولا؟'],
+    ['الربحية','أي موقع أو عميل يحقق أفضل عائد بعد التكاليف؟','opp','هل يتغير ترتيب العملاء بعد احتساب النقل والخصم والتالف؟'],
+    ['العميل','لماذا يختار العميل النسيم؟','opp','تبادلا دوري البائع والعميل. ما الذي يدفع العميل للعودة؟']
+  ]],
+  ['تصميم المستقبل','كيف نريد أن تعمل النسيم؟','Network',[
+    ['الرؤية','كيف تبدو النسيم بعد 3 سنوات؟','goal','ما الذي يجب إنجازه هذه السنة حتى نقترب من هذه الصورة؟'],
+    ['الأهداف','ما أهم أهداف السنة القادمة؟','goal','لو استطعنا تحقيق هدف واحد فقط، أي هدف سيحقق أكبر أثر؟'],
+    ['الصلاحيات','ما القرارات التي يحتاج مدير الشركة لاتخاذها دون الرجوع للمالك؟','role','من يقرر السعر والخصم والشراء؟ وأين تنتهي صلاحية كل شخص؟'],
+    ['المالك','ما الذي نحتاج موافقة المالك عليه؟','owner','ما البدائل التي سنعرضها عليه؟ وما أثر تأخر القرار؟']
+  ]],
+  ['التنفيذ','بماذا نبدأ عند العودة؟','ClipboardCheck',[
+    ['أول 90 يوما','ما الخطوة التي ستحدث فرقا ملموسا في أول 90 يوما؟','plan','ما أصغر خطوة يمكن تنفيذها فور العودة؟'],
+    ['القياس','كيف سنعرف أن التطوير نجح؟','metric','من أين نأخذ الرقم؟ من يتابعه ومتى؟'],
+    ['التحقق','أي افتراض قد يغير قرارنا إذا ثبت خطؤه؟','verify','ما السجل أو التجربة التي تكفي لحسمه؟'],
+    ['المخاطر','لو فشل التطوير بعد سنة، ما السبب الأقرب؟','plan','ما التصرف المبكر الذي يمنع هذا السبب؟']
+  ]]
  ];
- const drawing=i=>`<svg class="w8-art" viewBox="0 0 72 72" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${figures[i]}</svg>`;
- el.innerHTML=`<section class="panel w8-board"><div class="d7-line"><h2>اختارا سؤالا</h2>
-  <button class="d7-text" data-quick>${glyph('ClipboardCheck')}تسجيل قرار مباشر</button></div>
-  <div id="w8Resume"></div>
-  <div class="w7-choices w8-topics">${prompts.slice(0,4).map((p,i)=>`<button type="button" data-topic="${i}"><span class="w8-artbox">${drawing(i)}</span><strong>${p.name}</strong><span>${p.question}</span>${ic('arr')}</button>`).join('')}</div>
-  <button data-topic="4" class="w8-new"><span aria-hidden="true">+</span> سؤال آخر</button></section>
- <section class="panel w7-saved"><div class="d7-line"><h2>قرارات الورشة</h2><button id="copy7" class="d7-text">${glyph('ClipboardList')}نسخ الملخص</button></div>
- <div id="workRows"></div><p role="status" id="workState"></p><textarea id="summary7" readonly hidden aria-label="ملخص القرارات"></textarea></section>`;
- const ordered=()=>[...d.work].sort((a,b)=>Number(a.done)-Number(b.done)||a.created.localeCompare(b.created));
- const label=r=>r.trial?'تجربة':'قرار';
- const result=r=>(r.trial?'معيار الحسم · ':'أول خطوة · ')+r.action+(r.trial&&r.done&&r.outcome?'\nالقرار بعد التجربة · '+r.outcome:'');
- const update=()=>{
-  $('#copy7').hidden=!d.work.length;
-  $('#summary7').hidden=true;$('#workState').textContent='';
-  $('#workRows').innerHTML=ordered().map(r=>`<article class="w7-row${r.done?' done':''}">
-   <button class="w7-tick" aria-label="${r.done?'إعادة فتح':r.trial?'تسجيل نتيجة التجربة':'إنجاز'} · ${h(r.decision)}" aria-pressed="${r.done}" data-finish="${h(r.id)}">${glyph('Check')}</button>
-   <button class="w7-content" data-edit="${h(r.id)}"><small>${r.trial?'<b class="w8-test">تجربة</b> ':''}${h(r.topic)}</small><strong>${h(r.decision)}</strong><span>${h(result(r))}</span>
-   <small>${h(r.person)}${r.date?' · '+bi(h(r.date)):''}${r.done?' · تم الإنجاز':''}</small></button>
-   <button class="d7-text" data-edit="${h(r.id)}">تعديل</button></article>`).join('')||'<p class="d7-empty">لا توجد قرارات بعد.</p>';
- };
- const commit=async row=>{
-  const saved=await decision7(d,row);if(!active())return;
-  d.work=[...d.work.filter(r=>r.id!==saved.id),saved];update();$('#workState').textContent='تم الحفظ.';
- };
- const drafts=d.ideas8??=new Map();
- function resume(){
-  if(!active())return;
-  $('#w8Resume').innerHTML=Array.from(drafts,([key,draft])=>`<div class="w8-resume"><button data-resume="${h(key)}">${glyph('RotateCcw')}متابعة · ${h(draft.topic||'قرار جديد')}</button><button data-discard="${h(key)}" aria-label="إلغاء المسودة">×</button></div>`).join('');
- }
- function begin(key,record){
-  const index=Number(key),prompt=prompts[index]||prompts[4],editing=!!record;
-  const x=drafts.get(key)||{stage:editing||key==='quick'?3:0,topic:record?.topic||prompt.question,ideas:record?.ideas?.slice()||['',''],challenge:0,
-   origin:record?.rev||0,outcome:record?.outcome||'',trial:!!record?.trial,decision:record?.decision||'',action:record?.action||'',person:record?.person||'',date:record?.date||'',selected:-1};
-  if(editing&&x.origin!==record.rev){
-   if(!confirm('تغير القرار منذ فتح المسودة. تجاهل المسودة وعرض النسخة المحفوظة؟'))return;
-   drafts.delete(key);resume();begin(key,record);return;
+ const kinds={decision:'قرار',task:'مهمة',verify:'معلومة للتحقق',trial:'تجربة'};
+ const typeOf=r=>r.trial?'trial':r.mode||'decision';
+ const category=r=>r.cat||(r.trial?'plan':'decision');
+ const allOut=()=>d.work.filter(r=>!r.archived&&(!r.kind||r.kind==='output12')&&r.decision);
+ const parked=()=>d.work.filter(r=>r.kind==='park12'&&!r.archived);
+ const tone=r=>r.impact==='عال'&&r.effort==='منخفض';
+ const ordered=arr=>arr.slice().sort((a,b)=>Number(!!b.star)-Number(!!a.star)||Number(tone(b))-Number(tone(a))||Number(!!a.done)-Number(!!b.done)||(a.created||'').localeCompare(b.created||''));
+ const show=r=>[r.person,r.date].filter(Boolean).join(' · ');
+ const nextText=r=>r.action?(r.trial?'معيار الحسم · ':typeOf(r)==='verify'?'مصدر التحقق · ':category(r)==='goal'?'معيار النجاح · ':category(r)==='metric'?'مصدر القياس · ':'أول خطوة · ')+r.action:'';
+ const doneText=r=>r.outcome?'النتيجة · '+r.outcome:'';
+ const rankText=r=>r.impact&&r.effort?'الأثر '+r.impact+' · الجهد '+r.effort:'';
+ const fresh=()=>({id:uid7(),rev:0,created:new Date().toISOString(),done:false});
+ const ui=d.room12??={step:0,panel:'ask',filter:'',scratch:new Map()};
+ const scratch=ui.scratch;
+ const button=(t,attr,cls='d7-text')=>`<button type="button" class="${cls}" ${attr}>${t}</button>`;
+ const parkBtn=()=>button(glyph('Layers3')+'تأجيل فكرة','data-park12','w12-defer');
+ const iconStar=on=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" fill="${on?'currentColor':'none'}" stroke-linejoin="round"><path d="m12 2 3.2 6.5 7.2 1-5.2 5.1 1.2 7.1-6.4-3.4-6.4 3.4 1.2-7.1-5.2-5.1 7.2-1z"/></svg>`;
+ const pick=(id,what)=>button('تعديل','data-'+what+'="'+h(id)+'"','w12-pick');
+ const options=(list,value)=>list.map(([k,n])=>`<option value="${h(k)}" ${k===value?'selected':''}>${h(n)}</option>`).join('');
+ const labelOf=r=>r.mode==='verify'||r.trial||r.mode==='task'?kinds[typeOf(r)]:meta(category(r))[2];
+ const summary=()=>{
+  const lines=['مخرجات ورشة مشاتل النسيم'];
+  for(const [id,title] of cats){
+   const rows=ordered(allOut().filter(r=>category(r)===id));
+   if(!rows.length)continue;
+   lines.push('',title);
+   rows.forEach((r,i)=>{
+    const kind=typeOf(r)!=='decision'&&!(r.mode==='task'&&id==='plan')?kinds[typeOf(r)]+' · ':'';
+    lines.push((i+1)+'. '+(r.star?'★ ':'')+kind+r.decision+(r.done?' ✓':''));
+    lines.push(...[rankText(r),nextText(r),show(r),doneText(r)].filter(Boolean));
+   });
   }
-  const guided=!editing&&key!=='quick';
-  const title=editing?'تعديل '+(x.trial?'التجربة':'القرار'):guided?prompt.name:'تسجيل قرار';
-  const modal=modal7(ctx,title,'<div id="w8Body"></div>','w8-modal');
-  const body=modal.querySelector('#w8Body'),exit=modal.querySelector('.d7-close');
-  let busy=false,saved=false;
-  modal.oncancel=e=>{if(busy)e.preventDefault()};
-  const stash=()=>{
-   if(saved||!active())return;
-   const dirty=editing?['topic','decision','action','person','date','outcome'].some(k=>x[k]!==String(record[k]||'')):
-    x.ideas.some(v=>v.trim())||x.decision||x.action||x.person||x.date||x.topic!==prompt.question;
-   if(dirty)drafts.set(key,x);else drafts.delete(key);
+  if(parked().length)lines.push('','الأفكار المؤجلة',...parked().map((r,i)=>(i+1)+'. '+r.topic));
+  return lines.join('\n');
+ };
+ const refresh=async row=>{
+  const v=await decision7(d,row);
+  if(d.alive)d.work=[...d.work.filter(r=>r.id!==v.id),v];
+  return v;
+ };
+ const resumeItems=()=>{
+  const list=new Map(d.work.filter(r=>r.kind==='draft12'&&!r.archived).map(r=>[r.id,r]));
+  for(const [id,r] of scratch)if(!r.edit&&!r.revisit)list.set(id,r);
+  return Array.from(list.values());
+ };
+
+
+ function questionPane(){
+  const [,headline,,prompts]=steps[ui.step];
+  const drafts=resumeItems(),answers=allOut();
+  return `<section class="panel w12-session">
+   <div class="w12-phases" aria-label="مراحل الورشة">${steps.map(([s,,,qs],i)=>{
+    const n=qs.filter((q,j)=>answers.some(r=>r.key===i+'-'+j)).length;
+    return `<button type="button" data-step12="${i}" aria-pressed="${ui.step===i}"><span><b>${i+1}</b>${glyph(steps[i][2])}</span><strong>${s}</strong><i style="--value:${n/qs.length*100}%" aria-hidden="true"></i></button>`
+   }).join('')}</div>
+   ${drafts.length?`<div class="w12-drafts">${drafts.map(x=>`<div>${button(glyph('RotateCcw')+'متابعة · '+h(x.topic||'سؤال جديد'),'data-resume12="'+x.id+'"')}${button('×','data-discard12="'+x.id+'" aria-label="إزالة المسودة"')}</div>`).join('')}</div>`:''}
+   <div class="w12-row w12-title"><h2>${headline}</h2>${button('+ سؤال','data-custom12')}</div>
+   <div class="w7-choices w12-questions">${prompts.map(([t,text,cat],i)=>{
+    const key=ui.step+'-'+i;
+    const matched=answers.filter(r=>r.key===key);
+    const draft=drafts.some(r=>r.key===key);
+    return `<button type="button" data-q12="${i}" class="${matched.length?'answered':''}"><span><small>${t}</small>${draft?'<small>متابعة</small>':matched.length?'<small>'+glyph('Check')+' '+num(matched.length)+'</small>':ic('arr')}</span><strong>${text}</strong></button>`
+   }).join('')}</div>
+   <div class="w12-row w12-foot">${button(glyph('ClipboardCheck')+'تسجيل مخرج مباشر','data-quick12')}
+   ${ui.step<3?button(steps[ui.step+1][0]+' '+ic('arr'),'data-advance12','d7-primary'):button('عرض المخرجات '+ic('arr'),'data-show12="out"','d7-primary')}</div>
+  </section>`;
+ }
+ function outputRow(r){
+  const id=r.id,executable=!!(r.person||r.date||r.action||r.done||r.trial);
+  return `<article class="w12-result ${r.done?'w12-done':''}">
+    <div class="w12-row"><small>${h(labelOf(r))}${r.done?' · منجز':''}${tone(r)?' · أثر عال وجهد منخفض':''}</small>
+    <div class="w12-controls">
+    ${button(iconStar(r.star),'aria-label="أولوية" title="أولوية" aria-pressed="'+!!r.star+'" data-star12="'+id+'"','w12-star')}
+    ${pick(id,'edit12')}</div></div>
+    <strong>${h(r.decision)}</strong>
+    ${[nextText(r),doneText(r),rankText(r)].filter(Boolean).map(v=>'<p>'+h(v)+'</p>').join('')}
+    <div class="w12-row"><small>${h(show(r))}</small>${executable?button(glyph('Check')+(r.done?'إعادة فتح':typeOf(r)==='trial'||typeOf(r)==='verify'?'تسجيل النتيجة':'تم الإنجاز'),'data-finish12="'+id+'"'):''}</div>
+   </article>`;
+ }
+ function outputPane(){
+  const list=allOut(),n=list.length;
+  return `<section class="panel w12-outputs">
+   <div class="w12-row"><h2>المخرجات المشتركة</h2>${button('+ إضافة','data-quick12')}</div>
+   <div class="w12-limits">${cats.slice(0,3).map(([id,s,,,total])=>{
+    const m=list.filter(r=>category(r)===id).length;
+    return `<button type="button" data-filter12="${id}" aria-pressed="${ui.filter===id}"><small>${h(s)}</small><bdi dir="ltr">${num(m)} / ${total}</bdi><i style="--value:${Math.min(100,m/total*100)}%"></i></button>`;
+   }).join('')}</div>
+   <div class="w12-row w12-export"><select id="w12Filter" aria-label="تصفية المخرجات">${options([['','كل المخرجات'],...cats,['due','مهام المتابعة'],['priority','الأولويات']],ui.filter)}</select>
+   ${button(glyph('ClipboardList')+'نسخ الملخص','id="copy7" '+(!n&&!parked().length?'disabled':''))}${button(glyph('FileChartColumn')+'طباعة','data-print12 '+(!n&&!parked().length?'disabled':''))}</div>
+   <textarea id="summary7" readonly aria-label="ملخص الورشة" hidden></textarea>
+   <div id="workRows">${cats.map(([id,s,i,icon])=>{
+    const subset=ordered(list.filter(r=>category(r)===id&&(!ui.filter||ui.filter===id||ui.filter==='priority'&&r.star||ui.filter==='due'&&!r.done&&(r.person||r.date||r.action))));
+    return subset.length?`<section class="w12-group"><h3>${glyph(icon)}${s}<bdi>${num(subset.length)}</bdi></h3><div>${subset.map(outputRow).join('')}</div></section>`:'';
+   }).join('')}</div></section>`;
+ }
+ function parkingPane(){
+  const past=d.work.filter(r=>r.archived&&r.kind==='park12');
+  const item=r=>`<article class="w12-note"><strong>${h(r.topic)}</strong><div class="w12-actions">
+    ${r.archived?button('استعادة','data-archive12="'+r.id+'"'):button(glyph('Users')+'مناقشة','data-revisit12="'+r.id+'"','w8-pick')+button('تحويل إلى مخرج','data-convert12="'+r.id+'"')+pick(r.id,'noteedit12')+button('أرشفة','data-archive12="'+r.id+'"')}</div></article>`;
+  return `<section class="panel w12-parking"><div class="w12-row"><h2>الأفكار المؤجلة</h2>${button('+ فكرة','data-park12','d7-primary')}</div>
+  ${parked().map(item).join('')||'<p class="w12-empty">أي فكرة تؤجلونها أثناء النقاش تظهر هنا.</p>'}
+  ${past.length?'<details class="w12-archive"><summary>المؤرشفة · '+past.length+'</summary>'+past.map(item).join('')+'</details>':''}</section>`;
+ }
+ el.innerHTML='<div id="w12"></div><div id="w12Print"></div>';
+ const room=q('#w12');
+ function renderRoom(message=''){
+  if(!active())return;
+  const n=allOut().length,p=parked().length;
+  room.innerHTML=`<div class="w12-header"><div class="w12-row">
+    <div class="w12-team">${glyph('Users')}${names.map(h).join(' و')}</div>${parkBtn()}</div>
+    <h2>كيف ننمي أرباح النسيم ونقلل اعتماد التشغيل على المالك؟</h2></div>
+   <div class="w12-nav" role="group" aria-label="أقسام الورشة">
+   ${[['ask','النقاش',null],['out','المخرجات',n],['park','الأفكار المؤجلة',p]].map(([k,t,c])=>button(t+(c!=null?' <bdi>'+num(c)+'</bdi>':''),'data-panel12="'+k+'" aria-pressed="'+(ui.panel===k)+'"','w12-tab')).join('')}</div>
+   <div id="workState" role="status">${h(message)}</div>
+   ${ui.panel==='ask'?questionPane():ui.panel==='out'?outputPane():parkingPane()}`;
+  if(ui.panel==='out'){
+   const rows=q('#workRows');
+   if(!rows.children.length)rows.innerHTML='<p class="w12-empty">'+(ui.filter?'لا توجد مخرجات مطابقة.':'اختارا سؤالا أو أضيفا مخرجا مباشرا.')+'</p>';
+   q('#w12Filter').onchange=e=>{ui.filter=e.target.value;renderRoom()};
+  }
+ }
+ function tab(panel,message=''){
+  ui.panel=panel;ui.filter='';renderRoom(message);
+ }
+ function park(record=null){
+  const box=modal7(ctx,record?'تعديل الفكرة':'تأجيل فكرة',`<form class="d7-form w8-form">
+   <label>الفكرة<textarea required name="note" maxlength="500" rows="3" placeholder="اكتبها باختصار" autofocus>${h(record?.topic||'')}</textarea></label>
+   <span role="status"></span><button type="submit" class="d7-primary">${record?'حفظ التعديل':'حفظ الفكرة'}</button></form>`);
+  box.id='park12';
+  const form=box.querySelector('form');
+  form.onsubmit=async e=>{
+   e.preventDefault();
+   const topic=form.elements.namedItem('note').value.trim();
+   if(!topic)return;
+   await busyForm(box,async()=>{
+    await refresh({...(record||fresh()),kind:'park12',topic});
+    if(!active())return;
+    if(record)scratch.delete(record.id);
+    box.close();renderRoom('حفظت الفكرة في القائمة المؤجلة.');
+    const msg=q('.w12-dialog[open] [role=status]');if(msg)msg.textContent='حفظت الفكرة المؤجلة.';
+   });
   };
-  modal.addEventListener('close',()=>{stash();resume()},{once:true});
-  const progress=()=>!guided?'':`<div class="w8-steps">${['الرأيان','المناقشة','القرار'].map((v,i)=>`<span ${i===Math.max(0,x.stage-1)?'aria-current="step"':''} class="${i<Math.max(0,x.stage-1)?'past':''}">${glyph(['Users','SearchCheck','ClipboardCheck'][i])}${v}</span>`).join('')}</div>`;
-  const topic=()=>`<div class="w8-q"><strong>${h(x.topic)}</strong>${prompt.fact&&x.stage<2?`<small>${h(prompt.fact)}</small>`:''}</div>`;
-  const field=(v,k,n)=>`<label>${v}<input type="text" name="${k}" value="${h(x[k])}" required maxlength="${n}"></label>`;
-  const text=(v,k,n,value,placeholder='')=>`<label>${v}<textarea rows="2" name="${k}" required maxlength="${n}" placeholder="${h(placeholder)}">${h(value)}</textarea></label>`;
-  const btn=(s,attr='',cl='d7-primary')=>`<button type="button" class="${cl}" ${attr}>${s}</button>`;
-  const opinions=(choose=false)=>`<div class="w8-ideas">${names.map((name,i)=>`<div><strong>${h(name)}</strong><p>${h(x.ideas[i])}</p>${choose?btn('اختيار هذا الرأي','data-pick="'+i+'"','w8-pick'):''}</div>`).join('')}</div>`;
-  const main=s=>`<button type="submit" class="d7-primary">${s}</button>`;
+ }
+ async function busyForm(box,fn){
+  if(box.dataset.busy)return;
+  box.dataset.busy='1';
+  const controls=Array.from(box.querySelectorAll('input,textarea,select,button')).filter(e=>!e.disabled);
+  const status=box.querySelector('form [role=status]');
+  if(status)status.textContent='جار الحفظ…';
+  box.oncancel=e=>{if(box.dataset.busy)e.preventDefault()};
+  controls.forEach(c=>c.disabled=true);
+  try{await fn()}
+  catch(e){if(active()&&status)status.textContent=error7(e)}
+  finally{delete box.dataset.busy;controls.forEach(c=>c.disabled=false)}
+ }
+
+
+ function openDiscussion(record=null,index=null,route='ask'){
+  const question=index==null?null:steps[ui.step][3][index],id=record?.id;
+  const edit=route==='edit',revisit=route==='revisit'||route==='convert';
+  const entry=record||fresh(),direct=edit||route==='quick'||route==='convert';
+  let defaults=question?.[2]||['issue','opp','goal','plan'][ui.step];
+  if(route==='quick')defaults=cats.find(c=>c[0]===ui.filter)?.[0]||(ui.panel==='ask'?defaults:'decision');
+  if(revisit)defaults='decision';
+  const cameFrom=record?.kind==='draft12'||(route==='revisit'&&[1,2].includes(record?.stage));
+  if(revisit&&scratch.has(id)&&scratch.get(id).direct!==direct)scratch.delete(id);
+  const x=scratch.get(id)||{
+   ...entry,edit,revisit,direct,custom:route==='custom',stage:direct?3:cameFrom?record.stage:0,
+   key:record?.key||(index==null?'':ui.step+'-'+index),topic:record?.topic||question?.[1]||'',
+   ideas:entry.ideas?.slice()||['',''],first:entry.first||0,challenge:0,selected:-1,
+   mode:edit||cameFrom?typeOf(entry):defaults==='plan'?'task':defaults==='verify'?'verify':'decision',
+   cat:edit||cameFrom?category(entry):defaults==='verify'?'plan':defaults,
+   decision:entry.decision||(route==='convert'?entry.topic:''),action:entry.action||'',person:entry.person||'',date:entry.date||'',
+   impact:entry.impact||'',effort:entry.effort||'',outcome:entry.outcome||''
+  };
+  if(x.rev!==(record?.rev??0)&&record){scratch.delete(id);openDiscussion(record,index,route);return}
+  const [pi,qi]=x.key.split('-').map(Number);
+  const specific=steps[pi]?.[3]?.[qi];
+  const questions=[
+   specific?.[3]||'ما الذي قد يغير رأيكما؟',
+   'ما الذي نعرفه من السجلات؟ وما الذي ما زلنا نفترضه؟',
+   'لو فشل هذا القرار بعد سنة، ما السبب الأقرب؟',
+   'ما السبب؟ كررا «لماذا؟» حتى تصلا إلى سبب يمكن معالجته.',
+   'أي حل يحقق أثرا أكبر بجهد أقل؟'
+  ];
+  const box=modal7(ctx,edit?'تعديل المخرج':revisit?'فكرة مؤجلة':x.direct?'مخرج مباشر':specific?.[0]||'نقاش الورشة','<div class="w12-body"></div>','w12-dialog');
+  const area=box.querySelector('.w12-body');
+  let saved=false,changed=false;
+  const stash=()=>{
+   if(!saved&&active()&&(changed||x.kind==='draft12'))scratch.set(x.id,x);
+  };
+  box.addEventListener('close',()=>{if(!saved&&active()){stash();renderRoom()}},{once:true});
+  const opinion=(choose=false)=>`<div class="w8-ideas">${x.ideas.map((v,j)=>`<div><strong>${h(names[j])}</strong><p>${h(v)}</p>${choose?button('اعتماد الصياغة','data-pick="'+j+'"','w8-pick'):''}</div>`).join('')}</div>`;
+  const text=(t,k,n,placeholder='',rows=2)=>`<label>${t}<textarea name="${k}" required maxlength="${n}" rows="${rows}" placeholder="${h(placeholder)}">${h(x[k])}</textarea></label>`;
+  const input=(t,k,n,required=false,placeholder='')=>`<label>${t}<input name="${k}" type="text" maxlength="${n}" value="${h(x[k])}" placeholder="${h(placeholder)}" ${required?'required':''}></label>`;
+  const main=t=>`<button id="w12Next" class="d7-primary" type="submit">${t}</button>`;
+  const header=()=>`<div class="w12-row w12-top">${x.direct?'<span>المخرجات</span>':'<span>'+['الرأي الأول','الرأي الثاني','النقاش','المخرج'][x.stage]+'</span>'}${parkBtn()}</div>`;
+  const baseFields=()=>({id:x.id,rev:x.rev,created:x.created,topic:x.topic.trim()||meta(x.cat)[2],first:x.first,key:x.key,mode:x.mode,cat:x.cat,ideas:x.ideas.map(t=>t.trim())});
+  const prompt=()=>x.topic?`<div class="w8-q"><strong>${h(x.topic)}</strong></div>`:'';
+  const choice=(label,k,opts)=>`<label>${label}<select name="${k}">${options(opts,x[k])}</select></label>`;
+  function finalize(){
+   const isPlan=x.cat==='plan',task=['task','verify','trial'].includes(x.mode),verify=x.mode==='verify',trial=x.mode==='trial';
+   const describe=verify?'ما المعلومة التي نحتاج للتحقق منها؟':trial?'ما الذي سنجربه؟':meta(x.cat)[2];
+   const range=[['','اختياري'],['عال','عال'],['متوسط','متوسط'],['منخفض','منخفض']];
+   const hasPeople=task||x.cat==='role'||x.cat==='metric'||x.cat==='goal'||x.action||x.person||x.date;
+   const people=`<div class="w8-assignee"><label for="w12Person">المسؤول</label>${names.map((n,j)=>button(h(n),'data-person="'+j+'" aria-pressed="'+(x.person===n)+'"','w8-pick')).join('')}</div>
+     <div class="w12-two"><input id="w12Person" name="person" placeholder="الاسم" maxlength="65" value="${h(x.person)}" ${task?'required':''}><label>${verify||trial?'المراجعة':'الموعد'}<input name="date" type="date" dir="ltr" value="${h(x.date)}" ${task?'required':''}></label></div>`;
+   const next=input(verify?'مصدر التحقق':trial?'ما النتيجة التي تحسم القرار؟':x.cat==='goal'?'معيار النجاح':x.cat==='metric'?'مصدر القياس':'أول خطوة','action',250,trial);
+   const modeOptions=[['task','مهمة'],['verify','تحقق'],['trial','تجربة']];
+   const showLegacy=x.edit&&x.cat==='decision';
+   return `${showLegacy?input('الموضوع','topic',500):prompt()}
+    ${x.ideas.every(v=>v.trim())?`<details class="w8-fold"><summary>الرأيان</summary>${opinion()}</details>`:''}
+    ${choice('يصنف ضمن','cat',cats)}
+    ${isPlan?`<div class="w12-types">${modeOptions.map(([key,t])=>button(t,'data-mode12="'+key+'" aria-pressed="'+(x.mode===key)+'"','w8-pick')).join('')}</div>`:''}
+    ${text(describe,'decision',600,'الصياغة المتفق عليها',3)}
+    ${x.cat==='opp'?`<div class="w12-two">${choice('الأثر','impact',range)}${choice('الجهد','effort',range)}</div>`:''}
+    ${hasPeople?`${task&&!trial&&!verify&&!x.action?'':next}${people}`:`<details class="w8-fold"><summary>إضافة خطوة ومسؤول وموعد</summary><div class="w12-optional">${next}${people}</div></details>`}
+    ${x.done&&(trial||verify||x.outcome)?text('النتيجة','outcome',450):''}
+    ${main(glyph('Check')+'حفظ المخرج')}
+    ${!x.direct?button('العودة للنقاش','data-back'):''}`;
+  }
   function draw(){
-   const stage=x.stage,trial=x.trial;
-   let ui='';
+   const stage=x.stage,author=stage===0?x.first:1-x.first;
+   let body='';
    if(stage<2){
-    ui=(stage===0&&index===4?field('ما السؤال الذي تريدان حسمه؟','topic',150):topic())+
-     text(names[stage]+'، ما اقتراحك؟','idea',350,x.ideas[stage],'اكتب فكرتك والسبب')+
-     (stage===0?main('إخفاء رأيي وتمرير الجهاز إلى '+h(names[1])):main('عرض الرأيين معا'))+
-     (stage===0?btn('متفقان؟ سجلا القرار','data-skip','d7-text'):'');
+    body=(stage===0&&x.custom?input('السؤال','topic',250,true):prompt())+
+    `<div class="w12-row"><strong>${h(names[author])}، ما رأيك؟</strong>${stage===0&&!x.ideas.some(v=>v.trim())?button('يبدأ '+h(names[1-author]),'data-swap12'):''}</div>
+    <textarea aria-label="رأي ${h(names[author])}" name="idea" autocomplete="off" rows="4" maxlength="650" required placeholder="اكتب رأيك والسبب">${h(x.ideas[author])}</textarea>`+
+    main(stage===0?'إخفاء رأيي وتمرير الجهاز إلى '+h(names[1-author]):'عرض الرأيين معا')+
+    (stage===0?button('متفقان؟ سجلا المخرج مباشرة','data-skip'):'');
    }else if(stage===2){
-    ui=topic()+opinions(true)+`<div class="w8-prompt"><div><strong>اختبرا الفكرة</strong>${btn(glyph('RotateCcw')+'سؤال آخر','data-change','d7-text')}</div><p aria-live="polite">${h(prompt.prompts[x.challenge])}</p></div>`+
-     `<div class="w8-pair">${btn('صياغة مشتركة','data-joint')}${btn('نجرب أولا','data-trial','w8-pick')}</div>`;
-   }else{
-    ui=(editing||!guided?field('الموضوع','topic',150):topic())+
-     (x.ideas.every(v=>v.trim())?`<details class="w8-fold"><summary>الرأيان</summary>${opinions()}</details>`:'')+
-     text(trial?'ما الذي سنجربه؟':'ماذا قررنا؟','decision',450,x.decision)+
-     field(trial?'ما النتيجة التي تحسم القرار؟':'أول خطوة','action',250)+
-     (trial&&record?.done?text('القرار بعد التجربة','outcome',350,x.outcome):'')+
-     `<div class="w8-assignee"><label for="w8Person">المسؤول</label>${names.map((name,i)=>btn(h(name),'data-person="'+i+'" aria-pressed="'+(x.person===name)+'"','w8-pick')).join('')}</div>
-     <div class="d7-pair"><label><input id="w8Person" name="person" type="text" placeholder="الاسم" required maxlength="65" value="${h(x.person)}"></label>
-      <label>${trial?'المراجعة':'الموعد'}<input name="date" type="date" required dir="ltr" value="${h(x.date)}"></label></div>`+
-     main(glyph('Check')+(trial?'حفظ التجربة':'حفظ القرار'))+
-     (guided?btn(x.ideas.every(v=>v.trim())?'العودة للمناقشة':'العودة للسؤال','data-back','d7-text'):'');
-   }
-   body.innerHTML=progress()+`<form class="d7-form w8-form" autocomplete="off">${ui}<span role="status"></span></form>`;
-   modal.scrollTop=0;
-   const form=body.querySelector('form'),status=form.querySelector('[role=status]');
-   const sync=()=>{
-    for(const [k,v] of new FormData(form)){
-     if(k==='idea')x.ideas[stage]=v;else x[k]=v;
+    body=prompt()+opinion(true)+`<div class="w8-prompt"><div><strong>اختبرا الفكرة</strong>${button(glyph('RotateCcw')+'سؤال آخر','data-change')}</div>
+     <p aria-live="polite">${h(questions[x.challenge])}</p></div>
+     ${button('صياغة مشتركة','data-joint','d7-primary')}
+     <div class="w8-pair">${button('نحتاج التحقق','data-verify','w8-pick')}${button('نجرب أولا','data-trial','w8-pick')}</div>`;
+   }else body=finalize();
+   area.innerHTML=`<form class="d7-form w8-form" autocomplete="off">${header()}${body}<span role="status"></span></form>`;
+   box.scrollTop=0;
+   const form=area.querySelector('form'),msg=form.querySelector('[role=status]');
+   function sync(){
+    for(const [key,v] of new FormData(form)){
+     if(key==='idea')x.ideas[author]=v;else x[key]=v;
     }
     for(const b of form.querySelectorAll('[data-person]'))b.setAttribute('aria-pressed',String(names[+b.dataset.person]===x.person));
-    stash();
+    const swap=form.querySelector('[data-swap12]');if(swap)swap.hidden=!!x.ideas[author].trim();
+    changed=true;stash();
+   }
+   form.oninput=sync;
+   form.onchange=e=>{
+    sync();
+    if(e.target.name==='cat'){x.mode=x.cat==='plan'?'task':'decision';draw()}
    };
-   form.oninput=sync;form.onchange=sync;
-   const next=n=>{x.stage=n;stash();draw()};
-   const showFinal=(trial,id=-1)=>{
-    if(x.trial!==trial){x.action='';x.decision=''}
-    if(id>=0)x.decision=x.ideas[id].trim();
-    else if(x.selected>=0&&x.decision===x.ideas[x.selected].trim())x.decision='';
-    x.selected=id;x.trial=trial;next(3);
-   };
+   const next=n=>{x.stage=n;changed=true;stash();draw()};
    form.onclick=e=>{
-    const b=e.target.closest('button[type=button]');if(!b||busy)return;
-    const a=b.dataset;
-    if(a.skip!=null){
-     if(!x.topic.trim()){status.textContent='اكتبا السؤال.';return}
-     showFinal(false);
-    }else if(a.change!=null){
-     x.challenge=(x.challenge+1)%prompt.prompts.length;
-     form.querySelector('.w8-prompt p').textContent=prompt.prompts[x.challenge];
-    }else if(a.pick!=null)showFinal(false,+a.pick);
-    else if(a.joint!=null)showFinal(false);
-    else if(a.trial!=null)showFinal(true);
-    else if(a.back!=null)next(x.ideas.every(v=>v.trim())?2:0);
-    else if(a.person!=null){form.elements.namedItem('person').value=names[+a.person];sync()}
+    const target=e.target.closest('button[type=button]');if(!target||box.dataset.busy)return;
+    const a=target.dataset;
+    if(a.park12!=null){park();return}
+    if(a.swap12!=null){x.first=1-x.first;draw();return}
+    sync();
+    if(a.person!=null){form.elements.namedItem('person').value=names[+a.person];sync();return}
+    if(a.mode12){x.mode=a.mode12;draw();return}
+    if(a.back!=null){next(x.ideas.every(v=>v.trim())?2:0);return}
+    if(a.change!=null){x.challenge=(x.challenge+1)%questions.length;form.querySelector('.w8-prompt p').textContent=questions[x.challenge];return}
+    if(a.skip!=null&&x.custom&&!x.topic.trim()){msg.textContent='اكتب السؤال.';return}
+    if(a.verify!=null||a.trial!=null){x.cat='plan';x.mode=a.trial!=null?'trial':'verify'}
+    if(a.pick!=null)x.decision=x.ideas[+a.pick].trim();
+    else if(x.selected>=0&&x.decision===x.ideas[x.selected].trim())x.decision='';
+    x.selected=a.pick!=null?+a.pick:-1;
+    next(3);
    };
    form.onsubmit=async e=>{
-    e.preventDefault();if(busy||!active())return;
+    e.preventDefault();if(box.dataset.busy||stage===2||!active())return;
     sync();x.topic=x.topic.trim();
     if(stage<2){
-     if(!x.topic||!x.ideas[stage].trim()){status.textContent='أكمل السؤال والرأي.';return}
-     next(stage+1);return;
+     if(!x.topic||!x.ideas[author].trim()){msg.textContent='أكمل السؤال والرأي.';return}
+     await busyForm(box,async()=>{
+      const item=await refresh({...baseFields(),kind:x.revisit?'park12':'draft12',stage:stage+1});
+      if(!active())return;
+      x.rev=item.rev;x.kind=item.kind;next(stage+1);
+     });
+     return;
     }
-    if(stage!==3)return;
-    const item={...(record||{id:uid7(),rev:0,done:false,created:new Date().toISOString()}),topic:x.topic,trial:x.trial};
-    for(const k of ['decision','action','person','date'])item[k]=x[k].trim();
-    if(!item.topic||!item.decision||!item.action||!item.person||!item.date){status.textContent='أكمل الحقول.';return}
-    if(record?.trial&&record.done){item.outcome=x.outcome.trim();if(!item.outcome){status.textContent='أدخل نتيجة التجربة.';return}}
-    if(x.ideas.every(v=>v.trim()))item.ideas=x.ideas.map(v=>v.trim());
-    busy=true;exit.disabled=true;status.textContent='جار الحفظ…';
-    for(const f of form.elements)f.disabled=true;
-    try{await commit(item);saved=true;drafts.delete(key);if(active()){modal.close();resume()}}
-    catch(err){if(!active())return;busy=false;exit.disabled=false;for(const f of form.elements)f.disabled=false;status.textContent=error7(err)}
+    if(!x.decision.trim()){msg.textContent='اكتب المخرج.';return}
+    if((['trial','task','verify'].includes(x.mode)&&(!x.person.trim()||!day11(x.date)))||(x.mode==='trial'&&!x.action.trim())){
+      msg.textContent='أكمل بيانات المتابعة.';return
+    }
+    const v={...baseFields(),kind:'output12',decision:x.decision.trim(),action:x.action.trim(),person:x.person.trim(),date:x.date,
+     trial:x.mode==='trial',outcome:x.outcome.trim(),done:!!x.done,star:!!x.star,impact:x.cat==='opp'?x.impact:'',effort:x.cat==='opp'?x.effort:''};
+    if(!v.ideas.every(Boolean))v.ideas=['',''];
+    await busyForm(box,async()=>{
+     await refresh(v);saved=true;scratch.delete(x.id);
+     if(!active())return;
+     box.close();
+     if(edit||revisit||ui.panel==='out')tab('out','حفظ المخرج.');
+     else renderRoom('حفظ المخرج.');
+    });
    };
   }
   draw();
  }
 
 
- const resumeKey=key=>{
-  const r=d.work.find(r=>r.id===key);
-  if(r||key==='quick'||/^[0-4]$/.test(key))begin(key,r);
+ function finish(r){
+  const box=modal7(ctx,'تسجيل النتيجة',`<form class="d7-form w8-form"><strong>${h(r.decision)}</strong>
+   <p>${h(nextText(r))}</p><label>النتيجة والقرار<textarea name="outcome" required rows="3" maxlength="450">${h(r.outcome||'')}</textarea></label>
+   <button type="submit" class="d7-primary">حفظ النتيجة</button><span role="status"></span></form>`);
+  box.querySelector('form').onsubmit=e=>{
+   e.preventDefault();const outcome=formValue7(e.target,'outcome');if(!outcome)return;
+   busyForm(box,async()=>{await refresh({...r,done:true,outcome});box.close();renderRoom('حفظت النتيجة.')});
+  };
+ }
+ const get=id=>d.work.find(v=>v.id===id);
+ const resume=r=>openDiscussion(get(r.id)||r);
+ const printSummary=()=>{
+  if(!active())return;
+  q('#w12Print').innerHTML=`<h1>مخرجات ورشة مشاتل النسيم</h1>${summary().split('\n\n').slice(1).map(block=>{
+   const [header,...lines]=block.split('\n');
+   return '<section><h2>'+h(header)+'</h2>'+lines.map(line=>/^\d+\. /.test(line)?'<p><b>'+h(line)+'</b></p>':'<p>'+h(line)+'</p>').join('')+'</section>';
+  }).join('')}`;
  };
- el.querySelector('.w8-board').onclick=e=>{
-  const b=e.target.closest('button');if(!b)return;
+ const oldCleanup=ctx.token.cleanup;
+ ctx.token.cleanup=()=>{window.removeEventListener('beforeprint',printSummary);oldCleanup.call(ctx.token)};
+ window.addEventListener('beforeprint',printSummary);
+ room.onclick=async e=>{
+  const b=e.target.closest('button');if(!b||b.disabled||!active())return;
   const a=b.dataset;
-  if(a.topic!=null)begin(a.topic);
-  else if(a.quick!=null)begin('quick');
-  else if(a.resume!=null)resumeKey(a.resume);
-  else if(a.discard!=null&&confirm('حذف هذه المسودة؟')){drafts.delete(a.discard);resume()}
- };
- $('#workRows').onclick=async e=>{
-  const b=e.target.closest('button');if(!b)return;
-  const id=b.dataset.edit||b.dataset.finish,row=d.work.find(r=>r.id===id);if(!row)return;
-  if(b.dataset.edit){begin(id,row);return}
-  if(row.trial&&!row.done){
-   const dialog=modal7(ctx,'نتيجة التجربة',`<form class="d7-form w8-form" autocomplete="off">
-    <div class="w8-q"><strong>${h(row.decision)}</strong><small>معيار الحسم · ${h(row.action)}</small></div>
-    <label>ماذا قررنا بعد التجربة؟<textarea name="outcome" required maxlength="350" rows="2">${h(row.outcome)}</textarea></label>
-    <span role="status"></span><button type="submit" class="d7-primary">حفظ النتيجة</button></form>`);
-   const f=dialog.querySelector('form'),submit=f.querySelector('button'),status=f.querySelector('[role=status]');
-   dialog.oncancel=ev=>{if(submit.disabled)ev.preventDefault()};
-   f.onsubmit=async ev=>{
-    ev.preventDefault();if(submit.disabled||!active())return;
-    const outcome=formValue7(f,'outcome');if(!outcome){status.textContent='اكتب نتيجة التجربة.';return}
-    submit.disabled=dialog.querySelector('.d7-close').disabled=true;status.textContent='جار الحفظ…';
-    try{await commit({...row,done:true,outcome});dialog.close()}
-    catch(err){submit.disabled=dialog.querySelector('.d7-close').disabled=false;status.textContent=error7(err)}
-   };
+  if(a.panel12||a.show12){tab(a.panel12||a.show12);return}
+  if(a.step12!=null||a.advance12!=null){ui.step=a.step12!=null?+a.step12:Math.min(3,ui.step+1);renderRoom();return}
+  if(a.park12!=null){park();return}
+  if(a.noteedit12){park(get(a.noteedit12));return}
+  if(a.custom12!=null){openDiscussion(null,null,'custom');return}
+  if(a.quick12!=null){openDiscussion(null,null,'quick');return}
+  if(a.q12!=null){
+   const found=resumeItems().find(r=>r.key===ui.step+'-'+a.q12);
+   if(found)resume(found);else openDiscussion(null,+a.q12);
    return;
   }
+  if(a.resume12){resume(get(a.resume12)||scratch.get(a.resume12));return}
+  if(a.edit12){openDiscussion(get(a.edit12),null,'edit');return}
+  if(a.revisit12||a.convert12){openDiscussion(get(a.revisit12||a.convert12),null,a.revisit12?'revisit':'convert');return}
+  if(a.filter12){ui.filter=a.filter12===ui.filter?'':a.filter12;renderRoom();return}
+  if(a.print12!=null){printSummary();window.print();return}
+  if(b.id==='copy7'){
+   const text=summary();
+   try{await navigator.clipboard.writeText(text);if(active())q('#workState').textContent='نسخ ملخص الورشة.'}
+   catch{if(!active()||!q('#summary7'))return;const t=q('#summary7');t.value=text;t.hidden=false;t.focus();t.select()}
+   return;
+  }
+  const id=a.finish12||a.star12||a.archive12||a.discard12;
+  if(!id)return;
+  const r=get(id);
+  if(a.discard12){
+   if(!confirm('إزالة هذه المسودة من النقاش؟'))return;
+   if(!r){scratch.delete(id);renderRoom();return}
+  }
+  if(!r)return;
+  if(a.finish12&&!r.done&&(r.trial||r.mode==='verify')){finish(r);return}
   b.disabled=true;
-  try{await commit({...row,done:!row.done})}catch(err){if(active())$('#workState').textContent=error7(err);b.disabled=false}
+  try{
+   await refresh({...r,...(a.star12?{star:!r.star}:a.finish12?{done:!r.done}:{archived:!r.archived})});
+   scratch.delete(id);renderRoom();
+  }catch(err){if(active()){q('#workState').textContent=error7(err);b.disabled=false}}
  };
- $('#copy7').onclick=async()=>{
-  const value='ورشة مشاتل النسيم\n\n'+ordered().map((r,i)=>`${i+1}. ${r.topic}\n${label(r)} · ${r.decision}\n${result(r)}\n${r.person} · ${r.date}${r.done?' · تم الإنجاز':''}`).join('\n\n');
-  try{await navigator.clipboard.writeText(value);if(active())$('#workState').textContent='تم نسخ الملخص.'}
-  catch{if(!active())return;const t=$('#summary7');t.hidden=false;t.value=value;t.focus();t.select()}
- };
- update();resume();
+ renderRoom();
 }
+
 
 const makeStore7=uid=>authClient.workspace(uid);
 const fileTypes7=['الكل','جرد','مالية','عمالة','سجلات ورخص','عقود','أخرى'];
