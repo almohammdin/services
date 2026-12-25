@@ -1,0 +1,56 @@
+.guide-heading{display:flex;align-items:center;gap:7px 14px;flex-wrap:wrap;min-width:0}
+.guide-launch{min-height:33px;font-weight:500;font-size:14px;gap:5px;padding:4px 9px;white-space:nowrap;color:#076a78;border:1px solid #cce7ea;background:#f0fcfc;border-radius:9px}
+.guide-launch:hover{color:#034967;background:#dcf6f6}
+.guide-launch svg.i{height:17px;width:17px}
+#bahriGuide{position:fixed;inset:auto;margin:0;overflow:visible;max-height:calc(100dvh - 24px);width:min(391px,calc(100vw - 28px));border-radius:20px;box-shadow:0 14px 48px #00193442;padding:14px 23px 19px;isolation:isolate}
+#bahriGuide::backdrop{background:#021e3dc2;backdrop-filter:none}
+#bahriGuide[data-side]::backdrop{background:transparent}
+#bahriGuide[data-side]::after{content:"";position:absolute;left:var(--pointer);height:16px;width:16px;background:white;transform:translateX(-50%) rotate(45deg);border-radius:3px;z-index:-1}
+#bahriGuide[data-side=below]::after{top:-7px}
+#bahriGuide[data-side=above]::after{bottom:-7px}
+.guide-ring{z-index:2147483600;pointer-events:none;position:fixed;border-radius:15px;box-shadow:0 0 0 3px #61e2d8,0 0 0 200vmax rgba(3,27,55,.71)}
+.guide-ring[hidden]{display:none!important}
+#bahriGuide .bg-top,#bahriGuide .bg-controls,#bahriGuide .bg-line{display:flex;align-items:center;gap:10px;flex:none}
+.bg-top,.bg-controls{justify-content:space-between}
+#bahriGuide .bg-top{color:#0c7581;font-size:14px;font-weight:600}
+.bg-top b{font-weight:500;color:#4d657a}
+#bahriGuide .bg-skip{padding:5px 9px;border:none;min-height:37px;color:#4f687e;font-size:14px;margin-inline-end:-8px}
+.bg-progress{display:flex;gap:5px;margin-top:8px;flex:none}
+.bg-progress i{height:4px;flex:1;border-radius:4px;background:#deebf3}
+.bg-progress .bg-on{background:#0d9c9a}
+.bg-body{margin-block:21px 18px;overflow:auto;min-height:0;overscroll-behavior:contain}
+#bahriGuide h2{font-size:21px;color:#103e72;line-height:1.45}
+#bahriGuide p{font-size:16px;line-height:1.8;margin-top:11px;color:#314e68}
+.bg-mark{display:grid;place-items:center;flex:none;width:41px;height:41px;border-radius:13px;background:#e1f6f6;color:#087975}
+.bg-mark svg.i{height:23px;width:23px}
+.bg-controls{border-top:1px solid #e3edf4;padding-top:15px}
+.bg-count{font-size:14px;color:#4a667e;font-variant-numeric:tabular-nums;white-space:nowrap}
+#bahriGuide .bg-controls button{gap:6px;padding-inline:14px;min-width:98px}
+#bahriGuide .bg-prev:disabled{visibility:hidden}
+#bahriGuide .bg-controls svg.i{width:17px;height:17px}
+@media(max-width:760px){
+ .guide-heading{gap:5px 9px}
+ .guide-launch{min-height:31px;font-size:13px;padding-inline:7px}
+ .ba-top .guide-heading{align-items:flex-start;flex-direction:column;gap:0;flex-wrap:nowrap}
+ .ba-top .guide-heading h1{padding-inline-start:7px;border:none}
+ .ba-top .guide-launch{border:none;padding-block:2px;min-height:27px;background:transparent}
+ #bahriGuide{padding:13px 18px 16px}
+ #bahriGuide h2{font-size:20px}
+ .bg-body{margin-block:17px}
+}
+@media(max-width:380px){
+ #bahriGuide .bg-controls button{min-width:80px;padding-inline:9px;font-size:14px}
+ .bg-count{font-size:13px}
+ #bahriGuide .bg-controls{gap:6px}
+ .bg-mark{width:34px;height:34px}
+ #bahriGuide h2{font-size:18px}
+}
+@media(max-height:490px){
+ #bahriGuide{padding:8px 17px 11px}
+ #bahriGuide p{font-size:15px;margin-top:6px;line-height:1.55}
+ .bg-body{margin-block:10px}
+ .bg-mark{width:29px;height:29px}
+ .bg-controls{padding-top:10px}
+ .bg-progress{margin-top:3px}
+}
+@media print{.guide-launch,.guide-ring,#bahriGuide{display:none!important}}

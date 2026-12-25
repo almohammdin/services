@@ -1,6 +1,7 @@
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
 import {getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signOut,browserSessionPersistence,setPersistence} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
 import {getFirestore,collection,getDocsFromServer,doc,runTransaction,onSnapshot,query,orderBy,limit,serverTimestamp} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
+import {installGuide} from './guide.js?v=7';
 import config from './connection.js?v=6';
 import {decode,isAdmin,message,saveMember,saveRecord} from './data.js?v=6';
 
@@ -15,7 +16,24 @@ function showLogin(text='',busy=false){
   status.textContent=text;status.classList.toggle('problem',!!text&&!busy);
   login.disabled=busy;
 }
+let removeGuide,checkedGuide=false;
+function firstVisit(){
+  const ref=doc(db,'onboarding',user.uid);
+  const own=revision,ticket=screenID;
+  return runTransaction(db,async tx=>{
+    const seen=await tx.get(ref);
+    if(seen.exists()||own!==revision||ticket!==screenID)return false;
+    tx.set(ref,{seenAt:serverTimestamp()});
+    return true;
+  });
+}
+function help(root,settings){
+  const auto=!checkedGuide&&!settings.preview&&(settings.home||!mainAdmin);
+  if(auto)checkedGuide=true;
+  removeGuide=installGuide(root,{...settings,first:auto?firstVisit:null});
+}
 function resetView(){
+  removeGuide?.();removeGuide=null;
   screenID++;
   stopBoard?.();stopBoard=null;
   globalThis.BahriUnmount?.();
@@ -30,7 +48,7 @@ function resetView(){
 }
 function clear(){
   revision++;stops.splice(0).forEach(unsub=>unsub());
-  resetView();user=null;roster=[];prefs=null;mainAdmin=false;
+  resetView();checkedGuide=false;user=null;roster=[];prefs=null;mainAdmin=false;
 }
 async function logout(msg=''){
   pending=msg;clear();showLogin('جار تسجيل الخروج…',true);
@@ -74,6 +92,7 @@ function showAdmin(){
     openBoard:(member,preview)=>wrap(()=>openBoard(member,preview)),logout:()=>logout()
   });
   admin.hidden=false;gate.hidden=true;window.scrollTo(0,0);
+  help(admin,{role:"admin",home:true});
 }
 function modal(title,lines){
   const dialog=document.createElement('dialog');dialog.id='accountDetail';
@@ -132,7 +151,9 @@ async function openBoard(member,preview=false){
     if(ticket===screenID&&mainAdmin){showAdmin();notify('تعذر تحميل اللوحة. أعد المحاولة.');return}
     throw e;
   }
-  if(preset||ticket!==screenID)return;
+  if(ticket!==screenID)return;
+  help(board,{role,preview,personal:workspace!=='main'});
+  if(preset)return;
   stopBoard=onSnapshot(scope,{includeMetadataChanges:true},snap=>{
     if(ticket!==screenID||snap.metadata.hasPendingWrites)return;
     if(snap.metadata.fromCache){notify('بانتظار الاتصال للتحقق من أحدث النتائج.');return}

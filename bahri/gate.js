@@ -13,7 +13,7 @@
     form.remove();
     const retry=document.querySelector('#retryLogin');
     retry.onclick=()=>location.reload();
-    import('./session.js?v=6').then(mod=>mod.start(openDashboard)).catch(()=>{
+    import('./session.js?v=7').then(mod=>mod.start(openDashboard)).catch(()=>{
       document.querySelector('#loginStatus').textContent='تعذر بدء الاتصال. تحقق من الشبكة وأعد المحاولة.';
       retry.hidden=false;
     });
