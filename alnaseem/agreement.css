@@ -230,3 +230,12 @@
 @media(max-width:650px){.ag13 .ag-quick{padding:8px 13px;text-align:right;font-size:12px}.ag13 .ag-quick>span{display:grid;gap:0}.ag13 .ag-quick b{font-size:16px}}
 @media print{.ag13 .ag-quick{display:none!important}}
 
+
+#agreementGate13{text-align:center;margin:0 0 21px}
+#agreementGate13 h2{font-size:21px;line-height:1.65;color:#0a513b}
+#login #agreementGate13 p{font-size:15px;margin-top:3px;color:#4b655a}
+#app .home-actions13{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+#app .home-actions13 [data-tab="13"]{background:#e0f3e7;color:#074f37;padding:9px 14px;box-shadow:0 2px 8px #00201224}
+#app .home-actions13 [data-tab="13"]:hover{background:white}
+@media(max-width:720px){#app .home-actions13 [data-tab="13"]{padding:7px 12px;margin-top:10px;font-size:14px}}
+@media print{#app .home-actions13{display:none!important}}

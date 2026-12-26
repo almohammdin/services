@@ -210,7 +210,7 @@ function switchPage(id){
 window.addEventListener('popstate',e=>{
  const i=e.state?.section;
  state.tab=marketRoute()?2:[0,1,3,4,5,6,7,8,9,10,11,12,13].includes(i)?i:routeTab();
- if(isOpen)render(true);
+ if(isOpen)render(true);else agreementGate13();
 });
 const state={tab:marketRoute()?2:routeTab(),scope:'all',yr:2026,range:'auto',chart:'flow',rank:'s'};
 const palette=['#02784b','#cd9d58','#51aa80','#498293','#a2b962','#7d6545','#b4cbbf'];
@@ -224,6 +224,20 @@ function stripHash(){
 stripHash();
 let authClient=null,epoch=0,currentId='',opening=false,controller=null,checking=false,lastCheck=0;
 const originalButton=go.innerHTML;
+function agreementGate13(){
+ const old=$('#agreementGate13');
+ if(state.tab!==13){
+  if(old){old.remove();document.title=marketRoute()?'أرقام من السوق | مشاتل النسيم':'لوحة مشاتل النسيم'}
+  return;
+ }
+ document.title=tabs[13]+' | مشاتل النسيم';
+ if(old)return;
+ const heading=document.createElement('div');
+ heading.id='agreementGate13';
+ heading.innerHTML='<h2>اتفاق الإدارة والتطوير</h2><p>سجل الدخول لفتح المسودة داخل لوحة النسيم.</p>';
+ $('#login').prepend(heading);
+}
+agreementGate13();
 const waiting=busy=>{
  go.disabled=busy||!authClient;
  go.setAttribute('aria-busy',busy?'true':'false');
@@ -239,7 +253,7 @@ function lock(reason=''){
  clearNotes();resetDetails();
  $('#main').replaceChildren();$('#tabs').replaceChildren();
  $('#app').hidden=true;$('#gate').hidden=false;
- document.title='لوحة مشاتل النسيم';
+ document.title='لوحة مشاتل النسيم';agreementGate13();
  message.textContent=reason;
  window.scrollTo(0,0);
  waiting(false);
@@ -1014,7 +1028,8 @@ function render(reset=false){
  const title=tabs[idx];
  document.title=title+' | مشاتل النسيم';
  const print=`<button id="getPdf" class="pdf-button" title="تقرير الاجتماع" aria-label="تصدير تقرير الاجتماع بصيغة PDF">${ic('doc')} تقرير PDF</button>`;
- const top=`<div class="row pagehead${idx===4||idx===5?' with-pdf':''}"><div><h1>${title}</h1>${subtitle?`<p>${subtitle}</p>`:''}</div>${filtered?filters(v):idx===4||idx===5?print:''}</div>`;
+ const homeTools=idx===4&&desk?`<div class="home-actions13"><button class="pdf-button" type="button" data-tab="13">${ic('steps')} اتفاق الإدارة والتطوير</button>${print}</div>`:print;
+ const top=`<div class="row pagehead${idx===4||idx===5?' with-pdf':''}"><div><h1>${title}</h1>${subtitle?`<p>${subtitle}</p>`:''}</div>${filtered?filters(v):idx===4||idx===5?homeTools:''}</div>`;
  let html;
  if(idx===4)html=summaryPage();
  if(idx===0)html=detailedFinance(v);
