@@ -348,7 +348,7 @@ function roleDetails(d){
  return duties.map(([key,label])=>d.brief[key]!==b[key]?line(label,h(d.brief[key])):'').join('');
 }
 export function printDraft(d){
- const t=id=>term(d,id),c=calculate(d);
+ const t=id=>term(d,id);
  const text=(id,tail='')=>{
   const a=t(id), title=simple[id]&&a.title!==simple[id][0]&&!tasks.includes(id)?'<b>'+h(a.title)+'</b>　':'';
   return (a.body.trim()||tail?`<p>${title}${h(id==='authority'&&customPowers(d)&&d.powers.length&&a.body===simple.authority[1]?'يعمل الطرفان حسب الصلاحيات في الجدول.':a.body)}${tail?' '+tail:''}</p>`:'')+
@@ -363,11 +363,11 @@ export function printDraft(d){
  ${text('role',h(d.effort)+' '+h(d.brief.daily))}${roleDetails(d)}${text('authority') }${powersList(d)}
  ${text('ownerDuty','يرد على الطلبات خلال '+d.reply+' أيام عمل.')}
  ${section('launch',1,firstText(d.phase),line('المقابل',cash(d.buildFee)+' إجمالا، إضافة إلى مقابل الإدارة. '+h(d.buildDue)+'. لا يشترط نمو الربح.')+awardList(d))}
- ${section('salary',2,periodText(d),text('report','خلال أول '+d.report+' أيام من كل شهر.')+line('المقابل',cash(d.pay)+' شهريا من أول شهر، '+h(d.due)+'، بإجمالي '+cash(c.fixed)+'.'))}
+ ${section('salary',2,periodText(d),text('report','خلال أول '+d.report+' أيام من كل شهر.')+line('الراتب الشهري',cash(d.pay)+(d.due.trim()?'، يصرف '+h(d.due.trim()):'')+'.'))}
  ${section('bonus',3,'الحافز في '+endText(d),text('base')+indicators(d)+text('results')+line('الحافز',bonusRule(d)))}
  ${text('team') }${text('change') }${text('exit','مهلة الإشعار '+d.notice+' يوم مع مراعاة النظام.')}
  ${d.terms.filter(a=>a.id.startsWith('custom')).map(a=>`<h2>${h(a.title)}</h2>${text(a.id)}`).join('')}
- <div class="ag-footnote">إجمالي التأسيس والإدارة ${cash(c.guaranteed)}. يضاف إليه ما يتحقق من الحوافز. يراجع الطرفان المسودة قبل التوقيع.</div></article>`;
+ <div class="ag-footnote">يراجع الطرفان المسودة قبل التوقيع.</div></article>`;
 }
 const options=[[3,'وثيقة التكليف','brief'],[1,'العمل والمقابل','money'],[2,'الاتفاق','paper']];
 
@@ -555,7 +555,7 @@ export function mountAgreement(node,io){
     ${customAwards(d)?fold('نتائج التأسيس المحفوظة',awardsEditor()):''}
     ${evaluation('launch')}</section>
    <section class="ag-card ag-phase">${heading('salary',1)}${job('salary')}
-    ${locked('salary',cashField('مقابل الإدارة كل شهر','pay'))}
+    <div class="ag-payout">${cashField('الراتب الشهري','pay')}${field('موعد الصرف','due')}</div>
     ${evaluation('salary')}</section>
    <section class="ag-card ag-phase">${heading('bonus',2)}${job('bonus')}
     <div class="ag-payout ag-bonus-controls">${bonusControls()}</div>
@@ -673,9 +673,8 @@ export function mountAgreement(node,io){
    salaryTime:()=>months+' من أول يوم'+grade('salary'),
    bonusTime:()=>periodText(d)+' · الحافز في '+endText(d),
    launchCash:()=>`<span>مقابل مستقل عن الربح</span><b>${cash(c.founding)}</b>`,
-   salaryCash:()=>`<span>${cash(d.pay)} × ${months} بما فيها التأسيس</span><b>${cash(c.fixed)}</b>`,
    score:()=>calculation(c),math:()=>math(c),amounts:()=>accounts(c),compare:compareBlock,
-   quick:()=>`<span>${h(operator(d))}${c.ok?'':' · ثابت'}<b>${cash(c.ok?c.total:c.guaranteed)}</b></span><span>${h(owner(d))}${c.ok?'':' · قبل الحافز'}<b>${cash(c.ok?c.remain:c.actual)}</b></span>${ico('money')}`
+   quick:()=>`<span>الراتب الشهري<b>${cash(d.pay)}</b></span><span>حافز ${endText(d)}<b>${c.ok?cash(c.bonus):'بانتظار القياس'}</b></span>${ico('money')}`
   };
   qa('[data-live]').forEach(el=>el.innerHTML=updates[el.dataset.live]());
   if(tab===3)refreshAnswers();
