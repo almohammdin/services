@@ -2,14 +2,56 @@
 // Page boundaries and line numbers belong to the assignment, even for unused lines.
 export const capacity=14, presetCapacity=12;
 const fields=[
- ['name','اسم الشتلة','Plant name',23,96],['pot','الوعاء والمقاس','Container',16,64],
- ['diameter','القطر (بوصة)','Caliper (in)',10,10],['height','الطول (سم)','Height (cm)',10,10],
- ['plot','الحوض','Bed',10,34],['qty','العدد','Count',13,10],['notes','ملاحظات','Notes',13,58]
+ ['name','اسم الشتلة','Plant name',19,96],['pot','الوعاء','Container type',18,64],['potSize','المقاس','Size',9,24],
+ ['diameter','القطر (بوصة)','Dia. (in)',10,10],['height','الطول (سم)','Height (cm)',10,10],
+ ['plot','الحوض','Bed',8,34],['qty','العدد','Count',11,10],['notes','ملاحظات','Notes',11,58]
 ];
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const digits=s=>String(s).replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)&15)).replace(/[০-৯]/g,c=>String(c.charCodeAt(0)-2534));
 const numeric=k=>['diameter','height','qty'].includes(k);
 const unit=r=>r.spec==='area'||!!r.area;
+// Codes are shorthand at the paper boundary only. The inventory keeps its
+// existing container names, so a K 5 entry still matches a كيس 5 لتر record.
+function splitVessel(text){
+ const raw=digits(text||'').trim().replace(/٫/g,'.');
+ const match=/^(مركن|كيس|pot|bag|m|k)\s*(?:[-:]\s*)?(\d+(?:\.\d+)?(?:\s*[×xX]\s*\d+(?:\.\d+)?)?)?\s*(لتر|L)?$/iu.exec(raw);
+ if(match&&(!match[3]||match[2])){
+  const bag=/^(?:كيس|bag|k)$/i.test(match[1]);
+  if(!bag&&match[3])return {type:raw,size:''};
+  return {type:bag?'K':'M',size:match[2]||''};
+ }
+ if(/^\d+(?:\.\d+)?$/.test(raw))return {type:'M',size:raw};
+ return {type:raw,size:''};
+}
+export function vessel(row){
+ if(unit(row))return {type:'m²',size:''};
+ return row.vessel||splitVessel(row.pot);
+}
+export function updateVessel(row,typeText,sizeText){
+ const parsed=splitVessel(typeText);
+ const type=parsed.type;
+ let size=parsed.size||digits(sizeText).trim().replace(/٫/g,'.');
+ if(type==='K')size=size.replace(/^(\d+(?:\.\d+)?)\s*(?:لتر|L)$/i,'$1');
+ const name=type==='M'?'مركن':type==='K'?'كيس':type;
+ const suffix=type==='K'&&/^\d+(?:\.\d+)?$/.test(size)?' لتر':'';
+ row.vessel={type,size};
+ row.pot=[name,size].filter(Boolean).join(' ')+suffix;
+ return row.vessel;
+}
+export function vesselLabel(row){
+ const {type,size}=vessel(row);
+ if(!['M','K'].includes(type))return row.pot||'';
+ return [type,size,type==='K'&&/لتر$/u.test(row.pot)?'L':''].filter(Boolean).join(' ');
+}
+export const keyHTML=`<div class="pc-key" dir="rtl">
+ <span><b dir="ltr">M</b><span>مركن<small lang="en">Pot</small></span></span>
+ <span><b dir="ltr">K</b><span>كيس<small lang="en">Bag</small></span></span>
+ <span><i></i><span>آخر<small lang="en">Other</small></span></span>
+ <span class="pc-examples"><bdi dir="ltr">M 40</bdi><bdi dir="ltr">K 5 L</bdi></span>
+</div>`;
+export function previewHTML(){
+ return '<div class="pc-sample" dir="rtl"><span>#</span>'+fields.map(([,ar,en])=>'<span>'+ar+'<small lang="en">'+en+'</small></span>').join('')+'</div>';
+}
 const measure=s=>s.trim().replace(/٫/g,'.').replace(/\s*(?:إلى|الى|[–-])\s*/g,'–');
 export function spec(r){
  return unit(r)?'area':r.diameter.trim()?(r.height.trim()?'both':'diameter'):r.height.trim()?'height':'pot';
@@ -28,6 +70,7 @@ export function snapshot({id,code,date,source,site,bed,countDate,rows,blankPages
  // Whitelist descriptive fields. Prior counts, costs, names of staff and notes never enter a new sheet.
  const lines=rows.map(r=>({
   name:String(r.name||'').trim(),pot:String(r.pot||'').trim(),diameter:String(r.diameter||'').trim(),
+  ...(r.vessel?{vessel:{type:r.vessel.type,size:r.vessel.size}}:{}),
   height:String(r.height||'').trim(),plot:String(r.plot||'').trim(),barcode:String(r.barcode||'').trim(),area:unit(r)
  }));
  return {kind:'paper',id,code,date,source,site,bed,countDate,lines,pages,capacity,presetCapacity};
@@ -49,7 +92,9 @@ export function used(r){
 export function validate(r,complete){
  if(!used(r))return null;
  if(complete&&!r.name.trim())return ['name','أدخل اسم الشتلة.'];
- if(complete&&!unit(r)&&!r.pot.trim()&&(!r.seed||r.original?.pot))return ['pot','أدخل الوعاء والمقاس، مثل مركن 40 أو كيس 5 لتر.'];
+ const {type,size}=vessel(r);
+ if(complete&&!unit(r)&&!type&&(!r.seed||r.original?.pot||size))return ['pot','اكتب M للمركن أو K للكيس أو اسم الوعاء الآخر.'];
+ if(complete&&!unit(r)&&['M','K'].includes(type)&&!size&&(!r.seed||r.pot!==r.original?.pot))return ['potSize','أدخل مقاس الوعاء.'];
  if(!unit(r)&&/متر مربع|م²|m²/i.test(r.pot))return ['pot','أدخل وعاء الشتلة. المساحة لها وحدة مستقلة.'];
  for(const k of ['diameter','height']){
   if(r[k].trim()&&r[k]!==r.original?.[k]&&!/^\d+(?:\.\d+)?(?:–\d+(?:\.\d+)?)?$/.test(measure(r[k])))
@@ -82,7 +127,7 @@ export function navigation(p,label){
   <label>${label('الصفحة','Page')}<select dir="ltr" id="pcPage">${options}</select></label>
   <button type="button" data-turn="1">${label('التالي','Next')}</button></div>
   <button type="button" id="pcBack">${label('العودة للنماذج','Back to forms')}</button>
- </div>
+ </div>${keyHTML}
  <div class="pc-columns"><span>#</span>${fields.map(([,a,b])=>label(a,b)).join('')}</div>`;
 }
 export function footer(label){
@@ -94,14 +139,15 @@ export function footer(label){
  </div>`;
 }
 export function rowHTML(r,i,label){
- const area=unit(r);
+ const area=unit(r),v=vessel(r);
  return `<div class="pc-row" data-idx="${i}"><bdi class="pc-number" dir="ltr">${i+1}</bdi>`+
  fields.map(([k,ar,en,,len])=>{
-  if(area&&['diameter','height'].includes(k))return '<span class="pc-empty"></span>';
+  if(area&&['potSize','diameter','height'].includes(k))return '<span class="pc-empty"></span>';
   const text=area&&k==='qty'?label('المساحة (م²)','Area (m²)'):label(ar,en);
-  const attrs=k==='name'?'list="plants9"':k==='pot'?(area?'readonly':'list="pcPots"'):
+  const value=k==='pot'?v.type:k==='potSize'?v.size:r[k];
+  const attrs=k==='name'?'list="plants9"':k==='pot'?(area?'readonly':'list="pcTypes" placeholder="M / K / …"'):k==='potSize'?'list="pcSizes"':
    numeric(k)?'inputmode="'+(k==='qty'&&!area?'numeric':'decimal')+'"':'';
-  return `<label class="pc-cell pc-${k}">${text}<input data-input9="${k}" dir="${numeric(k)?'ltr':'auto'}" ${attrs} maxlength="${len}" autocomplete="off" spellcheck="false" aria-label="${esc(ar)} · ${i+1}" value="${esc(r[k])}">${k==='name'&&r.barcode?'<small dir="ltr">'+esc(r.barcode)+'</small>':''}</label>`;
+  return `<label class="pc-cell pc-${k}">${text}<input data-input9="${k}" dir="${numeric(k)?'ltr':'auto'}" ${attrs} maxlength="${len}" autocomplete="off" spellcheck="false" aria-label="${esc(ar)} · ${i+1}" value="${esc(value)}">${k==='name'&&r.barcode?'<small dir="ltr">'+esc(r.barcode)+'</small>':''}</label>`;
  }).join('')+'</div>';
 }
 // Body and headings use the very same field list as the transcription editor.
@@ -110,10 +156,11 @@ export function printHTML(form,label){
  const field=(ar,en,v='')=>`<div>${label(ar,en)}<bdi dir="auto">${esc(v)}</bdi></div>`;
  const cell=(r,k)=>{
   let v=r[k]||'';
-  if(k==='pot'&&unit(r))v='m²';
-  if(k==='pot'&&/^(مركن|كيس) \d+(?: لتر)?$/.test(v)){
-   const parts=v.split(' ');
-   return `<span class="pc-vessel">${label(parts[0],parts[0]==='كيس'?'Bag':'Pot')}<bdi dir="ltr">${esc(parts[1])}${parts[2]?' L':''}</bdi></span>`;
+  if(k==='pot'||k==='potSize'){
+   const {type,size}=vessel(r);
+   if(k==='pot'&&!type)return '<span class="pc-circles" dir="rtl"><b>M</b><b>K</b><i></i></span>';
+   v=k==='pot'?type:size;
+   if(k==='potSize'&&type==='K'&&/لتر$/u.test(r.pot)&&size)v+=' L';
   }
   return `<bdi dir="${numeric(k)?'ltr':'auto'}" class="${v.length>27?'pc-long':''}">${esc(v)}</bdi>`+
     (k==='name'&&r.barcode?'<small dir="ltr">'+esc(r.barcode)+'</small>':'')+(k==='qty'&&unit(r)?' m²':'');
@@ -127,13 +174,14 @@ export function printHTML(form,label){
     <div class="f9-page">${label('الصفحة','Page')}<bdi dir="ltr">${p+1} / ${pages}</bdi></div>
    </div>
    <div class="pc-ref"><strong>${label('رقم النموذج','Sheet no.')} <bdi dir="ltr">${esc(code)}</bdi></strong>
-    ${label('اكتب 0 إذا لم تجد الصنف. اترك العدد فارغا حتى تعده.','Write 0 if absent. Leave uncounted items blank.')}</div>
+    ${label('ضع دائرة حول الرمز، أو اكتب نوعا آخر على الخط.','Circle M or K, or write another type on the line.')}</div>
    <div class="f9-paper-meta">${field('الموقع','Site',form.site)}${field('الحوض أو القسم','Bed or section',form.bed)}${field('تاريخ الجرد','Count date',form.date)}</div>
-   <table><colgroup><col style="width:5%">${fields.map(c=>'<col style="width:'+c[3]+'%">').join('')}</colgroup>
+   ${keyHTML}
+   <table><colgroup><col style="width:4%">${fields.map(c=>'<col style="width:'+c[3]+'%">').join('')}</colgroup>
    <thead><tr><th>#</th>${fields.map(([k,a,b])=>'<th class="pc-'+k+'">'+label(a,b)+'</th>').join('')}</tr></thead>
    <tbody>${part.map((r,j)=>`<tr class="${!r.seed&&part[j-1]?.seed?'pc-spare':''}"><th scope="row">${p*n+j+1}</th>${fields.map(([k])=>'<td class="pc-'+k+'">'+cell(r,k)+'</td>').join('')}</tr>`).join('')}</tbody></table>
-   <div class="f9-guidance">${label('لكل مقاس وحوض صف مستقل. استخدم الصفوف الفارغة للأصناف الجديدة. الطول اختياري.','Use a line per size and bed. Add new items on empty lines. Height is optional.')}</div>
-   <div class="f9-paper-sign">${field('شتلات الصفحة','Plants on page',sum)}${field('القائم بالجرد','Counted by',form.counted)}${field('المراجع','Checked by',form.checked)}</div>
+   <div class="f9-guidance">${label('اكتب 0 إذا لم تجد الصنف. اترك العدد فارغا حتى تعده.','Write 0 if absent. Leave uncounted items blank.')}${label('لكل مقاس وحوض صف مستقل. الطول اختياري.','Use a row for each size and bed. Height is optional.')}</div>
+   <div class="f9-paper-sign">${field('مجموع شتلات الصفحة','Page total',sum)}${field('القائم بالجرد','Counted by',form.counted)}${field('المراجع','Checked by',form.checked)}</div>
   </section>`;
  }).join('');
 }

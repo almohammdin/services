@@ -41,6 +41,9 @@ const labels={
  'Plant name':['پودے کا نام','চারার নাম','የችግኙ ስም'],
  'Barcode':['بارکوڈ','বারকোড','ባርኮድ'],
  'Container':['گملا یا تھیلی اور سائز','পাত্র ও মাপ','መያዣና መጠን'],
+ 'Container type':['برتن کی قسم','পাত্রের ধরন','የመያዣ ዓይነት'],
+ 'Size':['سائز','মাপ','መጠን'],
+ 'Dia. (in)':['قطر (انچ)','ব্যাস (ইঞ্চি)','ዲያሜትር (ኢንች)'],
  'Height (cm)':['کل اونچائی (cm)','উচ্চতা (cm)','ጠቅላላ ቁመት (cm)'],
  'Caliper (in)':['تنے کا قطر (انچ)','কাণ্ডের ব্যাস (ইঞ্চি)','የግንድ ዲያሜትር (ኢንች)'],
  'Count':['تعداد','সংখ্যা','ብዛት'],
@@ -142,7 +145,6 @@ export function mountSheet({container,active}){
  }
  function apply(root){
   const dir=direction(lang);
-  each(root,'.f9-sheet',s=>s.dir=dir);
   each(root,'.f9-label',el=>{
    const a=el.firstElementChild,b=el.lastElementChild;
    if(!a||a===b)return;
@@ -194,29 +196,14 @@ export function mountSheet({container,active}){
   each(root,'#source10>span:nth-child(2)',el=>{
    if(el.lastChild?.nodeType===3)text(el.lastChild,' '+tr('تم تسجيلها','Counted'));
   });
-  each(root,'.g10-reference',box=>{
-   const left=box.firstElementChild,right=box.lastElementChild;
-   if(!left||left===right)return;
-   text(left,tr('مرجع المقاسات','Size reference')+' · '+reference(original(left).replace(/^مرجع المقاسات · /,'')));
-   right.hidden=true;
-  });
-  each(root,'td.p10-spec',el=>{
-   const first=el.firstChild;
-   if(!first)return;
-   if(first.nodeType===3 && first.nextSibling?.tagName==='BDI'){
-    const raw=original(first);
-    if(raw==='مركن · Pot '||raw==='كيس · Bag ')text(first,pair(raw.trim())+' ');
-   }else if(first.nodeName==='B' && original(first)==='المساحة · Area (m²)'){
-    text(first,tr('المساحة (م²)','Area (m²)'));
-   }
-  });
-  each(root,'td.p10-notes>span:first-child',el=>{const s=original(el);if(['قيد النمو / Growing on','يحتاج وعاء أكبر / Pot up','جاهز للبيع / Sale ready'].includes(s))text(el,pair(s))});
  }
  function draw(){
-  panel.lang=paper.lang=lang;
-  panel.dir=paper.dir=direction(lang);
+  // Only the operator's screen changes language. Keep the bilingual paper
+  // text and Arabic column order intact, including reprints of earlier sheets.
+  panel.lang=lang;panel.dir=direction(lang);
+  paper.lang='ar';paper.dir='rtl';
   for(const button of bar.children)button.setAttribute('aria-pressed',String(lang===button.lang));
-  apply(panel);apply(paper);
+  apply(panel);
  }
  for(const [code,name] of Object.entries(languages)){
   const b=document.createElement('button');
@@ -240,9 +227,6 @@ export function mountSheet({container,active}){
    }
   }
  });
- for(const node of [panel,paper])observer.observe(node,{subtree:true,childList:true});
- // forms9 rebuilds the printable DOM immediately before invoking print.
- const beforePrint=()=>{if(active())apply(paper)};
- window.addEventListener('beforeprint',beforePrint);
- return ()=>{observer.disconnect();window.removeEventListener('beforeprint',beforePrint);bar.remove()};
+ observer.observe(panel,{subtree:true,childList:true});
+ return ()=>{observer.disconnect();bar.remove()};
 }

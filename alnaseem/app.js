@@ -2961,7 +2961,7 @@ async function forms9(ctx){
  const cols=[['name','اسم الشتلة','Plant name',42],['barcode','الباركود','Barcode',32],['pot','الوعاء والمقاس','Container',34],['height','الارتفاع الكلي (سم)','Height (cm)',10],['diameter','قطر الساق (بوصة)','Caliper (in)',10],['qty','العدد','Count',10],['notes','ملاحظات','Notes',58]];
  const makeRow=()=>({...Object.fromEntries(cols.map(([k])=>[k,''])),stage:'',spec:'',override:''});
  const blank=()=>({site:'',bed:'',date:'',counted:'',checked:'',english:'',source:'',group:null,rows:[makeRow()]});
- const [,pc]=await Promise.all([d.stock11.ready,import(new URL('paper-count.js?v=1',deskRoot).href).catch(()=>null)]);
+ const [,pc]=await Promise.all([d.stock11.ready,import(new URL('paper-count.js?v=2',deskRoot).href).catch(()=>null)]);
  if(!active())return;
  if(!pc&&d.paper9){container.innerHTML='<p role="alert">تعذر فتح نموذج الورق. أعد تحميل الصفحة عند الاتصال.</p>';return}
  const initial=d.stock11.draft?.form;
@@ -3078,7 +3078,7 @@ async function forms9(ctx){
   target.innerHTML=modePicker(r,i);
   row.querySelector('.f9-qty').outerHTML=field(cols[5],r,i);
  }
- const summarySize=r=>[r.pot?(isArea(r)?r.pot:potText(r.pot)):'',r.diameter?r.diameter+'″':'',r.height?r.height+' cm':''].filter(Boolean).map(v=>'<bdi dir="auto">'+h(v)+'</bdi>').join(' · ');
+ const summarySize=(r,paperMode=false)=>[r.pot?(isArea(r)?r.pot:paperMode&&pc?pc.vesselLabel(r):potText(r.pot)):'',r.diameter?r.diameter+'″':'',r.height?r.height+' cm':''].filter(Boolean).map(v=>'<bdi dir="auto">'+h(v)+'</bdi>').join(' · ');
  const primary=sourceSheets.flatMap(w=>w.rows);
  const pots=unique(allStock.filter(r=>/^\d+$/.test(r.pot)).map(r=>String(r.pot))).sort(byNumber).map(potName);
  const bags=unique(allStock.filter(r=>/كيس/.test(r.pot)&&/لتر/.test(r.pot)).map(r=>potName(r.pot))).sort((a,b)=>Number(a.match(/\d+/)[0])-Number(b.match(/\d+/)[0]));
@@ -3247,7 +3247,7 @@ async function forms9(ctx){
    <form id="count9" autocomplete="off" novalidate>
     <div class="f9-meta">${meta.map(m=>field(m,s)).join('')}</div>
     <datalist id="plants9">${names.map(n=>`<option value="${h(n)}"></option>`).join('')}</datalist>
-    ${p?'<datalist id="pcPots">'+choices.pot.filter(t=>!t.includes('²')).map(v=>opt(v,v,false)).join('')+'</datalist>'+pc.navigation(p,label):''}
+    ${p?'<datalist id="pcTypes"><option value="M">مركن · Pot</option><option value="K">كيس · Bag</option></datalist><datalist id="pcSizes">'+unique(choices.pot.map(pot=>pc.vessel({pot}).size)).sort(byNumber).map(v=>opt(v,v,false)).join('')+'</datalist>'+pc.navigation(p,label):''}
     <div class="f9-grid">
      <div id="rows9"></div>
     </div>
@@ -3264,7 +3264,7 @@ async function forms9(ctx){
  const clean=()=>({
   ...Object.fromEntries([...meta,...sign].map(([k])=>[k,s[k].trim()])),
   source:s.source,english:s.english,...(p?{paperCode:p.code}:{}),
-  rows:s.rows.filter(rowHasInfo).map(cleanSize).map(r=>({...Object.fromEntries(cols.map(([k])=>[k,r[k].trim()])),spec:r.spec,stage:r.stage||'',...(p?{line:r.line,paperCode:p.code}:{}),...(r.plot?.trim()?{plot:r.plot.trim()}:{}),area:isArea(r)}))
+  rows:s.rows.filter(rowHasInfo).map(cleanSize).map(r=>({...Object.fromEntries(cols.map(([k])=>[k,r[k].trim()])),spec:r.spec,stage:r.stage||'',...(p?{line:r.line,paperCode:p.code,vessel:pc.vessel(r)}:{}),...(r.plot?.trim()?{plot:r.plot.trim()}:{}),area:isArea(r)}))
  });
  const legalCount=(v,area=false)=>!v.trim()||(area?/^\d{1,10}(?:\.\d{1,4})?$/:/^\d{1,10}$/).test(v.trim());
  function summary(){
@@ -3344,11 +3344,15 @@ async function forms9(ctx){
  form.oninput=e=>{
   const t=e.target,k=t.dataset.input9||t.dataset.free;if(!k||t.tagName==='SELECT')return;
   const row=t.closest('[data-idx]'),rec=row?s.rows[+row.dataset.idx]:s;
-  if(['height','diameter','pot','barcode','qty'].includes(k)){
+  if(['height','diameter','pot','potSize','barcode','qty'].includes(k)){
    const v=barDigits7(t.value).replace(/[০-৯]/g,c=>String(c.charCodeAt(0)-2534)).replace(/٫/g,'.');
    if(v!==t.value){const a=t.selectionStart;t.value=v;t.setSelectionRange(a,a)}
   }
   if(p&&row){
+   if(k==='pot'||k==='potSize'){
+    pc.updateVessel(rec,row.querySelector('[data-input9=pot]').value,row.querySelector('[data-input9=potSize]').value);
+    dirty();return;
+   }
    if(k==='name'&&rec.name!==t.value&&rec.barcode){
     rec.barcode='';row.querySelector('.pc-name small')?.remove();
    }
@@ -3389,8 +3393,13 @@ async function forms9(ctx){
  form.onchange=e=>{
   if(!p)return chooseValue(e);
   const t=e.target,row=t.closest('[data-idx]'),k=t.dataset.input9;
-  if(row&&['pot','diameter','height'].includes(k)){
-   const r=s.rows[+row.dataset.idx],value=k==='pot'?potName(t.value):k==='diameter'?grade(t.value):cm(t.value);
+  if(row&&(k==='pot'||k==='potSize')){
+   const r=s.rows[+row.dataset.idx],type=row.querySelector('[data-input9=pot]'),size=row.querySelector('[data-input9=potSize]');
+   const v=pc.updateVessel(r,type.value,size.value);
+   type.value=v.type;size.value=v.size;
+  }
+  if(row&&['diameter','height'].includes(k)){
+   const r=s.rows[+row.dataset.idx],value=k==='diameter'?grade(t.value):cm(t.value);
    if(t.value!==value){r[k]=t.value=value;r.spec=pc.spec(r);dirty()}
   }
  };
@@ -3590,8 +3599,7 @@ async function forms9(ctx){
    if(k==='spec'){
     if(r.area)return '<b>المساحة · Area (m²)</b>';
     const pot=r.pot||'';
-    const container=/^مركن \d+$/.test(pot)?`مركن · Pot <bdi dir="ltr">${h(pot.slice(5))}</bdi>`:
-      /^كيس \d+ لتر$/.test(pot)?`كيس · Bag <bdi dir="ltr">${pot.match(/\d+/)[0]} L</bdi>`:h(pot);
+    const container=pot?'<bdi dir="auto">'+h(pc?pc.vesselLabel(r):pot)+'</bdi>':'';
     const dims=[r.diameter?h(r.diameter)+'″':'',r.height?h(r.height)+' cm':''].filter(Boolean);
     return [container,dims.length?'<bdi dir="ltr"><b>'+dims.join(' · ')+'</b></bdi>':''].filter(Boolean).join(' · ');
    }
@@ -3604,6 +3612,7 @@ async function forms9(ctx){
    <h2>${label('جرد النباتات','Plant inventory')}</h2><div class="f9-page">${label('الصفحة','Page')}<bdi dir="ltr">${p+1} / ${packs.length}</bdi></div></div>
    ${o.source?`<div class="g10-reference"><span>مرجع المقاسات · ${h(o.source)}</span><span dir="ltr" lang="en">${h(o.english||'')}</span></div>`:''}
    <div class="f9-paper-meta">${meta.map(head).join('')}</div>
+   ${pc?pc.keyHTML:''}
    <table><colgroup><col style="width:5%">${columns.map(c=>`<col style="width:${c[3]*95/columns.reduce((n,v)=>n+v[3],0)}%">`).join('')}</colgroup>
     <thead><tr><th>#</th>${columns.map(([k,a,b])=>`<th class="p10-${k}">${label(a,b)}</th>`).join('')}</tr></thead>
     <tbody>${(o.source?part:Array.from({length:14},(_,i)=>part[i]||{num:p*14+i+1})).map(r=>`<tr class="${r.tone?'g10-toned':''}"><th scope="row">${r.num}</th>${columns.map(([k])=>`<td class="p10-${k}">${fmt(r,k)}</td>`).join('')}</tr>`).join('')}
@@ -3619,7 +3628,7 @@ async function forms9(ctx){
   if(model.saving)return;
   const list=[],seen=new Set(),addChoice=(key,title,rows,extra={})=>list.push({key,title,rows,...extra});
   const fromCount=r=>{
-   const row={...makeRow(),...item11(r),plot:r.plot||'',area:!!r.area||isArea(r),folded:true};
+   const row={...makeRow(),...item11(r),plot:r.plot||'',area:!!r.area||isArea(r),folded:true,...(printMode&&r.vessel?{vessel:r.vessel}:{})};
    row.spec=row.area?'area':row.diameter?(row.height?'both':'diameter'):row.height?'height':'pot';
    return row;
   };
@@ -3645,7 +3654,8 @@ async function forms9(ctx){
      <label>تاريخ الجرد<input id="pcDate" dir="ltr" type="date"></label>
     </div>
     <label id="pcPagesLabel" hidden>عدد الصفحات<input type="number" id="pcPages" min="1" max="50" step="1" value="1" dir="ltr"></label>
-    ${printMode&&!unlisted?'<p>يمكن كتابة الموقع والتاريخ على الورقة. لكل نموذج رقم خاص، استخدمه عند نقل الأعداد.</p>':''}
+    ${printMode&&!unlisted?'<p>تطبع الورقة بالعربية والإنجليزية معا. استخدم رقم النموذج عند نقل الأعداد.</p>':''}
+    ${printMode?pc.keyHTML:''}
    </div>
    <div class="g10-filters" id="filters10"></div>
    <div class="g10-summary" aria-live="polite"><strong id="count10"></strong><span id="pages10"></span></div>
@@ -3675,7 +3685,7 @@ async function forms9(ctx){
    const slice=selected.slice(previewPage*5,previewPage*5+5);
    const pages=Math.ceil(selected.length/5);
    q('#preview10').innerHTML=selected.length?`<table><thead><tr><th>${label('اسم الشتلة','Plant')}</th><th>${label('مواصفات البيع','Sale specifications')}</th><th>${label('الكمية','Qty')}</th></tr></thead>
-    <tbody>${slice.map(r=>`<tr><td>${h(r.name)}</td><td>${summarySize(r)}</td><td>${r.area?'m²':''}</td></tr>`).join('')}</tbody></table>
+    <tbody>${slice.map(r=>`<tr><td>${h(r.name)}</td><td>${summarySize(r,printMode)}</td><td>${r.area?'m²':''}</td></tr>`).join('')}</tbody></table>
     ${pages>1?`<div class="g10-page"><button data-step10="-1" ${previewPage===0?'disabled':''}>السابق</button><bdi dir="ltr">${previewPage*5+1} – ${previewPage*5+slice.length} / ${selected.length}</bdi><button data-step10="1" ${previewPage+1===pages?'disabled':''}>التالي</button></div>`:''}`:'<div class="d7-empty">لا توجد بنود مطابقة · No matches</div>';
   }
   function refresh(){
@@ -3688,7 +3698,7 @@ async function forms9(ctx){
    q('#count10').textContent=blank?valid?num(n*pc.capacity)+' صف فارغ':'اختر من 1 إلى 50 صفحة':'البنود '+num(selected.length)+' · الأصناف '+num(new Set(selected.map(r=>r.name)).size);
    q('#pages10').textContent=!valid?'':printMode?'A4 · الصفحات '+num(pc.pageCount(selected,n)):'الأعداد السابقة مخفية';
    q('#blankPrint10').disabled=q('#digital10').disabled=!valid||!blank&&!selected.length;
-   if(blank)q('#preview10').innerHTML='<div class="pc-sample"><span>#</span><span>اسم الشتلة</span><span>الوعاء والمقاس</span><span>القطر<br>بوصة</span><span>الطول<br>سم</span><span>الحوض</span><span>العدد</span><span>ملاحظات</span></div>';
+   if(blank)q('#preview10').innerHTML=pc.previewHTML();
    else preview();
   }
   dialog.onclick=e=>{
@@ -3850,7 +3860,7 @@ async function forms9(ctx){
  const linksHost=container.querySelector('#countLinksMount');
  const loadPart=path=>import(new URL(path,deskRoot).href);
  let stopLanguage,stopLinks;
- loadPart('sheet-language.js?v=18').then(({mountSheet})=>{
+ loadPart('sheet-language.js?v=21').then(({mountSheet})=>{
   if(active())stopLanguage=mountSheet({container,active});
  }).catch(()=>{});
  if(!p)loadPart('count-desk.js?v=17').then(({mountDesk})=>{
