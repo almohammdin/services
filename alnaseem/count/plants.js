@@ -1,5 +1,5 @@
 import {lookupPlant,referenceNames} from './plant-data.js?v=3';
-import {sizeIcon} from './smart.js?v=3.5.1';
+import {sizeIcon} from './smart.js?v=3.6.0';
 
 // Display and search names only. Submission keys always keep the original name.
 const localNames={
@@ -153,6 +153,7 @@ const labels={
  close:['إغلاق','Close','بند کریں','বন্ধ করুন','ዝጋ'],
  listed:['اختر مقاسًا لهذا البند','Use a size for this row','اس قطار کے لیے سائز چنیں','এই সারির জন্য মাপ বাছুন','ለዚህ ረድፍ መጠን ይምረጡ'],
  all:['كل الأصناف','All plants','تمام پودے','সব গাছ','ሁሉም ተክሎች'],
+ unclassified:['غير مصنف','Unclassified','غیر درجہ بند','শ্রেণিবিহীন','ያልተመደበ'],
  tree:['أشجار','Trees','درخت','বড় গাছ','ዛፎች'],
  shrub:['شجيرات','Shrubs','جھاڑیاں','গুল্ম','ቁጥቋጦዎች'],
  flower:['زهور','Flowers','پھول','ফুল','አበቦች'],
@@ -183,6 +184,21 @@ const key=v=>String(v??'').normalize('NFKC').trim().toLowerCase()
  .replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)&15)).replace(/[০-৯]/g,c=>String(c.charCodeAt(0)-2534))
  .replace(/ـ/g,'').replace(/\s+/g,' ');
 const searchKey=v=>key(v).replace(/[ً-ْٰ]/g,'').replace(/[أإآٱ]/g,'ا').replace(/[ىی]/g,'ي').replace(/ک/g,'ك').replace(/ة/g,'ه');
+
+// Use the same exact catalogue matches and categories as the plant selector.
+// A bed, container, size or another spelling of a known name is not a new variety.
+export function plantBreakdown(names,lang){
+ const seen=new Set(),counts=new Map();
+ for(const name of names){
+  const plant=lookupPlant(name),id=key(plant?.name||name);
+  if(!id||seen.has(id))continue;
+  seen.add(id);
+  const group=groups.includes(plant?.group)?plant.group:'unclassified';
+  counts.set(group,(counts.get(group)||0)+1);
+ }
+ const parts=[...groups,'unclassified'].filter(g=>counts.has(g)).map(g=>tr(lang,g)+' '+counts.get(g).toLocaleString('en-US'));
+ return {total:seen.size,types:parts.join(' · ')};
+}
 
 let context,opened,pressing=false;
 const searchTerms=value=>searchKey(value).split(' ').map(t=>t.replace(/^ال(?=[ء-ي]{3})/,''));

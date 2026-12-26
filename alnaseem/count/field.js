@@ -1,6 +1,6 @@
-import {setupSmart,containerPicker,diameterPicker,sizeIcon} from './smart.js?v=3.5.1';
-import {plantPicker,plantThumb,plantCaption,initPlants,plantMatches,guideResults} from './plants.js?v=3.5.1';
-import {openTask,loadDraft,saveDraft,clearDraft,sendCount,newCount} from './transport.js?v=3.5.1';
+import {setupSmart,containerPicker,diameterPicker,sizeIcon,canonical} from './smart.js?v=3.6.0';
+import {plantPicker,plantThumb,plantCaption,initPlants,plantMatches,guideResults,plantBreakdown} from './plants.js?v=3.6.0';
+import {openTask,loadDraft,saveDraft,clearDraft,sendCount,newCount,findReturn} from './transport.js?v=3.6.0';
 
 const byId=id=>document.getElementById(id);
 const sheet=byId('sheet'), list=byId('rows'), modal=byId('confirm');
@@ -13,7 +13,7 @@ const words={
  plotLabel:['حوض {0}','Bed {0}','کیاری {0}','বেড {0}','መደብ {0}'],
  repeatBed:['نفس الصنف في حوض آخر','Same plant, new bed','یہی پودا دوسری کیاری میں','একই গাছ অন্য বেডে','ተመሳሳይ ችግኝ በሌላ መደብ'],
  change:['تغيير','Change','بدلیں','বদলান','ቀይር'],
- working:['جار العد','In progress','جاری ہے','চলছে','በሂደት ላይ'],
+ working:['قيد الإدخال','In progress','جاری ہے','চলছে','በሂደት ላይ'],
  counted:['تم العد','Counted','مکمل','গণনা শেষ','ተቆጥሯል'],
  potSize:['مقاس المركن','Pot size','گملے کا سائز','টবের মাপ','የማሰሮ መጠን'],
  bagVolume:['حجم الكيس باللتر','Bag size in liters','تھیلے کا سائز (لیٹر)','ব্যাগের মাপ (লিটার)','የከረጢት መጠን በሊትር'],
@@ -32,6 +32,12 @@ const words={
  title:['جرد النباتات','Plant count','پودوں کی گنتی','গাছ গণনা','የችግኝ ቆጠራ'],
  loading:['جار فتح الجرد…','Opening count…','گنتی کا فارم کھل رہا ہے…','গণনার ফর্ম খুলছে…','የቆጠራ ቅጹ እየተከፈተ ነው…'],
  restart:['جرد جديد','New count','نئی گنتی','নতুন গণনা','አዲስ ቆጠራ'],
+ editRequest:['طلب المدير تعديل الجرد','The manager requested a correction','منیجر نے ترمیم کی درخواست کی ہے','ম্যানেজার সংশোধন চেয়েছেন','ሥራ አስኪያጁ ማስተካከያ ጠይቀዋል'],
+ confirmRequest:['طلب المدير تأكيد الأعداد','The manager asked you to verify the counts','منیجر نے تعداد کی تصدیق مانگی ہے','ম্যানেজার সংখ্যা যাচাই করতে বলেছেন','ሥራ አስኪያጁ ብዛቱን እንዲያረጋግጡ ጠይቀዋል'],
+ openReturn:['مراجعة الطلب','Review request','درخواست دیکھیں','অনুরোধ দেখুন','ጥያቄውን ይመልከቱ'],
+ resend:['إعادة إرسال الجرد','Resend count','دوبارہ بھیجیں','আবার পাঠান','በድጋሚ ይላኩ'],
+ verifyCount:['تأكيد الأعداد','Confirm counts','تعداد کی تصدیق کریں','সংখ্যা নিশ্চিত করুন','ብዛቱን ያረጋግጡ'],
+ responseSent:['تم استلام الرد','Response received','جواب موصول ہو گیا','উত্তর পাওয়া গেছে','ምላሹ ደርሷል'],
  retry:['إعادة المحاولة','Try again','دوبارہ کوشش کریں','আবার চেষ্টা করুন','እንደገና ይሞክሩ'],
  worker:['اسمك','Your name','آپ کا نام','আপনার নাম','ስምዎ'],
  date:['تاريخ الجرد','Count date','گنتی کی تاریخ','গণনার তারিখ','የቆጠራ ቀን'],
@@ -49,14 +55,14 @@ const words={
  prev:['السابق','Previous','پچھلا','আগের পৃষ্ঠা','ቀዳሚ'],
  next:['التالي','Next','اگلا','পরের পৃষ্ঠা','ቀጣይ'],
  add:['إضافة صنف جديد','Add another plant','نیا پودا شامل کریں','নতুন গাছ যোগ করুন','አዲስ ችግኝ ይጨምሩ'],
- total:['إجمالي الشتلات','Total plants','کل پودے','মোট গাছ','ጠቅላላ ችግኞች'],
+ total:['إجمالي الأصناف','Total varieties','کل اقسام','মোট জাত','ጠቅላላ ዝርያዎች'],
  send:['إرسال الجرد','Send count','گنتی بھیجیں','গণনা পাঠান','ቆጠራውን ይላኩ'],
  confirmQuestion:['إرسال الجرد للمراجعة؟','Send this count for review?','گنتی جائزے کے لیے بھیجیں؟','যাচাইয়ের জন্য গণনা পাঠাবেন?','ቆጠራው ለግምገማ ይላክ?'],
  confirmBody:['ستصل نسخة إلى المدير بانتظار اعتماده.','The manager will receive a copy for approval.','ایک نقل منظوری کے لیے منیجر کو بھیجی جائے گی۔','অনুমোদনের জন্য ম্যানেজারের কাছে একটি কপি যাবে।','ቅጂው ለማጽደቅ ወደ ሥራ አስኪያጁ ይላካል።'],
  confirm:['تأكيد الإرسال','Confirm & send','تصدیق کر کے بھیجیں','নিশ্চিত করে পাঠান','አረጋግጠው ይላኩ'],
  back:['رجوع','Go back','واپس','ফিরুন','ተመለስ'],
  sending:['جار الإرسال…','Sending…','بھیجا جا رہا ہے…','পাঠানো হচ্ছে…','እየተላከ ነው…'],
- review:['{0} بند · {1} شتلة','Items {0} · Plants {1}','اندراجات {0} · پودے {1}','{0}টি আইটেম · {1}টি গাছ','{0} ዓይነት · {1} ችግኞች'],
+ review:['البنود {0} · مجموع الكميات {1}','Rows {0} · Total quantity {1}','اندراجات {0} · پودے {1}','{0}টি আইটেম · {1}টি গাছ','{0} ዓይነት · {1} ችግኞች'],
  name:['اسم الشتلة','Plant name','پودے کا نام','গাছের নাম','የችግኙ ስም'],
  pot:['الوعاء','Container','برتن','পাত্র','የዕቃ ዓይነትና መጠን'],
  potType:['مركن {0}','Pot {0}','گملا {0}','টব {0}','ማሰሮ {0}'],
@@ -113,20 +119,53 @@ const number=n=>n.toLocaleString('en-US');
 const counted=r=>/^\d{1,10}$/.test(r.qty);
 const initial=(name='')=>({name,pot:'',height:'',diameter:'',spec:'',barcode:'',plot:'',qty:''});
 const presets=()=>task.rows.map(r=>({...initial(),...r,qty:''}));
-let lastMessage=['loading','','…'],draftKey='',lastError=[];
+let lastMessage=['loading','','…'],draftKey='',lastError=[],returnOffer,checkingReturn=false;
+const requestHeading=f=>t(f.kind==='confirm'?'confirmRequest':'editRequest');
+function reviewLabels(){
+  const f=task?.followUp;
+  byId('managerReview').hidden=!f?.data;
+  if(!f?.data)return;
+  byId('managerRequest').textContent=requestHeading(f);
+  byId('managerNote').textContent=f.note;
+  sheet.querySelector('.send span').textContent=t(f.kind==='confirm'?'verifyCount':'resend');
+}
 function renderMessage(){
   const [heading,body,icon,action]=lastMessage;
   byId('heading').textContent=t(heading);
   byId('explain').textContent=t(body)+(heading==='failed'?'\n'+t('keep'):'');
-  byId('symbol').textContent=icon; byId('restart').hidden=action!=='restart'; byId('retry').hidden=action!=='retry';
+  byId('symbol').textContent=icon; byId('restart').hidden=action!=='restart'||!!task?.followUp; byId('retry').hidden=action!=='retry';
+  byId('openReturn').hidden=!returnOffer;
+  if(returnOffer){
+    byId('heading').textContent=requestHeading(returnOffer);
+    byId('explain').textContent=returnOffer.note;
+    byId('symbol').textContent='↩';byId('restart').hidden=true;
+  }
+  reviewLabels();
 }
+async function checkReturn(){
+  if(checkingReturn||!task?.sent||!sheet.hidden||busy||document.hidden)return;
+  const receipt=task.completedId;
+  checkingReturn=true;
+  try{
+    const offer=await findReturn(task);
+    if(task.sent&&task.completedId===receipt&&sheet.hidden&&!busy){returnOffer=offer;renderMessage()}
+  }catch{}finally{checkingReturn=false}
+}
+byId('openReturn').onclick=()=>{if(returnOffer&&!busy)location.hash=returnOffer.hash};
+document.addEventListener('visibilitychange',checkReturn);
+window.addEventListener('online',checkReturn);
+window.addEventListener('focus',checkReturn);
+setInterval(()=>{if(navigator.onLine&&!returnOffer)checkReturn()},60000);
 function message(...args){
   lastMessage=args;sheet.hidden=true;byId('status').hidden=false;renderMessage();
 }
 function syncState({queued,error}){
   if(error)message('failed',getError(error),'!','retry');
   else if(queued)message('pending','pendingInfo','↑','retry');
-  else message('sent','sentInfo','✓','restart');
+  else{
+    message(task.followUp?'responseSent':'sent','sentInfo','✓','restart');
+    if(!busy)checkReturn();
+  }
 }
 function network(){
   byId('connection').hidden=navigator.onLine && !task?.offline;
@@ -183,8 +222,9 @@ languageSelect.onchange=e=>language(e.target.value);
 // Start every invitation in Arabic regardless of device or past sessions.
 language('ar');
 function displayPot(v){
+  v=canonical(v);
   const pot=/^مركن (\d+(?:\.\d+)?)$/.exec(v),bag=/^كيس (\d+(?:\.\d+)?) لتر$/.exec(v);
-  return pot?t('potType',pot[1]):bag?t('bagType',bag[1]):v;
+  return pot?t('potType','M'+pot[1]):bag?t('bagType','K'+bag[1]):v;
 }
 function canonicalPot(v){
   const n=digits(v).match(/\d+(?:\.\d+)?/)?.[0];if(!n)return v;
@@ -224,10 +264,16 @@ list.addEventListener('input',e=>{
 },true);
 function summary(){
   let done=0,total=0;
-  for(const [i,row] of rows.entries())if(counted(row)){if(complete(row,i))done++;total+=Number(row.qty)}
+  const names=new Set();
+  for(const [i,row] of rows.entries())if(complete(row,i)){
+    done++;total+=Number(row.qty);names.add(clean(row.name));
+  }
+  const breakdown=plantBreakdown(names,langs[locale]);
   byId('progress').textContent=t('done',number(done),number(rows.length));
   byId('gauge').max=Math.max(rows.length,1);byId('gauge').value=done;
-  byId('total').textContent=number(total);
+  byId('total').textContent=number(breakdown.total);
+  const types=byId('plantTypes');
+  if(types.textContent!==breakdown.types)types.textContent=breakdown.types;
   byId('next').hidden=rows.length<2||done===rows.length;byId('add').disabled=rows.length>=MAX;
   return total;
 }
@@ -525,6 +571,9 @@ function next(after=-1){
   else sheet.querySelector('[type=submit]').focus();
 }
 function start(draft){
+  returnOffer=null;reviewLabels();
+  const restored=!!draft;
+  draft??=task.followUp?.data;
   worker.value=draft?.worker||'';bed.value=task.bed||draft?.bed||'';
   byId('bedField').hidden=!!task.bed;bed.disabled=!!task.bed;
   byId('bedField').open=!!bed.value&&!task.bed;
@@ -547,7 +596,7 @@ function start(draft){
   byId('hint').hidden=!task.rows.length;
   activeRow=Number.isInteger(draft?.activeRow)?Math.min(Math.max(draft.activeRow,0),rows.length-1):0;
   search.value='';page=Math.floor(activeRow/PAGE);byId('status').hidden=true;sheet.hidden=false;byId('error').hidden=true;
-  draftStatus(draft?'restored':'');draw();
+  draftStatus(restored?'restored':'');draw();
   const resume=list.querySelector('[data-row="'+activeRow+'"]');
   if(resume&&draft?.extraOpen){const d=resume.querySelector('details');if(d)d.open=true}
   if(resume&&activeRow>1&&!complete(rows[activeRow],activeRow))resume.scrollIntoView({block:'start'});
@@ -578,7 +627,8 @@ function review(e){
     items.push({name:clean(row.name),pot:/^\d+$/.test(pot)?'مركن '+pot:pot,diameter,height,spec:diameter?(height?'both':'diameter'):height?'height':'pot',barcode:clean(row.barcode),plot,qty:row.qty});
   }
   payload={worker:clean(worker.value),date:date.value,site:task.site,bed:task.bed||clean(bed.value),rows:items};
-  byId('review').textContent=[payload.site,payload.bed].filter(Boolean).join(' · ')+'\n'+payload.worker+' · '+payload.date+'\n'+t('review',number(items.length),number(summary()));
+  const quantity=summary();
+  byId('review').textContent=[payload.site,payload.bed].filter(Boolean).join(' · ')+'\n'+payload.worker+' · '+payload.date+'\n'+t('total')+' '+byId('total').textContent+'\n'+byId('plantTypes').textContent+'\n'+t('review',number(items.length),number(quantity));
   modal.showModal();
 }
 async function submit(){

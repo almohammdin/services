@@ -331,7 +331,7 @@ async function prepare(){
   message.textContent='افتح اللوحة في متصفح محدث عبر اتصال آمن.';return;
  }
  try{
-  const adapter=await import(new URL('access.js?v=14-guides',rootURL).href);
+  const adapter=await import(new URL('access.js?v=15-returns',rootURL).href);
   authClient=await adapter.ready(uid=>{
    if(currentId&&currentId!==uid)lock('انتهت جلسة الدخول.');
   });
@@ -3863,7 +3863,7 @@ async function forms9(ctx){
  loadPart('sheet-language.js?v=21').then(({mountSheet})=>{
   if(active())stopLanguage=mountSheet({container,active});
  }).catch(()=>{});
- if(!p)loadPart('count-desk.js?v=17').then(({mountDesk})=>{
+ if(!p)loadPart('count-desk.js?v=18').then(({mountDesk})=>{
   if(!active())return;
   const safeRows=list=>{
    const seen=new Set(),out=[];

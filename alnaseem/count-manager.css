@@ -51,6 +51,14 @@
 .cm-rows td bdi[dir=ltr]{white-space:normal}
 .cm-overlap td:nth-child(2){background:#fff6e4;color:#7f4710}
 .cm-foot{position:sticky;bottom:0;background:white;padding:12px 0;border-top:1px solid var(--line);margin-bottom:-10px}
+.cm-wrap button.cm-return{background:#fff3d8;color:#714106}
+.cm-return-form fieldset{border:0;display:flex;gap:8px;margin:0;padding:0;min-width:0}
+.cm-return-form legend{font-weight:600;padding:0 0 6px}
+.cm-return-form fieldset label{display:flex;align-items:center;justify-content:center;flex:1;gap:7px;padding:8px;min-height:44px;border:1px solid #bccdc4;border-radius:10px;cursor:pointer}
+.cm-return-form input[type=radio]{min-height:0;width:18px;height:18px;margin:0;accent-color:var(--pine)}
+.cm-return-form label:has(:checked){border-color:var(--pine);background:var(--pale);color:var(--pine)}
+.cm-return-form textarea{width:100%;min-width:0;border:1px solid #92ab9c;border-radius:10px;padding:9px 11px;resize:vertical;font:inherit;font-size:16px;line-height:1.6}
+.cm-return-form textarea:focus{outline:3px solid #95c7a4;outline-offset:1px}
 @media(hover:hover){.cm-wrap button:enabled:hover,.cm-tools button:enabled:hover{filter:brightness(.94)}}
 @media(max-width:560px){
  .cm-tools{display:grid;grid-template-columns:minmax(0,1fr) 44px;padding:9px;gap:6px}

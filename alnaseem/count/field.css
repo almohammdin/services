@@ -35,6 +35,9 @@ header small{display:block}
 @media(min-width:34rem){.languages button{flex-direction:row;gap:7px}}
 .panel,article,dialog{background:#fff;border:1px solid #cadbd1;border-radius:18px;padding:15px;min-width:0}
 .panel.center{text-align:center;padding:28px 18px}
+#managerReview{margin:0 0 12px;border-inline-start:4px solid #c28a12;border-radius:12px;background:#fff1ce;color:#624005;padding:10px 14px}
+#managerReview h2{font-size:1.04rem;margin-bottom:4px}
+#managerReview p,#explain{overflow-wrap:anywhere;unicode-bidi:plaintext}
 .center p,dialog p{line-height:1.7;margin:9px 0 18px;color:var(--sub);white-space:pre-line}
 #symbol{display:grid;place-content:center;border-radius:50%;height:56px;width:56px;font-size:1.75rem;font-weight:700;color:var(--green);background:var(--soft);margin:0 auto 12px}
 .primary,.primary:active{background:var(--green);color:#fff;border-color:var(--green);padding:10px 20px;font-size:1.125rem}
@@ -201,8 +204,8 @@ h1{font-size:1.18rem}
 .brief-title{display:inline-block;vertical-align:middle}
 #rows .brief-size{font-size:.93rem;color:#254d3e}
 #rows .brief-plot{margin:1px 3px;padding-inline:4px;border:1px solid #95c0a8;background:#fff;color:#07543c;font-size:.9rem}
-#rows .repeat-bed{width:6.35rem;max-width:31%;font-size:.94rem;color:#124c36;background:#d7eedf;padding:6px;line-height:1.3;border-color:#9ec9ae}
-.repeat-bed svg{vertical-align:middle;margin-inline-end:3px}
+#rows .repeat-bed{width:5.1rem;max-width:26%;font-size:.82rem;color:#124c36;background:#d7eedf;padding:4px;line-height:1.25;border-color:#9ec9ae}
+.repeat-bed svg{width:14px;height:14px;vertical-align:middle;margin-inline-end:2px}
 #rows .repeat-bed:active{background:#bfdfce}
 #rows .brief-count{font-size:1.24rem;max-width:36%}
 @media(max-width:375px){#rows article{padding-inline:10px}#rows .row-compact{gap:5px;padding-inline:6px}#rows .repeat-bed{padding:4px}#rows .brief-edit{font-size:.9rem}}
@@ -219,6 +222,7 @@ h1{font-size:1.18rem}
 .pot-kinds{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:7px;margin:7px 0 1px;align-items:stretch}
 .kind-button,.other-type{font-size:1.02rem;min-height:46px;padding:4px 8px;align-items:center;border-radius:12px;line-height:1.35;gap:6px}
 .kind-button svg{width:32px;height:31px}
+.kind-code{font:700 .92rem/1 Arial,sans-serif;background:#e4f1e9;color:#164c37;padding:3px 4px;border-radius:5px}
 .other-type{max-width:5rem;background:transparent;border-color:transparent;font-size:.93rem;text-decoration:underline;text-underline-offset:3px}
 .vessel-size{border-top:1px solid #dfdfcf;padding-top:10px;margin:11px 0 7px}
 .pot-picker .pot-search input{padding-block:7px;min-height:46px}
@@ -231,14 +235,17 @@ h1{font-size:1.18rem}
 .size-icon{position:relative;display:inline-block;width:52px;max-width:100%;aspect-ratio:60/50;flex:none;vertical-align:middle}
 .size-icon svg{position:absolute;inset:0;width:100%;height:100%}
 .size-value{position:absolute;inset-inline:0;top:63%;transform:translateY(-50%);color:#34200d;text-align:center;font:700 1.12rem/1 Arial,sans-serif;letter-spacing:-.025em}
-.bag-art .size-value{color:white;font-size:1rem;top:62%}
-.size-value.long{font-size:.855rem}
+.bag-art .size-value{color:white;font-size:.92rem;top:62%}
+.size-value.long{font-size:.78rem}
+.preset-container .size-value,.plant-size .size-value{font-size:.84rem}
+.preset-container .size-value.long,.plant-size .size-value.long{font-size:.69rem}
 .pot-picker .icon-option{min-width:44px;min-height:48px;padding:1px;display:flex;align-items:center;justify-content:center;gap:4px;background:transparent;border:1.5px solid transparent;line-height:1;border-radius:10px}
 .pot-picker .pot-option:not(.icon-option),.pot-picker .icon-option[data-manual]{grid-column:1/-1}
 .pot-picker .icon-option[data-manual]{border-color:var(--line);background:white;gap:10px}
 .pot-picker .icon-option:is(:active,[aria-selected=true],:focus-visible){background:#daefdf;border-color:var(--green)}
-.pot-picker .pot-chip .size-icon{width:48px}
-.pot-picker .pot-chip{padding:0;min-height:44px}
+.pot-picker .pot-chip{padding:3px 8px;min-height:34px;min-width:42px;border-radius:12px;font-size:.85rem;background:#f0f5ee;border:1px solid #c2d5c8;color:#21533f}
+.pot-picker .pot-chip[dir=ltr]{font:700 .85rem/1.1 Arial,sans-serif}
+.pot-picker .pot-chip:active{background:#daefdf}
 .pot-picker .pot-search{margin-block-start:5px}
 @media(max-width:375px){.kind-button{gap:4px;padding:4px 6px}.kind-button svg{width:28px;height:27px}.other-type{max-width:3.8rem;padding-inline:0}.quick-line{gap:4px}.quick-label{flex:1 1 5rem}}
 #rows .measure-count{display:block}
@@ -263,15 +270,14 @@ h1{font-size:1.18rem}
 footer{background:#fff;border-radius:14px;box-shadow:none}
 footer .send{background:white;border:2px solid var(--green);color:var(--green);font-size:1.06rem;min-height:48px}
 footer .send:active{background:#e2f4e9}
+#plantTypes:not(:empty){margin-top:8px;padding-top:7px;border-top:1px solid #dfe9e1;color:var(--sub);font-size:.94rem;line-height:1.6}
 @media(forced-colors:active){.step-no,.languages button:before,.pot-picker .icon-option,#add{border:1px solid ButtonText}}
 
-#bedField summary,.row-extra summary,.preset-more summary,#rows .remove,.row-extra .size,.other-type,#rows .repeat-bed{font-size:1rem}
+#bedField summary,.row-extra summary,.preset-more summary,#rows .remove,.row-extra .size,.other-type{font-size:1rem}
 @media(max-width:379px){.languages button{font-size:.91rem}.languages .language-flag{width:16px;height:15px;background-size:16px 16px}}
 @media(max-width:356px){.languages button{font-size:.87rem}.languages .language-flag{width:15px;height:15px;background-size:15px 15px}}
 @media(max-width:334px){.languages button{flex-direction:column;gap:0}.languages button:before{inset-block:2px}}
 .pot-quick{display:flex;align-items:start;gap:5px;flex-wrap:wrap}
 .pot-quick .quick-line{margin-top:5px;gap:4px;flex:0 1 auto;max-width:100%}
-.pot-quick .quick-line:not(:has(.pot-chip:not(.icon-option))){flex-wrap:nowrap}
-.pot-quick .quick-label{flex:0 1 auto;overflow-wrap:anywhere}
-.pot-quick .pot-chip.icon-option{flex:none}
+.pot-quick .quick-label{flex:0 1 auto;overflow-wrap:anywhere;font-size:.82rem}
 #rows .heading .row-state:before{content:"";display:inline-block;width:9px;height:9px;margin-inline-end:6px;background:#d89304;border-radius:50%}

@@ -27,7 +27,7 @@ const dict={
  pick:['ابحث أو اختر المقاس','Search or choose a size','تلاش یا سائز منتخب کریں','খুঁজুন বা মাপ বাছুন','ይፈልጉ ወይም መጠን ይምረጡ'],
  list:['المقاسات','Sizes','سائز','মাপ','መጠኖች'],
  same:['لهذا الصنف','For this plant','اس پودے کے لیے','এই গাছের জন্য','ለዚህ ችግኝ'],
- common:['الأكثر استخداما','Most used','زیادہ استعمال','বেশি ব্যবহৃত','ብዙ ጊዜ የተጠቀሙት'],
+ common:['الأكثر شيوعا','Most used','زیادہ استعمال','বেশি ব্যবহৃত','ብዙ ጊዜ የተጠቀሙት'],
  base:['مقاسات شائعة','Common sizes','عام سائز','প্রচলিত মাপ','የተለመዱ መጠኖች'],
  other:['مقاس آخر','Other size','دوسرا سائز','অন্য মাপ','ሌላ መጠን'],
  add:['استخدام','Use','استعمال کریں','নিন','ይጠቀሙ'],
@@ -52,13 +52,14 @@ const btn=(title,handler,cls)=>{
  const b=node('button',cls,title);b.type='button';b.addEventListener('click',handler);return b;
 };
 const tr=(lang,k)=>dict[k][['ar','en','ur','bn','am'].indexOf(lang)]||dict[k][0];
-const pots=[5,14,15,16,20,25,28,35,40,45,50,60,70].map(n=>'مركن '+n);
-const bags=[100,150,400,500].map(n=>'كيس '+n+' لتر');
+const pots=[9,12,14,16,20,28,35,40,50].map(n=>'مركن '+n);
+const bags=[100,150,200,300,400,500,800,1000].map(n=>'كيس '+n+' لتر');
+const codeFor=kind=>kind==='pot'?'M':'K';
 const kindOf=v=>/^مركن\s/.test(v)?'pot':/^كيس\s/.test(v)?'bag':'';
 const plainSize=v=>text(v).match(/\d+(?:\.\d+)?/)?.[0]||'';
 // Draw the container and keep the number as real text at the center.
 export function sizeIcon(value){
- const v=String(value||'').trim(),kind=kindOf(v),n=plainSize(v);
+ const v=canonical(value),kind=kindOf(v),n=plainSize(v);
  if(!kind||!n||!/^مركن \d+(?:\.\d+)?$|^كيس \d+(?:\.\d+)?(?: لتر)?$/.test(v))return null;
  const box=node('span','size-icon '+kind+'-art');
  box.setAttribute('aria-hidden','true');
@@ -66,7 +67,7 @@ export function sizeIcon(value){
   '<path d="M5 12h50l-5 30q-1 5-7 5H17q-6 0-7-5Z" fill="#f5ad78" stroke="#873c1d" stroke-width="2"/><path d="M9 16h42l-.6 4H10Z" fill="#d27e4e"/><rect x="2" y="5" width="56" height="11" rx="4" fill="#cf6135" stroke="#873c1d" stroke-width="2"/><path d="M7 9h46" stroke="#f9b282" stroke-width="2.5"/><path d="M14 39l-3-18" stroke="#ffcb9c" stroke-width="3" stroke-linecap="round"/>':
   '<path d="M13 15V8c0-9 9-8 9 0v6m16 0V8c0-8 9-9 9 0v7" fill="none" stroke="#233842" stroke-linecap="round" stroke-width="3.5"/><path d="M5 12Q29 16 55 12l-2 20 2 11q-3 6-25 5Q7 49 5 43l2-11Z" fill="#273f4d" stroke="#142c35" stroke-width="2"/><path d="M9 17q22 3 42 0M11 22l1 13-1 6m38-19-1 13 1 6" stroke="#718894" stroke-width="2" fill="none"/>';
  box.innerHTML='<svg viewBox="0 0 60 50" width="54" height="45" focusable="false">'+art+'</svg>';
- const number=node('bdi','size-value'+(n.length>=4?' long':''),n);number.dir='ltr';box.append(number);return box;
+ const number=node('bdi','size-value'+(n.length>=4?' long':''),codeFor(kind)+n);number.dir='ltr';box.append(number);return box;
 }
 const ordered=a=>[...new Set(a)].sort((x,y)=>Number(plainSize(x))-Number(plainSize(y)));
 const ranks=list=>{
@@ -77,12 +78,14 @@ const ranks=list=>{
 const bagOrPot=(kind,n)=>kind==='bag'?'كيس '+n+' لتر':'مركن '+n;
 function typedKind(q){
  const f=norm(q);
+ if(/^m(?=\s*\d|$)/.test(f))return 'pot';
+ if(/^k(?=\s*\d|$)/.test(f))return 'bag';
  for(const kind of ['pot','bag']){
   if(dict[kind].some(label=>f===norm(label)||f.startsWith(norm(label)+' ')||f.startsWith(norm(label))&&/^\d/.test(f.slice(norm(label).length))))return kind;
  }
  return '';
 }
-function canonical(s){
+export function canonical(s){
  const str=digits(s).trim(),v=typedKind(str);
  const m=text(str).match(/^[^0-9]*?(\d+(?:\.\d+)?)\s*(?:لتر|l|لیٹر|লিটার|ሊትር)?$/i);
  if(m&&v)return bagOrPot(v,m[1]);
@@ -138,7 +141,7 @@ export function containerPicker({r,i,rows,lang,t,displayPot,dirty,onPick,sizes})
  const note=node('div','pot-empty',msg('empty'));note.setAttribute('role','status');
  panel.hidden=true;panel.append(options,note);search.append(input,toggle);
  el.append(label,selected,kinds,sizeLabel,search,quick,panel);
- let kind=kindOf(r.pot)||(['pot','bag'].includes(r.pickKind)?r.pickKind:''),query=r.sizeQuery||'',choices=[],active=-1,editing=!!query,prior=r.pot;
+ let kind=kindOf(canonical(r.pot))||(['pot','bag'].includes(r.pickKind)?r.pickKind:''),query=r.sizeQuery||'',choices=[],active=-1,editing=!!query,prior=r.pot;
  let showAny=!!r.otherType;
  const display=v=>displayPot(v);
  input.value=query||display(r.pot);
@@ -164,7 +167,7 @@ export function containerPicker({r,i,rows,lang,t,displayPot,dirty,onPick,sizes})
  }
  function select(value,move=true){
   const changed=r.pot!==value;prior=value;
-  r.pot=value;editing=false;query='';kind=kindOf(value);input.value=display(value);
+  r.pot=value;editing=false;query='';kind=kindOf(canonical(value));input.value=display(value);
   delete r.sizeQuery;delete r.pickKind;delete r.otherType;showAny=!kind;
   input.removeAttribute('aria-invalid');close(false);if(changed)dirty();
   el.dispatchEvent(new CustomEvent('picked',{bubbles:true}));
@@ -174,7 +177,10 @@ export function containerPicker({r,i,rows,lang,t,displayPot,dirty,onPick,sizes})
   const b=btn((custom?msg('add')+' ':'')+display(value),()=>select(value),tag);
   b.dataset.pot=value;if(custom)b.dataset.manual='true';
   const badge=sizeIcon(value);
-  if(badge&&plainSize(value).length<=4){
+  if(tag==='pot-chip'&&badge){
+   b.setAttribute('aria-label',display(value));b.dir='ltr';
+   b.textContent=codeFor(kindOf(value))+plainSize(value);
+  }else if(badge&&plainSize(value).length<=4){
    b.setAttribute('aria-label',b.textContent);b.title=display(value);
    b.classList.add('icon-option');b.replaceChildren(badge);
    if(custom)b.append(node('span','use-custom',msg('add')));
@@ -195,8 +201,10 @@ export function containerPicker({r,i,rows,lang,t,displayPot,dirty,onPick,sizes})
   const hints=plantSizes(sizes,r.name).map(o=>o.pot).filter(v=>v&&scoped(v));
   const name=[...new Set([...ranks(related.map(o=>canonical(o.pot)).filter(scoped)),...hints])];
   const pool=ranks(all.filter(scoped));
-  const base=kind==='bag'?[bags[1],bags[2],bags[0]]:[pots[3],pots[7],pots[10]];
-  return {all:[...new Set([...pots,...bags,...all,...hints,r.pot].filter(v=>v&&scoped(v)))],name,pool,base};
+  const standard=kind==='bag'?bags:kind==='pot'?pots:[...pots,...bags];
+  // The ordered size grid stays intact. Older and manual sizes are still searchable.
+  const choices=query?[...new Set([...standard,...all,...hints,canonical(r.pot)].filter(v=>v&&scoped(v)))]:standard;
+  return {all:choices,name,pool};
  }
  function chips(d=data()){
   quick.replaceChildren();
@@ -211,7 +219,7 @@ export function containerPicker({r,i,rows,lang,t,displayPot,dirty,onPick,sizes})
   };
   if(exact.length)row('same',exact);
   if(popular.length)row('common',popular);
-  else if(!exact.length)row('base',d.base);
+  else if(!exact.length)row('base',(kind==='bag'?[150,400,100]:[16,35,50]).map(n=>bagOrPot(kind,n)));
   quick.hidden=!quick.childElementCount;
  }
  function render(){
@@ -226,10 +234,11 @@ export function containerPicker({r,i,rows,lang,t,displayPot,dirty,onPick,sizes})
    if(matchType)return kindOf(v)===matchType&&(!n||plainSize(v).includes(n));
    return norm(display(v)).includes(q)||norm(v).includes(q);
   });
-  const values=ordered(filtered).sort((a,b)=>Number(plainSize(b)===q)-Number(plainSize(a)===q));
+  const values=q?ordered(filtered).sort((a,b)=>Number(plainSize(b)===q)-Number(plainSize(a)===q)):filtered;
   const extras=[];
   const numeric=/^\d{1,5}(?:\.\d{1,2})?$/;
-  const validNumber=numeric.test(q)||(matchType&&numeric.test(n)&&q.replace(/[^0-9.]/g,'')===n);
+  const validNumber=numeric.test(q)||(matchType&&numeric.test(n)&&q.replace(/[^0-9.]/g,'')===n)||
+   (kind==='bag'&&numeric.test(n)&&/^\d+(?:\.\d+)?\s*(لتر|l|لیٹر|লিটার|ሊትር)$/i.test(q));
   if(q&&n&&validNumber&&Number(n)>0){
    if(kind||!values.length){
     for(const type of kind?[kind]:['pot','bag']){
@@ -239,18 +248,13 @@ export function containerPicker({r,i,rows,lang,t,displayPot,dirty,onPick,sizes})
   }else if(!kind&&q&&!values.length&&!matchType&&query.trim().length>1&&/[^0-9.\s]/.test(q)&&!/[\x00-\x1f<>]|متر مربع|م²|m²/i.test(q)){
    extras.push(digits(query).trim());
   }
-  const pins=[...quick.querySelectorAll('button[data-pot]')];
-  const pinned=new Set(pins.map(b=>b.dataset.pot));
-  for(const b of pins){
-   b.id=id+'-opt-'+choices.length;b.setAttribute('role','option');b.tabIndex=-1;
-   b.setAttribute('aria-selected',String(r.pot===b.dataset.pot));choices.push(b);
-  }
-  options.replaceChildren(...values.filter(v=>!pinned.has(v)).map(v=>option(v,'pot-option')),...extras.map(v=>option(v,'pot-option',true)));
+  options.replaceChildren(...values.map(v=>option(v,'pot-option')),...extras.map(v=>option(v,'pot-option',true)));
   options.scrollTop=0;note.hidden=choices.length>0;
  }
  function exact(){
   const queryText=norm(input.value);
-  const q=choices.filter(x=>kind||!x.dataset.manual).map(x=>x.dataset.pot).filter(v=>norm(display(v))===queryText||norm(v)===queryText||plainSize(v)===queryText);
+  const q=choices.map(x=>x.dataset.pot).filter(v=>norm(display(v))===queryText||norm(v)===queryText||plainSize(v)===queryText||
+   (typedKind(queryText)&&canonical(queryText)===v)||(kind==='bag'&&/^\d+(?:\.\d+)?\s*(لتر|l|لیٹر|লিটার|ሊትር)$/i.test(queryText)&&plainSize(v)===plainSize(queryText)));
   return q.length===1?q[0]:null;
  }
  function close(commit,cancel=false){
@@ -261,8 +265,8 @@ export function containerPicker({r,i,rows,lang,t,displayPot,dirty,onPick,sizes})
    const value=exact();if(value){select(value,false);return}
   }
   if(opened===self)opened=null;
-  editing=false;query='';kind=kindOf(r.pot)||r.pickKind||'';
-  if(cancel||r.pot){delete r.sizeQuery;delete r.pickKind;delete r.otherType;kind=kindOf(r.pot);showAny=!kind&&!!r.pot}
+  editing=false;query='';kind=kindOf(canonical(r.pot))||r.pickKind||'';
+  if(cancel||r.pot){delete r.sizeQuery;delete r.pickKind;delete r.otherType;kind=kindOf(canonical(r.pot));showAny=!kind&&!!r.pot}
   input.value=r.sizeQuery||display(r.pot);input.setAttribute('aria-expanded','false');toggle.setAttribute('aria-expanded','false');
   input.removeAttribute('aria-activedescendant');panel.hidden=true;options.replaceChildren();choices=[];
   prior=r.pot;mark();chips();
@@ -282,13 +286,13 @@ export function containerPicker({r,i,rows,lang,t,displayPot,dirty,onPick,sizes})
    kind=k;query='';editing=false;showAny=false;r.pickKind=k;
    delete r.sizeQuery;delete r.otherType;dirty();
    // A change of type invalidates the previous size, never the quantity.
-   if(r.pot&&kindOf(r.pot)!==kind){r.pot='';dirty();el.dispatchEvent(new CustomEvent('picked',{bubbles:true}))}
+   if(r.pot&&kindOf(canonical(r.pot))!==kind){r.pot='';dirty();el.dispatchEvent(new CustomEvent('picked',{bubbles:true}))}
    input.value=display(r.pot);open();
    const rect=el.getBoundingClientRect();
    if(rect.bottom>window.innerHeight&&rect.top>60)el.scrollIntoView({block:'start'});
   },'kind-button');
   b.dataset.kind=k;b.innerHTML=k==='pot'?potIcon:bagIcon;
-  b.append(node('span','',msg(k)));controls[k]=b;kinds.append(b);
+  b.append(node('span','',msg(k)),node('bdi','kind-code',codeFor(k)));controls[k]=b;kinds.append(b);
  }
  const other=btn(t('otherType'),()=>{
   if(panel.hidden)prior=r.pot;

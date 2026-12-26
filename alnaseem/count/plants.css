@@ -90,8 +90,8 @@ input.diameter-input{margin:0;font-weight:700;min-height:54px;padding-inline:8px
 .plant-starters .plant-caption .plant-ar{font-size:1rem}
 .plant-starters .plant-caption .plant-local{font-size:.9rem}
 .plant-sizes{padding:5px 0 0;gap:5px;background:transparent}
-.plant-sizes>span{font-size:.94rem;color:var(--sub)}
-.plant-size{flex:0 1 auto;gap:5px;padding:1px 6px;font-size:.94rem;min-height:44px}
+.plant-sizes>span{font-size:.84rem;color:var(--sub)}
+.plant-size{flex:0 1 auto;gap:4px;padding:1px 5px;font-size:.86rem;min-height:40px}
 .plant-size .size-icon{width:45px}
 .plant-size .size-icon svg{width:100%;height:100%}
 .plant-preview .plant-ar{font-size:1.2rem}
@@ -104,10 +104,11 @@ input.diameter-input{margin:0;font-weight:700;min-height:54px;padding-inline:8px
 .is-typing .diameter-manual,.diameter-manual:active{color:white;background:var(--green)}
 .diameter.is-typing input{background:#fff;border-color:var(--green)}
 .diameter .diameter-panel{margin-top:9px}
-.diameter-common{display:block;font-size:.94rem;color:var(--sub)}
+.diameter-common{display:block;font-size:.82rem;color:var(--sub)}
 .diameter .diameter-options{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:7px;padding:4px;max-height:min(12.5rem,33vh);overflow:auto}
 .diameter .diameter-option{flex:none;width:46px;height:46px;min-height:46px;padding:0;display:grid;place-content:center;font:700 1.1rem/1.1 Arial,sans-serif;border:1.6px solid #638275;border-radius:50%;background:#fff;color:#12382d}
 .diameter .diameter-option.range{width:56px;height:56px;font-size:.98rem}
+.diameter-common:not([hidden])+.diameter-options .diameter-option{width:37px;height:37px;min-height:37px;min-width:37px;font-size:.94rem;border-color:#95ad9e}
 .diameter .diameter-option[aria-selected=true],.diameter .diameter-option:active{background:var(--green);color:white;border-color:var(--green);box-shadow:inset 0 0 0 2px white}
 @media(max-width:365px){.diameter-manual{padding:5px;gap:3px}.plant-search .plant-browse{padding:4px 6px}.plant-search .plant-browse svg:last-child{display:none}.diameter .diameter-options{gap:5px}.diameter .diameter-option{width:44px;height:44px;min-height:44px}}
 

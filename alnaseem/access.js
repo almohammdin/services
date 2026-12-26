@@ -1213,6 +1213,14 @@ function fieldDeskAdapter(db,guard,deskCollection) {
  const bytes=b=>Z.fromUint8Array(b);
  const stock=id=>$e(deskCollection('decisions'),id);
  const unpack=s=>({id:s.id,rev:s.get('rev'),box:s.get('box').toUint8Array()});
+ // Reads and writes happen in one manager transaction. A return locks the
+ // original against both another return and a decision from an older dialog.
+ const pendingEntry=async(tx,id,returnId)=>{
+  const ref=doc('countInbox',id),entry=await tx.get(ref);
+  if(!entry.exists()||entry.get('state')!=='pending')throw Error('reviewed');
+  if((await tx.get(doc('countKeys',returnId))).exists())throw Error('reviewed');
+  guard();return {ref,entry};
+ };
  return {
   async list(){
    guard();
@@ -1239,6 +1247,21 @@ function fieldDeskAdapter(db,guard,deskCollection) {
    batch.set(doc('countKeys',id),{box:bytes(priv)});
    await batch.commit();guard();
   },
+  async returnCount(id,link,root,returnId,body,priv){
+   guard();
+   await Ec(db,async tx=>{
+    guard();
+    const {entry}=await pendingEntry(tx,id,returnId);
+    if(entry.get('link')!==link)throw Error('reviewed');
+    for(const source of new Set([link,root])){
+     const invite=await tx.get(doc('countLinks',source));
+     if(!invite.exists()||!invite.get('active'))throw Error('هذا الرابط متوقف.');
+    }
+    guard();
+    tx.set(doc('countLinks',returnId),{active:true,box:bytes(body)});
+    tx.set(doc('countKeys',returnId),{box:bytes(priv)});
+   });guard();
+  },
   async revoke(id){
    guard();
    await Ec(db,async tx=>{
@@ -1251,13 +1274,12 @@ function fieldDeskAdapter(db,guard,deskCollection) {
    guard();const row=await un(stock(id));guard();
    return row.exists()?unpack(row):null;
   },
-  async decide(id,state,record){
+  async decide(id,state,record,returnId){
    guard();
    if(!['approved','rejected'].includes(state)||(state==='approved')!==!!record)throw Error('invalid');
    await Ec(db,async tx=>{
     guard();
-    const ref=doc('countInbox',id),entry=await tx.get(ref);
-    if(!entry.exists()||entry.get('state')!=='pending')throw Error('reviewed');
+    const {ref,entry}=await pendingEntry(tx,id,returnId);
     if(record){
      const target=stock(record.id),old=await tx.get(target);guard();
      if((old.exists()?old.get('rev'):0)!==record.base)throw Error('conflict');

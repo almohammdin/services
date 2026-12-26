@@ -9,9 +9,9 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; worker-src 'self'; connect-src 'self' https://firestore.googleapis.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>جرد النباتات | مشاتل النسيم</title>
 <link rel="icon" href="../mark.png">
-<link rel="stylesheet" href="./field.css?v=3.5.1">
-<link rel="stylesheet" href="./plants.css?v=3.5.1">
-<script src="./field.js?v=3.5.1" type="module"></script>
+<link rel="stylesheet" href="./field.css?v=3.6.0">
+<link rel="stylesheet" href="./plants.css?v=3.6.0">
+<script src="./field.js?v=3.6.0" type="module"></script>
 </head>
 <body>
 <main>
@@ -32,11 +32,16 @@
   <section id="status" class="panel center" role="status">
     <div id="symbol" aria-hidden="true">…</div>
     <h2 id="heading">جار فتح الجرد</h2><p id="explain"></p>
+    <button type="button" id="openReturn" class="primary" data-t="openReturn" hidden>مراجعة الطلب</button>
     <button type="button" id="restart" data-t="restart" class="primary" hidden>جرد جديد</button>
     <button type="button" id="retry" data-t="retry" hidden>إعادة المحاولة</button>
     <noscript>شغل JavaScript لفتح نموذج الجرد.</noscript>
   </section>
   <form id="sheet" autocomplete="off" novalidate hidden>
+    <aside id="managerReview" hidden>
+      <h2 id="managerRequest"></h2>
+      <p id="managerNote" dir="auto"></p>
+    </aside>
     <section class="panel">
       <div class="site">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></svg>
@@ -66,9 +71,10 @@
     <footer>
       <p role="alert" id="error" hidden></p>
       <div class="actions">
-        <div><small data-t="total">إجمالي الشتلات</small><strong id="total" dir="ltr">0</strong></div>
+        <div><small data-t="total">إجمالي الأصناف</small><strong id="total" dir="ltr">0</strong></div>
         <button class="primary send" type="submit"><span data-t="send">إرسال الجرد</span><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="m4 12 5 5 11-11"/></svg></button>
       </div>
+      <p id="plantTypes" aria-live="polite"></p>
     </footer>
   </form>
   <dialog id="confirm" aria-labelledby="title">

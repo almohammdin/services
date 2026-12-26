@@ -27,13 +27,15 @@ function namesOnly(rows){
   .map(r=>Object.fromEntries(fields.map(key=>[key,clean(r[key])])));
 }
 function actionLabel(r){
+ if(r.returned)return r.returned.response?'وصل الرد':r.returned.kind==='confirm'?'معاد للتأكيد':'معاد للتعديل';
  return r.state==='approved'?'معتمد':r.state==='rejected'?'مرفوض':r.invalid?'بيانات غير صالحة':'بانتظار المراجعة';
 }
 function rowSize(r){
+ const pot=r.pot?.replace(/^مركن (\d+(?:\.\d+)?)$/,'مركن M$1').replace(/^كيس (\d+(?:\.\d+)?) لتر$/,'كيس K$1 لتر');
  const revised=Object.hasOwn(r,'originalDiameter');
  const current=r.diameter?r.diameter+' بوصة':'غير محدد';
  const prev=r.originalDiameter?r.originalDiameter+' بوصة':'غير محدد';
- return [r.pot,revised?'القطر المرسل '+current+' (الأصلي '+prev+')':r.diameter?'قطر '+current:'',r.height?'ارتفاع '+r.height+' سم':'',r.barcode?'باركود '+r.barcode:''].filter(Boolean).join(' · ');
+ return [pot,revised?'القطر المرسل '+current+' (الأصلي '+prev+')':r.diameter?'قطر '+current:'',r.height?'ارتفاع '+r.height+' سم':'',r.barcode?'باركود '+r.barcode:''].filter(Boolean).join(' · ');
 }
 // Show pending collisions separately from the recorded quantities returned by review().
 function pendingOverlap(current,all){
@@ -54,7 +56,7 @@ function withVersions(items){
  }).reverse();
 }
 function busy(dialog){
- const buttons=Array.from(dialog.querySelectorAll('button:enabled, input:enabled, select:enabled'));
+ const buttons=Array.from(dialog.querySelectorAll('button:enabled, input:enabled, select:enabled, textarea:enabled'));
  for(const b of buttons)b.disabled=true;
  const prevent=e=>e.preventDefault();
  dialog.addEventListener('cancel',prevent);
@@ -78,7 +80,7 @@ async function copyUrl(url,target){
  }
 }
 
-export function mount({host,active,modal,sites,groups,recent=[],refreshRecent,sheet,snapshot,issue,revoke,review,decide,getPhotos,setPhoto}){
+export function mount({host,active,modal,sites,groups,recent=[],refreshRecent,sheet,snapshot,issue,revoke,review,decide,returnCount,getPhotos,setPhoto}){
  if(!active())return;
  host.innerHTML='<div class="cm-tools" dir="rtl">'+addBtn+'<button type="button" class="cm-open">'+icons.inbox+'روابط الجرد والطلبات <span class="cm-badge" aria-live="polite">…</span></button>'+refreshBtn+alertBox+'</div>';
  const badge=host.querySelector('.cm-badge');
@@ -257,9 +259,12 @@ export function mount({host,active,modal,sites,groups,recent=[],refreshRecent,sh
  }
  function info(r){
   const link=links.find(l=>l.id===r.link);
+  const prior=r.reply&&requests.find(p=>p.id===r.reply.parent);
+  const response=r.returned?.response&&requests.find(p=>p.id===r.returned.response);
+  const relation=prior?' · رد على الإرسال '+number(prior.version)+(r.reply.changed?' بعد التعديل':' بتأكيد البيانات'):response?' · الرد في الإرسال '+number(response.version):'';
   return `<div class="cm-line"><strong>${safe(place(r)||place(link||{})||'موقع غير محدد')}</strong><span class="cm-tag ${r.state==='approved'?'cm-ok':r.state==='rejected'||r.invalid?'cm-bad':'cm-wait'}">${actionLabel(r)}</span></div>
    <div>${safe(r.worker||'الاسم غير متاح')} · تاريخ الجرد ${iso(r.date)}</div>
-   <div class="cm-meta">${link?.label?safe(link.label)+' · ':''}الإرسال رقم ${number(r.version)} · ${iso(stamp(r.at))}</div>`;
+   <div class="cm-meta">${link?.label?safe(link.label)+' · ':''}الإرسال رقم ${number(r.version)}${relation} · ${iso(stamp(r.at))}</div>`;
  }
  function openHub(){
   tab='waiting';selected='';
@@ -298,16 +303,58 @@ export function mount({host,active,modal,sites,groups,recent=[],refreshRecent,sh
   const empty=tab==='links'?'لم تصدر روابط جرد بعد.':tab==='waiting'?'لا توجد طلبات بانتظار المراجعة.':'لا توجد طلبات حتى الآن.';
   list.innerHTML=lead+(cards||'<p class="cm-empty">'+empty+'</p>')+'<p class="cm-meta">الأوقات بتوقيت السعودية.</p>';
  }
+ function returnForm(r,detailBox){
+  const dialog=show('إرجاع طلب الجرد',`<form class="cm-form cm-return-form">
+   <p>الإرسال رقم ${number(r.version)} · ${safe(r.worker)} · ${safe(place(r))}</p>
+   <fieldset><legend>المطلوب من القائم بالجرد</legend>
+    <label><input type="radio" name="kind" value="edit" checked>تعديل</label>
+    <label><input type="radio" name="kind" value="confirm">تأكيد</label>
+   </fieldset>
+   <label>ملاحظتك له<textarea name="note" rows="3" dir="auto" required maxlength="360"></textarea></label>
+   <p class="cm-meta">ستظهر الملاحظة مع بيانات الجرد للمرسل. يبقى المخزون كما هو حتى تعتمد الرد.</p>
+   ${alertBox}<div class="cm-actions"><button type="submit" class="d7-primary">إرجاع الطلب</button><button type="button" class="cm-no">رجوع</button></div>
+  </form>`);
+  const form=dialog.querySelector('form'),{kind,note}=form.elements;
+  const submit=form.querySelector('[type=submit]');
+  form.querySelector('.cm-no').onclick=()=>dialog.close();
+  const suggest=()=>{note.placeholder=kind.value==='edit'?'مثال، راجع عدد البند 3 وعدل رقم الحوض':'مثال، تأكد من عدد الأشجار في الحوض 2'};
+  form.onchange=suggest;suggest();
+  form.onsubmit=async e=>{
+   e.preventDefault();
+   if(!live(dialog)||submit.disabled)return;
+   if(!note.value.trim()){setMessage(dialog,'اكتب المطلوب في الملاحظة.');note.focus();return}
+   const action=kind.value,comment=note.value.trim();
+   const restore=busy(dialog);submit.textContent='جار الحفظ…';setMessage(dialog,'');
+   try{
+    const result=await returnCount(r.id,action,comment);
+    if(!live(dialog))return;
+    restore();detailBox.close();loaded=false;tab='history';
+    form.outerHTML=`<div class="cm-done"><h3>أعيد الطلب ${action==='edit'?'للتعديل':'للتأكيد'}</h3>
+     <p>اطلب من ${safe(r.worker)} فتح رابط الجرد على جهاز الإرسال. إذا بدأ جردا جديدا أو غير جهازه، أرسل له رابط المراجعة الخاص به.</p>
+     <button type="button" class="cm-copy d7-primary">${icons.copy}نسخ رابط المراجعة</button><div class="cm-status" role="status"></div>
+     <button type="button" class="cm-close">تم</button></div>`;
+    dialog.querySelector('.cm-copy').onclick=()=>copyUrl(result.url,dialog.querySelector('.cm-status'));
+    dialog.querySelector('.cm-close').onclick=()=>dialog.close();
+    reload();
+   }catch(err){restore();submit.textContent='إرجاع الطلب';setMessage(dialog,errText(err))}
+  };
+ }
  function detail(r){
   const canReview=pending(r)&&!r.invalid;
+  const canReturn=canReview&&links.some(l=>l.id===r.link&&l.active);
+  const feedback=r.returned||r.reply;
   const rows=r.invalid?[]:r.rows;
   const total=rows.reduce((sum,item)=>sum+Number(item.qty),0);
   const box=show(pending(r)?'مراجعة طلب الجرد':'تفاصيل طلب الجرد',`<div class="cm-summary">${info(r)}</div>
    ${r.invalid?'<p class="cm-warn">تعذر التحقق من بيانات الطلب. لا يمكن اعتماده.</p>':
-    '<p class="cm-note">البنود '+number(rows.length)+' · عدد الشتلات '+number(total)+'</p>'}
+    '<p class="cm-note">البنود '+number(rows.length)+' · مجموع الكميات '+number(total)+'</p>'}
+   ${feedback?'<div class="cm-warn"><strong>ملاحظة المدير '+(feedback.kind==='edit'?'للتعديل':'للتأكيد')+'</strong><p>'+safe(feedback.note)+'</p></div>':''}
+   ${r.returned?.url?'<button type="button" class="cm-copy-return">'+icons.copy+'نسخ رابط المراجعة الخاص بالمرسل</button><div class="cm-status" role="status"></div>':''}
    <div class="cm-impact" role="status"></div>
    <div class="cm-rows"></div>${alertBox}
-   ${pending(r)?'<div class="cm-foot cm-actions">'+(canReview?'<button type="button" class="d7-primary cm-approve" disabled>اعتماد الجرد</button>':'')+'<button type="button" class="cm-danger cm-reject">رفض الطلب</button></div>':''}`,true);
+   ${pending(r)?'<div class="cm-foot cm-actions">'+(canReview?'<button type="button" class="d7-primary cm-approve" disabled>اعتماد الجرد</button>':'')+(canReturn?'<button type="button" class="cm-return">إرجاع للمرسل</button>':'')+'<button type="button" class="cm-danger cm-reject">رفض الطلب</button></div>':''}`,true);
+  if(r.returned?.url)box.querySelector('.cm-copy-return').onclick=()=>copyUrl(r.returned.url,box.querySelector('.cm-status'));
+  if(canReturn)box.querySelector('.cm-return').onclick=()=>returnForm(r,box);
   const impact=box.querySelector('.cm-impact');
   function table(previous){
    if(!rows.length)return;

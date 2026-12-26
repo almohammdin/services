@@ -1,5 +1,5 @@
-import {randomId,taskKey,seal,unseal,line,normalizeRow,cleanPayload} from './count/format.js?v=3.5';
-import {mount} from './count-manager.js?v=17';
+import {randomId,taskKey,seal,unseal,line,normalizeRow,cleanPayload,returnAddress,unpackTask} from './count/format.js?v=3.6.0';
+import {mount} from './count-manager.js?v=18';
 const invalid='تحقق من بيانات الجرد.';
 function assert(ok,msg=invalid){if(!ok)throw Error(msg)}
 function accessible(e){
@@ -10,7 +10,7 @@ function accessible(e){
  return Error('تعذر الاتصال بالمنصة. تحقق من الإنترنت ثم حدث القائمة.');
 }
 export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,groups=[],getSales=()=>[],getPhotos=()=>[],guidePhotos=()=>[],setPhoto}){
- const inbox=new Map(),previews=new Map();
+ const inbox=new Map(),previews=new Map(),assignments=new Map();
  const check=()=>assert(active(),'أعد فتح قسم النماذج.');
  function guarded(fn){return async(...a)=>{
   try{check();return await fn(...a)}catch(e){throw accessible(e)}
@@ -83,7 +83,17 @@ export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,gro
   assert(body.length<=700000,'حجم النموذج كبير. اختر مجموعة أصغر من الأصناف والصور.');
   check();await storage.issue(id,body,priv);check();return {url:url(id,secret)};
  });
- const revoke=guarded(async id=>{await storage.revoke(id);check()});
+ const revoke=guarded(async id=>{
+  await storage.revoke(id);check();
+  // Stop every private return for this link, including returns issued on another device.
+  const {links,keys}=await storage.list(),activeIds=new Set(links.filter(l=>l.active).map(l=>l.id));
+  const owner=await ownerKey;
+  for(const item of keys){
+   if(!activeIds.has(item.id))continue;
+   const priv=await unseal(owner,'manager/'+item.id,item.box);
+   if(priv.root===id){check();await storage.revoke(item.id)}
+  }
+ });
  const snapshot=guarded(async ()=>{
   const {links,keys,inbox:rows,guides=[]}=await storage.list(),privateDocs=new Map(keys.map(x=>[x.id,x]));
   const found=new Map(),tasks=new Map(),owner=await ownerKey;
@@ -91,9 +101,10 @@ export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,gro
   let unsynced=0;
   for(const {id,box,active} of links){
    if(!privateDocs.has(id))continue;
-   const {label,secret,created}=await unseal(owner,'manager/'+id,privateDocs.get(id).box);
-   const key=await taskKey(secret),task=await unseal(key,'task/'+id,box);
-   tasks.set(id,{task,key});
+   const {label,secret,created,root,parent}=await unseal(owner,'manager/'+id,privateDocs.get(id).box);
+   const key=await taskKey(secret),task=unpackTask(await unseal(key,'task/'+id,box));
+   tasks.set(id,{task,key,secret,active,root:root||id,parent});
+   if(task.followUp)continue;
    if(active&&storage.saveGuide){
     try{await updateGuide(id,key,task,guidesById.get(id))}catch{unsynced++}
    }
@@ -101,23 +112,71 @@ export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,gro
   }
   for(const {id,link,box,at,state} of rows){
    const config=tasks.get(link);
-   const item={id,link,at,state};
+   const follow=config?.task.followUp;
+   const item={id,link:config?.root||link,at,state};
    try{
     const payload=await unseal(config.key,'count/'+link+'/'+id,box);
     const data=cleanPayload(config.task,payload);
+    if(follow){
+     assert(id===follow.responseId);
+     item.reply={parent:config.parent,note:follow.note,kind:follow.kind,changed:JSON.stringify(data)!==JSON.stringify(follow.data)};
+    }
     // The review, the approval and its history retain all submitted rows.
     found.set(id,{...item,...data});
    }catch{
     found.set(id,{...item,invalid:true,site:config?.task.site||'',bed:config?.task.bed||'',date:'',worker:'',rows:[]});
    }
   }
-  check();inbox.clear();for(const [id,r] of found)inbox.set(id,r);
+  // A private invitation is the durable return record. It never writes a rejection
+  // or a stock decision. Group every revision under its original link in history.
+  for(const [id,config] of tasks){
+   const f=config.task.followUp,parent=found.get(config.parent);
+   if(!f||!parent||parent.link!==config.root||parent.state!=='pending')continue;
+   const answered=found.get(f.responseId)?.reply?.parent===parent.id;
+   parent.state='returned';
+   parent.returned={kind:f.kind,note:f.note,response:answered?f.responseId:'',
+    url:!answered&&config.active&&tasks.get(config.root)?.active?url(id,config.secret):''};
+  }
+  check();inbox.clear();assignments.clear();
+  for(const [id,r] of found)inbox.set(id,r);
+  for(const {id,link} of rows)if(tasks.has(link))assignments.set(id,{...tasks.get(link),link});
   return {unsynced,links:list.sort((a,b)=>b.created.localeCompare(a.created)),
    submissions:[...found.values()].sort((a,b)=>b.at.localeCompare(a.at)||b.id.localeCompare(a.id))};
  });
  const pending=id=>{
   const sub=inbox.get(id);assert(sub?.state==='pending','حدث القائمة وراجع حالة الطلب.');return sub;
  };
+ const returnCount=guarded(async(id,kind,note)=>{
+  const sub=pending(id),config=assignments.get(id);
+  assert(config&&!sub.invalid&&['edit','confirm'].includes(kind));
+  assert(config.active,'هذا الرابط متوقف.');
+  note=line(note.replace(/[\r\n\t]+/g,' '),360,true);
+  const target=await returnAddress(config.secret,id);
+  const data=cleanPayload(config.task,sub);
+  const revision={site:config.task.site,bed:config.task.bed,rows:[],
+   followUp:{kind,note,data,fixed:config.task.rows.length,responseId:randomId()}};
+  // Keep the review scoped to submitted varieties, including any farm thumbnails
+  // from the invitation. Drop suggestions first if the payload is near the limit.
+  const names=new Set(data.rows.map(row=>row.name));
+  const suggestions=hints(config.task);
+  revision.plants=[...names];
+  revision.photos=suggestions.photos.filter(([name])=>names.has(name));
+  revision.sizes=suggestions.sizes.filter(([name])=>names.has(name));
+  revision.calipers=suggestions.calipers;
+  const key=await taskKey(target.secret);
+  let body=await seal(key,'task/'+target.id,revision);
+  if(body.length>700000){
+   for(const field of ['plants','photos','sizes','calipers'])delete revision[field];
+   body=await seal(key,'task/'+target.id,revision);
+  }
+  assert(body.length<=700000,'تجاوز حجم الطلب الحد المسموح. اختصر الملاحظة.');
+  const priv=await seal(await ownerKey,'manager/'+target.id,{
+   label:'مراجعة جرد',created:new Date().toISOString(),secret:target.secret,parent:id,root:config.root
+  });
+  check();await storage.returnCount(id,config.link,config.root,target.id,body,priv);check();
+  previews.delete(id);sub.state='returned';
+  return {url:url(target.id,target.secret)};
+ });
  const review=guarded(async id=>{
   const sub=pending(id);assert(!sub.invalid);
   const context=await stock(sub);check();
@@ -141,10 +200,13 @@ export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,gro
    record=await prepare(sub,p.context,p.other);
   }else assert(state==='rejected');
   check();
-  await storage.decide(id,state,record?.wire);
+  const config=assignments.get(id);
+  assert(config);
+  const target=await returnAddress(config.secret,id);
+  check();await storage.decide(id,state,record?.wire,target.id);
   previews.delete(id);sub.state=state;record?.done();return true;
  });
- return {snapshot,issue,revoke,review,decide,...(setPhoto?{setPhoto:guarded(async(name,src)=>{
+ return {snapshot,issue,revoke,review,decide,returnCount,...(setPhoto?{setPhoto:guarded(async(name,src)=>{
   await setPhoto(name,src);
   try{return await snapshot()}catch{return {unsynced:1}}
  })}:{})};

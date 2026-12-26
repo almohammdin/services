@@ -16,6 +16,28 @@ export async function taskKey(secret){
  return crypto.subtle.importKey('raw',bytes,'AES-GCM',false,['encrypt','decrypt']);
 }
 const aad=purpose=>enc.encode('alnaseem/field/v1/'+purpose);
+// Only the submitting device (its private receipt + the invitation secret)
+// and the manager can locate a follow-up. Never publish it in shared hints.
+export async function returnAddress(secret,receipt){
+ ensure(validId(secret)&&validId(receipt));
+ const material=await crypto.subtle.importKey('raw',enc.encode(secret),'HKDF',false,['deriveBits']);
+ const bytes=new Uint8Array(await crypto.subtle.deriveBits({
+  name:'HKDF',hash:'SHA-256',salt:enc.encode(receipt),info:aad('return')
+ },material,512));
+ return {id:hex(bytes.slice(0,32)),secret:hex(bytes.slice(32))};
+}
+export function unpackTask(task){
+ const f=task.followUp;
+ if(!f)return task;
+ ensure(['edit','confirm'].includes(f.kind)&&validId(f.responseId));
+ ensure(Number.isInteger(f.fixed)&&f.fixed>=0&&Array.isArray(f.data.rows)&&f.fixed<=f.data.rows.length);
+ // Rebuild the original locked prefix without storing a second copy. Keep
+ // the measured diameter and plot in the editable draft, not in the preset.
+ const rows=f.data.rows.slice(0,f.fixed).map(r=>normalizeRow({...r,diameter:r.originalDiameter??r.diameter},true));
+ const result={...task,rows};
+ result.followUp={...f,note:line(f.note,360,true),data:cleanPayload(result,f.data)};
+ return result;
+}
 export async function seal(key,purpose,data){
  const iv=crypto.getRandomValues(new Uint8Array(12));
  const body=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:aad(purpose)},key,enc.encode(JSON.stringify(data)));

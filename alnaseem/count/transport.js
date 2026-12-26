@@ -1,4 +1,4 @@
-import {as64,from64,taskKey,randomId,seal,unseal,cleanPayload} from './format.js?v=3.5.1';
+import {as64,from64,taskKey,randomId,seal,unseal,cleanPayload,returnAddress,unpackTask} from './format.js?v=3.6.0';
 const root='projects/alnaseem-nurseries/databases/(default)/documents';
 const endpoint='https://firestore.googleapis.com/v1/'+root;
 const invalid='الرابط غير صالح أو تم إيقافه.',failStore='تعذر حفظ الجرد على الجهاز. لا تغلق الصفحة.';
@@ -72,11 +72,46 @@ async function getTemplate(){
   if(!box)throw Error('افتح الرابط أول مرة مع اتصال بالإنترنت.');
  }
  let data;
- try{data=await unseal(key,'task/'+id,box)}catch{throw Error(invalid)}
+ try{data=unpackTask(await unseal(key,'task/'+id,box))}catch{throw Error(invalid)}
  if(!offline)await local(s=>s.put(box,slot('template')));
  const guide=await hints;
  for(const k of ['plants','photos','sizes','calipers'])if(Array.isArray(guide?.[k]))data[k]=guide[k];
  return {...data,id,offline};
+}
+async function received(rid){
+ try{return !!(await remote('/countReceipts/'+rid,undefined,4500)).fields?.stored?.booleanValue}
+ catch{return false}
+}
+// A shared link never lists other people's returns. Look up only the receipt
+// stored on this device. A private review URL also works on another phone.
+export async function findReturn(task){
+ if(task!==current||!task.sent||!task.completedId)return null;
+ let receipt=task.completedId,secret=cred[2];
+ for(let depth=0;depth<12;depth++){
+  const next=await returnAddress(secret,receipt);
+  const cacheKey=next.id+'/template';
+  let box;
+  try{
+   const doc=await remote('/countLinks/'+next.id,undefined,4800);
+   if(!doc.fields?.active?.booleanValue)return null;
+   box=from64(doc.fields.box.bytesValue);
+  }catch(e){
+   if(permanent(e))return null;
+   box=await local(s=>s.get(cacheKey));
+   if(!box)return null;
+  }
+  const childKey=await taskKey(next.secret);
+  const f=unpackTask(await unseal(childKey,'task/'+next.id,box)).followUp;
+  if(!f)return null;
+  await local(s=>s.put(box,cacheKey)).catch(()=>{});
+  const sent=await local(s=>s.get(next.id+'/outbox'));
+  const answered=sent?(await unseal(childKey,next.id+'/outbox',sent)).sent:await received(f.responseId);
+  if(answered){
+   secret=next.secret;receipt=f.responseId;continue;
+  }
+  return {kind:f.kind,note:f.note,hash:'#'+next.id+'.'+next.secret};
+ }
+ return null;
 }
 export async function openTask(){
  if(!cred)throw Error(invalid);
@@ -101,10 +136,13 @@ export async function openTask(){
  let pending;
  try{pending=await read('outbox')}catch{throw Error(failStore)}
  if(pending&&!pending.sent){
-  current={id,pending:true,offline:!navigator.onLine};waiting=true;
+  current={id,pending:true,offline:!navigator.onLine,followUp:!!pending.followUp};waiting=true;
   setTimeout(sync,50);
  }else{
   current=await getTemplate();current.sent=!!pending?.sent;current.completedId=pending?.rid;
+  if(current.followUp&&!current.sent&&await received(current.followUp.responseId)){
+   current.sent=true;current.completedId=current.followUp.responseId;
+  }
  }
  return current;
 }
@@ -120,6 +158,7 @@ export async function saveDraft(task,draft){
 }
 export const clearDraft=()=>remove('draft');
 export async function newCount(task){
+ if(task.followUp)throw Error(invalid);
  const fresh=await getTemplate();
  let conflict=false;
  await local(s=>{
@@ -194,10 +233,11 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
 setInterval(()=>{if(!document.hidden&&navigator.onLine)sync()},16000);
 export async function sendCount(task,data){
  if(current!==task||task.sent)throw Error('أعد فتح الرابط لبدء جرد جديد.');
- const payload=cleanPayload(task,data),rid=randomId();
+ // One receipt per returned request, even across devices and offline retries.
+ const payload=cleanPayload(task,data),rid=task.followUp?.responseId||randomId();
  const box=await seal(key,'count/'+id+'/'+rid,payload);
  if(box.length>700000)throw Error('حجم الجرد كبير. قلل عدد البنود.');
- const pending=await seal(key,slot('outbox'),{rid,box:as64(box)});
+ const pending=await seal(key,slot('outbox'),{rid,box:as64(box),followUp:!!task.followUp});
  let exists=false;
  await local(s=>{
   const check=s.get(slot('outbox'));
