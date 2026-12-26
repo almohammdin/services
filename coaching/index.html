@@ -19,7 +19,7 @@ header,footer{background:var(--navy);color:white}
 .top,footer>div{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .top{padding:22px 0 17px;border-bottom:1px solid #ffffff30;color:#d2dff3;font-size:14px}
 footer img{width:105px;height:auto;display:block}
-.hero{display:grid;grid-template-columns:1.9fr 1fr;align-items:center;gap:22px;padding-block:25px 39px}
+.hero{display:grid;grid-template-columns:2.25fr 1fr;align-items:center;gap:22px;padding-block:18px 29px}
 .hero svg{width:100%;height:auto}
 h1,h2,h3,p,figure,blockquote,ol,ul{margin:0}
 h1,h2{font-family:Title,Sans,Tahoma,sans-serif;font-weight:700;line-height:1.42;text-wrap:balance}
@@ -41,7 +41,7 @@ a:hover{color:var(--gold)}a:focus-visible{outline:3px solid #be8336}
 .duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
 .take{margin-top:18px;padding-right:17px;border-right:3px solid #ce9d59}
 .steps{display:grid;grid-template-columns:repeat(4,1fr)}
-.rules p{padding:11px 0;margin:0}
+.rules p{padding:12px 0;margin:0}.rules b{display:block;color:var(--teal)}
 .rules p+p{border-top:1px dashed var(--line)}
 .steps{margin:22px 0;position:relative;gap:16px}
 .steps:before{content:'';height:1px;position:absolute;top:21px;left:10%;right:10%;background:#a7b4bd}
@@ -92,8 +92,8 @@ footer>div{padding-block:21px;font-size:14px;color:#e9edf4}
 }
 @media print{body{font-size:12pt}main,header>div,footer>div{width:100%}header,footer,.chart,.steps,.row{-webkit-print-color-adjust:exact;print-color-adjust:exact}.hero{padding:12px 0 22px}.hero svg{max-height:135px}h1{font-size:29pt}h2{font-size:20pt;break-after:avoid}section{padding:17px 0}.chart,.steps,article,p{break-inside:avoid}a{color:inherit}footer{display:none}}
 
-table{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;margin:21px 0 12px;border:1px solid #d9e1ea;border-radius:12px;overflow:hidden;line-height:1.65;font-size:17px}
-th,td{padding:14px 16px;text-align:right;vertical-align:middle}
+.who{width:21%}.how{width:79%}td b{display:block;margin-bottom:2px;color:var(--teal)}table{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;margin:21px 0 12px;border:1px solid #d9e1ea;border-radius:12px;overflow:hidden;line-height:1.65;font-size:17px}
+th,td{padding:13px 17px;text-align:right;vertical-align:middle}tbody th{font-size:19px}
 thead{background:#0a295e;color:white}
 tbody th{font-weight:700;color:var(--navy)}
 th small{display:block;direction:ltr;text-align:right;font:13px/1.4 Arial,sans-serif;color:#53617a;margin-top:3px}
@@ -110,14 +110,14 @@ td{border-inline-start:1px solid #dfe6eb}
 @media(max-width:700px){
  .cases{grid-template-columns:1fr;gap:13px;margin-top:14px}
  .cases p{font-size:16px}.cases h3{font-size:18px}
- .top{font-size:13px}.hero{padding-top:23px}
- table{font-size:clamp(14px,3.88vw,16px);line-height:1.64;margin-top:15px}
- th,td{padding:11px 7px;overflow-wrap:break-word}
+ .top{font-size:13px}.hero{padding-block:23px}
+ .who{width:27%}.how{width:73%}table{font-size:16px;line-height:1.62;margin-top:14px}td b{font-size:16px;margin:0 0 3px}
+ th,td{padding:12px 9px;overflow-wrap:break-word}tbody th{vertical-align:top}
  th small{font-size:11px}
- th[scope="row"]{font-size:clamp(14px,3.75vw,16px)}
+ th[scope="row"]{font-size:clamp(15px,4vw,17px)}
  .note{line-height:1.75}h2{font-size:clamp(24px,6.5vw,30px)}
 }
-@media(max-width:365px){th,td{padding:9px 5px}th small{font-size:10px}th[scope="row"]{font-size:13px}table{font-size:13.5px}}
+@media(max-width:365px){th,td{padding:9px 5px}th small{font-size:10px}th[scope="row"]{font-size:14px}table,td b{font-size:15px}}
 @media print{tr{break-inside:avoid}thead{display:table-header-group}table{font-size:10.5pt;print-color-adjust:exact}th,td{padding:8px}.cases p{font-size:11pt}}
 </style>
 </head>
@@ -126,7 +126,7 @@ td{border-inline-start:1px solid #dfe6eb}
 <div class="top"><span>القيادة وتطوير الأعمال</span><span>26 ديسمبر 2026</span></div>
 <div class="hero">
 <div><h1>الكوتشينغ</h1>
-<p>حوار مهني منظم يساعد الشخص على فهم طريقة تفكيره وسلوكه، واستكشاف خياراته، ثم اختيار خطوة يجربها ويراجع أثرها. يدير الكوتش الحوار بالإنصات والأسئلة والملاحظات، ويتولى المستفيد اتخاذ القرار.</p></div>
+<p>حوار يساعدك على فهم ما يؤثر في قراراتك. يستمع إليك الكوتش، ويسألك عما قد يغيب عنك. أنت تختار الخطوة التالية، ثم تراجع معه نتيجتها.</p></div>
 <svg viewBox="0 0 340 310" aria-hidden="true" fill="none" xmlns="http://www.w3.org/2000/svg">
 <circle cx="170" cy="151" r="140" stroke="#7fa2d0" stroke-opacity=".42" stroke-dasharray="2 7"/>
 <circle cx="170" cy="151" r="116" stroke="#97b7eb" stroke-opacity=".27"/>
@@ -144,24 +144,23 @@ td{border-inline-start:1px solid #dfe6eb}
 </div></div></header>
 <main>
 <section>
-<h2><small>01</small>ما الفرق بين الكوتش والمستشار والمرشد؟</h2>
-<p class="lead">الفارق الأهم هو مصدر الحل. الكوتش يساعد الشخص على بناء إجابته، والمستشار يقدم رأيا يستند إلى التحليل، والمرشد ينقل خبرة اكتسبها في مسار مشابه.</p>
-<table aria-label="مقارنة بين ستة أدوار عند تفويض الصلاحيات">
-<colgroup><col style="width:22%"><col style="width:37%"><col style="width:41%"></colgroup>
-<thead><tr><th scope="col">الدور</th><th scope="col">ماذا يقدم؟</th><th scope="col">مثال في التفويض</th></tr></thead>
+<h2><small>01</small>ما الفرق بين الأدوار؟</h2>
+<p class="lead">تفكر في فتح فرع ثان لمطعمك. من تحتاج؟</p>
+<table aria-label="الفرق بين الكوتش والمستشار والمرشد والمدرب ومدير المكتب والمساعد الشخصي في مثال فتح فرع ثان">
+<colgroup><col class="who"><col class="how"></colgroup>
+<thead><tr><th scope="col">الدور</th><th scope="col">كيف يساعدك؟</th></tr></thead>
 <tbody>
-<tr><th scope="row">الكوتش<small lang="en">Coach</small></th><td>يساعد القائد على فهم سلوكه واختيار ما سيغيره.</td><td>يسأل القائد متى يتدخل في قرارات فريقه، وما أثر تدخله.</td></tr>
-<tr><th scope="row">المستشار<small lang="en">Consultant</small></th><td>يدرس المشكلة ويقترح حلا يوضح أسبابه ومخاطره.</td><td>يحلل القرارات ويقترح مصفوفة تحدد صلاحية كل منصب.</td></tr>
-<tr><th scope="row">المرشد<small lang="en">Mentor</small></th><td>يشارك خبرته ويوجه شخصا يمر بتجربة مشابهة.</td><td>يشرح كيف نقل الصلاحيات إلى فريقه وما تعلمه من أخطائه.</td></tr>
-<tr><th scope="row">المدرب<small lang="en">Trainer</small></th><td>يعلم مهارة محددة ويتيح التدرب عليها.</td><td>يدرب المديرين على تحديد المهمة والصلاحية وموعد المتابعة.</td></tr>
-<tr><th scope="row">مدير المكتب</th><td>ينظم عمل المكتب ويتابع تكليفات القائد.</td><td>يتابع تنفيذ القرار ويرفع ما يتطلب تدخل القائد.</td></tr>
-<tr><th scope="row">المساعد الشخصي</th><td>ينسق المواعيد والمراسلات ويجهز الوثائق.</td><td>يرتب اجتماع المراجعة ويرسل المستندات للمصرح لهم.</td></tr>
+<tr><th scope="row">الكوتش<small lang="en">Coach</small></th><td><b>يساعدك على فهم دوافعك.</b>«لو ضمنت أن الموقع سيبقى متاحا لك، متى تختار أن تفتح؟ ولماذا؟»</td></tr>
+<tr><th scope="row">المستشار<small lang="en">Consultant</small></th><td><b>يحلل الأرقام ويوصي بقرار.</b>«أتوقع 140 طلبا يوميا، وتحتاج إلى 200 لتغطية التكاليف. أنصحك بالتأجيل.»</td></tr>
+<tr><th scope="row">المرشد<small lang="en">Mentor</small></th><td><b>ينصحك من واقع تجربته.</b>«انشغلت بفرعي الثاني فأهملت الأول. أنصحك بتجهيز مدير للأول قبل التوسع.»</td></tr>
+<tr><th scope="row">المدرب<small lang="en">Trainer</small></th><td><b>يعلمك مهارة.</b>«سنتدرب على حساب عدد الطلبات اللازمة لتغطية التكاليف.»</td></tr>
+<tr><th scope="row">مدير المكتب</th><td><b>يتابع تنفيذ تكليفاتك.</b>«وصل عرضان، وأكد لي المقاول الثالث أنه سيرسل عرضه غدا.»</td></tr>
+<tr><th scope="row">المساعد الشخصي</th><td><b>يرتب مواعيدك ويجهز ملفاتك.</b>«حجزت لك موعد معاينة العقار غدا وأرسلت لك المخطط.»</td></tr>
 </tbody></table>
-<p class="note">قد يجمع الشخص أكثر من دور. عندما ينتقل الكوتش إلى تقديم رأي استشاري، يوضح ذلك للمستفيد ويتفق معه على الانتقال. وتختلف صلاحيات فريق المكتب بحسب التفويض.</p>
+<p class="note">الأرقام للتوضيح فقط.</p>
 </section>
 <section>
 <h2><small>02</small>من يستعين بالكوتش؟</h2>
-<p>تختلف المهمة باختلاف الهدف. قد يعمل الكوتش مع قائد على أسلوبه في الإدارة، أو مع شركاء على طريقة اتخاذ القرار، أو مع متحدث على مهارة محددة.</p>
 <div class="cases">
 <article><h3>الوزراء</h3><p>جمع <a target="_blank" rel="noopener noreferrer" href="https://www.instituteforgovernment.org.uk/sites/default/files/publications/Supporting%20politicians%20to%20lead%20in%20government_FINAL.pdf#page=10">معهد الحكومة البريطاني</a> آراء عدة أطراف حول أسلوب قيادة عدد من الوزراء ضمن تقييم 360 درجة. ثم عقد جلسات فردية مع كل وزير لمراجعة الملاحظات وتحديد ما يريد تغييره في أسلوب قيادته.</p></article>
 <article><h3>رؤساء الدول</h3><p>في إدارتي بيل كلينتون وباراك أوباما، ساعد <a target="_blank" rel="noopener noreferrer" href="https://cdn.annenbergpublicpolicycenter.org/wp-content/uploads/2015/06/Democratizing-The-Debates-150625.pdf#page=30">مايكل شيهان</a> في التحضير للخطابات الرئاسية والمؤتمرات الصحفية. وشملت مهمته <a target="_blank" rel="noopener noreferrer" href="https://newrepublic.com/article/113287/obamas-denver-debate-choke-inside-debate-prep">مناظرات أوباما عام 2012</a>. هذا كوتشينغ متخصص في التواصل، ويختلف عن الكوتشينغ التنفيذي المستمر.</p></article>
@@ -173,7 +172,7 @@ td{border-inline-start:1px solid #dfe6eb}
 </section>
 <section>
 <h2><small>03</small>كيف تسير جلسة الكوتشينغ؟</h2>
-<p>يتفق الطرفان أولا على الهدف، وحدود السرية، وكيف سيعرفان أن تقدما قد تحقق. ومن الطرق الشائعة لتنظيم الحوار نموذج <bdi>GROW</bdi>.</p>
+<p>يتفق الطرفان على الهدف وحدود السرية. ومن نماذج الحوار الشائعة <bdi>GROW</bdi>.</p>
 <div class="steps">
 <div><em>G</em><b>الهدف</b><p>ما النتيجة التي تريد الوصول إليها؟</p></div>
 <div><em>R</em><b>الواقع</b><p>ماذا يحدث الآن؟ وما الذي جربته؟</p></div>
@@ -183,17 +182,17 @@ td{border-inline-start:1px solid #dfe6eb}
 <p class="take"><b>بين الجلسات</b> يطبق المستفيد الخطوة التي اختارها. وفي اللقاء التالي يراجع مع الكوتش ما تغير، وما تعلمه، وما يحتاج إلى تعديل.</p>
 </section>
 <section>
-<h2><small>04</small>كيف يتعامل الكوتش مع مكتب القائد؟</h2>
+<h2><small>04</small>أين ينتهي دور الكوتش؟</h2>
 <div class="rules">
-<p><b>مع القائد</b> يتفق على ما يريد تطويره وكيف سيقيس التقدم. يبقى القرار لدى صاحب الصلاحية.</p>
-<p><b>مع مدير المكتب والمساعد</b> ينسق المواعيد وأي متابعة يأذن بها القائد. يمكن مشاركة موعد مراجعة الهدف، وتبقى تفاصيل الحوار سرية.</p>
-<p><b>مع المستشارين</b> يمكنه بموافقة القائد أن يطلب ملاحظات عن سلوك محدد. تقديم الرأي الفني مسؤولية المستشار، ولا تمنح صفة الكوتش سلطة إدارية على الفريق.</p>
-<p><b>مع الجهة التي تدفع الأتعاب</b> يحدد الاتفاق مسبقا المعلومات التي يمكن مشاركتها ومن يتلقاها واستثناءات السرية، كالإفصاح الملزم نظاما أو الخطر الوشيك. دفع الأتعاب وحده لا يتيح الاطلاع على الجلسات.</p>
+<p><b>هل يوجه مدير مكتبك أو مستشاريك؟</b>لا. بإذنك، يمكنه أن يسألهم عما لاحظوه في أسلوب قيادتك. أنت من يكلفهم بالعمل.</p>
+<p><b>هل يحق لمدير المكتب معرفة ما دار في الجلسة؟</b>لا. دوره تنسيق الموعد. تبقى الجلسة سرية إلا بإذنك المكتوب أو عند وجود إلزام نظامي أو خطر وشيك.</p>
+<p><b>إذا كانت الشركة تدفع، فماذا تعرف؟</b>تتفقون مسبقا على ما يصلها، مثل عدد الجلسات والتقدم نحو هدف محدد.</p>
+<p><b>هل يمكنه أن يوصي بفتح الفرع؟</b>تقييم جدوى الفرع عمل استشاري. إذا كان الكوتش مؤهلا له، يتفق معك أولا على تقديم استشارة.</p>
 </div>
 </section>
 <section>
 <h2><small>05</small>ما أبرز مهارات الكوتش؟</h2>
-<p>فيما يلي أمثلة عملية على الجدارات الثماني التي حددها الاتحاد الدولي للكوتشينغ <bdi>(ICF)</bdi>.</p>
+<p>حدد الاتحاد الدولي للكوتشينغ <bdi>(ICF)</bdi> 8 جدارات أساسية.</p>
 <div class="skills">
 <p><b>أخلاقيات المهنة</b>يحفظ السرية ويكشف أي تعارض في المصالح.</p>
 <p><b>عقلية الكوتش</b>يراجع افتراضاته ويتقبل اختلاف منظور المستفيد.</p>
@@ -216,7 +215,7 @@ td{border-inline-start:1px solid #dfe6eb}
 </section>
 <section>
 <h2><small>06</small>أسماء بارزة في الكوتشينغ</h2>
-<p class="note">أسماء مختارة لتنوع إسهاماتها. يرتبط كل اسم بمصدر يوضح مجال عمله.</p>
+<p class="note">اضغط على الاسم للاطلاع على مصدره.</p>
 <div class="duo people"><div><h3>في السعودية</h3>
 <article><a target="_blank" rel="noopener noreferrer" href="https://www.icf-events.org/icw/grounded-connected-the-mena-coaching-community/">د. ندى فدا</a><p>القيادة والمرونة النفسية واتخاذ القرار تحت الضغط.</p></article>
 <article><a target="_blank" rel="noopener noreferrer" href="https://www.icf-events.org/icw/on-the-coaching-path-highlights-from-mcc-journeys-in-the-kingdom/">سعيد الغامدي</a><p>مؤسس «زاد» لتطوير الكوتشينغ، ومن اهتماماته قيادة الفرق.</p></article>
