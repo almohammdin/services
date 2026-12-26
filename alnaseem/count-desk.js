@@ -101,7 +101,8 @@ export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,gro
   let unsynced=0;
   for(const {id,box,active} of links){
    if(!privateDocs.has(id))continue;
-   const {label,secret,created,root,parent}=await unseal(owner,'manager/'+id,privateDocs.get(id).box);
+   const {label,secret,created,root,parent,kind}=await unseal(owner,'manager/'+id,privateDocs.get(id).box);
+   if(kind==='movements')continue;
    const key=await taskKey(secret),task=unpackTask(await unseal(key,'task/'+id,box));
    tasks.set(id,{task,key,secret,active,root:root||id,parent});
    if(task.followUp)continue;
@@ -112,6 +113,7 @@ export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,gro
   }
   for(const {id,link,box,at,state} of rows){
    const config=tasks.get(link);
+   if(!config)continue;
    const follow=config?.task.followUp;
    const item={id,link:config?.root||link,at,state};
    try{

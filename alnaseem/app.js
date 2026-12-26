@@ -3864,7 +3864,7 @@ async function forms9(ctx){
    ${p?'<p>رقم النموذج <bdi dir="ltr">'+h(p.code)+'</bdi> · عدد الصفحات '+num(p.pages)+'</p>':''}
    ${emptyPages.length?'<p class="mv11-risk">تأكد أن هذه الصفحات خالية في الورقة أيضا · '+emptyPages.map(i=>i+1).join('، ')+'</p>':''}
    <div class="mv11-detail"><span>البنود <b>${num(items.length)}</b></span><span>${U.totalLabel(items)}</span></div>
-   <p>الرصيد في نهاية اليوم بتوقيت السعودية. تدخل حركات اليوم ضمن هذا العدد.</p>
+   <p>يشمل العدد حركات اليوم حتى وقت الاعتماد بتوقيت السعودية. تضاف الحركات اللاحقة تلقائيا.</p>
    ${o.rows.some(isArea)?'<p>المساحات منفصلة عن عدد الشتلات.</p>':''}
    ${hasDuplicate?'<p class="mv11-risk">توجد مقاسات مكررة في الحوض نفسه. ستجمع كمياتها.</p>':''}
    ${already?'<p class="mv11-risk">يوجد جرد لهذا الموقع والتاريخ. ستستبدل الكميات المتطابقة في الحوض نفسه ('+num(overwritten)+') وتبقى بقية البنود.</p>':''}
@@ -3924,7 +3924,7 @@ async function forms9(ctx){
  loadPart('sheet-language.js?v=22').then(({mountSheet})=>{
   if(active())stopLanguage=mountSheet({container,active});
  }).catch(()=>{});
- if(!p)loadPart('count-desk.js?v=19').then(({mountDesk})=>{
+ if(!p)loadPart('count-desk.js?v=20').then(({mountDesk})=>{
   if(!active())return;
   const safeRows=list=>{
    const seen=new Set(),out=[];
@@ -3980,7 +3980,7 @@ async function forms9(ctx){
    return {wire:{id,base,box,blocks},done(){
     if(!d.alive)return;
     if(!x.pending.has(id)&&(x.records.get(id)?.rev||0)<=rev)x.records.set(id,saved);
-    x.lastSite=site;notify11(d);
+    x.lastSite=site;notify11(d);x.field14?.sync(true);
    }};
   };
   stopLinks=mountDesk({host:linksHost,active,modal:(...args)=>modal7(ctx,...args),sites:sites11(d),get recent(){return recent()},refreshRecent:recent,
@@ -4147,7 +4147,8 @@ const key11=r=>{
 const plotKey11=r=>JSON.stringify([key11(r),match11(r.plot||'')]);
 const label11=r=>U.area(r)?'م²':[U.productionCode(r.pot)?'كيس إنتاج '+U.productionCode(r.pot):r.pot,r.diameter?r.diameter+'″':'',r.height?r.height+' سم':''].filter(Boolean).join(' · ');
 const day11=s=>typeof s==='string'&&/^\d{4}-\d\d-\d\d$/.test(s)&&isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s;
-const types11={growth:'نمو',sale:'بيع',loss:'تالف',transfer:'نقل',in:'إضافة',repot:'تغيير وعاء'};
+let flow14;
+const types11={production:'إنتاج',purchase:'شراء',return:'مرتجع عميل',issue:'صرف داخلي',hold:'حجز',release:'فك حجز',adjustUp:'تسوية زيادة',adjustDown:'تسوية نقص',growth:'نمو',sale:'بيع',loss:'تالف',transfer:'نقل',in:'إضافة',repot:'تغيير وعاء'};
 const isPlant11=r=>r&&!!clean11(r.name)&&(U.area(r)?!r.diameter&&!r.height:!U.invalidProduction(r.pot)&&!/متر مربع|م²|m²/i.test(r.pot||''));
 const qty11=(r,n)=>n==null?'—':U.fmt(n)+(U.area(r)?' م²':'');
 function valid11(m,today){
@@ -4159,7 +4160,8 @@ function valid11(m,today){
   if(['growth','repot'].includes(m.type))return 'هذه الحركة للشتلات فقط.';
   if(!U.validQty(String(m.qty),true)||+m.qty<=0)return 'أدخل المساحة بالمتر المربع أكبر من صفر.';
  }else if(!Number.isSafeInteger(+m.qty)||+m.qty<=0||+m.qty>9999999999)return 'أدخل عددا صحيحا أكبر من صفر.';
- if(m.type==='transfer'&&(!clean11(m.toSite)||match11(m.toSite)===match11(m.site)))return 'اختر موقعا مختلفا للنقل.';
+ if(['adjustUp','adjustDown','issue','loss'].includes(m.type)&&!clean11(m.note))return 'اكتب السبب.';
+ if(m.type==='transfer'&&(!clean11(m.toSite)||(match11(m.toSite)===match11(m.site)&&(!clean11(m.toPlot)||match11(m.plot)===match11(m.toPlot)))))return 'للنقل داخل الموقع حدد حوض وصول مختلفا.';
  if(['growth','repot'].includes(m.type)){
   const a=item11(m.item),b=m.toItem&&item11(m.toItem);
   if(U.area(b))return 'لا يمكن تحويل الشتلات إلى مساحة.';
@@ -4200,6 +4202,7 @@ function pairs11(counts,site,to){
  return Array.from(sets.values(),arr=>arr.sort((a,b)=>b.date.localeCompare(a.date)));
 }
 function impacts11(m,site,add){
+ if(flow14){for(const a of flow14.affects(m,site))add(a.item,a.reason,Math.sign(a.delta));return}
  if(match11(m.site)===match11(site)){
   if(m.type==='in')add(m.item,'incoming',1);
   if(m.type==='sale'||m.type==='loss')add(m.item,m.type,-1);
@@ -4213,10 +4216,10 @@ function impacts11(m,site,add){
 function calc11(moves,counts,site,from,to){
  const report={growth:0,sale:0,loss:0,transfer:0,incoming:0,repot:0,rows:[],diff:null,missing:0,short:0,extra:0,matched:0,pairs:0,base:0};
  const areas=report.areas={sale:0,loss:0,transfer:0,incoming:0,diff:null,short:0,extra:0,matched:0,missing:0};
- const scoped=moves.filter(m=>!m.void&&m.date<=to&&applies11(m,site));
+ const scoped=(flow14?flow14.legs(moves):moves).filter(m=>!m.void&&m.date<=to&&applies11(m,site));
  for(const m of scoped)if(m.date>=from){
   const target=U.area(m.item)?areas:report,k=m.type==='in'?'incoming':m.type;
-  target[k]=U.round(target[k]+Number(m.qty));
+  target[k]=U.round((target[k]||0)+Number(m.qty));
  }
  for(const [last,first] of pairs11(counts,site,to)){
   if(!first){report.base++;continue}
@@ -4235,7 +4238,7 @@ function calc11(moves,counts,site,from,to){
    }
   }
   for(const m of scoped){
-   if(m.date<=first.date||m.date>last.date||U.area(m.item)!==last.surface)continue;
+   if((flow14?(!flow14.after(m,first)||flow14.after(m,last)):(m.date<=first.date||m.date>last.date))||U.area(m.item)!==last.surface)continue;
    impacts11(m,last.site,(item,kind,sign)=>{
     const r=line(item),q=+m.qty;
     r.parts[kind]=(r.parts[kind]||0)+q;
@@ -4364,6 +4367,29 @@ function start11(d){
   notify11(d);
  })();
  x.ready.then(()=>refresh11(d));
+ const setup=async()=>{
+  if(!d.alive||x.field14||x.loading14)return;
+  x.loading14=true;
+  try{
+   const mod=await import(new URL('move/desk.js?v=1',deskRoot).href);
+   if(!d.alive)return;
+   flow14=mod;
+   x.field14=mod.manager({
+    active:()=>d.alive&&desk===d&&!expire(),storage:d.storage.field,owner:d.key,stock:x,root:deskRoot,
+    entries:k=>entries11(d,k),siteNames:()=>sites11(d),catalog:catalogue11,key:key11,canonical:item11,
+    types:types11,valid:valid11,uid:uid7,refresh:()=>refresh11(d),changed:()=>notify11(d),
+    async pack(r){
+     const bytes=await zip11(json7(r));
+     if(bytes.length>16384-28)throw Error('size');
+     const box=await wrap7(await d.key,'decisions',r.id,bytes,r.rev);
+     return {id:r.id,base:r.rev-1,box,blocks:[]};
+    }
+   });
+   notify11(d);x.field14.sync(true);
+  }catch{if(d.alive){x.failed14=true;notify11(d)}}
+  finally{x.loading14=false}
+ };
+ x.setup14=setup;setup();
  const back=()=>{if(d.alive){x.netError=!navigator.onLine;notify11(d);if(navigator.onLine)refresh11(d)}};
  const vis=()=>{if(!document.hidden&&d.alive&&!expire()&&navigator.onLine)refresh11(d)};
  const watch=setInterval(()=>{
@@ -4374,7 +4400,7 @@ function start11(d){
  window.addEventListener('online',back);window.addEventListener('offline',back);
  document.addEventListener('visibilitychange',vis);
  x.stop=()=>{
-  clearInterval(watch);clearTimeout(x.timer);
+  x.field14?.stop();clearInterval(watch);clearTimeout(x.timer);
   window.removeEventListener('online',back);window.removeEventListener('offline',back);document.removeEventListener('visibilitychange',vis);
   x.chain.finally(()=>x.db?.close());
  };
@@ -4401,7 +4427,11 @@ async function refresh11(d){
   if(e?.code==='permission-denied'||e?.code==='unauthenticated'){lock(denied);return}
   x.netError=true;
  }finally{x.reading=false;notify11(d)}
- if(d.alive)flush11(d);
+ if(d.alive){
+  if(!x.field14)x.setup14?.();
+  else if(!x.netError)x.field14.sync(true);
+  flush11(d);
+ }
 }
 const isDraft11=r=>r.kind==='draft'||r.kind==='paperEntry';
 function queue11(d,record){
@@ -4498,6 +4528,7 @@ async function flush11(d){
     if(pending?.token===r.token){
      x.pending.delete(r.id);
      if(r.kind!=='file')x.records.set(r.id,saved);
+     if(['move','count'].includes(r.kind))x.field14?.mark();
      if(r.kind==='draft')x.draft=saved;
     }else if(pending)pending.rev=saved.rev;
     x.netError=false;
@@ -4506,7 +4537,7 @@ async function flush11(d){
     x.netError=true;break;
    }
   }
- })().finally(()=>{x.syncing=null;notify11(d)});
+ })().finally(()=>{x.syncing=null;notify11(d);x.field14?.publishIfDirty()});
  status11(d);return x.syncing;
 }
 function draft11(d,form){
@@ -4545,7 +4576,8 @@ function entry11(ctx,opt){
     <label><span data-qty-title>العدد</span><input name="qty" type="text" inputmode="numeric" dir="ltr" enterkeyhint="done" pattern="[0-9]+" placeholder="—"></label>
     <label>التاريخ<input type="date" name="date" dir="ltr" max="${h(opt.today)}" value="${h(opt.today)}"></label>
    </div>
-   <details class="en11-note"><summary>ملاحظة <small>اختياري</small></summary><input aria-label="ملاحظة" name="note" maxlength="160"></details>
+   <div class="en11-places"><label>الحوض<input name="plot" maxlength="34" value="${h(opt.plot||'')}" placeholder="عند وجود أحواض"></label>${transfer?'<label>إلى حوض<input name="toPlot" maxlength="34"></label>':''}</div>
+   ${['issue','loss','adjustUp','adjustDown'].includes(type)?'<label>السبب<input name="note" maxlength="160" required></label>':`<details class="en11-note"><summary>ملاحظة <small>اختياري</small></summary><input aria-label="ملاحظة" name="note" maxlength="160"></details>`}
   </fieldset>
   <div class="en11-bottom"><div role="alert"></div>
    <button type="submit" class="d7-primary">${glyph('Check')}<span>حفظ الحركة</span></button>
@@ -4719,7 +4751,9 @@ function entry11(ctx,opt){
   if(!U.validQty(amount,U.area(item))||Number(amount)<=0)return prompt(U.area(item)?'أدخل المساحة بالمتر المربع أكبر من صفر.':'أدخل عددا صحيحا أكبر من صفر.',f('qty'));
   if(!date||date>opt.today)return prompt('اختر تاريخا حتى اليوم.',f('date'));
   if((U.area(item)&&!item.area&&!item.spec)||U.area(toItem)||U.invalidProduction(item.pot)||U.invalidProduction(toItem?.pot))return prompt('راجع وحدة الصنف ومقاس الوعاء.');
-  const move={type,site,toSite,item,toItem,qty:Number(amount),date,note:f('note').value.trim()};
+  const move={type,site,toSite,item,toItem,qty:Number(amount),date,note:f('note').value.trim(),
+   plot:text(f('plot').value),toPlot:transfer?text(f('toPlot').value):'',at:new Date().toISOString(),worker:'المدير'};
+  if(transfer&&match11(site)!==match11(toSite))move.receipts=[];
   const err=valid11(move,opt.today);
   if(err)return prompt(err);
   const textLabel=save.lastElementChild;
@@ -4739,7 +4773,7 @@ function entry11(ctx,opt){
 
 const entries11=(d,kind)=>Array.from(d.stock11.records.values()).filter(r=>r.kind===kind).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||b.updated.localeCompare(a.updated));
 const sites11=d=>Array.from(new Set([d.stock11.lastSite,...entries11(d,'count').filter(x=>!x.void).map(x=>x.site),...entries11(d,'move').filter(x=>!x.void).flatMap(x=>[x.site,x.toSite]),...data.units.map(u=>u.name)].filter(Boolean)));
-const icons11={growth:'Sprout',sale:'Store',loss:'Leaf',transfer:'MapPinned',repot:'Layers3',in:'PackageOpen',diff:'ChartNoAxesCombined'};
+const icons11={production:'Trees',purchase:'PackageOpen',return:'RotateCcw',issue:'ArrowUpLeft',hold:'Tag',release:'Check',adjustUp:'TrendingUp',adjustDown:'TrendingDown',growth:'Sprout',sale:'Store',loss:'Leaf',transfer:'MapPinned',repot:'Layers3',in:'PackageOpen',diff:'ChartNoAxesCombined'};
 const metrics11=[['growth','النمو'],['sale','المباع'],['loss','التالف'],['diff','الفروقات']];
 function metricsUI11(d,r,full){
  const x=d.stock11;
@@ -4826,8 +4860,8 @@ function showForm11(d,c,copy){
  if(copy){
   for(const r of group){delete r.line;delete r.paperCode}
   const keys=new Set(group.map(key11));
-  for(const m of entries11(d,'move')){
-   if(m.void||m.date<=date)continue;
+  for(const m of (flow14?flow14.legs(entries11(d,'move')):entries11(d,'move'))){
+   if(m.void||!(flow14?flow14.after(m,c):m.date>date))continue;
    impacts11(m,site,(it,kind,sign)=>{
     if(sign>0&&!keys.has(key11(it))){
      keys.add(key11(it));group.push({...item11(it),qty:'',notes:'',stage:'',folded:true});
@@ -4862,18 +4896,21 @@ async function movement11(ctx){
  let selected='',from=first,to=today,mode='recent',filter='',find='',showChanges=true,limit=20,flash='';
  const el=document.createElement('div');el.className='mv11';
  container.replaceChildren(el);
- el.innerHTML=`<section class="panel mv11-fast">
+ el.innerHTML=`<section class="panel m14-links" id="links14">جار تحميل روابط المسؤولين…</section>
+  <section class="panel mv11-fast">
    <div class="mv11-line"><h2>تسجيل حركة</h2>${networkBar11()}</div>
-   <div class="mv11-tools">${['growth','sale','loss','transfer','in','repot'].map(k=>`<button data-new11="${k}"><i>${glyph(icons11[k])}</i>${types11[k]}</button>`).join('')}</div>
+   <div class="mv11-tools">${['growth','sale','loss','transfer','production','repot','purchase','return','issue'].map(k=>`<button data-new11="${k}"><i>${glyph(icons11[k])}</i>${types11[k]}</button>`).join('')}</div>
+   <details class="m14-admin"><summary>الحجوزات والتسويات</summary><div class="mv11-tools">${['hold','release','adjustUp','adjustDown'].map(k=>`<button data-new11="${k}"><i>${glyph(icons11[k])}</i>${types11[k]}</button>`).join('')}</div><p class="mv11-note">فك الحجز عند البيع أو الإلغاء. سجل البيع عند التسليم. تسويات المدير تتطلب ذكر السبب.</p></details>
    <div id="flash11" role="status"></div><div id="conflict11"></div></section>
   <section class="panel mv11-recap">
    <div class="mv11-line"><h2>حركة المخزون</h2><button class="d7-text" data-tab="11">${glyph('ClipboardList')} نموذج الجرد</button></div>
    <div class="mv11-filter"><select id="site11" aria-label="تصفية الموقع"></select>
    <select id="range11" aria-label="الفترة"><option value="month">هذا الشهر</option><option value="day">اليوم</option><option value="prev">الشهر الماضي</option><option value="all">كل الفترات</option><option value="custom">فترة محددة</option></select></div>
    <div id="custom11" hidden><label>من<input type="date" max="${today}" value="${first}" id="start11"></label><label>إلى<input type="date" max="${today}" value="${today}" id="end11"></label></div>
-   <div id="metrics11"></div></section>
+   <div id="metrics11"></div><div id="insights14"></div></section>
+  <section id="ship14" class="panel" hidden></section>
   <section class="panel mv11-list">
-   <div class="mv11-tabs">${[['recent','السجل'],['diff','المقارنة'],['sheets','الجرد المعتمد']].map(([k,t])=>'<button data-mode11="'+k+'">'+t+'</button>').join('')}</div>
+   <div class="mv11-tabs">${[['recent','السجل'],['balance','الأرصدة'],['diff','المقارنة'],['sheets','الجرد المعتمد']].map(([k,t])=>'<button data-mode11="'+k+'">'+t+'</button>').join('')}</div>
    <div class="mv11-filter"><input type="search" id="find11" placeholder="بحث بالصنف أو الموقع" aria-label="بحث في الحركات">
    <select id="kind11" aria-label="نوع الحركة"><option value="">كل الحركات</option>${Object.entries(types11).map(([k,t])=>'<option value="'+k+'">'+t+'</option>').join('')}<option value="void">الملغاة</option></select>
    <select id="diff11" aria-label="بنود المقارنة" hidden><option value="changes">للمراجعة</option><option value="all">جميع البنود</option></select></div>
@@ -4881,17 +4918,17 @@ async function movement11(ctx){
   </section>`;
  const q=s=>el.querySelector(s),result=q('#results11');
  const stamp=r=>h(r.site)+' · <bdi dir="ltr">'+h(r.date)+'</bdi>';
- const statusTag=r=>r.void?'ملغى':x.pending.has(r.id)?'بانتظار الرفع':'';
+ const statusTag=r=>r.void?'ملغى':x.pending.has(r.id)?'بانتظار الرفع':r.receipts?(flow14?.openQty(r)>0?'قيد النقل':'مستلم'):'';
  const act=(k,t,id)=>`<button class="d7-text" data-do11="${k}" data-r11="${h(id)}">${t}</button>`;
  const match=(...terms)=>!find||match11(terms.join(' ')).includes(find);
  const empty=t=>'<div class="mv11-empty">'+t+'</div>';
  const more=n=>n>limit?'<button class="d7-text" data-more11>عرض المزيد · '+num(n-limit)+'</button>':'';
  function rowMove(r){
   const path=r.toItem?label11(r.item)+' ← '+label11(r.toItem):label11(r.item);
-  return `<details class="mv11-event"><summary><i data-tone="${r.type}">${glyph(icons11[r.type])}</i><span><strong>${h(types11[r.type])} · ${h(r.item.name)}</strong><small>${U.icon(r.item.pot)}${h(path)}</small><small>${stamp(r)}${r.toSite?' ← '+h(r.toSite):''}</small></span><span><bdi>${qty11(r.item,r.qty)}</bdi><small>${statusTag(r)}</small></span>${ic('down')}</summary>
-  <div class="mv11-detail">${r.note?'<span>'+h(r.note)+'</span>':''}${act('repeat','حركة مماثلة',r.id)}${!r.void&&!x.pending.has(r.id)?act('void','إلغاء الحركة',r.id):''}</div></details>`;
+  return `<details class="mv11-event"><summary><i data-tone="${r.type}">${glyph(icons11[r.type])}</i><span><strong>${h(types11[r.type])} · ${h(r.item.name)}</strong><small>${U.icon(r.item.pot)}${h(path)}</small><small>${stamp(r)}${r.plot?' · حوض '+h(r.plot):''}${r.toSite?' ← '+h(r.toSite):''}${r.toPlot?' · حوض '+h(r.toPlot):''}</small>${r.worker?'<small>'+h(r.worker)+' · '+h(flow14?.clock(r.at)||'')+'</small>':''}</span><span><bdi>${qty11(r.item,r.qty)}</bdi><small>${statusTag(r)}</small></span>${ic('down')}</summary>
+  <div class="mv11-detail">${r.note?'<span>'+h(r.note)+'</span>':''}${(r.receipts||[]).map(a=>'<span>استلم '+h(a.worker)+' · '+qty11(r.item,a.qty)+' · '+h(a.date)+' · '+h(a.plot)+' '+h(a.note)+'</span>').join('')}${act('repeat','حركة مماثلة',r.id)}${!r.void&&!x.pending.has(r.id)?act('void','إلغاء الحركة',r.id):''}</div></details>`;
  }
- const parts={incoming:'إضافة',received:'نقل وارد',sent:'نقل صادر',growthOut:'نمو خارج المقاس',growthIn:'نمو داخل المقاس',repotIn:'تغيير وعاء وارد',repotOut:'تغيير وعاء صادر',loss:'تالف',sale:'مباع'};
+ const parts={...types11,incoming:'إضافة',received:'نقل وارد',sent:'نقل صادر',growthOut:'نمو خارج المقاس',growthIn:'نمو داخل المقاس',repotIn:'تغيير وعاء وارد',repotOut:'تغيير وعاء صادر',loss:'تالف',sale:'مباع'};
  function compareRow(r){
   const delta=r.delta;
   return `<details class="mv11-event"><summary><span><strong>${h(r.item.name)}</strong><small>${h(label11(r.item))} · ${h(r.site)}</small></span>
@@ -4909,8 +4946,10 @@ async function movement11(ctx){
   q('#kind11').hidden=!recent;q('#diff11').hidden=!diff;
   q('#find11').placeholder=mode==='sheets'?'بحث بالموقع':'بحث بالصنف أو الموقع';
   el.querySelectorAll('[data-mode11]').forEach(b=>b.setAttribute('aria-pressed',String(mode===b.dataset.mode11)));
-  if(recent){
-   const list=entries11(d,'move').filter(m=>(filter==='void'?m.void:!m.void&&(!filter||filter===m.type))&&applies11(m,selected)&&m.date>=from&&m.date<=to&&match(m.site,m.toSite,m.item.name,m.item.barcode,label11(m.item),m.toItem&&label11(m.toItem),m.note));
+  if(mode==='balance'){
+   result.innerHTML=x.field14?flow14.balanceList(extra(),find,limit,more):empty('جار تحميل الأرصدة…');
+  }else if(recent){
+   const list=entries11(d,'move').filter(m=>(filter==='void'?m.void:!m.void&&(!filter||filter===m.type))&&applies11(m,selected)&&m.date>=from&&m.date<=to&&match(m.site,m.toSite,m.item.name,m.item.barcode,label11(m.item),m.toItem&&label11(m.toItem),m.note,m.worker,m.plot,m.toPlot));
    result.innerHTML=list.length?list.slice(0,limit).map(rowMove).join('')+more(list.length):empty(!x.loaded?'بانتظار الاتصال لجلب السجل.':'لا توجد حركات مطابقة في الفترة.');
   }else if(diff){
    const rows=r.rows.filter(row=>(!showChanges||row.delta!==0)&&match(row.item.name,row.site,row.item.barcode,label11(row.item))).sort((a,b)=>Math.abs(b.delta)-Math.abs(a.delta));
@@ -4931,12 +4970,22 @@ async function movement11(ctx){
    (drafts.length?'<h3>مسودات الأجهزة</h3>'+drafts.map(c=>'<div class="mv11-detail">'+h(c.form.site||'دون موقع')+' · '+h(c.form.date||'دون تاريخ')+act('draft','فتح المسودة',c.id)+'</div>').join(''):'');
   }
  }
+ let unmount14;
+ const extra=()=>({service:x.field14,stock:x,site:selected,from,to,entries:k=>entries11(d,k),key:key11,act,match,
+  queue:r=>queue11(d,r),uid:uid7,modal:(...args)=>modal7(ctx,...args),active,openEntry,
+  prices:entries11(d,'unitPrice'),savePrice:(r,base)=>write11(d,r,base),notify:()=>notify11(d)});
+ const priorCleanup=ctx.token.cleanup;
+ ctx.token.cleanup=function(){unmount14?.();priorCleanup.call(this)};
  function draw(){
   if(!active())return;
+  if(x.field14){
+   if(!unmount14)unmount14=x.field14.mount({host:q('#links14'),selectedSite:()=>selected,modal:(...args)=>modal7(ctx,...args),active});
+   flow14.insights(extra(),q('#insights14'),q('#ship14'));
+  }else if(x.failed14)q('#links14').textContent='تعذر تحميل روابط المسؤولين. حدث الصفحة عند الاتصال.';
   const report=report11(d,selected,from,to);
   q('#metrics11').innerHTML=metricsUI11(d,report,true);
   q('#flash11').textContent=flash;
-  const choices=sites11(d);
+  const choices=x.field14?.sites()||sites11(d);
   const select=q('#site11');
   select.innerHTML='<option value="">كل المواقع</option>'+choices.map(v=>'<option value="'+h(v)+'">'+h(v)+'</option>').join('');
   select.value=selected;
@@ -4949,12 +4998,16 @@ async function movement11(ctx){
   const recents=entries11(d,'move').filter(m=>!m.void);
   const all=[...recents.flatMap(m=>[m.item,m.toItem]),...entries11(d,'count').filter(c=>!c.void).flatMap(c=>c.rows),...catalog.items].filter(isPlant11);
   const items=Array.from(new Map(all.map(r=>item11(r)).map(r=>[key11(r)+'|'+r.barcode,r])).values());
-  const init={title:types11[type],type,choices:catalog.choices,items,sites:sites11(d),site:prior?.site||selected||x.lastSite||recents[0]?.site||entries11(d,'count').find(c=>!c.void)?.site||'',item:prior?.item,today:today11()};
+  const init={title:types11[type],type,choices:catalog.choices,items,plot:prior?.plot,sites:x.field14?.sites()||sites11(d),site:prior?.site||selected||x.lastSite||recents[0]?.site||entries11(d,'count').find(c=>!c.void)?.site||'',item:prior?.item,today:today11()};
   const id=prefix11+'m_'+uid7();
   entry11(ctx,{...init,save:async m=>{
    if(!active())throw Error('أعد فتح القسم.');
    const r={...m,id,kind:'move',site:clean11(m.site),toSite:clean11(m.toSite),item:item11(m.item),toItem:m.toItem?item11(m.toItem):null};
    const err=valid11(r,today11());if(err)throw Error(err);
+   if(['hold','release'].includes(r.type)){
+    const row=x.field14?.current(r.site,r.date).find(a=>key11(a.item)===key11(r.item)&&match11(a.plot)===match11(r.plot));
+    if(!row||r.qty>(r.type==='hold'?row.available:row.held))throw Error('راجع الرصيد والحوض والكمية المحجوزة.');
+   }
    try{await queue11(d,r)}
    catch{throw Error('تعذر الحفظ على الجهاز. احتفظ بالحركة وأعد المحاولة.')}
    if(!active())return;
@@ -4985,6 +5038,7 @@ async function movement11(ctx){
   const b=e.target.closest('button');if(!b)return;
   const a=b.dataset,action=a.do11,key=a.k11;
   if(a.new11){openEntry(a.new11);return}
+  if(a.flow14){flow14.handle(extra(),a);return}
   if(a.more11!=null){limit+=20;draw();return}
   if(a.mode11||key||action==='sheets'){
    mode=a.mode11||(action==='sheets'?'sheets':key==='diff'?'diff':'recent');

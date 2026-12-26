@@ -1,0 +1,32 @@
+@font-face{font-family:Hatta;src:url(../../assets/hatta/fonts/sans-bold.woff2);font-display:swap}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent} [hidden]{display:none!important}
+body{margin:0;background:#f5f7f2;color:#14372c;font:16px/1.5 Hatta,system-ui,sans-serif;overflow-wrap:anywhere}
+.wrap,dialog{width:min(100%,540px);margin:auto;padding:16px 15px}
+header{background:#064737;color:white;border-radius:0 0 22px 22px}header .wrap{padding-top:max(env(safe-area-inset-top),16px)}
+header img{background:white;border-radius:13px;padding:4px}
+.line,.row{display:flex;align-items:center;gap:10px;justify-content:space-between}
+h1,h2,p{margin:0}h1{font-size:19px;flex:1}h2{font-size:18px}
+#language{background:#ffffff16;color:white;max-width:105px;border-color:#ffffff45}option{color:#104536;background:#fff}
+#identity{margin-top:10px;display:flex;align-items:baseline;justify-content:space-between;gap:8px;color:#bce6d2}
+#identity b{font-size:19px;color:#fff}
+button,input,select{font:inherit;font-size:16px;color:inherit;min-height:46px;padding:9px;border:1px solid #c8d9d0;border-radius:12px;background:#fff;touch-action:manipulation}
+input,select{width:100%}button{cursor:pointer}button:active{background:#e7f7ed;transform:scale(.98)}button:disabled{opacity:.55}
+#sync,#sync button,small{font-size:13px;color:#467265}#sync button,#back{color:#076043;border:none;background:#e3f1e8;flex-shrink:0}
+#sync span{display:grid}#status:not(:empty),#incoming:not(:empty){margin:10px 0;padding:12px;background:#e0f3e4;border-radius:14px;color:#075137}
+#sync.warn span,#status.warn,#error{color:#a34a23}
+#menu{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:14px 0 24px}
+#menu button{display:grid;justify-items:center;align-content:center;gap:9px;border-color:#dce7dd;min-height:105px;padding:10px 2px;font-size:15px;box-shadow:0 3px 8px #144d3105}
+svg{width:44px;height:44px;padding:9px;background:#e3f3e7;color:#096242;border-radius:15px}#menu [data-act=loss] svg{color:#a44523;background:#ffebdb}
+#menu [data-act=transfer] svg,#menu [data-act=purchase] svg{color:#2b5895;background:#e7effd}
+#menu [data-act=repot] svg,#menu [data-act=issue] svg{color:#8f691f;background:#fbf1d7}
+.row{margin:7px 0;text-align:start;background:#fff;border:1px solid #deeadf;border-radius:14px;width:100%;padding:11px}
+.row span{flex:1}.row img{height:52px;width:52px;object-fit:cover;border-radius:10px}.row small{display:block}
+#recent .row b,#incoming .row b,.row em{font-size:13px;color:#076043;font-style:normal}
+dialog{max-width:100%;max-height:94vh;max-height:94dvh;margin:auto auto 0;overflow:auto;overscroll-behavior:contain;padding-bottom:max(18px,env(safe-area-inset-bottom));border:0;border-radius:23px 23px 0 0;color:inherit;background:#fafcf9}
+dialog::backdrop{background:#05291fb0}body:has(dialog[open]){overflow:hidden}
+dialog>.line{background:#fafcf9;position:sticky;top:-16px;padding:12px 0;z-index:1}
+#find{margin:6px 0}label{display:grid;gap:5px;font-size:14px;margin:10px 0}.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+input[name=qty]{font-size:26px;text-align:center;background:#f1faee;border-color:#49966c}
+#save,#custom{width:100%;padding:13px;margin:6px 0}#save{background:#075c40;color:white;border:none;position:sticky;bottom:0;font-size:18px}
+#custom{border-style:dashed}#error{font-size:14px}input:focus,select:focus,button:focus-visible{outline:2px solid #4ba575;outline-offset:1px}
+@media(max-width:360px){.wrap,dialog{padding-inline:10px}#menu{gap:6px}#menu button{font-size:14px}h1{font-size:16px}#language{width:85px}}
