@@ -1,3 +1,4 @@
+import * as U from './units.js?v=3.7.0';
 export const potIcon=`<svg aria-hidden="true" focusable="false" width="52" height="47" viewBox="0 0 60 54" xmlns="http://www.w3.org/2000/svg">
 <path fill="#d7703d" stroke="#74331f" stroke-width="2" d="M11 23h38l-6 25q-13 5-26 0z"/>
 <path fill="#a74826" d="M13 26h34l-5 21-7 2 4-18q-12 1-25-1z"/>
@@ -22,6 +23,7 @@ export const bagIcon=`<svg aria-hidden="true" focusable="false" width="52" heigh
 // The link contains only a scoped list. Collect suggestions solely from that
 // list and this device's current rows, without reading sales or stock levels.
 const dict={
+ production:['كيس إنتاج','Grow bag','نرسری بیگ','নার্সারি ব্যাগ','የችግኝ ከረጢት'],
  pot:['مركن','Pot','گملا','টব','ማሰሮ'],
  bag:['كيس','Bag','تھیلا','ব্যাগ','ከረጢት'],
  pick:['ابحث أو اختر المقاس','Search or choose a size','تلاش یا سائز منتخب کریں','খুঁজুন বা মাপ বাছুন','ይፈልጉ ወይም መጠን ይምረጡ'],
@@ -54,12 +56,16 @@ const btn=(title,handler,cls)=>{
 const tr=(lang,k)=>dict[k][['ar','en','ur','bn','am'].indexOf(lang)]||dict[k][0];
 const pots=[9,12,14,16,20,28,35,40,50].map(n=>'مركن '+n);
 const bags=[100,150,200,300,400,500,800,1000].map(n=>'كيس '+n+' لتر');
-const codeFor=kind=>kind==='pot'?'M':'K';
-const kindOf=v=>/^مركن\s/.test(v)?'pot':/^كيس\s/.test(v)?'bag':'';
+const codeFor=kind=>kind==='production'?'P':kind==='pot'?'M':'K';
+const kindOf=v=>U.productionCode(v)?'production':/^مركن\s/.test(v)?'pot':/^كيس\s/.test(v)?'bag':'';
 const plainSize=v=>text(v).match(/\d+(?:\.\d+)?/)?.[0]||'';
 // Draw the container and keep the number as real text at the center.
 export function sizeIcon(value){
  const v=canonical(value),kind=kindOf(v),n=plainSize(v);
+ if(kind==='production'){
+  const img=node('img','size-icon count-art '+v);
+  img.alt='';img.src=U.bagsURL;return img;
+ }
  if(!kind||!n||!/^مركن \d+(?:\.\d+)?$|^كيس \d+(?:\.\d+)?(?: لتر)?$/.test(v))return null;
  const box=node('span','size-icon '+kind+'-art');
  box.setAttribute('aria-hidden','true');
@@ -75,12 +81,13 @@ const ranks=list=>{
  for(const v of list)if(v)score.set(v,(score.get(v)||0)+1);
  return [...score.keys()].sort((a,b)=>score.get(b)-score.get(a));
 };
-const bagOrPot=(kind,n)=>kind==='bag'?'كيس '+n+' لتر':'مركن '+n;
+const bagOrPot=(kind,n)=>kind==='production'?'P'+n:kind==='bag'?'كيس '+n+' لتر':'مركن '+n;
 function typedKind(q){
  const f=norm(q);
+ if(/^p(?=\s*\d|$)/.test(f)||/^كيس انتاج/.test(f))return 'production';
  if(/^m(?=\s*\d|$)/.test(f))return 'pot';
  if(/^k(?=\s*\d|$)/.test(f))return 'bag';
- for(const kind of ['pot','bag']){
+ for(const kind of ['production','pot','bag']){
   if(dict[kind].some(label=>f===norm(label)||f.startsWith(norm(label)+' ')||f.startsWith(norm(label))&&/^\d/.test(f.slice(norm(label).length))))return kind;
  }
  return '';
@@ -88,6 +95,7 @@ function typedKind(q){
 export function canonical(s){
  const str=digits(s).trim(),v=typedKind(str);
  const m=text(str).match(/^[^0-9]*?(\d+(?:\.\d+)?)\s*(?:لتر|l|لیٹر|লিটার|ሊትር)?$/i);
+ if(v==='production')return U.productionCode(str)||str;
  if(m&&v)return bagOrPot(v,m[1]);
  return /^\d+$/.test(str)?'مركن '+str:str;
 }
@@ -141,14 +149,14 @@ export function containerPicker({r,i,rows,lang,t,displayPot,dirty,onPick,sizes})
  const note=node('div','pot-empty',msg('empty'));note.setAttribute('role','status');
  panel.hidden=true;panel.append(options,note);search.append(input,toggle);
  el.append(label,selected,kinds,sizeLabel,search,quick,panel);
- let kind=kindOf(canonical(r.pot))||(['pot','bag'].includes(r.pickKind)?r.pickKind:''),query=r.sizeQuery||'',choices=[],active=-1,editing=!!query,prior=r.pot;
+ let kind=kindOf(canonical(r.pot))||(['pot','bag','production'].includes(r.pickKind)?r.pickKind:''),query=r.sizeQuery||'',choices=[],active=-1,editing=!!query,prior=r.pot;
  let showAny=!!r.otherType;
  const display=v=>displayPot(v);
  input.value=query||display(r.pot);
  const controls={};
  const self={el,close};
  function mark(){
-  for(const k of ['pot','bag'])controls[k].setAttribute('aria-pressed',String(k===kind));
+  for(const k of ['pot','bag','production'])controls[k].setAttribute('aria-pressed',String(k===kind));
   const picked=!!r.pot&&panel.hidden&&!editing;
   el.classList.toggle('picked',picked);
   selected.hidden=!picked;
@@ -159,7 +167,8 @@ export function containerPicker({r,i,rows,lang,t,displayPot,dirty,onPick,sizes})
   }
   const sized=!!kind||showAny||!!query;
   el.classList.toggle('sizing',sized);
-  const sizeText=t(kind==='bag'?'bagVolume':kind==='pot'?'potSize':'otherSize');
+  el.classList.toggle('production',kind==='production');
+  const sizeText=t(kind==='production'?'productionSize':kind==='bag'?'bagVolume':kind==='pot'?'potSize':'otherSize');
   if(sizeLabel.lastChild?.nodeType===3)sizeLabel.lastChild.textContent=sizeText;else sizeLabel.append(sizeText);
   input.inputMode=kind?'decimal':'text';
   input.placeholder=t('sizeEntry');
@@ -194,21 +203,21 @@ export function containerPicker({r,i,rows,lang,t,displayPot,dirty,onPick,sizes})
   return b;
  }
  function data(){
-  const sheet=rows.filter((o,j)=>j!==i&&o.pot);
+  const sheet=rows.filter((o,j)=>j!==i&&o.pot&&!U.area(o));
   const related=sheet.filter(o=>r.name&&norm(o.name)===norm(r.name));
   const scoped=o=>!kind||kindOf(o)===kind;
   const all=sheet.map(o=>canonical(o.pot));
   const hints=plantSizes(sizes,r.name).map(o=>o.pot).filter(v=>v&&scoped(v));
   const name=[...new Set([...ranks(related.map(o=>canonical(o.pot)).filter(scoped)),...hints])];
   const pool=ranks(all.filter(scoped));
-  const standard=kind==='bag'?bags:kind==='pot'?pots:[...pots,...bags];
+  const standard=kind==='production'?U.production:kind==='bag'?bags:kind==='pot'?pots:[...pots,...bags,...U.production];
   // The ordered size grid stays intact. Older and manual sizes are still searchable.
   const choices=query?[...new Set([...standard,...all,...hints,canonical(r.pot)].filter(v=>v&&scoped(v)))]:standard;
   return {all:choices,name,pool};
  }
  function chips(d=data()){
   quick.replaceChildren();
-  if((r.pot&&panel.hidden)||query||!kind){quick.hidden=true;return}
+  if(kind==='production'||(r.pot&&panel.hidden)||query||!kind){quick.hidden=true;return}
   const exact=d.name.slice(0,3);
   const popular=d.pool.filter(v=>!exact.includes(v)).slice(0,exact.length?1:3);
   const row=(heading,values)=>{
@@ -239,7 +248,7 @@ export function containerPicker({r,i,rows,lang,t,displayPot,dirty,onPick,sizes})
   const numeric=/^\d{1,5}(?:\.\d{1,2})?$/;
   const validNumber=numeric.test(q)||(matchType&&numeric.test(n)&&q.replace(/[^0-9.]/g,'')===n)||
    (kind==='bag'&&numeric.test(n)&&/^\d+(?:\.\d+)?\s*(لتر|l|لیٹر|লিটার|ሊትር)$/i.test(q));
-  if(q&&n&&validNumber&&Number(n)>0){
+  if(kind!=='production'&&q&&n&&validNumber&&Number(n)>0){
    if(kind||!values.length){
     for(const type of kind?[kind]:['pot','bag']){
      const v=bagOrPot(type,n);if(!values.includes(v))extras.push(v);
@@ -280,7 +289,7 @@ export function containerPicker({r,i,rows,lang,t,displayPot,dirty,onPick,sizes})
   input.setAttribute('aria-expanded','true');toggle.setAttribute('aria-expanded','true');
   render();
  }
- for(const k of ['pot','bag']){
+ for(const k of ['pot','bag','production']){
   const b=btn('',()=>{
    if(panel.hidden)prior=r.pot;
    kind=k;query='';editing=false;showAny=false;r.pickKind=k;
@@ -291,7 +300,7 @@ export function containerPicker({r,i,rows,lang,t,displayPot,dirty,onPick,sizes})
    const rect=el.getBoundingClientRect();
    if(rect.bottom>window.innerHeight&&rect.top>60)el.scrollIntoView({block:'start'});
   },'kind-button');
-  b.dataset.kind=k;b.innerHTML=k==='pot'?potIcon:bagIcon;
+  b.dataset.kind=k;b.innerHTML=k==='production'?'<img class="grow-pair" alt="" src="'+U.bagsURL+'">':k==='pot'?potIcon:bagIcon;
   b.append(node('span','',msg(k)),node('bdi','kind-code',codeFor(k)));controls[k]=b;kinds.append(b);
  }
  const other=btn(t('otherType'),()=>{
@@ -495,7 +504,7 @@ export function setupSmart({sheet,getRows,getLang,onDuplicate}){
    }
    const j=prior[prior.length-1],previous=rows[j];
    const info=node('span','',t('previous')+' '+(j+1)+' · ');
-   info.append(node('b','',t('quantity')+' '+previous.qty));
+   info.append(node('b','',(U.area(previous)?'m²':t('quantity'))+' '+previous.qty));
    if(previous.plot)info.append(' · ',node('bdi','',previous.plot));
    note.replaceChildren(info,node('span','',t('another')));
   }
@@ -512,7 +521,7 @@ export function setupSmart({sheet,getRows,getLang,onDuplicate}){
     notice(visible.get(i),rows,i,prior);
     visible.delete(i);
    }
-   if(id&&/^\d{1,10}$/.test(r.qty)){prior.push(i);seen.set(id,prior)}
+   if(id&&U.validQty(r.qty,U.area(r))){prior.push(i);seen.set(id,prior)}
   }
  }
  function update(el){

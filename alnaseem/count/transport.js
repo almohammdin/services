@@ -1,4 +1,4 @@
-import {as64,from64,taskKey,randomId,seal,unseal,cleanPayload,returnAddress,unpackTask} from './format.js?v=3.6.0';
+import {as64,from64,taskKey,randomId,seal,unseal,cleanPayload,returnAddress,unpackTask} from './format.js?v=3.7.0';
 const root='projects/alnaseem-nurseries/databases/(default)/documents';
 const endpoint='https://firestore.googleapis.com/v1/'+root;
 const invalid='الرابط غير صالح أو تم إيقافه.',failStore='تعذر حفظ الجرد على الجهاز. لا تغلق الصفحة.';

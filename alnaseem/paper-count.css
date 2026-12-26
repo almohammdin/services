@@ -155,3 +155,36 @@
  #paper9 .pc-sheet .f9-guidance .f9-label{font-size:9pt;line-height:1.2}
  #paper9 .pc-sheet .f9-guidance .f9-label:last-child{align-items:end}
 }
+
+/* Shared stock thumbnails. Each half of the grow bag image is one square. */
+img.count-art{display:inline-block;width:36px;height:36px;object-fit:cover;object-position:left;vertical-align:middle;flex:none;max-width:none}
+img.count-art.P8{object-position:right}
+.pc-art{display:inline-flex;gap:0;align-items:end}
+.pc-key .pc-art img{width:32px;height:32px}
+.f9-production{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.f9-production button{border:1px solid #c1d7c6;background:white;color:#184d36;min-height:44px;padding:2px 6px;border-radius:9px;display:inline-flex;align-items:center;gap:2px;font:700 14px Arial}
+.f9-production button[aria-pressed=true]{border-color:#23734b;background:#e6f5e9;box-shadow:0 0 0 1px #23734b}
+#rows9 .f9-adaptive[data-spec=area] .g10-split{display:none}
+#rows9 .f9-qty img.turf{width:37px;height:37px;margin:auto}
+#rows9 .g10-description img.count-art{margin-inline-end:4px}
+#rows9 .pc-row .pc-pot input[readonly]{background:#e7f5dc;text-align:center}
+#pcArea[hidden]{display:none}
+@media print{
+ #paper9 .pc-key{gap:2mm;padding-inline:2mm}
+ #paper9 .pc-key>span{gap:1mm;white-space:nowrap}
+ #paper9 img.count-art,#paper9 .pc-key .pc-art img{width:7.4mm;height:7.4mm;print-color-adjust:exact}
+ #paper9 .pc-sheet .f9-paper-sign{grid-template-columns:1fr 1fr 1fr 1fr;gap:3mm}
+ #paper9 .pc-sheet .f9-paper-sign .f9-label{font-size:8.3pt}
+ #paper9 .pc-sheet table .pc-circles{gap:1.9mm;margin-inline:.35mm}
+ #paper9 .pc-sheet .pc-circles b{font-size:9pt}
+ #paper9 .pc-sheet td.pc-pot img+bdi{display:inline-block;vertical-align:middle}
+ #paper9 .pc-sheet table thead th.pc-pot .f9-label{font-size:8.4pt}
+ #paper9 .pc-sheet table td.pc-qty{font-size:10.5pt}
+}
+#bags10[hidden],#area10[hidden]{display:none!important}
+#bags10{flex-wrap:wrap;gap:5px}
+#bags10 img.count-art,.mv11-area img.count-art,.mv11-event small img.count-art{width:25px;height:25px}
+#rows9 .f9-adaptive[data-spec=area] .f9-stage{display:none}
+#rows9 .g10-extra .f9-production{min-width:0;flex-wrap:wrap}
+#rows9 .g10-extra .f9-production button{min-height:44px;padding:2px 6px}
+@media(max-width:680px){#rows9 .g10-extra .f9-production{flex-basis:100%}#rows9 .f9-adaptive .g10-extra{flex-wrap:wrap}}

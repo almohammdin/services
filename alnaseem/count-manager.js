@@ -1,8 +1,9 @@
+import * as U from './count/units.js?v=3.7.0';
 // Only managers see this module. A worker's submission is untrusted until reviewed.
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clean=value=>String(value??'').trim();
 const norm=v=>clean(v).normalize('NFC').replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632)).replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-1776)).replace(/\s+/g,' ').toLowerCase();
-const number=value=>value==null||value===''||!Number.isFinite(+value)?'—':Number(value).toLocaleString('en-US');
+const number=value=>value==null||value===''||!Number.isFinite(+value)?'—':Number(value).toLocaleString('en-US',{maximumFractionDigits:4});
 const time=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Riyadh',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
 const stamp=value=>value&&Number.isFinite(+new Date(value))?time.format(new Date(value)):'—';
 const place=r=>[r.site,r.bed].filter(Boolean).join(' / ');
@@ -23,7 +24,7 @@ const pending=r=>r.state==='pending';
 const fields=['name','pot','diameter','height','spec','barcode'];
 // Don't pass quantities, prices, grower notes or signature fields into an invitation.
 function namesOnly(rows){
- return (rows||[]).filter(r=>clean(r.name)&&r.spec!=='area'&&!r.area&&!/متر مربع|م²|m²/i.test(r.pot))
+ return (rows||[]).filter(r=>clean(r.name))
   .map(r=>Object.fromEntries(fields.map(key=>[key,clean(r[key])])));
 }
 function actionLabel(r){
@@ -31,7 +32,7 @@ function actionLabel(r){
  return r.state==='approved'?'معتمد':r.state==='rejected'?'مرفوض':r.invalid?'بيانات غير صالحة':'بانتظار المراجعة';
 }
 function rowSize(r){
- const pot=r.pot?.replace(/^مركن (\d+(?:\.\d+)?)$/,'مركن M$1').replace(/^كيس (\d+(?:\.\d+)?) لتر$/,'كيس K$1 لتر');
+ const pot=U.productionCode(r.pot)?'كيس إنتاج '+U.productionCode(r.pot):r.pot?.replace(/^مركن (\d+(?:\.\d+)?)$/,'مركن M$1').replace(/^كيس (\d+(?:\.\d+)?) لتر$/,'كيس K$1 لتر');
  const revised=Object.hasOwn(r,'originalDiameter');
  const current=r.diameter?r.diameter+' بوصة':'غير محدد';
  const prev=r.originalDiameter?r.originalDiameter+' بوصة':'غير محدد';
@@ -344,10 +345,11 @@ export function mount({host,active,modal,sites,groups,recent=[],refreshRecent,sh
   const canReturn=canReview&&links.some(l=>l.id===r.link&&l.active);
   const feedback=r.returned||r.reply;
   const rows=r.invalid?[]:r.rows;
-  const total=rows.reduce((sum,item)=>sum+Number(item.qty),0);
+  const total=U.totalLabel(rows);
+  const qty=(item,n)=>iso(number(n))+(U.area(item)&&n!=null?' م²':'');
   const box=show(pending(r)?'مراجعة طلب الجرد':'تفاصيل طلب الجرد',`<div class="cm-summary">${info(r)}</div>
    ${r.invalid?'<p class="cm-warn">تعذر التحقق من بيانات الطلب. لا يمكن اعتماده.</p>':
-    '<p class="cm-note">البنود '+number(rows.length)+' · مجموع الكميات '+number(total)+'</p>'}
+    '<p class="cm-note">البنود '+number(rows.length)+' · '+total+'</p>'}
    ${feedback?'<div class="cm-warn"><strong>ملاحظة المدير '+(feedback.kind==='edit'?'للتعديل':'للتأكيد')+'</strong><p>'+safe(feedback.note)+'</p></div>':''}
    ${r.returned?.url?'<button type="button" class="cm-copy-return">'+icons.copy+'نسخ رابط المراجعة الخاص بالمرسل</button><div class="cm-status" role="status"></div>':''}
    <div class="cm-impact" role="status"></div>
@@ -358,8 +360,8 @@ export function mount({host,active,modal,sites,groups,recent=[],refreshRecent,sh
   const impact=box.querySelector('.cm-impact');
   function table(previous){
    if(!rows.length)return;
-   box.querySelector('.cm-rows').innerHTML=`<table><thead><tr><th scope="col">البند والحوض والمقاس</th>${previous?'<th scope="col">المعتمد لنفس اليوم</th>':''}<th scope="col">العدد المرسل</th></tr></thead>
-    <tbody>${rows.map((item,i)=>`<tr${previous?.[i]!=null?' class="cm-overlap"':''}><th scope="row">${iso(i+1)} · ${safe(item.name)}${item.plot?'<span><strong>'+safe(item.plot)+'</strong></span>':''}<span>${safe(rowSize(item))}</span></th>${previous?'<td>'+iso(number(previous[i]))+'</td>':''}<td>${iso(number(item.qty))}</td></tr>`).join('')}</tbody></table>`;
+   box.querySelector('.cm-rows').innerHTML=`<table><thead><tr><th scope="col">البند والحوض والمقاس</th>${previous?'<th scope="col">المعتمد لنفس اليوم</th>':''}<th scope="col">الكمية المرسلة</th></tr></thead>
+    <tbody>${rows.map((item,i)=>`<tr${previous?.[i]!=null?' class="cm-overlap"':''}><th scope="row">${iso(i+1)} · ${safe(item.name)}${item.plot?'<span><strong>'+safe(item.plot)+'</strong></span>':''}<span>${U.icon(item.pot)}${safe(rowSize(item))}</span></th>${previous?'<td>'+qty(item,previous[i])+'</td>':''}<td>${qty(item,item.qty)}</td></tr>`).join('')}</tbody></table>`;
   }
   table(null);
   if(!pending(r))return;
@@ -376,14 +378,14 @@ export function mount({host,active,modal,sites,groups,recent=[],refreshRecent,sh
     const overlaps=pendingOverlap(r,requests);
     const other=overlaps?'بنود مشتركة مع طلبات بانتظار المراجعة في الموقع والتاريخ نفسه ('+number(overlaps)+'). راجع الإرسال الأحدث.':'';
     const replaced=previous.filter(v=>v!=null).length;
-    const sameDay=replaced?'سيستبدل الاعتماد الأعداد المطابقة في الحوض نفسه لهذا الموقع والتاريخ ('+number(replaced)+').':'';
+    const sameDay=replaced?'سيستبدل الاعتماد الكميات المطابقة في الحوض نفسه لهذا الموقع والتاريخ ('+number(replaced)+').':'';
     const keep=remaining?'تبقى بقية البنود المعتمدة لهذا اليوم ('+number(remaining)+') كما هي.':'';
     const duplicates=rows.length-new Set(rows.map(row=>JSON.stringify([row.name,row.pot,row.diameter,row.height,row.plot].map(norm)))).size;
-    const repeated=duplicates?'تكرر الصنف والمقاس دون تمييز الحوض في '+number(duplicates)+' من البنود. ستجمع الأعداد في الإجمالي.':'';
+    const repeated=duplicates?'تكرر الصنف والمقاس دون تمييز الحوض في '+number(duplicates)+' من البنود. تجمع الكميات لكل وحدة على حدة.':'';
     const notice=[repeated,other,sameDay,keep,'يبقى جرد التواريخ الأخرى محفوظا.'].filter(Boolean).join(' ');
     impact.classList.toggle('cm-warn',!!(replaced||overlaps||duplicates));impact.textContent=notice;
     approve.disabled=false;
-    approve.onclick=()=>confirmAction('اعتماد الجرد','سيعتمد جرد '+place(r)+' بتاريخ '+r.date+' بإجمالي '+number(total)+' شتلة في هذا الطلب. '+notice,'تأكيد الاعتماد',()=>decide(r.id,'approved',confirmToken),'تم اعتماد الجرد وتسجيله في المخزون.',box);
+    approve.onclick=()=>confirmAction('اعتماد الجرد','سيعتمد جرد '+place(r)+' بتاريخ '+r.date+' بإجمالي '+total+' في هذا الطلب. '+notice,'تأكيد الاعتماد',()=>decide(r.id,'approved',confirmToken),'تم اعتماد الجرد وتسجيله في المخزون.',box);
    }catch(e){
     if(!live(box))return;
     setMessage(box,errText(e));
@@ -425,7 +427,7 @@ function managePhotos(dialog,items,getPhotos,setPhoto,live){
  const box=dialog.querySelector('.cm-pictures');
  if(!setPhoto||!getPhotos){box.remove();return}
  const find=s=>box.querySelector(s),name=find('.cm-name'),file=find('input[type=file]'),preview=find('img'),note=find('[role=status]');
- const save=find('.cm-save'),clear=find('.cm-clear'),names=[...new Set(items.map(p=>p.name).concat(getPhotos().map(p=>p.name)))];
+ const save=find('.cm-save'),clear=find('.cm-clear'),names=[...new Set(items.map(p=>p.name).concat(U.turf,getPhotos().map(p=>p.name)))];
  find('datalist').innerHTML=names.sort((a,b)=>a.localeCompare(b,'ar')).map(n=>'<option value="'+esc(n)+'"></option>').join('');
  let pending='',revision=0;
  function show(src,text){
@@ -442,7 +444,7 @@ function managePhotos(dialog,items,getPhotos,setPhoto,live){
   show('','يمكنك إضافة صورة لهذا الصنف.');
   try{
    const {lookupPlant}=await import('./count/plant-data.js?v=3');
-   const p=lookupPlant(n);
+   const p=U.isTurf(n)?U.turfPlant:lookupPlant(n);
    if(live(dialog)&&id===revision&&p?.src)show(new URL(p.src,new URL('./count/',import.meta.url)).href,'صورة مرجعية للتوضيح');
   }catch{}
  }

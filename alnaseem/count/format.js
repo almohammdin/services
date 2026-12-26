@@ -1,3 +1,4 @@
+import * as U from './units.js?v=3.7.0';
 // Shared, versioned envelope. The URL fragment holds the task secret, never the
 // manager's workspace key. Only ciphertext and opaque identifiers go to storage.
 const enc=new TextEncoder(),dec=new TextDecoder();
@@ -57,10 +58,15 @@ export function line(value,max,required=false){
 export function normalizeRow(r,fixed){
  const name=line(r.name,96,true),pot=line(r.pot,64,!fixed),barcode=line(r.barcode,64);
  const height=line(r.height,24),diameter=line(r.diameter,24);
- ensure(!/متر مربع|م²|m²/i.test(pot));
+ if(U.area({pot})){
+  ensure(!diameter&&!height&&(fixed||U.isTurf(name)));
+  return {name:fixed?name:U.turf,pot:U.areaUnit,diameter:'',height:'',barcode,spec:'area',area:true};
+ }
+ ensure(r.spec!=='area'&&!r.area&&!/متر مربع|م²|m²/i.test(pot));
+ if(!fixed)ensure(!U.invalidProduction(pot));
  if(!fixed)for(const v of [height,diameter])ensure(!v||(v.length<=10&&/^\d+(?:\.\d+)?(?:–\d+(?:\.\d+)?)?$/.test(v)));
  const spec=diameter?(height?'both':'diameter'):(height?'height':'pot');
- return {name,pot,diameter,height,barcode,spec};
+ return {name,pot:fixed?pot:U.productionCode(pot)||pot,diameter,height,barcode,spec};
 }
 export function cleanPayload(task,p){
  ensure(p.site===task.site&&(!task.bed||p.bed===task.bed));
@@ -79,7 +85,7 @@ export function cleanPayload(task,p){
     row.originalDiameter=preset.diameter;
    }
   }
-  ensure(typeof r.qty==='string'&&/^\d{1,10}$/.test(r.qty));
+  ensure(U.validQty(r.qty,U.area(row)));
   const plot=line(r.plot===undefined?'':r.plot,34);
   return {...row,...(plot?{plot}:{}),qty:String(Number(r.qty))};
  });

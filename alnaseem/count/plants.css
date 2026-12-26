@@ -122,3 +122,25 @@ input.diameter-input{margin:0;font-weight:700;min-height:54px;padding-inline:8px
 #rows .selected-plant>:is(label,.plant-search){display:none!important}
 
 #rows article.is-compact>:not(.row-compact):not(.repeat-bed),#rows [hidden]{display:none!important}
+
+/* The two production sizes share the approved transparent sprite. */
+#rows .pot-kinds{grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:5px}
+#rows .kind-button{padding:5px 2px;gap:3px;font-size:.94rem;min-width:0;overflow-wrap:anywhere}
+#rows .kind-button .grow-pair{width:58px;max-width:92%;height:auto}
+#rows .kind-button[data-kind=production] span{line-height:1.25}
+#rows .pot-picker.production:not(.picked) .pot-search{display:none}
+#rows .pot-picker.production .pot-options{grid-template-columns:repeat(2,minmax(0,1fr));max-width:245px;gap:8px}
+#rows .pot-picker.production .icon-option{border:1px solid #b6cbbf;background:white;padding:3px}
+#rows .pot-picker.production .icon-option:is(:active,:focus-visible,[aria-selected=true]){outline:2px solid var(--green);outline-offset:-2px}
+#rows .count-art{width:49px;height:auto;aspect-ratio:1;object-fit:cover;object-position:left}
+#rows .count-art.P8{object-position:right}
+#rows .pot-options .count-art{width:72px;max-width:100%}
+#rows .turf-photo img,.turf-photo img{object-fit:contain;background:#f5faf3}
+#rows .surface .qty input{background:#eff9ed;border-color:#65a16e}
+#rows .surface .qty input[aria-invalid=true]{border-color:#b53c27}
+@media(max-width:510px){
+ #rows .pot-kinds{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #rows .kind-button{flex-direction:column;font-size:.89rem;gap:2px}
+ #rows .kind-button svg{height:29px}
+ #rows .pot-kinds .other-type{grid-column:1/-1;justify-self:center;min-height:34px;padding:1px 8px;max-width:none}
+}

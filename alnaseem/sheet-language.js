@@ -5,6 +5,12 @@ const languages={ar:'العربية',en:'English',ur:'اردو',bn:'বাংল
 const columns={ur:0,bn:1,am:2};
 const direction=lang=>lang==='ar'||lang==='ur'?'rtl':'ltr';
 const labels={
+ 'Plant':['پودا','চারা','ችግኝ'],
+ 'Qty':['مقدار','পরিমাণ','መጠን'],
+ 'Grow bag':['نرسری بیگ','নার্সারি ব্যাগ','የችግኝ ከረጢት'],
+ 'Grow bags':['نرسری بیگ','নার্সারি ব্যাগ','የችግኝ ከረጢቶች'],
+ 'Container / unit':['برتن / اکائی','পাত্র / একক','መያዣ / መለኪያ'],
+ 'Turf':['گھاس','ঘাস','ሣር'],
  'Plant inventory':['پودوں کی گنتی','গাছের মজুত গণনা','የችግኝ ቆጠራ'],
  'Al Naseem Nurseries':['النسیم نرسریز','আল নাসিম নার্সারি','አል ነሲም ችግኝ ጣቢያ'],
  'Page':['صفحہ','পৃষ্ঠা','ገጽ'],
@@ -129,6 +135,7 @@ export function mountSheet({container,active}){
   return pieces.length===2&&Object.hasOwn(labels,pieces[1])?tr(...pieces):s;
  };
  const vessel=s=>{
+  if(/^P(8|25) · /.test(s))return s.split(' ')[0]+' · '+tr('كيس إنتاج','Grow bag');
   const m=s.match(/^(مركن|كيس) (\d+)(?: لتر)? · (Pot|Bag)$/);
   if(m)return tr(m[1],m[3])+' '+m[2]+(m[3]==='Bag'?(lang==='ar'?' لتر':' L'):'');
   return s;

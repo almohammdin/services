@@ -199,6 +199,7 @@ const tabs=['الأداء المالي','أداء المواقع','أرقام م
 const routeTab=()=>({notes:8,team:7,inventory:6,documents:9,workshop:10,forms:11,movements:12,agreement:13})[new URLSearchParams(location.search).get('section')]||4;
 const marketRoute=()=>/\/market\/(index\.html)?$/.test(location.pathname);
 const rootURL=new URL('.',document.currentScript.src);
+let U;
 function switchPage(id){
  const path=id===2?'market/':'./';
  const to=new URL(path,rootURL);
@@ -315,6 +316,8 @@ $('#login').onsubmit=async e=>{
   if(!parsed.workbooks||parsed.version!==4)throw Error('data version');
   const expanded=await new Response(new Blob([raw(parsed.workbooks)]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
   delete parsed.workbooks;Object.assign(parsed,expanded);
+  if(!still())return;
+  U=await import(new URL('count/units.js?v=3.7.0',rootURL).href);
   if(!still())return;
   await readNotes(master,grant.uid,grant.canImport===true,still);
   if(!still())return;
@@ -900,8 +903,8 @@ function stockGrid(page=0){
  const rows=matches.filter(r=>stockFilter===null||stockCode(r,stockField)===stockFilter);
  updateStockStory(w,matches,rows);
  const hasSite=w.rows.some(r=>r.site),hasNote=w.rows.some(r=>r.notes),hasSize=w.rows.some(r=>r.size!=null||r.breakdown?.length),hasHeight=w.rows.some(r=>r.height!=null),hasPot=w.rows.some(r=>r.pot!=null);
- const cols=[['اسم البند',r=>showText(r.name)+(r.serial!=null?' <small class="serial">#'+safe(r.serial)+'</small>':'')+(r.hidden?' '+dChip('مخفي','neutral'):'')],['الباركود',barCell7],...(hasSite?[['الموقع',r=>showText(r.site)+(r.siteNo!=null?' · '+showText(r.siteNo):'')+(r.bed!=null?' · حوض '+showText(r.bed):'')]]:[]),...(hasPot?[['المركن',r=>showText(r.pot)]]:[]),...(hasHeight?[['الطول',r=>showText(r.height)]]:[]),...(hasSize?[['السمك أو المقاس',r=>r.breakdown?.length?'<details class="breakdown"><summary>تفصيل المقاسات</summary>'+r.breakdown.map(([a,b,c])=>'<p>'+showText(a)+' · العدد '+showText(b)+' '+ref(c)+'</p>').join('')+'</details>':showText(r.size)]]:[]),
- ['العدد',r=>(r.kind==='infinite'?dChip('∞ غير محدد','warn'):r.kind==='plus'?dChip(bi(safe(r.qty)),'warn'):showText(r.qty))+' '+ref(r.qtyCell)],
+ const cols=[['اسم البند',r=>showText(r.name)+(r.serial!=null?' <small class="serial">#'+safe(r.serial)+'</small>':'')+(r.hidden?' '+dChip('مخفي','neutral'):'')],['الباركود',barCell7],...(hasSite?[['الموقع',r=>showText(r.site)+(r.siteNo!=null?' · '+showText(r.siteNo):'')+(r.bed!=null?' · حوض '+showText(r.bed):'')]]:[]),...(hasPot?[['الوعاء أو الوحدة',r=>U.icon(r.pot)+showText(stockArea(r)?'م²':r.pot)]]:[]),...(hasHeight?[['الطول',r=>showText(r.height)]]:[]),...(hasSize?[['السمك أو المقاس',r=>r.breakdown?.length?'<details class="breakdown"><summary>تفصيل المقاسات</summary>'+r.breakdown.map(([a,b,c])=>'<p>'+showText(a)+' · العدد '+showText(b)+' '+ref(c)+'</p>').join('')+'</details>':showText(r.size)]]:[]),
+ ['الكمية',r=>(r.kind==='infinite'?dChip('∞ غير محدد','warn'):r.kind==='plus'?dChip(bi(safe(r.qty)),'warn'):showText(r.qty))+(stockArea(r)?' م²':'')+' '+ref(r.qtyCell)],
  ...(w.priceRange?[['السعر',r=>showText(r.price)+' '+(r.priceCell?ref(r.priceCell):'')]]:[]),...(hasNote?[['ملاحظات',r=>r.notes?showText(r.notes):'—']]:[])];
  gridPage(rows,cols.map(c=>c[0]),'stockGrid',page,r=>cols.map(c=>c[1](r)));
 }
@@ -1714,9 +1717,16 @@ function phBindPapers(w){
 }
 
 let stockField='',stockFilter=null,stockMeasure='lines';
+// The imported workbook stays read-only. Never add its square metres to plant quantities.
+const stockArea=r=>U.area(r)||(!r.pot&&U.isTurf(r.name));
+function stockSum(rows){
+ const exact=rows.filter(r=>r.kind==='exact');
+ if(!exact.some(stockArea))return val(exact.reduce((n,r)=>n+Number(r.qty),0));
+ return U.totalLabel(exact.map(r=>({qty:r.qty,area:stockArea(r)})));
+}
 const stockCode=(r,k)=>r[k]==null||String(r[k]).trim()===''?'':String(r[k]).trim();
 const ivShare=(n,total)=>percent(100*n/total,n===total||!n?0:Math.min(n,total-n)*100/total<0.1?2:1);
-const ivFields=[['price','السعر','Tag'],['site','الموقع','MapPin'],['pot','المركن','Sprout'],['size','المقاس','ScanLine'],['height','الطول','ArrowDown'],['name','الاسم','Leaf']];
+const ivFields=[['price','السعر','Tag'],['site','الموقع','MapPin'],['pot','الوعاء أو الوحدة','Sprout'],['size','المقاس','ScanLine'],['height','الطول','ArrowDown'],['name','الاسم','Leaf']];
 function ivOptions(w){
  return ivFields.filter(([field])=>{
   if(field==='size'&&w.rows.some(r=>r.breakdown?.length))return false;
@@ -1748,7 +1758,7 @@ function stockPage(){
  [[kinds[0][0],kinds[0][3],'تسجيل الكميات',w.exactCount,w.infiniteCount?'الرمز ∞ لا يحدد الرصيد':'العدد فارغ في كل البنود'],['priced','Tag','أسعار مسجلة',w.priceCount,'من '+val(w.minPrice)+' إلى '+val(w.maxPrice)+' · العملة غير محددة']].map(([k,icon,label,n,caption])=>
  '<button type="button" aria-label="عرض البنود · '+(n?label:kinds[0][1])+'" data-iv-kind="'+k+'" aria-controls="stockGrid" class="iv6-'+k+'"><span>'+glyph(icon)+label+'<strong>'+percent(n/w.count*100,0)+'</strong></span><span class="iv6-track"><i class="iv6-'+k+'" style="width:'+n*100/w.count+'%"></i></span><small>'+caption+'</small></button>').join('')+'</div>':
  '<div class="row"><h2>'+glyph('PackageOpen')+(w.exactCount?'مجموع الكميات المحددة':'كمية المخزون')+'</h2><span>'+count+'</span></div>'+
- '<div class="iv6-qty">'+(w.exactCount?val(w.qtySum):'غير محددة')+'</div>'+
+ '<div class="iv6-qty">'+(w.exactCount?stockSum(w.rows):'غير محددة')+'</div>'+
  group(kinds,'الكميات')+(pricing.length?group(pricing,'الأسعار'):'<p class="iv6-meta">بلا عمود سعر</p>')+
  (flags.length?'<div class="iv6-meta">'+flags.join(' · ')+'</div>':'');
  const title=w.title.split('\n');
@@ -1770,20 +1780,20 @@ function stockPage(){
  (sites.length?dSelect('stockSite','الموقع',[['all','جميع المواقع'],...sites.map(t=>[t,t])],stockSite):'')+dSelect('sheetKind','حالة البند',[['all','جميع البنود'],...kinds.concat(pricing).map(k=>k.slice(0,2)),...(w.hiddenCount?[['hidden','مخفي في الأصل']]:[])],sheetKind)+'<button id="resetSheet" class="action">'+glyph('RotateCcw')+'مسح التصفية</button></div>'+
  '<div id="ivSelected"></div><div id="barNote7" role="status"></div><div class="dgrid" id="stockGrid"></div></details>'+
  '<details class="panel fold"><summary>'+glyph('BookOpen')+' فهرس أوراق الجرد ('+num(names.length)+')</summary><p class="sub">كل إصدار مستقل ويشمل الصفوف المخفية.</p>'+
- dTable(['الورقة','آخر تحديث','بنود','أعداد صريحة','مجموعها','مخفية'],data.stock.sheets.map((s,i)=>['<button class="action" data-sheet="'+i+'">'+safe(s.name)+'</button>',safe(s.update),val(s.count),val(s.exactCount),s.qtySum==null?'غير متاح':val(s.qtySum),val(s.hiddenCount)]))+'</details>';
+ dTable(['الورقة','آخر تحديث','بنود','أعداد صريحة','مجموعها','مخفية'],data.stock.sheets.map((s,i)=>['<button class="action" data-sheet="'+i+'">'+safe(s.name)+'</button>',safe(s.update),val(s.count),val(s.exactCount),s.qtySum==null?'غير متاح':stockSum(s.rows),val(s.hiddenCount)]))+'</details>';
 }
 function ivDistribution(base){
  const key=stockField,qty=stockMeasure==='qty',panel=$('#ivBars'),label=ivFields.find(f=>f[0]===key)[1];
  const groups=new Map();
  for(const r of base){
-  if(qty&&r.kind!=='exact')continue;
+  if(qty&&(r.kind!=='exact'||stockArea(r)))continue;
   const x=stockCode(r,key);
   groups.set(x,(groups.get(x)||0)+(qty?r.qty:1));
  }
  const values=Array.from(groups.entries()).sort((a,b)=>(key==='price'&&groups.size<=8)?(!a[0]?1:!b[0]?-1:Number(a[0])-Number(b[0])):b[1]-a[1]);
  const m=Math.max(1,...groups.values()),scale=d3.scaleLinear().domain([0,m]).range([0,100]);
  const total=values.reduce((a,v)=>a+v[1],0);
- const unit=qty?'الكميات المحددة':'عدد البنود';
+ const unit=qty?(base.some(stockArea)?'عدد الشتلات فقط':'الكميات المحددة'):'عدد البنود';
  panel.setAttribute('aria-label',unit+' حسب '+label);
  const html=values.map(([x,n])=>{
   const name=x===''?'غير مدخل':key==='price'?amount(Number(x)):x;
@@ -1809,7 +1819,7 @@ function updateStockStory(w,base,rows){
  $('#ivClear').disabled=$('#resetSheet').disabled=!filtered;
  const exact=rows.filter(r=>r.kind==='exact');
  const chip=chosen?label+' · '+showText(stockFilter||'غير مدخل'):'';
- const qty=filtered&&exact.length?' · مجموع الكميات المحددة '+val(exact.reduce((a,b)=>a+b.qty,0))+' في '+val(exact.length)+' بندا':'';
+ const qty=filtered&&exact.length?' · مجموع الكميات المحددة '+stockSum(exact)+' في '+val(exact.length)+' بندا':'';
  $('#stockResult').hidden=!filtered;
  $('#stockResult').innerHTML=filtered?val(rows.length)+' من '+val(w.count)+qty:val(w.count)+' بندا';
  $('#ivSelected').innerHTML=chosen?'<button class="action" type="button" id="ivDrop" aria-label="إلغاء التصفية حسب '+label+'">'+glyph('RotateCcw')+chip+'</button>':'';
@@ -2023,7 +2033,7 @@ function checkpoints(){
  const a=auditList(),todo=a.filter(n=>n.lane==='decision').length;
  const item=(attrs,icon,title,brief)=>`<button ${attrs} class="s6-check"><i>${glyph(icon)}</i><span>${title}</span><strong>${brief}</strong>${ic('arr')}</button>`;
  return `<section class="panel s6-ops"><div class="row"><h2>متابعة التشغيل</h2><button class="action" data-audit="all">الملاحظات (${num(a.length)}) ${ic('arr')}</button></div>
- ${item('data-sheet="0"','PackageOpen','رصيد المخزون',s.exactCount?val(s.qtySum):'غير محدد')}
+ ${item('data-sheet="0"','PackageOpen','رصيد المخزون',s.exactCount?stockSum(s.rows):'غير محدد')}
  ${item('data-s6-pay="nopay"','Wallet','رواتب غير مدخلة',val(p.missing))}
  ${item('data-go="7" data-mode="papers"','ContactRound','سجلات الإقامة',val(w.count))}
  ${item('data-audit="all" data-lane="decision"','ClipboardCheck','ملاحظات تحتاج قرارا',val(todo))}</section>`;
@@ -2915,7 +2925,7 @@ function barBind7(){
   const b=e.target.closest('button[data-bc]');
   if(!b||!active()||!d.barReady)return;
   const cell=b.dataset.bc,r=rows.get(cell),code=r.barcode||'',id=prefix+cell.toLowerCase(),rev=byCell.get(cell)?.rev||0;
-  const hint=[r.pot!=null?'المركن '+r.pot:'',r.height,r.size,r.site,cell].filter(Boolean).join(' · ');
+  const hint=[r.pot!=null?'الوعاء أو الوحدة '+r.pot:'',r.height,r.size,r.site,cell].filter(Boolean).join(' · ');
   const dialog=modal7({container},code?'تعديل الباركود':'إضافة باركود',
    '<form class="d7-form" autocomplete="off"><div><strong>'+esc7(r.name)+'</strong><div class="sub">'+esc7(hint)+'</div></div><label>الباركود<input name="barcode" type="text" dir="ltr" maxlength="128" autocapitalize="off" spellcheck="false" value="'+esc7(code)+'" autofocus></label><span role="status"></span><button class="d7-primary" type="submit">حفظ</button></form>');
   const form=dialog.querySelector('form'),input=form.elements.namedItem('barcode'),status=form.querySelector('[role=status]'),submit=form.querySelector('button'),exit=dialog.querySelector('.d7-close');
@@ -2958,10 +2968,10 @@ async function forms9(ctx){
  const {d,container,active}=ctx,h=esc7;
  const meta=[['site','الموقع','Site',42],['bed','الحوض أو القسم','Bed or section',34],['date','تاريخ الجرد','Count date',10]];
  const sign=[['counted','القائم بالجرد','Counted by',42],['checked','المراجع','Checked by',42]];
- const cols=[['name','اسم الشتلة','Plant name',42],['barcode','الباركود','Barcode',32],['pot','الوعاء والمقاس','Container',34],['height','الارتفاع الكلي (سم)','Height (cm)',10],['diameter','قطر الساق (بوصة)','Caliper (in)',10],['qty','العدد','Count',10],['notes','ملاحظات','Notes',58]];
+ const cols=[['name','الصنف','Plant',42],['barcode','الباركود','Barcode',32],['pot','الوعاء والمقاس','Container',34],['height','الارتفاع الكلي (سم)','Height (cm)',10],['diameter','قطر الساق (بوصة)','Caliper (in)',10],['qty','العدد','Count',10],['notes','ملاحظات','Notes',58]];
  const makeRow=()=>({...Object.fromEntries(cols.map(([k])=>[k,''])),stage:'',spec:'',override:''});
  const blank=()=>({site:'',bed:'',date:'',counted:'',checked:'',english:'',source:'',group:null,rows:[makeRow()]});
- const [,pc]=await Promise.all([d.stock11.ready,import(new URL('paper-count.js?v=2',deskRoot).href).catch(()=>null)]);
+ const [,pc]=await Promise.all([d.stock11.ready,import(new URL('paper-count.js?v=3',deskRoot).href).catch(()=>null)]);
  if(!active())return;
  if(!pc&&d.paper9){container.innerHTML='<p role="alert">تعذر فتح نموذج الورق. أعد تحميل الصفحة عند الاتصال.</p>';return}
  const initial=d.stock11.draft?.form;
@@ -2969,7 +2979,7 @@ async function forms9(ctx){
  const s=model.s,p=s.paper;
  const label=(ar,en)=>`<span class="f9-label"><span>${ar}</span><span dir="ltr" lang="en">${en}</span></span>`;
  const printIcon='<svg aria-hidden="true" class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8V3h12v5m0 9h3V8H3v9h3"/><path d="M6 14h12v7H6zM17 11h1"/></svg>';
- const names=[...new Set(data.stock.sheets.flatMap(w=>w.rows.map(r=>String(r.name??'').trim()).filter(Boolean)))];
+ const names=[...new Set([U.turf,...data.stock.sheets.flatMap(w=>w.rows.map(r=>String(r.name??'').trim()).filter(Boolean))])];
 
  const sourceSheets=data.stock.sheets.slice(0,2);
  const allStock=data.stock.sheets.flatMap(w=>w.rows);
@@ -2979,7 +2989,8 @@ async function forms9(ctx){
  const numPad=s=>barDigits7(s).trim().replace(/٫/g,'.').replace(/(\d)\s*(?:الى|إلى|[-–])\s*(\d)/g,'$1–$2');
  const potName=val=>{
   const v=String(val??'').trim();
-  if(v==='متر مربع')return 'م² / m²';
+  if(U.productionCode(v))return U.productionCode(v);
+  if(U.area({pot:v}))return U.areaUnit;
   if(/^\d+$/.test(v))return 'مركن '+v;
   if(v.includes('كيس')&&v.includes('لتر')&&v.match(/\d+/))return 'كيس '+v.match(/\d+/)[0]+' لتر';
   return v;
@@ -3000,7 +3011,7 @@ async function forms9(ctx){
   pot:['الوعاء فقط','Container only'],area:['المساحة (م²)','Area (m²)'],both:['الوعاء والقطر والطول','Container + both']
  };
  const nameKey=v=>plain(barDigits7(v)).replace(/\s+/g,' ').replace(/^ال/,'');
- const measureOf=r=>potName(r.pot)==='م² / m²'?'area':grade(r.size)?(cm(r.height)?'both':'diameter'):cm(r.height)?'height':r.pot?'pot':'';
+ const measureOf=r=>U.isTurf(r.name)||potName(r.pot)==='م² / m²'?'area':grade(r.size)?(cm(r.height)?'both':'diameter'):cm(r.height)?'height':r.pot?'pot':'';
  const catalogue=new Map(),historic=new Map(),byCode=new Map();
  data.stock.sheets.forEach((sheet,group)=>{
   for(const r of sheet.rows){
@@ -3028,6 +3039,8 @@ async function forms9(ctx){
  }
  const applicable=(spec,k)=>spec===k||spec==='both';
  function infer(r){
+  if(U.isTurf(r.name))return 'area';
+  if(U.productionCode(r.pot))return 'pot';
   const list=saleRows(r.name);
   const exact=list.filter(x=>x.pot===r.pot),local=list.filter(x=>x.group===s.group);
   const candidates=unique((exact.length?exact:local.length?local:list).map(x=>x.spec));
@@ -3041,6 +3054,8 @@ async function forms9(ctx){
   const legacy=r.spec==null;
   for(const k of [...cols.map(c=>c[0]),'stage'])r[k]=String(r[k]??'');
   if(!Object.hasOwn(basis,r.override))r.override='';
+  if(U.productionCode(r.pot))r.pot=U.productionCode(r.pot);
+  if(U.isTurf(r.name)&&(!r.pot||U.area(r))){r.name=U.turf;r.spec='area';r.area=true;r.override=''}
   if(!Object.hasOwn(basis,r.spec)){
    r.spec=r.pot==='م² / m²'||r.area?'area':legacy&&r.diameter&&r.height?'both':
     legacy&&r.diameter?'diameter':legacy&&r.height?'height':r.override||infer(r)||(r.pot?'pot':'');
@@ -3053,14 +3068,20 @@ async function forms9(ctx){
    r.qty='';r.pot=next==='area'?'م² / m²':'';
   }
   r.spec=next;r.area=next==='area';
+  if(r.area){r.stage='';r.diameter=r.height=''}
   Object.assign(r,cleanSize(r));
   return true;
  }
  function modePicker(r,i){
+  if(U.isTurf(r.name)&&isArea(r))return '';
   const options=Object.entries(basis).map(([k,[ar,en]])=>opt(k,ar+' · '+en,r.override===k)).join('');
   return '<label class="f9-cell f9-basis">'+label('مواصفة البيع','Sale specification')+
    '<select data-basis aria-label="مواصفة البيع · Sale specification '+(i+1)+'">'+
    opt('',infer(r)?'حسب الجرد · Auto':'اختر المواصفة · Choose',!r.override)+options+'</select></label>';
+ }
+ function productionButtons(r){
+  if(!r.name.trim()||isArea(r))return '';
+  return '<div class="f9-production">'+label('كيس إنتاج','Grow bag')+U.production.map(code=>'<button type="button" data-prod="'+code+'" aria-pressed="'+(r.pot===code)+'">'+U.icon(code)+code+'</button>').join('')+'</div>';
  }
  function specsFor(r,i){
   const out=[];
@@ -3077,8 +3098,11 @@ async function forms9(ctx){
   row.querySelector('.f9-basis')?.remove();
   target.innerHTML=modePicker(r,i);
   row.querySelector('.f9-qty').outerHTML=field(cols[5],r,i);
+  row.querySelector('.f9-production')?.remove();
+  row.querySelector('.g10-extra').insertAdjacentHTML('afterbegin',productionButtons(r));
+  row.querySelector('.f9-stage').outerHTML=choiceField('stage','حالة النمو','Growth status',r.stage,i,40);
  }
- const summarySize=(r,paperMode=false)=>[r.pot?(isArea(r)?r.pot:paperMode&&pc?pc.vesselLabel(r):potText(r.pot)):'',r.diameter?r.diameter+'″':'',r.height?r.height+' cm':''].filter(Boolean).map(v=>'<bdi dir="auto">'+h(v)+'</bdi>').join(' · ');
+ const summarySize=(r,paperMode=false)=>U.icon(r.pot)+[r.pot?(isArea(r)?r.pot:paperMode&&pc?pc.vesselLabel(r):potText(r.pot)):'',r.diameter?r.diameter+'″':'',r.height?r.height+' cm':''].filter(Boolean).map(v=>'<bdi dir="auto">'+h(v)+'</bdi>').join(' · ');
  const primary=sourceSheets.flatMap(w=>w.rows);
  const pots=unique(allStock.filter(r=>/^\d+$/.test(r.pot)).map(r=>String(r.pot))).sort(byNumber).map(potName);
  const bags=unique(allStock.filter(r=>/كيس/.test(r.pot)&&/لتر/.test(r.pot)).map(r=>potName(r.pot))).sort((a,b)=>Number(a.match(/\d+/)[0])-Number(b.match(/\d+/)[0]));
@@ -3086,10 +3110,10 @@ async function forms9(ctx){
  const mainGrades=unique(primary.map(r=>grade(r.size))).sort(byNumber);
  const diameters=unique([...mainGrades,...allStock.filter(r=>/^\d+(\.\d+)?\s*بوصة$/.test(r.size)).map(r=>grade(r.size))]).sort(byNumber);
  const heights=unique([...primary.map(r=>cm(r.height)),...allStock.filter(r=>/^\d+(\.\d+)?\s*(?:سم|متر)$/.test(r.height)).map(r=>cm(r.height))]).sort(byNumber);
- const choices={pot:unique([...primaryPot,...pots,...bags,'م² / m²']),diameter:diameters,height:heights,
+ const choices={pot:unique([...primaryPot,...pots,...bags,...U.production,U.areaUnit]),diameter:diameters,height:heights,
  stage:['قيد النمو / Growing on','يحتاج وعاء أكبر / Pot up','جاهز للبيع / Sale ready']};
  const alt=k=>k==='pot'?'وعاء آخر / Other':'مقاس آخر / Other';
- const potText=v=>v.startsWith('كيس ')?v+' · Bag':v.startsWith('مركن ')?v+' · Pot':v;
+ const potText=v=>U.productionCode(v)?U.productionCode(v)+' · كيس إنتاج':v.startsWith('كيس ')?v+' · Bag':v.startsWith('مركن ')?v+' · Pot':v;
  const opt=(v,t,selected)=>`<option value="${h(v)}"${selected?' selected':''}>${h(t)}</option>`;
  const optGroup=(title,list,sel,fmt=String)=>list.length?' <optgroup label="'+h(title)+'">'+list.map(v=>opt(v,fmt(v),sel===v)).join('')+'</optgroup>':'';
  function choiceField(k,ar,en,value,i,len){
@@ -3107,7 +3131,8 @@ async function forms9(ctx){
   const other=sel!==''&&!choices[k].includes(sel)&&!common.includes(sel);
   const tag=ar+' / '+en+' · '+(i+1);
   const html=optGroup('مقاسات الصنف · Plant sizes',common,sel,k==='pot'?potText:String)+(k==='pot'?
-    optGroup('الأكثر استخداما · Common',rest(primaryPot),sel,potText)+
+    optGroup('أكياس إنتاج · Grow bags',U.production.filter(v=>!common.includes(v)),sel,potText)+
+    optGroup('الأكثر استخداما · Common',rest(primaryPot.filter(v=>!U.productionCode(v))),sel,potText)+
     optGroup('مراكن · Pots',rest(pots.filter(v=>!primaryPot.includes(v))),sel,potText)+
     optGroup('أكياس · Bags',rest(bags.filter(v=>!primaryPot.includes(v))),sel,potText):
     rest(choices[k]).map(v=>opt(v,v,sel===v)).join(''));
@@ -3129,22 +3154,24 @@ async function forms9(ctx){
   if(custom){custom.hidden=el.value!=='_';if(el.value==='_')custom.focus()}
   const value=el.value==='_'?custom.value.trim():el.value;
   r[k]=value;
+  if(k==='pot'&&U.productionCode(value)&&!r.diameter&&!r.height)r.override='';
   if(k==='pot'&&!r.override){
-   const next=infer(r);
+   const next=U.productionCode(value)&&(r.diameter||r.height)?r.spec:infer(r)||(value?'pot':'');
    if(next!==r.spec){changeSpec(r,next);syncFields(row,r,i)}
    else for(const col of [cols[3],cols[4]]){
     const cell=row.querySelector('.f9-'+col[0]);
     if(cell)cell.outerHTML=field(col,r,i);
    }
   }
+  if(k==='pot')for(const b of row.querySelectorAll('[data-prod]'))b.setAttribute('aria-pressed',String(b.dataset.prod===r.pot));
   dirty();
  }
  function field([k,ar,en,len],rec,i){
-  if(k==='qty'&&isArea(rec)){ar='المساحة (م²)';en='Area (m²)'}
+  if(k==='qty'&&isArea(rec)){ar='المساحة (م²)';en='Area (m²)';len=15}
   if(choices[k])return choiceField(k,ar,en,rec[k],i,len);
   const numeric=['height','diameter','qty'].includes(k),left=numeric||k==='date'||k==='barcode';
   const a11y=ar+' / '+en+(i!=null?' · '+(i+1):'');
-  return `<label class="f9-cell f9-${k}">${label(ar,en)}<input aria-label="${a11y}" type="${k==='date'?'date':'text'}" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="${len}" dir="${left?'ltr':'auto'}" data-input9="${k}" ${numeric?'inputmode="'+(k==='qty'&&!isArea(rec)?'numeric':'decimal')+'"':''} ${k==='name'?'list="plants9" placeholder="اختر أو اكتب الصنف"':''} value="${h(rec[k])}"></label>`;
+  return `<label class="f9-cell f9-${k}">${k==='qty'&&isArea(rec)&&!rec.folded?U.icon(U.areaUnit):''}${label(ar,en)}<input aria-label="${a11y}" type="${k==='date'?'date':'text'}" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="${len}" dir="${left?'ltr':'auto'}" data-input9="${k}" ${numeric?'inputmode="'+(k==='qty'&&!isArea(rec)?'numeric':'decimal')+'"':''} ${k==='name'?'list="plants9" placeholder="اختر أو اكتب الصنف"':''} value="${h(rec[k])}"></label>`;
  }
  const rowHasInfo=r=>p?pc.used(r):!!r.stage||cols.some(([k])=>r[k].trim()!=='');
 
@@ -3162,7 +3189,7 @@ async function forms9(ctx){
    ${r.plot!=null?field(['plot','الحوض','Bed',34],r,i):''}
    <button type="button" class="f9-remove" aria-label="حذف الصف / Remove row ${id}" title="حذف الصف / Remove row" data-remove9="${i}">×</button>
    <div class="g10-extra">
-    <button type="button" class="g10-split" data-split="${i}">+ ${label('مقاس آخر للصنف','Add another size')}</button>
+    ${productionButtons(r)}<button type="button" class="g10-split" data-split="${i}">+ ${label('مقاس آخر للصنف','Add another size')}</button>
     <button type="button" class="f9-more" data-more9="${i}" aria-expanded="${!!r.more}" aria-controls="details9-${i}">${ic('down')}${label('تفاصيل إضافية','More options')}</button>
     ${s.source?`<button type="button" data-close-row="${i}" class="g10-close">${glyph('Check')}${label('تم','Done')}</button>`:''}
    </div>
@@ -3178,6 +3205,12 @@ async function forms9(ctx){
  function rowAction(e){
   const b=e.target.closest('button');if(!b)return false;
   const q=b.dataset;
+  if(q.prod&&U.production.includes(q.prod)){
+   const row=b.closest('[data-idx]'),i=+row.dataset.idx,r=s.rows[i];
+   r.pot=q.prod;r.override='';
+   const spec=r.diameter?(r.height?'both':'diameter'):r.height?'height':'pot';
+   changeSpec(r,spec);syncFields(row,r,i);dirty();row.querySelector('[data-input9=qty]').focus();return true;
+  }
   if(q.more9!=null){
    const r=s.rows[+q.more9];r.more=!r.more;
    b.setAttribute('aria-expanded',String(r.more));$('#details9-'+q.more9).hidden=!r.more;return true;
@@ -3247,12 +3280,13 @@ async function forms9(ctx){
    <form id="count9" autocomplete="off" novalidate>
     <div class="f9-meta">${meta.map(m=>field(m,s)).join('')}</div>
     <datalist id="plants9">${names.map(n=>`<option value="${h(n)}"></option>`).join('')}</datalist>
-    ${p?'<datalist id="pcTypes"><option value="M">مركن · Pot</option><option value="K">كيس · Bag</option></datalist><datalist id="pcSizes">'+unique(choices.pot.map(pot=>pc.vessel({pot}).size)).sort(byNumber).map(v=>opt(v,v,false)).join('')+'</datalist>'+pc.navigation(p,label):''}
+    ${p?'<datalist id="pcTypes"><option value="M">مركن · Pot</option><option value="K">كيس · Bag</option><option value="P">كيس إنتاج · Grow bag</option></datalist><datalist id="pcProduction"><option value="8"></option><option value="25"></option></datalist><datalist id="pcSizes">'+unique(choices.pot.map(pot=>pc.vessel({pot}).size)).sort(byNumber).map(v=>opt(v,v,false)).join('')+'</datalist>'+pc.navigation(p,label):''}
     <div class="f9-grid">
      <div id="rows9"></div>
     </div>
     ${p?pc.footer(label):''}
     <div class="f9-line"><button type="button" id="add9" ${p?'hidden':''}><span aria-hidden="true">+</span>${label('إضافة صف','Add row')}</button>
+     <div id="bags10" class="f9-sum" hidden></div>
      <div id="area10" class="f9-sum" hidden>${label('المساحة (م²)','Area (m²)')} <bdi></bdi></div><div class="f9-sum" aria-live="polite">${label('عدد الشتلات','Plant count')} <bdi id="sum9"></bdi></div>
     </div>
     <div class="f9-sign">${sign.map(m=>field(m,s)).join('')}</div>
@@ -3271,6 +3305,11 @@ async function forms9(ctx){
   const vals=s.rows.filter(r=>!isArea(r)).map(r=>r.qty.trim()).filter(Boolean);
   $('#sum9').textContent=vals.length&&vals.every(v=>legalCount(v))?num(vals.reduce((t,n)=>t+Number(n),0)):'—';
   checkGrades();
+  const totals=U.totals(s.rows.filter(r=>U.productionCode(r.pot)&&U.validQty(r.qty)));
+  const bags=U.production.filter(k=>totals.bags[k]);
+  const bagBox=$('#bags10'),badge=bags.map(k=>U.icon(k)+'<bdi dir="ltr">'+k+' · '+num(totals.bags[k])+'</bdi>').join(' ');
+  if(bagBox.innerHTML!==badge)bagBox.innerHTML=badge;
+  bagBox.hidden=!badge;
   const areas=s.rows.filter(isArea).map(r=>r.qty.trim()).filter(Boolean);
   $('#area10').hidden=!s.rows.some(isArea);
   $('#area10 bdi').textContent=areas.length&&areas.every(v=>legalCount(v,true))?areas.reduce((t,n)=>t+Number(n),0).toLocaleString('en-US',{maximumFractionDigits:4}):'—';
@@ -3285,7 +3324,8 @@ async function forms9(ctx){
   jump.querySelector('bdi').textContent=num(filled.length)+' / '+num(total.length);
   if(p){
    if(approvedPaper(p.id))for(const el of form.querySelectorAll('input'))el.readOnly=true;
-   const {sum,mismatch}=pc.total(s,p.page);
+   const {sum,mismatch,metres,hasArea}=pc.total(s,p.page);
+   $('#pcArea').hidden=!hasArea;$('#pcArea bdi').textContent=U.fmt(metres);
    $('#pcSum').textContent=num(sum);
    $('#pcMismatch').hidden=!mismatch;
    $('#pcWritten').setAttribute('aria-invalid',String(mismatch));
@@ -3350,8 +3390,24 @@ async function forms9(ctx){
   }
   if(p&&row){
    if(k==='pot'||k==='potSize'){
-    pc.updateVessel(rec,row.querySelector('[data-input9=pot]').value,row.querySelector('[data-input9=potSize]').value);
+    const field=row.querySelector('[data-input9=potSize]');
+    const type=row.querySelector('[data-input9=pot]');
+    if(!field||!type)return;
+    const v=pc.updateVessel(rec,type.value,field.value);
+    field.setAttribute('list',v.type==='P'?'pcProduction':'pcSizes');
     dirty();return;
+   }
+   if(k==='name'&&U.isTurf(t.value)!==isArea(rec)&&(U.isTurf(t.value)||U.isTurf(rec.name))){
+    const next=U.isTurf(t.value)?'area':'pot';
+    if(!changeSpec(rec,next)){t.value=rec.name;return}
+    rec.name=t.value=next==='area'?U.turf:t.value;
+    rec.diameter=rec.height=rec.barcode='';delete rec.vessel;
+    const updated=document.createElement('div');
+    updated.innerHTML=pc.rowHTML(rec,+row.dataset.idx,label);
+    const replacement=updated.firstElementChild;
+    replacement.querySelector('.pc-name').replaceWith(t.closest('.pc-name'));
+    replacement.querySelector('.pc-name small')?.remove();
+    row.replaceWith(replacement);dirty();t.focus({preventScroll:true});return;
    }
    if(k==='name'&&rec.name!==t.value&&rec.barcode){
     rec.barcode='';row.querySelector('.pc-name small')?.remove();
@@ -3368,14 +3424,16 @@ async function forms9(ctx){
     const next=infer({...rec,pot:''});
     if(!changeSpec(rec,next)){t.value=rec.name=previous;return}
     if(next!=='area')rec.pot='';
+    else if(U.isTurf(rec.name))rec.name=t.value=U.turf;
+    rec.barcode='';const oldBar=row.querySelector('[data-input9=barcode]');if(oldBar)oldBar.value='';
     rec.override='';rec.diameter='';rec.height='';
     syncFields(row,rec,+row.dataset.idx);
    }
   }else{
-   rec[k]=t.value;
+   rec[k]=k==='pot'&&U.productionCode(t.value)?U.productionCode(t.value):t.value;
    if(k==='pot'&&!rec.override&&rec.pot){
     const next=infer(rec);
-    if(next!==rec.spec){changeSpec(rec,next);syncFields(row,rec,+row.dataset.idx)}
+    if(next!==rec.spec&&next){changeSpec(rec,next);syncFields(row,rec,+row.dataset.idx)}
    }
    if(k==='barcode'&&!rec.name.trim()&&byCode.has(rec.barcode.trim())){
     const hit=byCode.get(rec.barcode.trim());
@@ -3395,6 +3453,7 @@ async function forms9(ctx){
   const t=e.target,row=t.closest('[data-idx]'),k=t.dataset.input9;
   if(row&&(k==='pot'||k==='potSize')){
    const r=s.rows[+row.dataset.idx],type=row.querySelector('[data-input9=pot]'),size=row.querySelector('[data-input9=potSize]');
+   if(!size||!type)return;
    const v=pc.updateVessel(r,type.value,size.value);
    type.value=v.type;size.value=v.size;
   }
@@ -3457,6 +3516,9 @@ async function forms9(ctx){
     expand10(i);
     status('الصف '+(i+1)+' · اختر مواصفة البيع لهذا الصنف.','Row '+(i+1)+' · Choose the sale specification.',true);
     rows.children[i].querySelector('[data-basis]').focus();return false;
+   }
+   if(U.invalidProduction(r.pot)||(!isArea(r)&&U.area({pot:r.pot}))){
+    expand10(i);status('راجع الوعاء. أكياس الإنتاج P8 وP25، وللمساحة اختر الإنجيلة.','Check the container or unit.',true);return false;
    }
    const error=!legalCount(r.qty,isArea(r))?isArea(r)?['qty','أدخل المساحة بالمتر المربع.','Enter area in square metres.']:['qty','أدخل عددا صحيحا من 0 فأكثر.','Use a whole number of 0 or more.']:
     archive&&!r.name.trim()&&!r.barcode.trim()?['name','أدخل اسم الشتلة أو الباركود.','Enter a plant name or barcode.']:null;
@@ -3588,7 +3650,7 @@ async function forms9(ctx){
   const head=([k,a,b])=>`<div>${label(a,b)}<bdi dir="${k==='date'?'ltr':'auto'}">${h(o[k])}</bdi></div>`;
   const useBar=!o.rows.length||o.rows.some(r=>r.barcode);
   const printColumns=part=>[
-   ['name','اسم الشتلة','Plant name',useBar?22:26],
+   ['name','الصنف','Plant',useBar?22:26],
    ...(useBar?[['barcode','الباركود','Barcode',17]]:[]),
    ['spec','مواصفات البيع','Sale specifications',useBar?29:34],
    ['qty',part.some(r=>r.area)?'الكمية الفعلية':'العدد الفعلي',part.some(r=>r.area)?'Actual qty':'Actual count',useBar?14:17],
@@ -3597,9 +3659,9 @@ async function forms9(ctx){
   const fmt=(r,k)=>{
    const v=r[k]||'';
    if(k==='spec'){
-    if(r.area)return '<b>المساحة · Area (m²)</b>';
+    if(r.area)return U.icon(U.areaUnit)+'<b>المساحة · Area (m²)</b>';
     const pot=r.pot||'';
-    const container=pot?'<bdi dir="auto">'+h(pc?pc.vesselLabel(r):pot)+'</bdi>':'';
+    const container=pot?U.icon(pot)+'<bdi dir="auto">'+h(pc?pc.vesselLabel(r):pot)+'</bdi>':'';
     const dims=[r.diameter?h(r.diameter)+'″':'',r.height?h(r.height)+' cm':''].filter(Boolean);
     return [container,dims.length?'<bdi dir="ltr"><b>'+dims.join(' · ')+'</b></bdi>':''].filter(Boolean).join(' · ');
    }
@@ -3775,13 +3837,12 @@ async function forms9(ctx){
   const o=clean(),today=today11();
   if(!clean11(o.site))return problem11('حدد موقع الجرد.',form.querySelector('[data-input9=site]'));
   if(!day11(o.date)||o.date>today)return problem11('أدخل تاريخ الجرد حتى اليوم.',form.querySelector('[data-input9=date]'));
-  const items=o.rows.filter(r=>!isArea(r));
-  if(!items.length)return status('أضف شتلات للجرد. المساحات تحفظ في ملف Excel.','',true);
+  const items=o.rows;
   for(const [i,r] of s.rows.entries()){
-   if(!rowHasInfo(r)||isArea(r))continue;
+   if(!rowHasInfo(r))continue;
    if(!isPlant11(r)||!r.qty.trim()){
     const el=p||!isPlant11(r)?reveal(i):rows.children[i];
-    return problem11(!isPlant11(r)?'أدخل اسم الشتلة.':'العدد فارغ. أدخل 0 فقط بعد التأكد من عدم وجود الشتلة.',el.querySelector('[data-input9="'+(!isPlant11(r)?'name':'qty')+'"]'));
+    return problem11(!isPlant11(r)?'راجع الصنف والوعاء.':isArea(r)?'أدخل المساحة بالمتر المربع.':'العدد فارغ. أدخل 0 فقط بعد التأكد من عدم وجود الشتلة.',el.querySelector('[data-input9="'+(!isPlant11(r)?'name':'qty')+'"]'));
    }
   }
   const site=[o.site,o.bed].map(clean11).filter(Boolean).join(' / ');
@@ -3802,7 +3863,7 @@ async function forms9(ctx){
    <strong>${h(site)} · <bdi dir="ltr">${h(o.date)}</bdi></strong>
    ${p?'<p>رقم النموذج <bdi dir="ltr">'+h(p.code)+'</bdi> · عدد الصفحات '+num(p.pages)+'</p>':''}
    ${emptyPages.length?'<p class="mv11-risk">تأكد أن هذه الصفحات خالية في الورقة أيضا · '+emptyPages.map(i=>i+1).join('، ')+'</p>':''}
-   <div class="mv11-detail"><span>البنود <b>${num(items.length)}</b></span><span>الشتلات <b>${num(items.reduce((a,r)=>a+Number(r.qty),0))}</b></span></div>
+   <div class="mv11-detail"><span>البنود <b>${num(items.length)}</b></span><span>${U.totalLabel(items)}</span></div>
    <p>الرصيد في نهاية اليوم بتوقيت السعودية. تدخل حركات اليوم ضمن هذا العدد.</p>
    ${o.rows.some(isArea)?'<p>المساحات منفصلة عن عدد الشتلات.</p>':''}
    ${hasDuplicate?'<p class="mv11-risk">توجد مقاسات مكررة في الحوض نفسه. ستجمع كمياتها.</p>':''}
@@ -3860,18 +3921,18 @@ async function forms9(ctx){
  const linksHost=container.querySelector('#countLinksMount');
  const loadPart=path=>import(new URL(path,deskRoot).href);
  let stopLanguage,stopLinks;
- loadPart('sheet-language.js?v=21').then(({mountSheet})=>{
+ loadPart('sheet-language.js?v=22').then(({mountSheet})=>{
   if(active())stopLanguage=mountSheet({container,active});
  }).catch(()=>{});
- if(!p)loadPart('count-desk.js?v=18').then(({mountDesk})=>{
+ if(!p)loadPart('count-desk.js?v=19').then(({mountDesk})=>{
   if(!active())return;
   const safeRows=list=>{
    const seen=new Set(),out=[];
    for(const r of list){
-    if(!isPlant11(r)||isArea(r))continue;
+    if(!isPlant11(r))continue;
     const item=item11(r),k=key11(item);
     if(seen.has(k))continue;
-    seen.add(k);out.push({...item,spec:r.spec||'pot'});
+    seen.add(k);out.push({...item,spec:U.area(item)?'area':r.spec||'pot'});
    }
    return out;
   };
@@ -3901,7 +3962,7 @@ async function forms9(ctx){
   const prepare=async(sub,{id,site,previous},other)=>{
    available(id);
    const base=previous?.rev||0,rev=base+1,key=await d.key;
-   const rows=[...other,...sub.rows.map(r=>({...r,notes:'',stage:'',area:false}))];
+   const rows=[...other,...sub.rows.map(r=>({...r,notes:'',stage:'',area:U.area(r)}))];
    const saved={kind:'count',id,site,location:sub.site,bed:sub.bed,date:sub.date,rows,counted:sub.worker,
     checked:'مدير المنصة',source:'',english:'',fieldSubmission:sub.id,rev,token:uid7(),updated:new Date().toISOString()};
    if(previous?.paperIds&&!previous.void)saved.paperIds=previous.paperIds;
@@ -3960,15 +4021,15 @@ function inventoryBook9(s){
  const row=(i,height,cells)=>`<row r="${i}" ht="${height}" customHeight="1">${cells}</row>`;
  const iso=String(s.date||''),ms=Date.parse(iso+'T00:00:00Z');
  const date=Number.isFinite(ms)&&iso>='1900-03-01'&&new Date(ms).toISOString().slice(0,10)===iso?ms/86400000+25569:iso;
- const columns='ABCDEFGHI',headers=['#','اسم الشتلة\nPlant name','الباركود\nBarcode','الوعاء والمقاس\nContainer / size','الارتفاع (سم)\nHeight (cm)','قطر الساق (بوصة)\nStem Ø (in)','العدد\nCount','ملاحظات\nNotes','حالة النمو\nGrowth status'];
+ const columns='ABCDEFGHI',headers=['#','الصنف\nPlant','الباركود\nBarcode','الوعاء والمقاس\nContainer / size','الارتفاع (سم)\nHeight (cm)','قطر الساق (بوصة)\nStem Ø (in)','العدد\nCount','ملاحظات\nNotes','حالة النمو\nGrowth status'];
  const areaLabel='م² / m²',dynamicUnit=s.options?.pot?.includes(areaLabel);
- const areaOf=r=>r.spec==='area'||r.area||r.pot===areaLabel;
+ const areaOf=U.area;
  const uses=(r,key)=>!areaOf(r)&&(!r.spec||r.spec==='both'||r.spec===key);
  const showHeight=!rows.length||rows.some(r=>uses(r,'height'));
  const showDiameter=!rows.length||rows.some(r=>uses(r,'diameter'));
- if(rows.some(areaOf)){
+ if(rows.some(areaOf)||dynamicUnit){
   headers[3]='الوعاء أو الوحدة\nContainer / unit';
-  headers[6]=rows.every(areaOf)?'المساحة (م²)\nArea (m²)':'الكمية\nQty';
+  headers[6]=rows.length&&rows.every(areaOf)?'المساحة (م²)\nArea (m²)':'الكمية\nQty';
  }
  // Keep merged headings anchored in visible columns when E or F is hidden.
  const meta=(i,a,b,c,d)=>row(i,32,cell('A'+i,a,2)+cell('C'+i,b)+cell('D'+i,c,2)+cell('G'+i,d));
@@ -4077,22 +4138,31 @@ const today11=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Riyadh',year:'
 const clean11=s=>barDigits7(s??'').normalize('NFC').replace(/[\u200e\u200f\u061c\u2066-\u2069]/g,'').replace(/\s+/g,' ').trim();
 const match11=s=>clean11(s).toLowerCase();
 const measure11=s=>clean11(s).replace(/٫/g,'.').replace(/\s*(?:إلى|الى|[-–])\s*/g,'–').split('–').map(x=>/^\d+(\.\d+)?$/.test(x)?String(Number(x)):x).join('–');
-const item11=r=>({name:clean11(r.name),pot:clean11(r.pot),diameter:measure11(r.diameter),height:measure11(r.height),barcode:clean11(r.barcode)});
-const key11=r=>JSON.stringify([r.name,r.pot,measure11(r.diameter),measure11(r.height)].map(match11));
+const item11=r=>U.area(r)?
+ {name:U.isTurf(r.name)?U.turf:clean11(r.name),pot:U.areaUnit,diameter:'',height:'',barcode:clean11(r.barcode),area:true,spec:'area'}:
+ {name:clean11(r.name),pot:U.productionCode(r.pot)||clean11(r.pot),diameter:measure11(r.diameter),height:measure11(r.height),barcode:clean11(r.barcode)};
+const key11=r=>{
+ const v=item11(r);return JSON.stringify([v.name,v.pot,v.diameter,v.height].map(match11));
+};
 const plotKey11=r=>JSON.stringify([key11(r),match11(r.plot||'')]);
-const label11=r=>[r.pot,r.diameter?r.diameter+'″':'',r.height?r.height+' سم':''].filter(Boolean).join(' · ');
+const label11=r=>U.area(r)?'م²':[U.productionCode(r.pot)?'كيس إنتاج '+U.productionCode(r.pot):r.pot,r.diameter?r.diameter+'″':'',r.height?r.height+' سم':''].filter(Boolean).join(' · ');
 const day11=s=>typeof s==='string'&&/^\d{4}-\d\d-\d\d$/.test(s)&&isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s;
 const types11={growth:'نمو',sale:'بيع',loss:'تالف',transfer:'نقل',in:'إضافة',repot:'تغيير وعاء'};
-const isPlant11=r=>r&&!!clean11(r.name)&&!r.area&&!/متر مربع|م²|m²/i.test(r.pot||'');
+const isPlant11=r=>r&&!!clean11(r.name)&&(U.area(r)?!r.diameter&&!r.height:!U.invalidProduction(r.pot)&&!/متر مربع|م²|m²/i.test(r.pot||''));
+const qty11=(r,n)=>n==null?'—':U.fmt(n)+(U.area(r)?' م²':'');
 function valid11(m,today){
  if(!Object.hasOwn(types11,m.type))return 'حدد نوع الحركة.';
  if(!clean11(m.site)||clean11(m.site).length>80)return 'حدد موقع الشتلات.';
  if(!day11(m.date)||m.date>today)return 'حدد تاريخا حتى اليوم.';
  if(!isPlant11(m.item))return 'اختر صنف الشتلة ومقاسها.';
- if(!Number.isSafeInteger(+m.qty)||+m.qty<=0||+m.qty>9999999999)return 'أدخل عددا صحيحا أكبر من صفر.';
+ if(U.area(m.item)){
+  if(['growth','repot'].includes(m.type))return 'هذه الحركة للشتلات فقط.';
+  if(!U.validQty(String(m.qty),true)||+m.qty<=0)return 'أدخل المساحة بالمتر المربع أكبر من صفر.';
+ }else if(!Number.isSafeInteger(+m.qty)||+m.qty<=0||+m.qty>9999999999)return 'أدخل عددا صحيحا أكبر من صفر.';
  if(m.type==='transfer'&&(!clean11(m.toSite)||match11(m.toSite)===match11(m.site)))return 'اختر موقعا مختلفا للنقل.';
  if(['growth','repot'].includes(m.type)){
   const a=item11(m.item),b=m.toItem&&item11(m.toItem);
+  if(U.area(b))return 'لا يمكن تحويل الشتلات إلى مساحة.';
   if(!isPlant11(b)||match11(a.name)!==match11(b.name))return 'اختر المقاس الجديد للصنف نفسه.';
   if(m.type==='repot'){
    if(!a.pot||!b.pot||match11(a.pot)===match11(b.pot))return 'اختر وعاء مختلفا.';
@@ -4118,9 +4188,14 @@ function pairs11(counts,site,to){
  const sets=new Map();
  for(const c of counts){
   if(c.void||c.date>to||(site&&match11(c.site)!==match11(site)))continue;
-  const key=countKey11(c);
-  if(!sets.has(key))sets.set(key,[]);
-  sets.get(key).push(c);
+  // A turf-only count cannot replace a plant count as the comparison base.
+  for(const surface of [false,true]){
+   const rows=c.rows.filter(r=>U.area(r)===surface);
+   if(!rows.length)continue;
+   const key=countKey11(c)+'/'+surface;
+   if(!sets.has(key))sets.set(key,[]);
+   sets.get(key).push({...c,rows,surface});
+  }
  }
  return Array.from(sets.values(),arr=>arr.sort((a,b)=>b.date.localeCompare(a.date)));
 }
@@ -4137,8 +4212,12 @@ function impacts11(m,site,add){
 }
 function calc11(moves,counts,site,from,to){
  const report={growth:0,sale:0,loss:0,transfer:0,incoming:0,repot:0,rows:[],diff:null,missing:0,short:0,extra:0,matched:0,pairs:0,base:0};
+ const areas=report.areas={sale:0,loss:0,transfer:0,incoming:0,diff:null,short:0,extra:0,matched:0,missing:0};
  const scoped=moves.filter(m=>!m.void&&m.date<=to&&applies11(m,site));
- for(const m of scoped)if(m.date>=from)report[m.type==='in'?'incoming':m.type]+=Number(m.qty);
+ for(const m of scoped)if(m.date>=from){
+  const target=U.area(m.item)?areas:report,k=m.type==='in'?'incoming':m.type;
+  target[k]=U.round(target[k]+Number(m.qty));
+ }
  for(const [last,first] of pairs11(counts,site,to)){
   if(!first){report.base++;continue}
   report.pairs++;
@@ -4150,13 +4229,13 @@ function calc11(moves,counts,site,from,to){
   }
   for(const [c,key] of [[first,'opening'],[last,'actual']]){
    for(const row of c.rows){
-    if(!isPlant11(row)||row.qty==null||!String(row.qty).trim()||!Number.isSafeInteger(Number(row.qty)))continue;
+    if(!isPlant11(row)||row.qty==null||!String(row.qty).trim()||!U.validQty(String(row.qty),U.area(row)))continue;
     const r=line(row);
-    r[key]=(r[key]??0)+Number(row.qty);
+    r[key]=U.round((r[key]??0)+Number(row.qty));
    }
   }
   for(const m of scoped){
-   if(m.date<=first.date||m.date>last.date)continue;
+   if(m.date<=first.date||m.date>last.date||U.area(m.item)!==last.surface)continue;
    impacts11(m,last.site,(item,kind,sign)=>{
     const r=line(item),q=+m.qty;
     r.parts[kind]=(r.parts[kind]||0)+q;
@@ -4164,13 +4243,14 @@ function calc11(moves,counts,site,from,to){
    });
   }
   for(const r of map.values()){
-   if(r.opening!==null)r.expected=r.opening+r.plus-r.minus;
+   const tally=last.surface?areas:report;
+   if(r.opening!==null)r.expected=U.round(r.opening+r.plus-r.minus);
    if(r.expected!==null&&r.actual!==null){
-    r.delta=r.actual-r.expected;
-    report.diff=(report.diff??0)+Math.abs(r.delta);
-    if(r.delta<0)report.short-=r.delta;else report.extra+=r.delta;
-    report.matched++;
-   }else report.missing++;
+    r.delta=U.round(r.actual-r.expected);
+    tally.diff=U.round((tally.diff??0)+Math.abs(r.delta));
+    if(r.delta<0)tally.short=U.round(tally.short-r.delta);else tally.extra=U.round(tally.extra+r.delta);
+    tally.matched++;
+   }else tally.missing++;
    report.rows.push(r);
   }
  }
@@ -4462,7 +4542,7 @@ function entry11(ctx,opt){
    <div data-en-from hidden></div>
    <div data-en-dest hidden></div>
    <div class="en11-pair">
-    <label>العدد<input name="qty" type="text" inputmode="numeric" dir="ltr" enterkeyhint="done" pattern="[0-9]+" placeholder="—"></label>
+    <label><span data-qty-title>العدد</span><input name="qty" type="text" inputmode="numeric" dir="ltr" enterkeyhint="done" pattern="[0-9]+" placeholder="—"></label>
     <label>التاريخ<input type="date" name="date" dir="ltr" max="${h(opt.today)}" value="${h(opt.today)}"></label>
    </div>
    <details class="en11-note"><summary>ملاحظة <small>اختياري</small></summary><input aria-label="ملاحظة" name="note" maxlength="160"></details>
@@ -4474,24 +4554,31 @@ function entry11(ctx,opt){
  const q=sel=>dialog.querySelector(sel),form=q('form'),f=n=>form.elements.namedItem(n);
  const alert=q('[role=alert]'),search=f('plant'),suggest=q('[data-en-list]'),from=q('[data-en-from]'),dest=q('[data-en-dest]'),clear=q('[data-en-clear]'),save=q('[type=submit]'),close=q('.d7-close');
  const text=v=>clean11(v),norm=v=>text(v).toLowerCase().replace(/[أآإٱ]/g,'ا').replace(/[ًٌٍَُِّْـ]/g,'').replace(/\s+/g,' ');
- const allowed=r=>r&&r.name&&!/²|متر مربع/.test(r.pot||'')&&!r.area;
+ const allowed=r=>r&&r.name&&(!change||(!U.area(r)&&!U.isTurf(r.name)));
+ function setMeasure(surface){
+  const el=f('qty');
+  if(el.inputMode!==(surface?'decimal':'numeric'))el.value='';
+  el.inputMode=surface?'decimal':'numeric';el.maxLength=surface?15:10;
+  if(surface)el.removeAttribute('pattern');else el.pattern='[0-9]+';
+  q('[data-qty-title]').textContent=surface?'المساحة (م²)':'العدد';
+ }
  const items=(opt.items||[]).filter(allowed);
  const names=[...new Set(items.map(r=>r.name))],limits={pot:34,height:10,diameter:10};
- const make=r=>({name:String(r.name||''),pot:String(r.pot||''),diameter:String(r.diameter||''),height:String(r.height||''),barcode:String(r.barcode||'')});
+ const make=item11;
  let name='',item=null,toItem=null,grades=[],destGrades=[],locked=false,matches=[],count=8;
  const byGrade=list=>[...new Map([...list].reverse().map(r=>[key11(r),r])).values()].reverse();
  const prompt=(msg,el)=>{alert.textContent=msg;if(el)el.focus()};
- const customName=()=>text(search.value).length<=42&&text(search.value)&&!names.some(n=>norm(n)===norm(search.value));
+ const customName=()=>!U.isTurf(search.value)&&text(search.value).length<=42&&text(search.value)&&!names.some(n=>norm(n)===norm(search.value));
  function found(){
   const term=norm(search.value),code=text(search.value);
   clear.hidden=!search.value;
   const codes=code?items.filter(r=>r.barcode&&text(r.barcode)===code):[];
   const exact=byGrade(codes);
   if(exact.length===1&&!items.some(r=>r.barcode&&text(r.barcode)!==code&&text(r.barcode).startsWith(code))&&!names.some(n=>norm(n).startsWith(term))){select(exact[0].name,exact[0]);return}
-  matches=names.filter(n=>!term||norm(n).includes(term)||codes.some(r=>r.name===n));
+  matches=names.filter(n=>!term||norm(n).includes(term)||(U.isTurf(n)&&U.turfPlant.aliases.some(a=>norm(a).includes(term)))||codes.some(r=>r.name===n));
   if(term)matches.sort((a,b)=>Number(norm(b)===term)-Number(norm(a)===term)||Number(norm(b).startsWith(term))-Number(norm(a).startsWith(term)));
   suggest.hidden=false;
-  suggest.innerHTML=matches.slice(0,count).map((n,i)=>`<button type="button" data-en-name="${i}">${h(n)}</button>`).join('')+
+  suggest.innerHTML=matches.slice(0,count).map((n,i)=>`<button type="button" data-en-name="${i}">${U.isTurf(n)?U.icon(U.areaUnit):''}${h(n)}</button>`).join('')+
    (matches.length>count?'<button type="button" class="en11-other" data-en-more>المزيد</button>':'')+
    (customName()?`<button type="button" class="en11-other" data-en-add>+ إضافة «${h(text(search.value))}»</button>`:'')+
    (!matches.length&&!customName()?'<span class="en11-muted">تحقق من الاسم أو الباركود.</span>':'');
@@ -4501,7 +4588,7 @@ function entry11(ctx,opt){
  function choices(which,list,value){
   const host=group(which),key=which==='from'?'size':'to';
   host.hidden=false;
-  host.innerHTML=`<div class="en11-head">${title(which)}</div><div class="en11-chips en11-sizes" role="group" aria-label="${title(which)}">${list.map((r,i)=>`<button type="button" data-en-${key}="${i}" aria-pressed="${!!value&&key11(value)===key11(r)}">${h(label11(r)||'دون مقاس')}</button>`).join('')}<button class="en11-other" type="button" data-en-other="${which}" aria-pressed="false">+ ${repot?'وعاء آخر':'مقاس آخر'}</button></div><div class="en11-custom" hidden></div>`;
+  host.innerHTML=`<div class="en11-head">${title(which)}</div><div class="en11-chips en11-sizes" role="group" aria-label="${title(which)}">${list.map((r,i)=>`<button type="button" data-en-${key}="${i}" aria-pressed="${!!value&&key11(value)===key11(r)}">${U.icon(r.pot)}${h(label11(r)||'دون مقاس')}</button>`).join('')}<button class="en11-other" type="button" data-en-other="${which}" aria-pressed="false">+ ${repot?'وعاء آخر':'مقاس آخر'}</button></div><div class="en11-custom" hidden></div>`;
   if(!list.length)edit(which);
   else if(value)compact(host);
  }
@@ -4523,6 +4610,10 @@ function entry11(ctx,opt){
   if(record&&!grades.some(r=>key11(r)===key11(record)))grades.unshift(record);
   item=record?make(record):grades.length===1?make(grades[0]):null;
   suggest.hidden=true;clear.hidden=false;search.value=n;search.readOnly=true;
+  setMeasure(U.area(item));
+  if(U.area(item)){
+   from.hidden=false;from.innerHTML=U.icon(U.areaUnit)+' م²';dest.hidden=true;toItem=null;return;
+  }
   choices('from',grades,item);
   target();
  }
@@ -4536,7 +4627,7 @@ function entry11(ctx,opt){
   panel.innerHTML=fields.map(k=>{
    const initial=to&&!repot?item[k]:'',all=[...new Set([...(opt.choices?.[k]||[]),...grades.map(r=>r[k]),initial])].filter(v=>v&&!/²|متر مربع/.test(v));
    const input=fieldName(which,k);
-   return `<div><label for="en11-${input}">${labels[k]}</label><select id="en11-${input}" name="${input}" dir="${k==='pot'?'rtl':'ltr'}"><option value="">—</option>${all.map(v=>`<option value="${h(v)}"${v===initial?' selected':''}>${h(v)}</option>`).join('')}<option value="_">أخرى</option></select><input hidden data-en-free="${input}" aria-label="${labels[k]} مخصص" dir="auto" maxlength="${limits[k]}" placeholder="اكتب هنا"></div>`;
+   return `<div><label for="en11-${input}">${labels[k]}</label><select id="en11-${input}" name="${input}" dir="${k==='pot'?'rtl':'ltr'}"><option value="">—</option>${all.map(v=>`<option value="${h(v)}"${v===initial?' selected':''}>${h(U.productionCode(v)?'كيس إنتاج '+v:v)}</option>`).join('')}<option value="_">أخرى</option></select><input hidden data-en-free="${input}" aria-label="${labels[k]} مخصص" dir="auto" maxlength="${limits[k]}" placeholder="اكتب هنا"></div>`;
   }).join('');
   if(to)toItem=null;
   else {item=null;toItem=null;dest.hidden=true;dest.replaceChildren()}
@@ -4561,7 +4652,7 @@ function entry11(ctx,opt){
   else toItem=make(destGrades[+i]);
  }
  function reset(){
-  name='';item=toItem=null;count=8;
+  name='';item=toItem=null;count=8;setMeasure(false);
   from.replaceChildren();dest.replaceChildren();from.hidden=dest.hidden=true;
   search.readOnly=false;search.value='';found();search.focus();
  }
@@ -4590,7 +4681,7 @@ function entry11(ctx,opt){
   alert.textContent='';
   if(el===search){count=8;found();return}
   if(el===f('qty')||el.dataset.enFree||el.name==='site'||el.name==='toSite'){
-   const val=barDigits7(el.value);
+   const val=barDigits7(el.value).replace(/٫/g,'.');
    if(val!==el.value){const pos=el.selectionStart;el.value=val;el.setSelectionRange(pos,pos)}
   }
   if(el.dataset.enFree){
@@ -4625,8 +4716,9 @@ function entry11(ctx,opt){
   for(const el of form.querySelectorAll('[data-en-free]:not([hidden])')){
    if(!text(el.value))return prompt('اكتب المقاس أو اختره من القائمة.',el);
   }
-  if(!/^\d{1,10}$/.test(amount)||Number(amount)<1)return prompt('أدخل عددا صحيحا أكبر من صفر.',f('qty'));
+  if(!U.validQty(amount,U.area(item))||Number(amount)<=0)return prompt(U.area(item)?'أدخل المساحة بالمتر المربع أكبر من صفر.':'أدخل عددا صحيحا أكبر من صفر.',f('qty'));
   if(!date||date>opt.today)return prompt('اختر تاريخا حتى اليوم.',f('date'));
+  if((U.area(item)&&!item.area&&!item.spec)||U.area(toItem)||U.invalidProduction(item.pot)||U.invalidProduction(toItem?.pot))return prompt('راجع وحدة الصنف ومقاس الوعاء.');
   const move={type,site,toSite,item,toItem,qty:Number(amount),date,note:f('note').value.trim()};
   const err=valid11(move,opt.today);
   if(err)return prompt(err);
@@ -4653,8 +4745,8 @@ function metricsUI11(d,r,full){
  const x=d.stock11;
  return '<div class="mv11-k">'+metrics11.map(([k,title])=>{
   const diff=k==='diff',unread=!x.loaded&&(!x.pending.size||diff);
-  const n=unread?null:r[k],hint=diff?(unread?'بانتظار الاتصال':r.matched?(r.missing?'جزئية · غير مقارن '+num(r.missing):'آخر جردين'):(r.pairs?'لا بنود مشتركة':'يلزم جردان')):(k==='growth'?'انتقال لمقاس أكبر':k==='sale'?'شتلات مباعة':'شتلات تالفة');
-  return `<button type="button" data-k11="${k}" ${full?'':'data-tab="12"'}><span>${glyph(icons11[k])}${title}</span><bdi dir="ltr">${num(n)}</bdi><small>${hint}</small></button>`;
+  const n=unread?null:r[k],hint=diff?(unread?'بانتظار الاتصال':(r.matched||r.areas.matched)?(r.missing?'جزئية · غير مقارن '+num(r.missing):'آخر جردين'):(r.pairs?'لا بنود مشتركة':'يلزم جردان')):(k==='growth'?'انتقال لمقاس أكبر':k==='sale'?'شتلات مباعة':'شتلات تالفة');
+  return `<button type="button" data-k11="${k}" ${full?'':'data-tab="12"'}><span>${glyph(icons11[k])}${title}</span><bdi dir="ltr">${num(n)}</bdi><small>${hint}</small>${!unread&&(r.areas[k]>0||diff&&r.areas.diff!=null)?'<small class="mv11-area">'+U.icon(U.areaUnit)+' '+U.fmt(r.areas[k])+' م²</small>':''}</button>`;
  }).join('')+'</div>';
 }
 function report11(d,site='',from=today11().slice(0,8)+'01',to=today11()){
@@ -4678,11 +4770,11 @@ function catalogue11(){
  const allStock=data.stock.sheets.flatMap(w=>w.rows);
  const byNumber=(x,y)=>parseFloat(x)-parseFloat(y)||x.length-y.length;
  const unique=arr=>[...new Set(arr.filter(Boolean))];
- const isArea=r=>r.pot==='م² / m²';
  const numPad=s=>barDigits7(s).trim().replace(/٫/g,'.').replace(/(\d)\s*(?:الى|إلى|[-–])\s*(\d)/g,'$1–$2');
  const potName=val=>{
   const v=String(val??'').trim();
-  if(v==='متر مربع')return 'م² / m²';
+  if(U.productionCode(v))return U.productionCode(v);
+  if(U.area({pot:v}))return U.areaUnit;
   if(/^\d+$/.test(v))return 'مركن '+v;
   if(v.includes('كيس')&&v.includes('لتر')&&v.match(/\d+/))return 'كيس '+v.match(/\d+/)[0]+' لتر';
   return v;
@@ -4703,10 +4795,11 @@ function catalogue11(){
  const mainGrades=unique(primary.map(r=>grade(r.size))).sort(byNumber);
  const diameters=unique([...mainGrades,...allStock.filter(r=>/^\d+(\.\d+)?\s*بوصة$/.test(r.size)).map(r=>grade(r.size))]).sort(byNumber);
  const heights=unique([...primary.map(r=>cm(r.height)),...allStock.filter(r=>/^\d+(\.\d+)?\s*(?:سم|متر)$/.test(r.height)).map(r=>cm(r.height))]).sort(byNumber);
- const choices={pot:unique([...primaryPot,...pots,...bags,'م² / m²']),diameter:diameters,height:heights,
+ const choices={pot:unique([...primaryPot,...pots,...bags,...U.production,U.areaUnit]),diameter:diameters,height:heights,
  stage:['قيد النمو / Growing on','يحتاج وعاء أكبر / Pot up','جاهز للبيع / Sale ready']};
 
- const items=primary.map(r=>item11({name:r.name,pot:potName(r.pot),diameter:grade(r.size),height:cm(r.height),barcode:r.barcode})).filter(isPlant11);
+ const items=primary.map(r=>item11({name:r.name,pot:U.isTurf(r.name)?U.areaUnit:potName(r.pot),diameter:grade(r.size),height:cm(r.height),barcode:r.barcode})).filter(isPlant11);
+ if(!items.some(r=>U.isTurf(r.name)))items.push(item11({name:U.turf,pot:U.areaUnit}));
  return {items,choices:{...choices,pot:choices.pot.filter(v=>v!=='م² / m²')}};
 }
 async function barCatalogue11(d){
@@ -4750,7 +4843,7 @@ function confirmVoid11(ctx,r){
  const {d}=ctx;
  const isMove=r.kind==='move',h=esc7;
  const modal=modal7(ctx,isMove?'إلغاء الحركة':'إلغاء اعتماد الجرد',
-  `<div class="mv11-confirm"><b>${h(r.site)} · ${h(r.date)}</b><p>${isMove?h(types11[r.type]+' · '+r.item.name+' · '+label11(r.item)+' · '+num(r.qty)):'سيعاد حساب الفروقات باستخدام الجرد السابق.'}</p>
+  `<div class="mv11-confirm"><b>${h(r.site)} · ${h(r.date)}</b><p>${isMove?h(types11[r.type]+' · '+r.item.name+' · '+label11(r.item)+' · '+qty11(r.item,r.qty)):'سيعاد حساب الفروقات باستخدام الجرد السابق.'}</p>
   <p>يبقى السجل محفوظا بعلامة «ملغى».</p><span role="alert"></span><button class="d7-primary">تأكيد الإلغاء</button></div>`);
  const ok=modal.querySelector('.d7-primary');
  ok.onclick=async()=>{
@@ -4774,7 +4867,7 @@ async function movement11(ctx){
    <div class="mv11-tools">${['growth','sale','loss','transfer','in','repot'].map(k=>`<button data-new11="${k}"><i>${glyph(icons11[k])}</i>${types11[k]}</button>`).join('')}</div>
    <div id="flash11" role="status"></div><div id="conflict11"></div></section>
   <section class="panel mv11-recap">
-   <div class="mv11-line"><h2>حركة الشتلات</h2><button class="d7-text" data-tab="11">${glyph('ClipboardList')} نموذج الجرد</button></div>
+   <div class="mv11-line"><h2>حركة المخزون</h2><button class="d7-text" data-tab="11">${glyph('ClipboardList')} نموذج الجرد</button></div>
    <div class="mv11-filter"><select id="site11" aria-label="تصفية الموقع"></select>
    <select id="range11" aria-label="الفترة"><option value="month">هذا الشهر</option><option value="day">اليوم</option><option value="prev">الشهر الماضي</option><option value="all">كل الفترات</option><option value="custom">فترة محددة</option></select></div>
    <div id="custom11" hidden><label>من<input type="date" max="${today}" value="${first}" id="start11"></label><label>إلى<input type="date" max="${today}" value="${today}" id="end11"></label></div>
@@ -4795,17 +4888,21 @@ async function movement11(ctx){
  const more=n=>n>limit?'<button class="d7-text" data-more11>عرض المزيد · '+num(n-limit)+'</button>':'';
  function rowMove(r){
   const path=r.toItem?label11(r.item)+' ← '+label11(r.toItem):label11(r.item);
-  return `<details class="mv11-event"><summary><i data-tone="${r.type}">${glyph(icons11[r.type])}</i><span><strong>${h(types11[r.type])} · ${h(r.item.name)}</strong><small>${h(path)}</small><small>${stamp(r)}${r.toSite?' ← '+h(r.toSite):''}</small></span><span><bdi>${num(r.qty)}</bdi><small>${statusTag(r)}</small></span>${ic('down')}</summary>
+  return `<details class="mv11-event"><summary><i data-tone="${r.type}">${glyph(icons11[r.type])}</i><span><strong>${h(types11[r.type])} · ${h(r.item.name)}</strong><small>${U.icon(r.item.pot)}${h(path)}</small><small>${stamp(r)}${r.toSite?' ← '+h(r.toSite):''}</small></span><span><bdi>${qty11(r.item,r.qty)}</bdi><small>${statusTag(r)}</small></span>${ic('down')}</summary>
   <div class="mv11-detail">${r.note?'<span>'+h(r.note)+'</span>':''}${act('repeat','حركة مماثلة',r.id)}${!r.void&&!x.pending.has(r.id)?act('void','إلغاء الحركة',r.id):''}</div></details>`;
  }
  const parts={incoming:'إضافة',received:'نقل وارد',sent:'نقل صادر',growthOut:'نمو خارج المقاس',growthIn:'نمو داخل المقاس',repotIn:'تغيير وعاء وارد',repotOut:'تغيير وعاء صادر',loss:'تالف',sale:'مباع'};
  function compareRow(r){
   const delta=r.delta;
   return `<details class="mv11-event"><summary><span><strong>${h(r.item.name)}</strong><small>${h(label11(r.item))} · ${h(r.site)}</small></span>
-    <span class="diff${delta==null?'Missing':delta===0?'Same':delta>0?'Plus':'Minus'}"><bdi dir="ltr">${delta==null?'غير مقارن':(delta>0?'+':'')+num(delta)}</bdi></span>${ic('down')}</summary>
+    <span class="diff${delta==null?'Missing':delta===0?'Same':delta>0?'Plus':'Minus'}"><bdi dir="ltr">${delta==null?'غير مقارن':(delta>0?'+':'')+qty11(r.item,delta)}</bdi></span>${ic('down')}</summary>
     <div class="mv11-period"><bdi dir="ltr">${h(r.start)}</bdi> إلى <bdi dir="ltr">${h(r.end)}</bdi></div>
-    <div class="mv11-balance">${[['السابق',r.opening],['وارد',r.plus],['صادر',r.minus],['المتوقع',r.expected],['الفعلي',r.actual]].map(([s,n])=>'<div><small>'+s+'</small><bdi>'+num(n)+'</bdi></div>').join('')}</div><div class="mv11-detail">${Object.entries(r.parts).map(([k,n])=>'<span>'+parts[k]+' <bdi>'+num(n)+'</bdi></span>').join('')}
-    ${delta==null?'<span>العدد غير مسجل في '+(r.opening==null&&r.actual==null?'الجردين':r.opening==null?'الجرد السابق':'الجرد الأخير')+'.</span>':''}</div></details>`;
+    <div class="mv11-balance">${[['السابق',r.opening],['وارد',r.plus],['صادر',r.minus],['المتوقع',r.expected],['الفعلي',r.actual]].map(([s,n])=>'<div><small>'+s+'</small><bdi>'+qty11(r.item,n)+'</bdi></div>').join('')}</div><div class="mv11-detail">${Object.entries(r.parts).map(([k,n])=>'<span>'+parts[k]+' <bdi>'+qty11(r.item,n)+'</bdi></span>').join('')}
+    ${delta==null?'<span>الكمية غير مسجلة في '+(r.opening==null&&r.actual==null?'الجردين':r.opening==null?'الجرد السابق':'الجرد الأخير')+'.</span>':''}</div></details>`;
+ }
+ function bagSummary(rows){
+  const {bags}=U.totals(rows);
+  return U.production.filter(k=>bags[k]).map(k=>'<small>'+U.icon(k)+' <bdi dir="ltr">'+k+' · '+num(bags[k])+'</bdi></small>').join('');
  }
  function drawList(r){
   const recent=mode==='recent',diff=mode==='diff';
@@ -4818,10 +4915,11 @@ async function movement11(ctx){
   }else if(diff){
    const rows=r.rows.filter(row=>(!showChanges||row.delta!==0)&&match(row.item.name,row.site,row.item.barcode,label11(row.item))).sort((a,b)=>Math.abs(b.delta)-Math.abs(a.delta));
    const pairs=pairs11(entries11(d,'count'),selected,to);
-   const description=pairs.filter(a=>a.length>=2).map(([last,prev])=>h(last.site)+' · <bdi dir="ltr">'+h(prev.date)+'</bdi> إلى <bdi dir="ltr">'+h(last.date)+'</bdi>');
+   const description=pairs.filter(a=>a.length>=2).map(([last,prev])=>h(last.site)+(last.surface?' · م²':' · شتلات')+' · <bdi dir="ltr">'+h(prev.date)+'</bdi> إلى <bdi dir="ltr">'+h(last.date)+'</bdi>');
    result.innerHTML=!r.pairs?empty('اعتمد جردين لنفس الموقع في تاريخين مختلفين لإظهار الفروقات.')+act('sheets','عرض الجرد المعتمد',''):
-   `<div class="mv11-balance">${[['عجز',r.short],['زيادة',r.extra],['مقارن',r.matched],['غير مقارن',r.missing]].map(([s,n])=>'<div><small>'+s+'</small><bdi>'+num(n)+'</bdi></div>').join('')}</div>
-   <p class="mv11-note">آخر جردين لكل موقع حتى ${h(to)}. الفروقات مجموع العجز والزيادة في البنود المقارنة.</p>
+   `<div class="mv11-balance">${[['عجز الشتلات',r.short],['زيادة الشتلات',r.extra],['مقارن',r.matched],['غير مقارن',r.missing]].map(([s,n])=>'<div><small>'+s+'</small><bdi>'+num(n)+'</bdi></div>').join('')}</div>
+   ${r.areas.matched||r.areas.missing?'<p class="mv11-note">'+U.icon(U.areaUnit)+' المساحة · عجز '+U.fmt(r.areas.short)+' م² · زيادة '+U.fmt(r.areas.extra)+' م² · غير مقارن '+num(r.areas.missing)+'</p>':''}
+   <p class="mv11-note">آخر جردين لكل موقع ووحدة حتى ${h(to)}. الفروقات مجموع العجز والزيادة في البنود المقارنة.</p>
    <div class="mv11-period">${description.join('<br>')}</div>
    ${r.base?'<p class="mv11-note">مواقع بانتظار الجرد التالي · '+num(r.base)+'</p>':''}
    ${rows.length?rows.slice(0,limit).map(compareRow).join('')+more(rows.length):empty('لا توجد بنود مطابقة للتصفية.')}`;
@@ -4829,7 +4927,7 @@ async function movement11(ctx){
    const counts=entries11(d,'count').filter(c=>(!selected||match11(selected)===match11(c.site))&&match(c.site)&&c.date<=to);
    const drafts=entries11(d,'draft').filter(c=>c.form?.rows?.some(r=>r.name||r.qty)&&match(c.form.site)&&(!selected||match11(c.form.site)===match11(selected)));
    result.innerHTML=(counts.length?counts.slice(0,limit).map(c=>`<details class="mv11-event"><summary><span><strong>${stamp(c)}</strong><small>${num(c.rows.length)} بند · ${statusTag(c)||'معتمد'}</small></span>
-    <span><bdi>${num(c.rows.reduce((n,r)=>n+Number(r.qty),0))}</bdi><small>شتلة</small></span>${ic('down')}</summary><div class="mv11-detail">${act('view','عرض البنود',c.id)}${!c.void?act('copy','جرد جديد بالمقاسات',c.id):''}${!c.void&&!x.pending.has(c.id)?act('void','إلغاء الاعتماد',c.id):''}</div></details>`).join('')+more(counts.length):empty('لا يوجد جرد معتمد لهذا النطاق.'))+
+    <span><bdi>${U.totalLabel(c.rows)}</bdi>${bagSummary(c.rows)}</span>${ic('down')}</summary><div class="mv11-detail">${act('view','عرض البنود',c.id)}${!c.void?act('copy','جرد جديد بالمقاسات',c.id):''}${!c.void&&!x.pending.has(c.id)?act('void','إلغاء الاعتماد',c.id):''}</div></details>`).join('')+more(counts.length):empty('لا يوجد جرد معتمد لهذا النطاق.'))+
    (drafts.length?'<h3>مسودات الأجهزة</h3>'+drafts.map(c=>'<div class="mv11-detail">'+h(c.form.site||'دون موقع')+' · '+h(c.form.date||'دون تاريخ')+act('draft','فتح المسودة',c.id)+'</div>').join(''):'');
   }
  }
@@ -4861,7 +4959,7 @@ async function movement11(ctx){
    catch{throw Error('تعذر الحفظ على الجهاز. احتفظ بالحركة وأعد المحاولة.')}
    if(!active())return;
    x.lastSite=r.site;
-   flash=types11[type]+' · '+r.item.name+' · '+num(r.qty)+(navigator.onLine?'':' · محفوظ على الجهاز');
+   flash=types11[type]+' · '+r.item.name+' · '+qty11(r.item,r.qty)+(navigator.onLine?'':' · محفوظ على الجهاز');
    filter='';q('#kind11').value='';mode='recent';clearFind();
    if(!applies11(r,selected))selected='';
    if(r.date<from||r.date>to){from='';to=today11();q('#range11').value='all';q('#custom11').hidden=true}
@@ -4899,7 +4997,7 @@ async function movement11(ctx){
   if(action==='copy')showForm11(d,r,true);
   if(action==='draft')showForm11(d,r.form,false);
   if(action==='resolve')resolve11(ctx,x.pending.get(a.r11));
-  if(action==='view')modal7(ctx,'بنود الجرد','<div class="mv11-confirm"><strong>'+stamp(r)+'</strong>'+r.rows.map((it,i)=>'<div class="mv11-detail"><span>'+(it.paperCode?'ورقة <bdi>'+h(it.paperCode)+'</bdi> · صف ':'')+'<bdi>'+num(it.line||i+1)+'</bdi> · '+h(it.name)+' · '+h(label11(it))+(it.plot?' · <strong>'+h(it.plot)+'</strong>':'')+'</span><bdi>'+num(+it.qty)+'</bdi></div>').join('')+'</div>');
+  if(action==='view')modal7(ctx,'بنود الجرد','<div class="mv11-confirm"><strong>'+stamp(r)+'</strong>'+r.rows.map((it,i)=>'<div class="mv11-detail"><span>'+(it.paperCode?'ورقة <bdi>'+h(it.paperCode)+'</bdi> · صف ':'')+'<bdi>'+num(it.line||i+1)+'</bdi> · '+U.icon(it.pot)+h(it.name)+' · '+h(label11(it))+(it.plot?' · <strong>'+h(it.plot)+'</strong>':'')+'</span><bdi>'+qty11(it,+it.qty)+'</bdi></div>').join('')+'</div>');
  };
  d.refresh11=draw;draw();
  if(d.focusMetric){

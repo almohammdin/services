@@ -1,8 +1,10 @@
+import * as U from './units.js?v=3.7.0';
 import {lookupPlant,referenceNames} from './plant-data.js?v=3';
-import {sizeIcon} from './smart.js?v=3.6.0';
+import {sizeIcon} from './smart.js?v=3.7.0';
 
 // Display and search names only. Submission keys always keep the original name.
 const localNames={
+ 'إنجيلة':['Turf','گھاس','ঘাস','ሣር'],
  "آس":["Myrtle", "مورد", "মার্টল", "ሚርትል"],
  "أثل":["Athel tamarisk", "فراش", "ঝাউ তামারিস্ক", "አቴል ታማሪስክ"],
  "أراك":["Toothbrush tree", "پیلو (مسواک)", "মেসওয়াক গাছ", "የመፋቂያ ዛፍ"],
@@ -190,7 +192,7 @@ const searchKey=v=>key(v).replace(/[ً-ْٰ]/g,'').replace(/[أإآٱ]/g,'ا').r
 export function plantBreakdown(names,lang){
  const seen=new Set(),counts=new Map();
  for(const name of names){
-  const plant=lookupPlant(name),id=key(plant?.name||name);
+  const plant=U.isTurf(name)?U.turfPlant:lookupPlant(name),id=key(plant?.name||name);
   if(!id||seen.has(id))continue;
   seen.add(id);
   const group=groups.includes(plant?.group)?plant.group:'unclassified';
@@ -209,7 +211,7 @@ function namesFor(name,plant){
 }
 const matchesQuery=(terms,q)=>searchTerms(q).every(t=>terms.some(term=>term.includes(t)));
 export function plantMatches(name,q){return matchesQuery(namesFor(name,lookup(name)),q)}
-const lookup=name=>name?lookupPlant(name,context.getTask()):null;
+const lookup=name=>U.isTurf(name)?U.turfPlant:name?lookupPlant(name,context.getTask()):null;
 export function initPlants(opts){
  context=opts;
  const outside=e=>{if(opened&&!opened.el.contains(e.target))opened.close(true)};
@@ -232,6 +234,7 @@ export function initPlants(opts){
 function choices(i){
  const task=context.getTask(),list=new Map(),presetCount=task?.rows?.length||0;
  function add(name,preset=false,times=0){
+  if(U.isTurf(name))name=U.turf;
   const k=key(name);
   if(!k)return;
   const old=list.get(k);
@@ -242,6 +245,7 @@ function choices(i){
  }
  context.getRows().forEach((r,j)=>{if(j!==i&&r.name)add(r.name.trim(),j<presetCount,1)});
  for(const name of task?.plants||[])add(name);
+ add(U.turf);
  // Extra rows are free entry even on a preset sheet. Keep those presets
  // first, then offer the public guide without exposing any other task.
  const assigned=new Set([...list.values()].map(v=>v.plant?.id).filter(Boolean));
@@ -259,6 +263,7 @@ function photo(plant,lang,cls,failed){
   box.replaceChildren(make('span','',tr(lang,'missing')));failed?.();
  }
  if(!plant?.src){missing();return box}
+ if(plant.id==='turf')box.classList.add('turf-photo');
  const img=make('img');img.alt='';img.loading='lazy';img.decoding='async';img.onerror=missing;
  img.src=plant.src;box.append(img);
  if(plant.color){
@@ -273,8 +278,8 @@ function preview(name,plant,lang){
  const close=button('primary',()=>dialog.close());
  close.textContent=tr(lang,'close');close.autofocus=true;
  dialog.append(title,photo(plant,lang,'plant-full'));
- if(plant.id||plant.reference)dialog.append(make('p','',tr(lang,'notice')));
- if(plant.id){
+ if(plant.id!=='turf'&&(plant.id||plant.reference))dialog.append(make('p','',tr(lang,'notice')));
+ if(plant.id&&plant.id!=='turf'){
   const link=make('a','plant-credits',tr(lang,'credits'));
   link.href='./credits.html#'+encodeURIComponent(plant.id);
   link.target='_blank';link.rel='noopener noreferrer';dialog.append(link);
@@ -355,6 +360,7 @@ export function plantPicker({r,i,lang,t,field,displayPot=v=>v}){
   selected.append(plantThumb(name,lang),edit);
  }
  function offerSizes(){
+  if(U.area(r)||U.isTurf(r.name))return;
   const rows=context.getRows(),n=context.getTask()?.rows?.length||0;
   const available=()=>rows[i]===r&&i>=n&&!r.diameter&&!r.height&&!r.pot;
   if(!available())return;
@@ -406,6 +412,7 @@ export function plantPicker({r,i,lang,t,field,displayPot=v=>v}){
   refresh();el.dispatchEvent(new CustomEvent('plant-step',{bubbles:true}));
  }
  function next(){
+  if(U.area(r)){context.go(i,'qty');return}
   const control=el.closest('article')?.querySelector('.pot-change:not([hidden])')||el.closest('article')?.querySelector('.kind-button');
   if(control){control.focus({preventScroll:true});control.scrollIntoView({block:'nearest'})}
  }
