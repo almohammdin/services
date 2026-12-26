@@ -162,7 +162,7 @@ const primary=mainKeys.map(key=>questions.find(x=>x.key===key));
 const extra=questions.filter(x=>!mainKeys.includes(x.key));
 const simple={
  role:['التكليف','يتولى المدير إدارة المزارع والمشاتل وتطويرها.'],
- authority:['الصلاحيات','يختار المدير فريقه ويعينه ويحدد الأجور والأسعار والمشتريات ضمن الميزانية والتفويض. يعتمد المالك الميزانية وتجاوزها والاقتراض وبيع الأصول الرئيسية والتوسع.'],
+ authority:['الصلاحيات',''],
  ownerDuty:['دور المالك','يوفر المالك السجلات والتمويل والتفويضات المتفق عليها.'],
  launch:['التأسيس','يحدد مسؤول كل موقع، وينظم الجرد والبيع والتحصيل، ويراجع الأرقام.'],
  salary:['الإدارة','يقود الفريق ويتابع الإنتاج والبيع والتحصيل ويحل مشكلات المواقع.'],
@@ -179,7 +179,12 @@ const tasks=['launch','salary','bonus'];
 const assess=['لم نقيم بعد','لم يتحقق','تحقق جزء منه','تحقق بالكامل'];
 const term=(d,id)=>d.terms.find(t=>t.id===id);
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
-const customPowers=d=>!same(d.powers,template21.powers);
+// Older drafts stored a summary of the original rows. It must never grant a removed decision.
+const oldAuthorityBodies=new Set([
+ term(template21,'authority').body,plainTerms.authority[1],
+ 'يختار المدير فريقه ويعينه ويحدد الأجور والأسعار والمشتريات ضمن الميزانية والتفويض. يعتمد المالك الميزانية وتجاوزها والاقتراض وبيع الأصول الرئيسية والتوسع.'
+]);
+const authorityNote=t=>oldAuthorityBodies.has(t.body.trim())?'':t.body;
 const customAwards=d=>!same(d.awards,template21.awards)&&!same(d.awards,launchProof.map(v=>award(v,0)));
 const review=(result)=>({result,grade:0,note:''});
 const annualMetric=(t='',target='',source='',weight=0)=>({...metric(t,weight,target,source),score:0});
@@ -341,7 +346,13 @@ function awardList(d){
  return customAwards(d)?d.awards.map(a=>`<p>${h(a.title)}${a.amount?' · مكافأة إضافية عند الإنجاز '+cash(a.amount):''}</p>`).join(''):'';
 }
 function powersList(d){
- return customPowers(d)&&d.powers.length?printTable(['القرار','من يقرر','الحد'],d.powers.map(p=>[h(p.title),h(party(d,p.who)),h(p.limit)])):'';
+ const t=term(d,'authority'),note=authorityNote(t);
+ const rows=d.powers.filter(p=>p.title.trim()).map(p=>[h(p.title),h(party(d,p.who)),h(p.limit)]);
+ const extra=(note.trim()?'<p>'+h(note)+'</p>':'')+
+  (t.condition.trim()?line('شرط إضافي',h(t.condition)):'')+printedAnswer(d,t.id);
+ if(!rows.length&&!extra)return '';
+ return '<h3>'+h(t.title.trim()||simple.authority[0])+'</h3>'+extra+
+  (rows.length?printTable(['القرار','صاحب القرار','الشرط أو الحد'],rows):'');
 }
 function roleDetails(d){
  const b=emptyBrief();
@@ -351,7 +362,7 @@ export function printDraft(d){
  const t=id=>term(d,id);
  const text=(id,tail='')=>{
   const a=t(id), title=simple[id]&&a.title!==simple[id][0]&&!tasks.includes(id)?'<b>'+h(a.title)+'</b>　':'';
-  return (a.body.trim()||tail?`<p>${title}${h(id==='authority'&&customPowers(d)&&d.powers.length&&a.body===simple.authority[1]?'يعمل الطرفان حسب الصلاحيات في الجدول.':a.body)}${tail?' '+tail:''}</p>`:'')+
+  return (a.body.trim()||tail?`<p>${title}${h(a.body)}${tail?' '+tail:''}</p>`:'')+
    (a.condition.trim()?line('شرط إضافي',h(a.condition)):'')+printedAnswer(d,id);
  };
  const results=id=>d.work[id].result.trim()?line('النتيجة',h(d.work[id].result)):'';
@@ -360,10 +371,10 @@ export function printDraft(d){
  <div class="ag-docbrand"><b>${h(d.entity)}</b><span>مسودة للنقاش</span></div>
  <h1>اتفاق الإدارة والتطوير</h1>
  <p>يكلف ${d.owner.trim()?'<b>'+h(owner(d))+'</b> (المالك)':'المالك'} <b>${h(operator(d))}</b> بمهام <b>${h(d.brief.title)}</b> لمدة ${monthText(d.months)} من <bdi dir="ltr">${dateText(h(d.start))}</bdi>.</p>
- ${text('role',h(d.effort)+' '+h(d.brief.daily))}${roleDetails(d)}${text('authority') }${powersList(d)}
+ ${text('role',h(d.effort)+' '+h(d.brief.daily))}${roleDetails(d)}
  ${text('ownerDuty','يرد على الطلبات خلال '+d.reply+' أيام عمل.')}
  ${section('launch',1,firstText(d.phase),line('المقابل',cash(d.buildFee)+' إجمالا، إضافة إلى مقابل الإدارة. '+h(d.buildDue)+'. لا يشترط نمو الربح.')+awardList(d))}
- ${section('salary',2,periodText(d),text('report','خلال أول '+d.report+' أيام من كل شهر.')+line('الراتب الشهري',cash(d.pay)+(d.due.trim()?'، يصرف '+h(d.due.trim()):'')+'.'))}
+ ${section('salary',2,periodText(d),text('report','خلال أول '+d.report+' أيام من كل شهر.')+line('الراتب الشهري',cash(d.pay)+(d.due.trim()?'، يصرف '+h(d.due.trim()):'')+'.')+powersList(d))}
  ${section('bonus',3,'الحافز في '+endText(d),text('base')+indicators(d)+text('results')+line('الحافز',bonusRule(d)))}
  ${text('team') }${text('change') }${text('exit','مهلة الإشعار '+d.notice+' يوم مع مراعاة النظام.')}
  ${d.terms.filter(a=>a.id.startsWith('custom')).map(a=>`<h2>${h(a.title)}</h2>${text(a.id)}`).join('')}
@@ -385,7 +396,7 @@ export function mountAgreement(node,io){
   const attrs=numeric?`dir="ltr" inputmode="${integer.has(key)?'numeric':'decimal'}" data-num="${lo},${hi}"`:`maxlength="${maxLength(k)}"`;
   return `<label class="ag-field"><span>${h(label)}</span><span class="ag-box"><input type="${date?'date':'text'}" autocomplete="off" ${attrs} data-k="${k}" value="${numeric?fmt(val):h(val)}" placeholder="${h(hint)}">${unit?`<em>${h(unit)}</em>`:''}</span></label>`;
  };
- const area=(label,k,rows=2,placeholder='')=>`<label class="ag-field"><span>${h(label)}</span><textarea data-k="${k}" rows="${rows}" maxlength="${maxLength(k)}" placeholder="${h(placeholder)}">${h(get(d,k))}</textarea></label>`;
+ const area=(label,k,rows=2,placeholder='',value=get(d,k))=>`<label class="ag-field"><span>${h(label)}</span><textarea data-k="${k}" rows="${rows}" maxlength="${maxLength(k)}" placeholder="${h(placeholder)}">${h(value)}</textarea></label>`;
  const select=(label,k,opts)=>`<label class="ag-field"><span>${h(label)}</span><select data-k="${k}">${escOpt(opts,get(d,k))}</select></label>`;
  const check=(label,k)=>`<label class="ag-check"><input type="checkbox" data-k="${k}" ${get(d,k)?'checked':''}><span>${h(label)}</span></label>`;
  const two=(a,b)=>`<div class="ag-two">${a}${b}</div>`;
@@ -509,6 +520,23 @@ export function mountAgreement(node,io){
  const job=(id)=>two(area('المهمة','terms.'+clauseIndex(d,id)+'.body',1),area('النتيجة المطلوبة','work.'+id+'.result',1));
  const evaluation=id=>fold('تسجيل التقييم',select('أين وصلنا؟','work.'+id+'.grade',assess)+area('ما تحقق وما بقي','work.'+id+'.note',1,'اكتب الدليل أو الخطوة القادمة')+'<p>التقييم للمتابعة. المقابل ثابت.</p>');
  const awardsEditor=()=>sublist('awards','إضافة نتيجة',k=>area('النتيجة',k+'title',1)+cashField('مكافأة إضافية',k+'amount')+check('تحققت',k+'hit'));
+ function authorityPanel(){
+  const note=authorityNote(term(d,'authority'));
+  const rows=d.powers.map((p,i)=>{
+   const k='powers.'+i+'.';
+   return `<div class="ag-powers" role="group" aria-label="صلاحية ${i+1}">
+    ${area('القرار',k+'title',1,'اكتب القرار')}
+    ${select('صاحب القرار',k+'who',[operator(d),owner(d),'الطرفان'])}
+    ${area('الشرط أو الحد',k+'limit',1,'اختياري')}
+    ${btn('remove:powers:'+i,'حذف','','ag-delete','aria-label="حذف الصلاحية رقم '+(i+1)+'"')}
+   </div>`;
+  }).join('');
+  return `<section class="ag-authority">
+   <div class="ag-row"><h4>الصلاحيات</h4>${btn('add:powers','إضافة صلاحية','plus','ag-main')}</div>
+   ${rows?'<div class="ag-power-list">'+rows+'</div>':'<p>لا توجد صلاحيات في القائمة.</p>'}
+   ${tab===0||note.trim()?area('نص إضافي للصلاحيات','terms.'+clauseIndex(d,'authority')+'.body',1,'اختياري',note):''}
+  </section>`;
+ }
  function heading(id,i){
   return `<div class="ag-row ag-phase-head"><div><i>${i+1}</i><h3>${h(term(d,id).title)}</h3></div>${output(id+'Time')}</div>`;
  }
@@ -556,7 +584,7 @@ export function mountAgreement(node,io){
     ${evaluation('launch')}</section>
    <section class="ag-card ag-phase">${heading('salary',1)}${job('salary')}
     <div class="ag-payout">${cashField('الراتب الشهري','pay')}${field('موعد الصرف','due')}</div>
-    ${evaluation('salary')}</section>
+    ${authorityPanel()}${evaluation('salary')}</section>
    <section class="ag-card ag-phase">${heading('bonus',2)}${job('bonus')}
     <div class="ag-payout ag-bonus-controls">${bonusControls()}</div>
     <div class="ag-row"><h4>تقييم ${endText(d)}</h4><small>ضع نسبة الإنجاز لكل هدف من 100</small></div>
@@ -599,7 +627,7 @@ export function mountAgreement(node,io){
 
  const additional={
   role:()=>two(field('المالك','owner'),field('المطور','lead'))+field('المنشأة','entity')+two(field('البداية','start'),field('المدة','months','شهر'))+fold('تعديل دور المدير',roleFields()),
-  authority:()=>fold('تفصيل الصلاحيات حسب الحاجة',sublist('powers','إضافة صلاحية',k=>field('القرار',k+'title')+select('صاحب القرار',k+'who',[operator(d),owner(d),'الطرفان'])+field('الشرط أو الحد',k+'limit'))),
+  authority:authorityPanel,
   ownerDuty:()=>field('مهلة الرد','reply','أيام عمل'),
   launch:()=>area('طريقة الدفع','buildDue',1)+(customAwards(d)?fold('نتائج التأسيس المحفوظة',awardsEditor()):''),
   salary:()=>field('موعد الدفع','due'),
@@ -614,7 +642,7 @@ export function mountAgreement(node,io){
    <div class="ag-row ag-selector"><select data-jump aria-label="اختر بندا">${escOpt(d.terms.map(t=>t.title||'بند جديد'),index)}</select>
    <select aria-label="حالة النقاش" class="ag-stage s${t.stage}" data-k="${k}stage">${escOpt(states,t.stage)}</select></div>
    <input class="ag-title" data-k="${k}title" maxlength="90" aria-label="عنوان البند" value="${h(t.title)}">
-   ${area(core?'المهمة':'نص البند',k+'body',2)}${core?area('النتيجة المطلوبة','work.'+t.id+'.result',1):''}
+   ${t.id==='authority'?'':area(core?'المهمة':'نص البند',k+'body',2)}${core?area('النتيجة المطلوبة','work.'+t.id+'.result',1):''}
    ${additional[t.id]?.()||''}
    ${core||['base','team','results'].includes(t.id)?btn('tab:1','تعديل العمل والمقابل','money','ag-plain'):''}
    ${linksUnderTerm(t.id)}
@@ -872,11 +900,27 @@ export function mountAgreement(node,io){
     if(d[k].length>=sizes[k])return say('وصلت إلى الحد المتاح للصفوف.');
     d[k].push(({awards:award('',0),metrics:annualMetric(),powers:power('',0,'')})[k]);
    }else{
-    if(!confirm('حذف هذا الصف من المقترح الحالي؟'))return;
+    const prompt=k==='powers'?'حذف صلاحية «'+(d.powers[+j].title.trim()||'قرار جديد')+'» من الإدارة والعقد؟':'حذف هذا الصف من المقترح الحالي؟';
+    if(!confirm(prompt))return;
     d[k].splice(+j,1);
    }
    reopen(statusFor(k));if(k==='metrics')reopen('bonus');
-   save();paint();
+   save();
+   if(k==='powers'){
+    q('.ag-authority').outerHTML=authorityPanel();
+    qa('.ag-authority textarea').forEach(fit);
+    live();
+    if(act==='add'){
+     const title=q('[data-k="powers.'+(d.powers.length-1)+'.title"]');
+     title.focus({preventScroll:true});
+     title.closest('.ag-powers').scrollIntoView({block:'center'});
+    }else{
+     const next=q('[data-ag="remove:powers:'+Math.min(+j,d.powers.length-1)+'"]')||q('[data-ag="add:powers"]');
+     next.focus({preventScroll:true});
+    }
+    return;
+   }
+   paint();
    const scope=q('[data-ag="add:'+k+'"]').closest('details');
    if(scope){scope.open=true;scope.scrollIntoView({block:'nearest'})}
    if(act==='add')q(`[data-k="${k}.${d[k].length-1}.title"]`)?.focus();
