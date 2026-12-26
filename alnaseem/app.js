@@ -195,27 +195,28 @@ const marks={motion11:'ChartNoAxesCombined',forms9:'ClipboardList',files7:'BookO
 const ic=id=>marks[id]?glyph(marks[id]):`<svg class="i" aria-hidden="true"><use href="#${id}"/></svg>`;
 const message=$('#message'), go=$('#go');
 const month='يناير فبراير مارس أبريل مايو يونيو يوليو أغسطس سبتمبر أكتوبر نوفمبر ديسمبر'.split(' ');
-const tabs=['الأداء المالي','أداء المواقع','أرقام من السوق','تحليل سوات','الملخص التنفيذي','أولويات العمل','جرد النباتات','الهيكل والعمالة','الملاحظات','مستندات المشروع','ورشة النسيم','النماذج','حركة المخزون'];
-const routeTab=()=>({notes:8,team:7,inventory:6,documents:9,workshop:10,forms:11,movements:12})[new URLSearchParams(location.search).get('section')]||4;
+const tabs=['الأداء المالي','أداء المواقع','أرقام من السوق','تحليل سوات','الملخص التنفيذي','أولويات العمل','جرد النباتات','الهيكل والعمالة','الملاحظات','مستندات المشروع','ورشة النسيم','النماذج','حركة المخزون','اتفاق الإدارة والتطوير'];
+const routeTab=()=>({notes:8,team:7,inventory:6,documents:9,workshop:10,forms:11,movements:12,agreement:13})[new URLSearchParams(location.search).get('section')]||4;
 const marketRoute=()=>/\/market\/(index\.html)?$/.test(location.pathname);
 const rootURL=new URL('.',document.currentScript.src);
 function switchPage(id){
  const path=id===2?'market/':'./';
  const to=new URL(path,rootURL);
- to.search=location.search;to.searchParams.delete('section');if(id>=6)to.searchParams.set('section',({6:'inventory',7:'team',8:'notes',9:'documents',10:'workshop',11:'forms',12:'movements'})[id]);
+ to.search=location.search;to.searchParams.delete('section');if(id>=6)to.searchParams.set('section',({6:'inventory',7:'team',8:'notes',9:'documents',10:'workshop',11:'forms',12:'movements',13:'agreement'})[id]);
  if(location.pathname!==to.pathname)history.pushState({section:id},'',to);
  else history.replaceState({section:id},'',to);
  state.tab=id;render(true);
 }
 window.addEventListener('popstate',e=>{
  const i=e.state?.section;
- state.tab=marketRoute()?2:[0,1,3,4,5,6,7,8,9,10,11,12].includes(i)?i:routeTab();
+ state.tab=marketRoute()?2:[0,1,3,4,5,6,7,8,9,10,11,12,13].includes(i)?i:routeTab();
  if(isOpen)render(true);
 });
 const state={tab:marketRoute()?2:routeTab(),scope:'all',yr:2026,range:'auto',chart:'flow',rank:'s'};
 const palette=['#02784b','#cd9d58','#51aa80','#498293','#a2b962','#7d6545','#b4cbbf'];
 let data=null,lastAction=Date.now(),isOpen=false;
 const raw=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+let seedFragment13=routeTab()===13&&/^#proposal-[A-Za-z0-9_-]{43}$/.test(location.hash)?location.hash.slice(10):'';
 let oldFragment=/^#[A-Za-z0-9_-]{43}$/.test(location.hash)?location.hash.slice(1):'';
 function stripHash(){
  if(location.hash) history.replaceState(history.state,'',location.pathname+location.search);
@@ -229,6 +230,7 @@ const waiting=busy=>{
  if(busy)go.textContent='جار التحقق من الحساب…';else go.innerHTML=originalButton;
 };
 function lock(reason=''){
+ if(isOpen)seedFragment13='';
  endDesk();
  ++epoch;
  if($('#loadOld').open)$('#loadOld').close('skip');
@@ -1023,7 +1025,7 @@ function render(reset=false){
  if(idx===6)html=badge11()+stockPage();
  if(idx===7)html=teamPage();
  if(idx===8)html=reviewPage();
- if(idx===9||idx===10||idx===11||idx===12)html=getDeskPanel7();
+ if(idx===9||idx===10||idx===11||idx===12||idx===13)html=getDeskPanel7();
  detach7();
  $('#main').innerHTML=top+'<div id="actionStatus" class="sub" role="status"></div><div class="layout">'+html+'</div>';
  $('#main').dataset.view=idx;bindSections(idx,v);
@@ -1035,7 +1037,7 @@ function render(reset=false){
  if(idx===6)bindStock();
  if(idx===7)bindTeam();
  if(idx===8)bindAudit();
- if(idx===9||idx===10||idx===11||idx===12)bindDesk7(idx);
+ if(idx===9||idx===10||idx===11||idx===12||idx===13)bindDesk7(idx);
  if($('#getPdf'))$('#getPdf').onclick=exportMeeting;
  if(reset){window.scrollTo(0,0);$('#main').focus({preventScroll:true})}
 }
@@ -2031,9 +2033,9 @@ function summaryPage(){
  return summaryMetrics(v)+badge11()+financeStory(v)+'<div class="s6-context">'+drivers+context(v)+'</div><div class="s6-duo">'+breakdown(v)+checkpoints()+'</div>';
 }
 function navMarkup(idx){
- const labels=['المالية','المواقع','السوق','سوات','الملخص','الأولويات','الجرد','العمالة','الملاحظات','الملفات','الورشة','النماذج','الحركة'];
- const icons=['bars','pin','globe','leaf','view','steps','sprout','team','audit','files7','work7','forms9','motion11'];
- return [4,9,11,6,12,0,1,7,8,3,2,5,10].map(i=>`<button data-tab="${i}" type="button" aria-label="${tabs[i]}" title="${tabs[i]}" class="${i===idx?'on ':''}${[4,9,11,6,12,0].includes(i)?'s6-core':'s6-extra'}" ${i===idx?'aria-current="page"':''}>${ic(icons[i])}<span>${labels[i]}</span></button>`).join('')+`<button type="button" class="s6-more-nav${[1,7,8,3,2,5,10].includes(idx)?' selected':''}" aria-expanded="false">${glyph('SquareStack')}<span>المزيد</span></button>`;
+ const labels=['المالية','المواقع','السوق','سوات','الملخص','الأولويات','الجرد','العمالة','الملاحظات','الملفات','الورشة','النماذج','الحركة','الاتفاق'];
+ const icons=['bars','pin','globe','leaf','view','steps','sprout','team','audit','files7','work7','forms9','motion11','steps'];
+ return [4,9,11,6,12,0,1,7,8,3,2,5,13,10].map(i=>`<button data-tab="${i}" type="button" aria-label="${tabs[i]}" title="${tabs[i]}" class="${i===idx?'on ':''}${[4,9,11,6,12,0].includes(i)?'s6-core':'s6-extra'}" ${i===idx?'aria-current="page"':''}>${ic(icons[i])}<span>${labels[i]}</span></button>`).join('')+`<button type="button" class="s6-more-nav${[1,7,8,3,2,5,13,10].includes(idx)?' selected':''}" aria-expanded="false">${glyph('SquareStack')}<span>المزيد</span></button>`;
 }
 function bindNav(){
  const nav=$('#tabs'),btn=nav.querySelector('.s6-more-nav');
@@ -2180,7 +2182,7 @@ function detach7(){
  if(viewHandle){viewHandle.alive=false;viewHandle.cleanup?.();viewHandle=null}
 }
 function endDesk(){
- detach7();if(desk){desk.alive=false;desk.stock11?.stop?.()}desk=null;
+ detach7();if(desk){desk.agreement13?.then(io=>io.close()).catch(()=>{});desk.alive=false;desk.stock11?.stop?.()}desk=null;
 }
 function startDesk(grant){
  endDesk();
@@ -2257,8 +2259,59 @@ function bindDesk7(idx){
  viewHandle=token;
  const active=()=>token.alive&&container.isConnected;
  const ctx={container,d:desk,token,active};
- (idx===9?docs7(ctx):idx===11?forms9(ctx):idx===12?movement11(ctx):work7(ctx)).catch(()=>{if(active())container.innerHTML='<p role="alert">تعذر فتح القسم. تحقق من الاتصال ثم حاول مجددا.</p>'});
+ (idx===13?agreement13(ctx):idx===9?docs7(ctx):idx===11?forms9(ctx):idx===12?movement11(ctx):work7(ctx)).catch(()=>{if(active())container.innerHTML='<p role="alert">تعذر فتح القسم. تحقق من الاتصال ثم حاول مجددا.</p>'});
 }
+
+// The optional fragment opens the proposed example after authentication only.
+// Existing saved negotiations always take priority over the starter.
+const agreementDoc13='z_49af29ea7b8446f881daa3835ff4b4d1_a13';
+async function template13(){
+ if(!seedFragment13)return null;
+ const key=await crypto.subtle.importKey('raw',raw(seedFragment13.replace(/-/g,'+').replace(/_/g,'/')+'='),'AES-GCM',false,['decrypt']);
+ const blob=raw('qEPMBLlrGUTJOe78DpheP3zBK1h1Esw3ZLz4PkWgp+ExIDdLcdpbsMT1LPnVA1cTtPrccA+12pWEWUrE4j4xktHb4NxCAb432UQkSgpqIK4Vbq2Ovy1wG14G6jBAsztzZkLqhr2mOe4RbP9oJBbFDekpq3ImHvxGndAeQkRzjzSJM+TA9ARO33Bw4abLOjcdURjKyjuddv2BQktLgRRYIkNAyqxwpN2/klZSyJzAIOkoim0uUvElXcEH1q8=');
+ const bytes=await crypto.subtle.decrypt({name:'AES-GCM',iv:blob.slice(0,12),additionalData:encoder.encode('discussion-v1')},key,blob.slice(12));
+ return data7(bytes);
+}
+async function agreement13(ctx){
+ const {d,container,active,token}=ctx;
+ try{
+  const [api,repo]=await Promise.all(['agreement.js?v=1','agreement-store.js?v=1'].map(p=>import(new URL(p,rootURL).href)));
+  if(!active())return;
+  const doc=agreementDoc13;
+  const read=async()=>{
+   const values=await d.storage.list('decisions',doc);
+   const item=values.find(x=>x.id===doc);
+   if(!item)return null;
+   const r=await read11(d,item);
+   if(r.kind!=='agreement13'||!r.book)throw Error('format');
+   return r;
+  };
+  const get=async()=>repo.openAgreement({api,user:d.uid,alive:()=>d.alive,read,
+   preset:await template13(),
+   write:(book,rev)=>write11(d,{kind:'agreement13',id:doc,book},rev),
+   seal:async v=>{
+    const box=await wrap7(await d.key,'agreement-backup',doc,json7(v));
+    let result='';for(let k=0;k<box.length;k+=16384)result+=String.fromCharCode(...box.subarray(k,k+16384));
+    return btoa(result);
+   },
+   unseal:async text=>data7(await open7(await d.key,'agreement-backup',doc,raw(text)))
+  });
+  d.agreement13??=get();
+  const io=await d.agreement13;
+  seedFragment13='';
+  if(!active())return;
+  io.restart=()=>{if(!active())return;io.close();d.agreement13=null;render()};
+  const release=api.mountAgreement(container,io),old=token.cleanup.bind(token);
+  token.cleanup=()=>{release();old();io.restart=null};
+ }catch{
+  d.agreement13=null;
+  if(!active())return;
+  container.innerHTML='<div class="panel d7-line">تعذر تحميل المسودة. تحقق من اتصالك وأعد المحاولة. لم يجر تغيير أي نسخة محفوظة.<button type="button" class="d7-text">إعادة المحاولة</button></div>';
+  container.querySelector('button').onclick=()=>render();
+ }
+}
+
+
 const error7=err=>err.message==='conflict'?'تغير القرار على جهاز آخر. انسخ تعديلاتك وأعد فتح الورشة.':err.code==='permission-denied'?'لا يملك الحساب صلاحية الحفظ.':err.code==='resource-exhausted'||err.name==='QuotaExceededError'?'بلغ التخزين حده المتاح.':'تعذر الحفظ. تحقق من الاتصال ثم أعد المحاولة.';
 const esc7=s=>String(s??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 function modal7(ctx,title,ui,style=''){
@@ -2434,7 +2487,7 @@ async function work7(ctx){
   if(!active())return;
   const n=allOut().length,p=parked().length;
   room.innerHTML=`<div class="w12-header"><div class="w12-row">
-    <div class="w12-team">${glyph('Users')}${names.map(h).join(' و')}</div>${parkBtn()}</div>
+    <div class="w12-team">${glyph('Users')}${names.map(h).join(' و')}</div><div class="w12-actions"><button type="button" class="w12-ag" data-tab="13">${ic('steps')} اتفاق الإدارة</button>${parkBtn()}</div></div>
     <h2>كيف ننمي أرباح النسيم ونقلل اعتماد التشغيل على المالك؟</h2></div>
    <div class="w12-nav" role="group" aria-label="أقسام الورشة">
    ${[['ask','النقاش',null],['out','المخرجات',n],['park','الأفكار المؤجلة',p]].map(([k,t,c])=>button(t+(c!=null?' <bdi>'+num(c)+'</bdi>':''),'data-panel12="'+k+'" aria-pressed="'+(ui.panel===k)+'"','w12-tab')).join('')}</div>
