@@ -234,7 +234,7 @@ function agreementGate13(){
  if(old)return;
  const heading=document.createElement('div');
  heading.id='agreementGate13';
- heading.innerHTML='<h2>اتفاق الإدارة والتطوير</h2><p>سجل الدخول لفتح المسودة داخل لوحة النسيم.</p>';
+ heading.innerHTML='<h2>اتفاق الإدارة والتطوير</h2><p>سجل الدخول لفتح وثيقة التكليف وبنود الاتفاق.</p>';
  $('#login').prepend(heading);
 }
 agreementGate13();
@@ -2290,7 +2290,7 @@ async function template13(){
 async function agreement13(ctx){
  const {d,container,active,token}=ctx;
  try{
-  const [api,repo]=await Promise.all(['agreement.js?v=1','agreement-store.js?v=1'].map(p=>import(new URL(p,rootURL).href)));
+  const [api,repo]=await Promise.all(['agreement.js?v=2-mandate','agreement-store.js?v=1'].map(p=>import(new URL(p,rootURL).href)));
   if(!active())return;
   const doc=agreementDoc13;
   const read=async()=>{
