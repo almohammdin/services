@@ -4371,7 +4371,7 @@ function start11(d){
   if(!d.alive||x.field14||x.loading14)return;
   x.loading14=true;
   try{
-   const mod=await import(new URL('move/desk.js?v=1',deskRoot).href);
+   const mod=await import(new URL('move/desk.js?v=2',deskRoot).href);
    if(!d.alive)return;
    flow14=mod;
    x.field14=mod.manager({
@@ -4379,10 +4379,18 @@ function start11(d){
     entries:k=>entries11(d,k),siteNames:()=>sites11(d),catalog:catalogue11,key:key11,canonical:item11,
     types:types11,valid:valid11,uid:uid7,refresh:()=>refresh11(d),changed:()=>notify11(d),
     async pack(r){
-     const bytes=await zip11(json7(r));
-     if(bytes.length>16384-28)throw Error('size');
+     const key=await d.key;
+     let bytes=await zip11(json7(r));const blocks=[];
+     if(bytes.length>16384-28){
+      const batch=uid7(),parts=Math.ceil(bytes.length/partSize);
+      for(let i=0;i<parts;i++){
+       const name=blockId(batch,i);
+       blocks.push({id:name,box:await wrap7(key,'blocks',name,bytes.slice(i*partSize,(i+1)*partSize))});
+      }
+      bytes=json7({long11:{id:batch,parts,size:bytes.length}});
+     }
      const box=await wrap7(await d.key,'decisions',r.id,bytes,r.rev);
-     return {id:r.id,base:r.rev-1,box,blocks:[]};
+     return {id:r.id,base:r.rev-1,box,blocks};
     }
    });
    notify11(d);x.field14.sync(true);
@@ -4572,19 +4580,26 @@ function entry11(ctx,opt){
    </div>
    <div data-en-from hidden></div>
    <div data-en-dest hidden></div>
-   <div class="en11-pair">
+   <div class="en11-pair" data-after-plant>
     <label><span data-qty-title>العدد</span><input name="qty" type="text" inputmode="numeric" dir="ltr" enterkeyhint="done" pattern="[0-9]+" placeholder="—"></label>
     <label>التاريخ<input type="date" name="date" dir="ltr" max="${h(opt.today)}" value="${h(opt.today)}"></label>
    </div>
-   <div class="en11-places"><label>الحوض<input name="plot" maxlength="34" value="${h(opt.plot||'')}" placeholder="عند وجود أحواض"></label>${transfer?'<label>إلى حوض<input name="toPlot" maxlength="34"></label>':''}</div>
+   <div class="en11-places" data-after-plant><label>الحوض<input name="plot" maxlength="34" value="${h(opt.plot||'')}" placeholder="عند وجود أحواض"></label>${transfer?'<label>إلى حوض<input name="toPlot" maxlength="34"></label>':''}</div>
    ${['issue','loss','adjustUp','adjustDown'].includes(type)?'<label>السبب<input name="note" maxlength="160" required></label>':`<details class="en11-note"><summary>ملاحظة <small>اختياري</small></summary><input aria-label="ملاحظة" name="note" maxlength="160"></details>`}
   </fieldset>
   <div class="en11-bottom"><div role="alert"></div>
-   <button type="submit" class="d7-primary">${glyph('Check')}<span>حفظ الحركة</span></button>
+   <button type="submit" class="d7-primary">${glyph('Check')}<span>اعتماد الحركة</span></button>
   </div>
  </form>`,'entry11');
  const q=sel=>dialog.querySelector(sel),form=q('form'),f=n=>form.elements.namedItem(n);
  const alert=q('[role=alert]'),search=f('plant'),suggest=q('[data-en-list]'),from=q('[data-en-from]'),dest=q('[data-en-dest]'),clear=q('[data-en-clear]'),save=q('[type=submit]'),close=q('.d7-close');
+ const photos=[];let processing=0;
+ if(flow14)q('fieldset').append(flow14.choosePhotos(photos,flow14.photoAr,()=>{},n=>{processing+=n;save.disabled=!!processing||locked}));
+ const showFields=on=>{
+  for(const e of form.querySelectorAll('[data-after-plant],.m-photo,.en11-note'))e.hidden=!on;
+  f('note').closest('label,details').hidden=!on;
+  save.hidden=!on;
+ };
  const text=v=>clean11(v),norm=v=>text(v).toLowerCase().replace(/[أآإٱ]/g,'ا').replace(/[ًٌٍَُِّْـ]/g,'').replace(/\s+/g,' ');
  const allowed=r=>r&&r.name&&(!change||(!U.area(r)&&!U.isTurf(r.name)));
  function setMeasure(surface){
@@ -4602,6 +4617,7 @@ function entry11(ctx,opt){
  const prompt=(msg,el)=>{alert.textContent=msg;if(el)el.focus()};
  const customName=()=>!U.isTurf(search.value)&&text(search.value).length<=42&&text(search.value)&&!names.some(n=>norm(n)===norm(search.value));
  function found(){
+  showFields(false);
   const term=norm(search.value),code=text(search.value);
   clear.hidden=!search.value;
   const codes=code?items.filter(r=>r.barcode&&text(r.barcode)===code):[];
@@ -4637,6 +4653,7 @@ function entry11(ctx,opt){
   choices('to',destGrades,null);
  }
  function select(n,record){
+  showFields(true);
   name=n;
   grades=byGrade(items.filter(r=>r.name===name));
   if(record&&!grades.some(r=>key11(r)===key11(record)))grades.unshift(record);
@@ -4737,7 +4754,7 @@ function entry11(ctx,opt){
  };
  dialog.oncancel=e=>{if(locked)e.preventDefault()};
  form.onsubmit=async e=>{
-  e.preventDefault();if(locked||!dialog.open||!ctx.active())return;
+  e.preventDefault();if(locked||processing||!dialog.open||!ctx.active())return;
   const site=text(f('site').value),toSite=transfer?text(f('toSite').value):'',date=f('date').value,amount=text(f('qty').value);
   const pick=host=>host.querySelector('.en11-custom:not([hidden]) select')||host.querySelector('button');
   if(!site)return prompt('حدد الموقع.',f('site'));
@@ -4751,7 +4768,7 @@ function entry11(ctx,opt){
   if(!U.validQty(amount,U.area(item))||Number(amount)<=0)return prompt(U.area(item)?'أدخل المساحة بالمتر المربع أكبر من صفر.':'أدخل عددا صحيحا أكبر من صفر.',f('qty'));
   if(!date||date>opt.today)return prompt('اختر تاريخا حتى اليوم.',f('date'));
   if((U.area(item)&&!item.area&&!item.spec)||U.area(toItem)||U.invalidProduction(item.pot)||U.invalidProduction(toItem?.pot))return prompt('راجع وحدة الصنف ومقاس الوعاء.');
-  const move={type,site,toSite,item,toItem,qty:Number(amount),date,note:f('note').value.trim(),
+  const move={type,site,toSite,item,toItem,photos,qty:Number(amount),date,note:f('note').value.trim(),
    plot:text(f('plot').value),toPlot:transfer?text(f('toPlot').value):'',at:new Date().toISOString(),worker:'المدير'};
   if(transfer&&match11(site)!==match11(toSite))move.receipts=[];
   const err=valid11(move,opt.today);
@@ -4763,7 +4780,7 @@ function entry11(ctx,opt){
   catch(error){
    if(!dialog.open)return;
    locked=false;q('fieldset').disabled=save.disabled=close.disabled=false;
-   textLabel.textContent='حفظ الحركة';prompt(error?.message||'تعذر الحفظ. حاول مجددا.');
+   textLabel.textContent='اعتماد الحركة';prompt(error?.message||'تعذر الحفظ. حاول مجددا.');
   }
  };
  if(allowed(opt.item))select(opt.item.name,opt.item);else found();
@@ -4896,25 +4913,24 @@ async function movement11(ctx){
  let selected='',from=first,to=today,mode='recent',filter='',find='',showChanges=true,limit=20,flash='';
  const el=document.createElement('div');el.className='mv11';
  container.replaceChildren(el);
- el.innerHTML=`<section class="panel m14-links" id="links14">جار تحميل روابط المسؤولين…</section>
-  <section class="panel mv11-fast">
-   <div class="mv11-line"><h2>تسجيل حركة</h2>${networkBar11()}</div>
-   <div class="mv11-tools">${['growth','sale','loss','transfer','production','repot','purchase','return','issue'].map(k=>`<button data-new11="${k}"><i>${glyph(icons11[k])}</i>${types11[k]}</button>`).join('')}</div>
-   <details class="m14-admin"><summary>الحجوزات والتسويات</summary><div class="mv11-tools">${['hold','release','adjustUp','adjustDown'].map(k=>`<button data-new11="${k}"><i>${glyph(icons11[k])}</i>${types11[k]}</button>`).join('')}</div><p class="mv11-note">فك الحجز عند البيع أو الإلغاء. سجل البيع عند التسليم. تسويات المدير تتطلب ذكر السبب.</p></details>
+ el.innerHTML=`<section class="panel m14-links">
+   <div class="mv11-line"><h2>حركة المخزون</h2>${networkBar11()}</div>
+   <div id="links14">جار التحميل…</div>
    <div id="flash11" role="status"></div><div id="conflict11"></div></section>
-  <section class="panel mv11-recap">
-   <div class="mv11-line"><h2>حركة المخزون</h2><button class="d7-text" data-tab="11">${glyph('ClipboardList')} نموذج الجرد</button></div>
+  <section id="ship14" class="panel" hidden></section>
+  <section class="panel mv11-list">
+   <div class="mv11-tabs">${[['recent','السجل'],['balance','الأرصدة'],['diff','الفروقات'],['sheets','الجرد']].map(([k,t])=>'<button data-mode11="'+k+'">'+t+'</button>').join('')}</div>
+   <details class="m14-filters"><summary>بحث وتصفية</summary>
    <div class="mv11-filter"><select id="site11" aria-label="تصفية الموقع"></select>
    <select id="range11" aria-label="الفترة"><option value="month">هذا الشهر</option><option value="day">اليوم</option><option value="prev">الشهر الماضي</option><option value="all">كل الفترات</option><option value="custom">فترة محددة</option></select></div>
    <div id="custom11" hidden><label>من<input type="date" max="${today}" value="${first}" id="start11"></label><label>إلى<input type="date" max="${today}" value="${today}" id="end11"></label></div>
-   <div id="metrics11"></div><div id="insights14"></div></section>
-  <section id="ship14" class="panel" hidden></section>
-  <section class="panel mv11-list">
-   <div class="mv11-tabs">${[['recent','السجل'],['balance','الأرصدة'],['diff','المقارنة'],['sheets','الجرد المعتمد']].map(([k,t])=>'<button data-mode11="'+k+'">'+t+'</button>').join('')}</div>
    <div class="mv11-filter"><input type="search" id="find11" placeholder="بحث بالصنف أو الموقع" aria-label="بحث في الحركات">
    <select id="kind11" aria-label="نوع الحركة"><option value="">كل الحركات</option>${Object.entries(types11).map(([k,t])=>'<option value="'+k+'">'+t+'</option>').join('')}<option value="void">الملغاة</option></select>
    <select id="diff11" aria-label="بنود المقارنة" hidden><option value="changes">للمراجعة</option><option value="all">جميع البنود</option></select></div>
+   </details>
+   <div id="insights14" hidden></div>
    <div id="results11"></div>
+   <details class="m14-filters" id="more14"><summary>مؤشرات الحركة</summary><div id="metrics11"></div></details>
   </section>`;
  const q=s=>el.querySelector(s),result=q('#results11');
  const stamp=r=>h(r.site)+' · <bdi dir="ltr">'+h(r.date)+'</bdi>';
@@ -4926,7 +4942,7 @@ async function movement11(ctx){
  function rowMove(r){
   const path=r.toItem?label11(r.item)+' ← '+label11(r.toItem):label11(r.item);
   return `<details class="mv11-event"><summary><i data-tone="${r.type}">${glyph(icons11[r.type])}</i><span><strong>${h(types11[r.type])} · ${h(r.item.name)}</strong><small>${U.icon(r.item.pot)}${h(path)}</small><small>${stamp(r)}${r.plot?' · حوض '+h(r.plot):''}${r.toSite?' ← '+h(r.toSite):''}${r.toPlot?' · حوض '+h(r.toPlot):''}</small>${r.worker?'<small>'+h(r.worker)+' · '+h(flow14?.clock(r.at)||'')+'</small>':''}</span><span><bdi>${qty11(r.item,r.qty)}</bdi><small>${statusTag(r)}</small></span>${ic('down')}</summary>
-  <div class="mv11-detail">${r.note?'<span>'+h(r.note)+'</span>':''}${(r.receipts||[]).map(a=>'<span>استلم '+h(a.worker)+' · '+qty11(r.item,a.qty)+' · '+h(a.date)+' · '+h(a.plot)+' '+h(a.note)+'</span>').join('')}${act('repeat','حركة مماثلة',r.id)}${!r.void&&!x.pending.has(r.id)?act('void','إلغاء الحركة',r.id):''}</div></details>`;
+  <div class="mv11-detail">${r.photos?.length||r.photoIds?.length||r.receipts?.some(v=>v.photoIds?.length||v.photos?.length)?'<button class="d7-text" data-flow14="photos" data-id="'+h(r.id)+'">عرض الصور</button>':''}${r.original?'<small>عدله المشرف · الكمية الأصلية '+qty11(r.item,r.original.qty)+'</small>':''}${r.note?'<span>'+h(r.note)+'</span>':''}${(r.receipts||[]).map(a=>'<span>استلم '+h(a.worker)+' · '+qty11(r.item,a.qty)+' · '+h(a.date)+' · '+h(a.plot)+' '+h(a.note)+'</span>').join('')}${act('repeat','حركة مماثلة',r.id)}${!r.void&&!x.pending.has(r.id)?act('void','إلغاء الحركة',r.id):''}</div></details>`;
  }
  const parts={...types11,incoming:'إضافة',received:'نقل وارد',sent:'نقل صادر',growthOut:'نمو خارج المقاس',growthIn:'نمو داخل المقاس',repotIn:'تغيير وعاء وارد',repotOut:'تغيير وعاء صادر',loss:'تالف',sale:'مباع'};
  function compareRow(r){
@@ -4942,6 +4958,8 @@ async function movement11(ctx){
   return U.production.filter(k=>bags[k]).map(k=>'<small>'+U.icon(k)+' <bdi dir="ltr">'+k+' · '+num(bags[k])+'</bdi></small>').join('');
  }
  function drawList(r){
+  q('#insights14').hidden=mode!=='balance';
+  q('#more14').hidden=mode!=='recent';
   const recent=mode==='recent',diff=mode==='diff';
   q('#kind11').hidden=!recent;q('#diff11').hidden=!diff;
   q('#find11').placeholder=mode==='sheets'?'بحث بالموقع':'بحث بالصنف أو الموقع';
@@ -4958,8 +4976,7 @@ async function movement11(ctx){
    result.innerHTML=!r.pairs?empty('اعتمد جردين لنفس الموقع في تاريخين مختلفين لإظهار الفروقات.')+act('sheets','عرض الجرد المعتمد',''):
    `<div class="mv11-balance">${[['عجز الشتلات',r.short],['زيادة الشتلات',r.extra],['مقارن',r.matched],['غير مقارن',r.missing]].map(([s,n])=>'<div><small>'+s+'</small><bdi>'+num(n)+'</bdi></div>').join('')}</div>
    ${r.areas.matched||r.areas.missing?'<p class="mv11-note">'+U.icon(U.areaUnit)+' المساحة · عجز '+U.fmt(r.areas.short)+' م² · زيادة '+U.fmt(r.areas.extra)+' م² · غير مقارن '+num(r.areas.missing)+'</p>':''}
-   <p class="mv11-note">آخر جردين لكل موقع ووحدة حتى ${h(to)}. الفروقات مجموع العجز والزيادة في البنود المقارنة.</p>
-   <div class="mv11-period">${description.join('<br>')}</div>
+   <details class="m14-filters"><summary>تواريخ الجرد</summary>   <div class="mv11-period">${description.join('<br>')}</div></details>
    ${r.base?'<p class="mv11-note">مواقع بانتظار الجرد التالي · '+num(r.base)+'</p>':''}
    ${rows.length?rows.slice(0,limit).map(compareRow).join('')+more(rows.length):empty('لا توجد بنود مطابقة للتصفية.')}`;
   }else{
@@ -4979,7 +4996,7 @@ async function movement11(ctx){
  function draw(){
   if(!active())return;
   if(x.field14){
-   if(!unmount14)unmount14=x.field14.mount({host:q('#links14'),selectedSite:()=>selected,modal:(...args)=>modal7(ctx,...args),active});
+   if(!unmount14)unmount14=x.field14.mount({host:q('#links14'),selectedSite:()=>selected,record:chooseMovement,modal:(...args)=>modal7(ctx,...args),active});
    flow14.insights(extra(),q('#insights14'),q('#ship14'));
   }else if(x.failed14)q('#links14').textContent='تعذر تحميل روابط المسؤولين. حدث الصفحة عند الاتصال.';
   const report=report11(d,selected,from,to);
@@ -4992,6 +5009,11 @@ async function movement11(ctx){
   const conflicts=Array.from(x.pending.values()).filter(r=>r.conflict);
   q('#conflict11').innerHTML=conflicts.map(r=>'<div class="mv11-risk">نسخة أخرى محفوظة لهذا السجل. لم تستبدل بياناتها.'+act('resolve','مراجعة النسختين',r.id)+'</div>').join('');
   drawList(report);status11(d);
+ }
+ function chooseMovement(){
+  const options=keys=>keys.map(k=>`<button type="button" data-new11="${k}"><i>${glyph(icons11[k])}</i>${types11[k]}</button>`).join('');
+  const box=modal7(ctx,'تسجيل حركة','<div class="mv11-confirm"><div class="mv11-tools m-main">'+options(['sale','loss','transfer','growth','repot','production'])+'</div><details class="m14-admin"><summary>المزيد</summary><div class="mv11-tools">'+options(['purchase','return','issue','hold','release','adjustUp','adjustDown'])+'</div></details></div>');
+  box.onclick=e=>{const b=e.target.closest('[data-new11]');if(b){box.close();openEntry(b.dataset.new11)}};
  }
  function openEntry(type,prior){
   const catalog=catalogue11();

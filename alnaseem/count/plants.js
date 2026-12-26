@@ -265,7 +265,7 @@ function photo(plant,lang,cls,failed){
  if(!plant?.src){missing();return box}
  if(plant.id==='turf')box.classList.add('turf-photo');
  const img=make('img');img.alt='';img.loading='lazy';img.decoding='async';img.onerror=missing;
- img.src=plant.src;box.append(img);
+ img.src=new URL(plant.src,import.meta.url).href;box.append(img);
  if(plant.color){
   const sample=make('i','plant-color color-'+plant.color);
   sample.setAttribute('aria-hidden','true');box.append(sample);
@@ -281,7 +281,7 @@ function preview(name,plant,lang){
  if(plant.id!=='turf'&&(plant.id||plant.reference))dialog.append(make('p','',tr(lang,'notice')));
  if(plant.id&&plant.id!=='turf'){
   const link=make('a','plant-credits',tr(lang,'credits'));
-  link.href='./credits.html#'+encodeURIComponent(plant.id);
+  link.href=new URL('./credits.html',import.meta.url).href+'#'+encodeURIComponent(plant.id);
   link.target='_blank';link.rel='noopener noreferrer';dialog.append(link);
  }
  dialog.append(close);document.body.append(dialog);

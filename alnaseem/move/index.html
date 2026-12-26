@@ -1,26 +1,62 @@
 <!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="ar-SA" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#094536">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#064b36">
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; worker-src 'self'; connect-src 'self' https://firestore.googleapis.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; worker-src 'self'; connect-src 'self' https://firestore.googleapis.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>حركة المخزون | مشاتل النسيم</title>
 <link rel="icon" href="../mark.png">
-<link rel="stylesheet" href="./screen.css?v=1">
-<script src="./mobile.js?v=1" type="module"></script>
+<link rel="stylesheet" href="../count/field.css?v=3.7.0">
+<link rel="stylesheet" href="../count/plants.css?v=3.7.0">
+<link rel="stylesheet" href="./photos.css?v=2">
+<link rel="stylesheet" href="./screen.css?v=2">
+<script src="./mobile.js?v=2" type="module"></script>
 </head>
 <body>
-<header><div class="wrap">
-<div class="line"><img src="../mark.png" alt="" width="42" height="42"><h1>حركة المخزون</h1><select id="language" aria-label="اللغة · Language"></select></div>
-<div id="identity"></div></div></header>
-<main class="wrap">
-<div id="sync" class="line"><span>جار فتح الرابط…</span><button id="retry" hidden>تحديث ومزامنة</button></div>
-<div id="status" role="status"></div>
-<div id="home" hidden><section id="incoming"></section><div id="menu"></div></div>
-<div id="recent"></div>
+<main>
+  <header>
+    <img src="../mark.png" width="46" height="46" alt="">
+    <div><small data-t="brand">مشاتل النسيم</small><h1 data-t="title">حركة المخزون</h1></div>
+    <span id="connection" hidden></span>
+  </header>
+  <div class="languages" role="group" dir="rtl" data-aria="language" aria-label="اللغة">
+    <select id="languages" hidden data-aria="language" aria-label="اللغة">
+      <option value="ar" lang="ar" data-flag="🇸🇦">العربية</option>
+      <option value="en" lang="en" data-flag="🇬🇧">English</option>
+      <option value="ur" lang="ur" data-flag="🇵🇰">اردو</option>
+      <option value="bn" lang="bn" data-flag="🇧🇩">বাংলা</option>
+      <option value="am" lang="am" data-flag="🇪🇹">አማርኛ</option>
+    </select>
+  </div>
+  <section class="panel identity">
+    <div class="site" id="identity"></div>
+    <div class="sync"><small id="sync" role="status">جار فتح الرابط…</small><button id="retry" type="button" data-t="retry">تحديث ومزامنة</button></div>
+  </section>
+  <div id="status" role="status"></div>
+  <div id="home" hidden>
+    <div id="requests"></div>
+    <div id="incoming"></div>
+    <section class="panel" id="choose">
+      <h2 data-t="choose">نوع الحركة</h2>
+      <div id="menu" class="tiles"></div>
+      <details><summary data-t="more">المزيد</summary><div id="other" class="tiles"></div></details>
+    </section>
+    <form id="sheet" autocomplete="off" novalidate hidden>
+      <div class="heading"><h2 id="title"></h2><button type="button" id="back" data-t="back">رجوع</button></div>
+      <div id="rows"></div>
+      <button id="add" type="button"><b>＋</b><span data-t="add">إضافة صنف</span></button>
+      <footer class="actions"><div><strong id="total"></strong><small id="memory"></small></div>
+        <button id="send" type="submit" class="primary" data-t="send">إرسال للمشرف</button>
+      </footer>
+    </form>
+    <details id="recent" hidden><summary data-t="history"></summary><div></div></details>
+  </div>
+  <dialog id="confirm"><h2></h2><div id="summary"></div><div class="actions">
+    <button type="button" id="cancel" data-t="back">رجوع</button><button id="save" type="button" class="primary" data-t="confirm">تأكيد الإرسال</button>
+  </div></dialog>
 </main>
-<dialog aria-labelledby="title"><div class="line"><h2 id="title"></h2><button type="button" id="back">رجوع</button></div><div id="body"></div></dialog>
-</body></html>
+</body>
+</html>

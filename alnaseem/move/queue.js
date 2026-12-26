@@ -71,6 +71,17 @@
   }
   if(blocked.size)throw Error('network');
  }
- self.moveQueue={remote,list,flush,load:k=>tx('cache',s=>s.get(k)),save:(k,v)=>tx('cache',s=>s.put(v,k)),
+ // Queue all lines and remove their draft in the same local transaction.
+ async function submit(rows,draft){
+  const conn=await db();
+  return new Promise((resolve,reject)=>{
+   const tx=conn.transaction(['events','cache'],'readwrite');
+   tx.onabort=tx.onerror=()=>reject(Error('storage'));
+   tx.oncomplete=()=>resolve();
+   for(const r of rows)tx.objectStore('events').add(r);
+   tx.objectStore('cache').delete(draft);
+  });
+ }
+ self.moveQueue={submit,remote,list,flush,load:k=>tx('cache',s=>s.get(k)),save:(k,v)=>tx('cache',s=>s.put(v,k)),
   put:r=>tx('events',s=>s.add(r)),prune:rows=>tx('events',s=>{for(const r of rows)if(r.state==='sent')s.delete(r.rid)})};
 })();

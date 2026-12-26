@@ -1,7 +1,10 @@
-importScripts('./queue.js?v=1');
-const version='alnaseem-move-1',photoCache='alnaseem-move-photos';
+importScripts('./queue.js?v=2');
+const version='alnaseem-move-2',photoCache='alnaseem-move-photos';
 const url=p=>new URL(p,self.location.href).href;
-const files=['./','./screen.css?v=1','./mobile.js?v=1','./queue.js?v=1','./model.js?v=1','./words.js?v=1','../count/format.js?v=3.7.0','../count/units.js?v=3.7.0','../count/plant-data.js?v=3','../mark.png','../../assets/hatta/fonts/sans-bold.woff2'].map(url);
+const files=[
+ '../count/field.css?v=3.7.0','../count/plants.css?v=3.7.0','../count/plants.js?v=3.7.1',
+ '../count/smart.js?v=3.7.0','../count/turf.webp','../count/grow-bags.webp','./photos.js?v=2','./photos.css?v=2',
+ './','./screen.css?v=2','./mobile.js?v=2','./queue.js?v=2','./model.js?v=1','./words.js?v=2','../count/format.js?v=3.7.0','../count/units.js?v=3.7.0','../count/plant-data.js?v=3','../mark.png','../../assets/hatta/fonts/sans-bold.woff2'].map(url);
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const cache=await caches.open(version);
  await cache.addAll(files.map(x=>new Request(x,{cache:'reload',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer'})));
