@@ -2946,10 +2946,12 @@ async function forms9(ctx){
  const cols=[['name','اسم الشتلة','Plant name',42],['barcode','الباركود','Barcode',32],['pot','الوعاء والمقاس','Container',34],['height','الارتفاع الكلي (سم)','Height (cm)',10],['diameter','قطر الساق (بوصة)','Caliper (in)',10],['qty','العدد','Count',10],['notes','ملاحظات','Notes',58]];
  const makeRow=()=>({...Object.fromEntries(cols.map(([k])=>[k,''])),stage:'',spec:'',override:''});
  const blank=()=>({site:'',bed:'',date:'',counted:'',checked:'',english:'',source:'',group:null,rows:[makeRow()]});
- await d.stock11.ready;if(!active())return;
+ const [,pc]=await Promise.all([d.stock11.ready,import(new URL('paper-count.js?v=1',deskRoot).href).catch(()=>null)]);
+ if(!active())return;
+ if(!pc&&d.paper9){container.innerHTML='<p role="alert">تعذر فتح نموذج الورق. أعد تحميل الصفحة عند الاتصال.</p>';return}
  const initial=d.stock11.draft?.form;
- const model=d.form9??={s:initial?JSON.parse(JSON.stringify(initial)):blank(),saving:false,last:''};
- const s=model.s;
+ const model=d.paper9??(d.form9??={s:initial?JSON.parse(JSON.stringify(initial)):blank(),saving:false,last:''});
+ const s=model.s,p=s.paper;
  const label=(ar,en)=>`<span class="f9-label"><span>${ar}</span><span dir="ltr" lang="en">${en}</span></span>`;
  const printIcon='<svg aria-hidden="true" class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8V3h12v5m0 9h3V8H3v9h3"/><path d="M6 14h12v7H6zM17 11h1"/></svg>';
  const names=[...new Set(data.stock.sheets.flatMap(w=>w.rows.map(r=>String(r.name??'').trim()).filter(Boolean)))];
@@ -3129,7 +3131,7 @@ async function forms9(ctx){
   const a11y=ar+' / '+en+(i!=null?' · '+(i+1):'');
   return `<label class="f9-cell f9-${k}">${label(ar,en)}<input aria-label="${a11y}" type="${k==='date'?'date':'text'}" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="${len}" dir="${left?'ltr':'auto'}" data-input9="${k}" ${numeric?'inputmode="'+(k==='qty'&&!isArea(rec)?'numeric':'decimal')+'"':''} ${k==='name'?'list="plants9" placeholder="اختر أو اكتب الصنف"':''} value="${h(rec[k])}"></label>`;
  }
- const rowHasInfo=r=>!!r.stage||cols.some(([k])=>r[k].trim()!=='');
+ const rowHasInfo=r=>p?pc.used(r):!!r.stage||cols.some(([k])=>r[k].trim()!=='');
 
  function rowUI(r,i){
   const id=i+1,n=`<span class="f9-num"><bdi>${id}</bdi></span>`;
@@ -3193,7 +3195,8 @@ async function forms9(ctx){
     const first=seen.get(key);
     repeats.add(i);repeats.add(first);
     for(const [index,other] of [[i,first],[first,i]]){
-     const element=rows.children[index];
+     const element=p?rows.querySelector('[data-idx="'+index+'"]'):rows.children[index];
+     if(!element)continue;
      let warning=element.querySelector('.g10-repeat');
      if(!warning){warning=document.createElement('div');warning.className='g10-repeat';warning.setAttribute('role','status');element.append(warning)}
      const msg='نفس الصنف والمقاس في الصف '+(other+1)+'. راجع العدد. · Check row '+(other+1)+' for a duplicate.';
@@ -3205,44 +3208,48 @@ async function forms9(ctx){
  }
 
 
- const title9=label('جرد النباتات','Plant inventory');
+ const title9=p?label('إدخال من الورق','Enter from paper'):label('جرد النباتات','Plant inventory');
  const instruction=label('سجل كل صنف ومقاس في صف مستقل. اكتب 0 إذا لم تجد شتلات، واترك العدد فارغا إذا لم تحصها بعد.','Use a separate row for each plant and size. Enter 0 if none. Leave the count blank if not checked.');
  const icon=`<svg class="f9-plant" viewBox="0 0 54 54" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="9" width="32" height="39" rx="5" fill="#fff"/><rect x="15" y="5" width="14" height="9" rx="2" fill="#b6dabe"/><path d="m12 22 2 2 4-5M22 22h9m-19 9 2 2 4-5M22 31h4m-14 9h10"/><path d="M28 36h21l-4 13H32z" fill="#efce97"/><path d="M38 36q0-15 12-15 0 11-12 11m0 4q0-11-11-11 0 9 11 9" fill="#9bcba7"/></svg>`;
- container.innerHTML=`<div id="countLinksMount"></div><section class="f9-panel panel">
+ container.innerHTML=`<div id="countLinksMount" ${p?'hidden':''}></div><section class="f9-panel panel ${p?'pc-mode':''}">
    <div class="f9-top">
     <div class="f9-title">${icon}<h2>${title9}</h2></div>
     <div class="f9-actions">
-     <button type="button" id="print9">${printIcon}${label('طباعة','Print / PDF')}</button>
+     <button type="button" id="print9">${printIcon}${label('طباعة البيانات','Print / PDF')}</button>
      <button type="button" id="excel9">${glyph('ArrowDown')}${label('تحميل','Excel')}</button>
      <button type="button" id="save9">${glyph('Check')}${label('حفظ في الملفات','Save to files')}</button>
     </div>
    </div>
-   <div class="g10-preset">
-    <button type="button" id="from10">${glyph('ListFilter')}${label('العد من آخر جرد أو طباعته','Count or print from last inventory')}${ic('arr')}</button>
+   ${p?'':pc?pc.bar(label,printIcon,glyph('ClipboardList')):'<p role="alert">أعد تحميل الصفحة عند الاتصال لتجهيز ورقة جرد مرقمة.</p>'}
+   <div class="g10-preset" ${p?'hidden':''}>
+    <button type="button" id="from10">${glyph('ListFilter')}${label('العد من آخر جرد','Count from last inventory')}${ic('arr')}</button>
     <span>${label('الأسماء والمقاسات جاهزة والعدد فارغ','Names and sizes only. Counts left blank.')}</span>
    </div>
    <div class="mv11-line mv11-formline">${networkBar11()}<button type="button" id="nextQty11" title="الانتقال إلى العدد الفارغ التالي" hidden><bdi dir="ltr"></bdi> التالي</button><button type="button" class="d7-text" data-tab="12">حركة المخزون ${ic('arr')}</button></div>
    <datalist id="siteOptions11"></datalist>
-   <div id="source10"></div>
+   <div id="source10" ${p?'class="pc-source"':''}></div>
    <div id="notice9" role="status" aria-live="polite"></div>
    <form id="count9" autocomplete="off" novalidate>
     <div class="f9-meta">${meta.map(m=>field(m,s)).join('')}</div>
     <datalist id="plants9">${names.map(n=>`<option value="${h(n)}"></option>`).join('')}</datalist>
+    ${p?'<datalist id="pcPots">'+choices.pot.filter(t=>!t.includes('²')).map(v=>opt(v,v,false)).join('')+'</datalist>'+pc.navigation(p,label):''}
     <div class="f9-grid">
      <div id="rows9"></div>
     </div>
-    <div class="f9-line"><button type="button" id="add9"><span aria-hidden="true">+</span>${label('إضافة صف','Add row')}</button>
+    ${p?pc.footer(label):''}
+    <div class="f9-line"><button type="button" id="add9" ${p?'hidden':''}><span aria-hidden="true">+</span>${label('إضافة صف','Add row')}</button>
      <div id="area10" class="f9-sum" hidden>${label('المساحة (م²)','Area (m²)')} <bdi></bdi></div><div class="f9-sum" aria-live="polite">${label('عدد الشتلات','Plant count')} <bdi id="sum9"></bdi></div>
     </div>
     <div class="f9-sign">${sign.map(m=>field(m,s)).join('')}</div>
     <div class="mv11-approve"><button class="d7-primary" type="button" id="approve11">${glyph('ClipboardCheck')}${label('اعتماد الجرد','Confirm count')}</button><span>رصيد نهاية اليوم</span></div>
-    <div class="f9-bottom"><div class="f9-instructions">${instruction}</div><button type="button" id="reset9">${glyph('RotateCcw')}${label('ورقة جديدة','New sheet')}</button></div>
+    <div class="f9-bottom"><div class="f9-instructions">${instruction}</div><button type="button" id="reset9">${glyph('RotateCcw')}${p?label('العودة للنماذج','Back to forms'):label('ورقة جديدة','New sheet')}</button></div>
    </form>
   </section><div id="paper9" aria-hidden="true"></div>`;
  const rows=$('#rows9'),notice=$('#notice9'),save=$('#save9'),paper=$('#paper9'),form=$('#count9');
  const clean=()=>({
   ...Object.fromEntries([...meta,...sign].map(([k])=>[k,s[k].trim()])),
-  source:s.source,english:s.english,rows:s.rows.filter(rowHasInfo).map(cleanSize).map(r=>({...Object.fromEntries(cols.map(([k])=>[k,r[k].trim()])),spec:r.spec,stage:r.stage||'',...(r.plot?.trim()?{plot:r.plot.trim()}:{}),area:isArea(r)}))
+  source:s.source,english:s.english,...(p?{paperCode:p.code}:{}),
+  rows:s.rows.filter(rowHasInfo).map(cleanSize).map(r=>({...Object.fromEntries(cols.map(([k])=>[k,r[k].trim()])),spec:r.spec,stage:r.stage||'',...(p?{line:r.line,paperCode:p.code}:{}),...(r.plot?.trim()?{plot:r.plot.trim()}:{}),area:isArea(r)}))
  });
  const legalCount=(v,area=false)=>!v.trim()||(area?/^\d{1,10}(?:\.\d{1,4})?$/:/^\d{1,10}$/).test(v.trim());
  function summary(){
@@ -3256,13 +3263,33 @@ async function forms9(ctx){
   $('#prog10').textContent=s.source?num(filled.length)+' / '+num(total.length):'';
   save.disabled=model.saving||model.last===JSON.stringify(clean());
   $('#reset9').disabled=model.saving;
-  $('#approve11').disabled=model.saving;
+  $('#approve11').disabled=model.saving||!!(p&&approvedPaper(p.id));
   const jump=$('#nextQty11');
   jump.hidden=!s.source;
   jump.disabled=filled.length===total.length;
   jump.querySelector('bdi').textContent=num(filled.length)+' / '+num(total.length);
+  if(p){
+   if(approvedPaper(p.id))for(const el of form.querySelectorAll('input'))el.readOnly=true;
+   const {sum,mismatch}=pc.total(s,p.page);
+   $('#pcSum').textContent=num(sum);
+   $('#pcMismatch').hidden=!mismatch;
+   $('#pcWritten').setAttribute('aria-invalid',String(mismatch));
+   for(const el of rows.children){
+    const r=s.rows[+el.dataset.idx];
+    el.dataset.state=!rowHasInfo(r)?'empty':pc.validate(r,true)?'editing':'done';
+   }
+  }
  }
- function dirty(){if(!model.saving)notice.replaceChildren();summary();draft11(d,s)}
+ function dirty(){
+  if(!model.saving)notice.replaceChildren();
+  summary();
+  if(!p)return draft11(d,s);
+  if(approvedPaper(p.id))return;
+  // Keep each numbered entry independent of the normal, unnumbered form.
+  const x=d.stock11,id=pc.draftId(p.id);
+  const draft={kind:'paperEntry',id,form:JSON.parse(JSON.stringify(s)),writer:x.writer??=uid7(),parent:model.base,rev:model.rev};
+  queue11(d,draft).then(r=>{model.base=r.token;model.rev=r.rev}).catch(()=>{});
+ }
  function status(ar,en,err=false){
   notice.classList.toggle('f9-err',err);
   notice.innerHTML=label(h(ar),h(en));
@@ -3271,7 +3298,32 @@ async function forms9(ctx){
   form.classList.toggle('g10-loaded',!!s.source);
   $('#source10').innerHTML='<span>'+h(s.source)+'</span><span><bdi id="prog10" dir="ltr"></bdi>'+(s.source?' تم تسجيلها · Counted':'')+'</span>';
   $('#source10').hidden=!s.source;
-  rows.innerHTML=s.rows.map(rowUI).join('');summary()
+  if(p){
+   const start=p.page*p.capacity;
+   rows.innerHTML=s.rows.slice(start,start+p.capacity).map((r,i)=>pc.rowHTML(r,start+i,label)).join('');
+   $('#pcPage').value=String(p.page);
+   $('#pcWritten').value=p.checks[p.page]||'';
+   for(const b of form.querySelectorAll('[data-turn]'))b.disabled=+b.dataset.turn===1?p.page+1>=p.pages:!p.page;
+  }else rows.innerHTML=s.rows.map(rowUI).join('');
+  summary()
+ }
+ function goPaper(page){
+  if(!p||page<0||page>=p.pages||page===p.page)return;
+  p.page=page;redraw();
+  form.querySelector('.pc-nav').scrollIntoView({block:'start'});
+ }
+ function reveal(i){
+  if(!p){expand10(i);return rows.children[i]}
+  goPaper(Math.floor(i/p.capacity));
+  return rows.querySelector('[data-idx="'+i+'"]');
+ }
+ if(p){
+  for(const b of form.querySelectorAll('[data-turn]'))b.onclick=()=>goPaper(p.page+Number(b.dataset.turn));
+  $('#pcPage').onchange=e=>goPaper(Number(e.target.value));
+  $('#pcWritten').oninput=e=>{
+   const val=barDigits7(e.target.value).replace(/[০-৯]/g,c=>String(c.charCodeAt(0)-2534)).replace(/[,،٬\s]/g,'');
+   p.checks[p.page]=e.target.value=val;dirty();
+  };
  }
  form.onsubmit=e=>e.preventDefault();
  form.oninput=e=>{
@@ -3280,6 +3332,15 @@ async function forms9(ctx){
   if(['height','diameter','pot','barcode','qty'].includes(k)){
    const v=barDigits7(t.value).replace(/[০-৯]/g,c=>String(c.charCodeAt(0)-2534)).replace(/٫/g,'.');
    if(v!==t.value){const a=t.selectionStart;t.value=v;t.setSelectionRange(a,a)}
+  }
+  if(p&&row){
+   if(k==='name'&&rec.name!==t.value&&rec.barcode){
+    rec.barcode='';row.querySelector('.pc-name small')?.remove();
+   }
+   if(k==='qty'&&/^\d{1,3}([,٬]\d{3})+$/.test(t.value))t.value=t.value.replace(/[,٬]/g,'');
+   rec[k]=t.value;rec.spec=pc.spec(rec);
+   if(k==='qty')t.setAttribute('aria-invalid',String(!legalCount(rec.qty,isArea(rec))));
+   dirty();return;
   }
   if(k==='name'){
    const previous=rec.name,changed=nameKey(previous)!==nameKey(t.value);
@@ -3310,7 +3371,14 @@ async function forms9(ctx){
   if(k==='qty')t.setAttribute('aria-invalid',String(!legalCount(rec[k],isArea(rec))));
   dirty();
  };
- form.onchange=chooseValue;
+ form.onchange=e=>{
+  if(!p)return chooseValue(e);
+  const t=e.target,row=t.closest('[data-idx]'),k=t.dataset.input9;
+  if(row&&['pot','diameter','height'].includes(k)){
+   const r=s.rows[+row.dataset.idx],value=k==='pot'?potName(t.value):k==='diameter'?grade(t.value):cm(t.value);
+   if(t.value!==value){r[k]=t.value=value;r.spec=pc.spec(r);dirty()}
+  }
+ };
  const add=()=>{
   s.rows.push(makeRow());rows.insertAdjacentHTML('beforeend',rowUI(s.rows.at(-1),s.rows.length-1));
   rows.lastElementChild.querySelector('[data-input9=name]').focus();
@@ -3320,6 +3388,12 @@ async function forms9(ctx){
   if(e.key!=='Enter'||e.isComposing||e.target.localName!=='input')return;
   e.preventDefault();const key=e.target.dataset.input9;
   const row=e.target.closest('[data-idx]');
+  if(p&&row&&(key==='qty'||key==='notes')){
+   const i=+row.dataset.idx;
+   if((i+1)%p.capacity===0){$('#pcWritten').focus();return}
+   const next=s.rows[i+1];
+   reveal(i+1).querySelector('[data-input9="'+(next.name?'qty':'name')+'"]').focus();return;
+  }
   if(row&&(key==='qty'||key==='notes')){
     const dest=row.nextElementSibling;
     if(dest)dest.querySelector(s.source?'[data-input9=qty]':'[data-input9=name]').focus();else if(!s.source)add();else e.target.blur();
@@ -3339,6 +3413,7 @@ async function forms9(ctx){
  };
  $('#reset9').onclick=()=>{
   if(model.saving)return;
+  if(p){leavePaper();return}
   const current=clean();
   if((current.rows.length||[...sign,...meta].some(([k])=>current[k]))&&JSON.stringify(current)!==model.last&&JSON.stringify(current)!==model.approved&&
    !confirm('مسح البيانات الحالية وبدء جرد جديد؟\nClear this sheet and start a new count?'))return;
@@ -3346,9 +3421,14 @@ async function forms9(ctx){
   form.querySelectorAll('.f9-sign input,.f9-meta input').forEach(f=>f.value='');
   redraw();dirty();form.querySelector('input').focus();
  };
- function isValid(archive=false){
+ function isValid(archive=false,approve=false){
   for(const [i,r] of s.rows.entries()){
    if(!rowHasInfo(r))continue;
+   if(p){
+    const error=pc.validate(r,approve);
+    if(error){problem11('الصف '+(i+1)+' · '+error[1],reveal(i).querySelector('[data-input9="'+error[0]+'"]'));return false}
+    continue;
+   }
    if(archive&&r.name.trim()&&!r.spec){
     expand10(i);
     status('الصف '+(i+1)+' · اختر مواصفة البيع لهذا الصنف.','Row '+(i+1)+' · Choose the sale specification.',true);
@@ -3402,7 +3482,7 @@ async function forms9(ctx){
  d.onForm9=()=>{if(active())summary()};
  function standardPrint(){
   if(!active())return;
-  prefilledPaper(clean());
+  if(p)drawPaper(s);else prefilledPaper(clean());
  }
 
  const sourceTitles=[['الشجيرات والغطاء الأرضي والصباريات','Shrubs, ground cover & cacti'],['شتلات جميع المزارع','All farms · Trees and plants']];
@@ -3416,7 +3496,57 @@ async function forms9(ctx){
  function endPrint(){printPreset=null}
  function printLayout(){
   if(!active())return;
+  if(printPreset?.paper){drawPaper(printPreset);return}
   if(printPreset)prefilledPaper(printPreset);else standardPrint();
+ }
+ function drawPaper(doc){
+  paper.innerHTML=pc.printHTML(doc,label);
+  const img=document.querySelector('#app .mast .brand img');
+  if(img?.naturalWidth)paper.querySelectorAll('canvas').forEach(c=>c.getContext('2d').drawImage(img,0,0,c.width,c.height));
+ }
+ function printCopy(doc){
+  printPreset=pc.makeForm(doc);
+  if(approvedPaper(doc.id)){
+   const count=entries11(d,'count').find(c=>!c.void&&c.paperIds?.includes(doc.id));
+   const rows=count.rows.filter(r=>r.paperCode===doc.code&&r.line);
+   if(!rows.length)return status('تغير الجرد المعتمد لهذا الموقع. راجع حركة المخزون.','Review the updated stock count.',true);
+   const draft=d.stock11.records.get(pc.draftId(doc.id))?.form;
+   Object.assign(printPreset,{site:count.location||doc.site,bed:count.bed||'',date:count.date,counted:draft?.counted||count.counted,checked:draft?.checked||count.checked});
+   for(const row of rows)Object.assign(printPreset.rows[row.line-1],row);
+  }
+  printLayout();window.print();
+ }
+ const approvedPaper=id=>entries11(d,'count').some(c=>!c.void&&c.paperIds?.includes(id));
+ function paperRecords(){
+  const x=d.stock11;
+  return entries11(d,'paper').map(doc=>{
+   const entryId=pc.draftId(doc.id),draft=x.records.get(entryId)?.form;
+   const site=[draft?.site||doc.site,draft?.bed||doc.bed].filter(Boolean).join(' / ');
+   return {doc,site,approved:approvedPaper(doc.id),started:!!draft,local:x.pending.has(doc.id)||x.pending.has(entryId)};
+  });
+ }
+ function openPaper(doc){
+  if(!active()||model.saving||approvedPaper(doc.id))return;
+  const entry=d.stock11.records.get(pc.draftId(doc.id));
+  const copy=entry?JSON.parse(JSON.stringify(entry.form)):pc.makeForm(doc);
+  d.paper9={s:copy,last:'',saving:false,base:entry?.token,rev:entry?.rev||0};
+  switchPage(11);
+ }
+ async function leavePaper(){
+  if(model.saving)return;
+  await d.stock11.chain;
+  if(!active())return;
+  if(d.stock11.failedLocal){
+   status('تعذر حفظ التعديلات. احتفظ بالصفحة مفتوحة وحمل Excel.','Could not save. Download Excel to keep a copy.',true);
+   return;
+  }
+  d.paper9=null;switchPage(11);
+ }
+ if(p)$('#pcBack').onclick=leavePaper;
+ if(pc&&!p){
+  $('#paperPrint').onclick=()=>setup10(true);
+  $('#paperEnter').onclick=()=>pc.openRegister({modal:(...args)=>modal7(ctx,...args),list:paperRecords,active,
+   refresh:()=>refresh11(d),open:openPaper,print:printCopy,blank:()=>setup10(true,true)});
  }
  function prefilledPaper(o){
   const packs=[],groups=[];
@@ -3469,21 +3599,52 @@ async function forms9(ctx){
   const img=document.querySelector('#app .mast .brand img');
   if(img?.naturalWidth)paper.querySelectorAll('canvas').forEach(c=>c.getContext('2d').drawImage(img,0,0,c.width,c.height));
  }
- $('#from10').onclick=()=>{
+ $('#from10').onclick=()=>setup10(false);
+ function setup10(printMode,unlisted=false){
   if(model.saving)return;
-  const dialog=modal7(ctx,'العد من آخر جرد أو طباعته',`<div class="g10-setup">
-   <div class="g10-groups" role="group" aria-label="مجموعة الجرد / Inventory group">
-   ${sourceSheets.map((w,i)=>`<button data-source10="${i}" type="button" aria-pressed="${i===0}"><span>${glyph(i?'Trees':'Sprout')}<b>${h(stamp(w))}</b></span>${label(...sourceTitles[i])}</button>`).join('')}</div>
+  const list=[],seen=new Set(),addChoice=(key,title,rows,extra={})=>list.push({key,title,rows,...extra});
+  const fromCount=r=>{
+   const row={...makeRow(),...item11(r),plot:r.plot||'',area:!!r.area||isArea(r),folded:true};
+   row.spec=row.area?'area':row.diameter?(row.height?'both':'diameter'):row.height?'height':'pot';
+   return row;
+  };
+  const current=s.rows.filter(r=>r.name.trim()).map(fromCount);
+  if(printMode)addChoice('blank','ورقة فارغة',[]);
+  if(printMode&&!unlisted&&current.length)addChoice('current','أصناف النموذج المفتوح',current,{site:s.site,bed:s.bed});
+  if(!unlisted){
+   for(const c of entries11(d,'count')){
+    const key=match11(c.site);
+    if(c.void||d.stock11.pending.has(c.id)||seen.has(key)||!c.rows?.length)continue;
+    seen.add(key);
+    addChoice(c.id,'آخر جرد معتمد · '+c.site+' · '+c.date,c.rows.map(fromCount),{site:c.location||c.site,bed:c.bed||''});
+   }
+   sourceSheets.forEach((w,i)=>addChoice('group'+i,sourceTitles[i][0]+' · '+stamp(w),sizes(w),{group:i,english:sourceTitles[i][1]}));
+  }
+  const first=printMode&&current.length&&!unlisted?'current':list[0].key;
+  const dialog=modal7(ctx,unlisted?'إدخال ورقة بلا رقم':printMode?'تجهيز ورقة الجرد':'العد من آخر جرد',`<div class="g10-setup">
+   <div class="pc-setup">
+    <label ${unlisted?'hidden':''}>محتوى الورقة<select id="pcSource">${list.map(o=>opt(o.key,o.title,o.key===first)).join('')}</select></label>
+    <div class="pc-meta" ${printMode?'':'hidden'}>
+     <label>الموقع<input id="pcSite" dir="auto" list="siteOptions11" maxlength="42" placeholder="اسم المزرعة"></label>
+     <label>الحوض أو القسم<input id="pcBed" dir="auto" maxlength="34" placeholder="اختياري"></label>
+     <label>تاريخ الجرد<input id="pcDate" dir="ltr" type="date"></label>
+    </div>
+    <label id="pcPagesLabel" hidden>عدد الصفحات<input type="number" id="pcPages" min="1" max="50" step="1" value="1" dir="ltr"></label>
+    ${printMode&&!unlisted?'<p>يمكن كتابة الموقع والتاريخ على الورقة. لكل نموذج رقم خاص، استخدمه عند نقل الأعداد.</p>':''}
+   </div>
    <div class="g10-filters" id="filters10"></div>
    <div class="g10-summary" aria-live="polite"><strong id="count10"></strong><span id="pages10"></span></div>
    <div id="preview10"></div>
-   <div class="g10-controls"><button id="blankPrint10" class="d7-primary">${printIcon}${label('طباعة والعدد فارغ','Print blank counts')}</button>
-    <button id="digital10" class="d7-text">${glyph('ClipboardList')}${label('العد هنا','Count here')}</button></div></div>`,'g10-modal');
+   <div class="pc-error" role="alert"></div>
+   <div class="g10-controls"><button id="blankPrint10" class="${printMode?'d7-primary':'d7-text'}">${unlisted?glyph('ClipboardList')+'بدء الإدخال':printIcon+'طباعة والعدد فارغ'}</button>
+    <button id="digital10" class="d7-primary" ${printMode?'hidden':''}>${glyph('ClipboardList')}العد هنا</button></div></div>`,'g10-modal pc-setup-modal');
   const q=t=>dialog.querySelector(t);
-  let chosen=0,rawRows=[],selected=[],previewPage=0;
-  function group(i){
-   chosen=i;rawRows=sizes(sourceSheets[i]);
-   dialog.querySelectorAll('[data-source10]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.source10===i)));
+  let chosen,rawRows=[],selected=[],previewPage=0;
+  function group(){
+   chosen=list.find(o=>o.key===q('#pcSource').value);rawRows=chosen.rows;
+   q('#pcPagesLabel').hidden=chosen.key!=='blank';
+   if(chosen.site!=null||!q('#pcSite').value)q('#pcSite').value=chosen.site??s.site;
+   if(chosen.bed!=null||!q('#pcBed').value)q('#pcBed').value=chosen.bed??s.bed;
    setFilters('');refresh();
   }
   function setFilters(name){
@@ -3493,7 +3654,7 @@ async function forms9(ctx){
    q('#filters10').innerHTML=filter('name','الصنف','Plant',unique(rawRows.map(r=>r.name)).sort((a,b)=>a.localeCompare(b,'ar')))+
       filter('pot','الوعاء','Container',values('pot'),potText)+
       filter('diameter','قطر الساق','Caliper (in)',values('diameter').sort(byNumber))+
-      (name||!chosen?filter('height','الارتفاع (سم)','Height (cm)',values('height').sort(byNumber)):'');
+      filter('height','الارتفاع (سم)','Height (cm)',values('height').sort(byNumber));
   }
   function preview(){
    const slice=selected.slice(previewPage*5,previewPage*5+5);
@@ -3503,29 +3664,52 @@ async function forms9(ctx){
     ${pages>1?`<div class="g10-page"><button data-step10="-1" ${previewPage===0?'disabled':''}>السابق</button><bdi dir="ltr">${previewPage*5+1} – ${previewPage*5+slice.length} / ${selected.length}</bdi><button data-step10="1" ${previewPage+1===pages?'disabled':''}>التالي</button></div>`:''}`:'<div class="d7-empty">لا توجد بنود مطابقة · No matches</div>';
   }
   function refresh(){
+   q('.pc-error').textContent='';
+   const blank=chosen.key==='blank',n=Number(q('#pcPages').value);
    const filters=Array.from(dialog.querySelectorAll('[data-filter10]'));
    selected=rawRows.filter(r=>filters.every(f=>!f.value||r[f.dataset.filter10]===f.value));
    previewPage=0;
-   q('#count10').textContent='البنود '+num(selected.length)+' · الأصناف '+num(new Set(selected.map(r=>r.name)).size);
-   q('#pages10').textContent='الأعداد السابقة مخفية';
-   q('#blankPrint10').disabled=q('#digital10').disabled=!selected.length;
-   preview();
+   const valid=!blank||Number.isInteger(n)&&n>=1&&n<=50;
+   q('#count10').textContent=blank?valid?num(n*pc.capacity)+' صف فارغ':'اختر من 1 إلى 50 صفحة':'البنود '+num(selected.length)+' · الأصناف '+num(new Set(selected.map(r=>r.name)).size);
+   q('#pages10').textContent=!valid?'':printMode?'A4 · الصفحات '+num(pc.pageCount(selected,n)):'الأعداد السابقة مخفية';
+   q('#blankPrint10').disabled=q('#digital10').disabled=!valid||!blank&&!selected.length;
+   if(blank)q('#preview10').innerHTML='<div class="pc-sample"><span>#</span><span>اسم الشتلة</span><span>الوعاء والمقاس</span><span>القطر<br>بوصة</span><span>الطول<br>سم</span><span>الحوض</span><span>العدد</span><span>ملاحظات</span></div>';
+   else preview();
   }
   dialog.onclick=e=>{
    const btn=e.target.closest('button');if(!btn)return;
-   if(btn.dataset.source10!=null)group(+btn.dataset.source10);
    if(btn.dataset.step10){previewPage+=+btn.dataset.step10;preview()}
   };
+  q('#pcSource').onchange=group;
+  q('#pcPages').oninput=refresh;
   q('#filters10').onchange=e=>{if(e.target.dataset.filter10==='name')setFilters(e.target.value);refresh()};
   const pack=()=>({
-   ...Object.fromEntries(meta.map(([k])=>[k,s[k].trim()])),counted:s.counted.trim(),checked:s.checked.trim(),
-   group:chosen,source:sourceTitles[chosen][0]+' · '+stamp(sourceSheets[chosen]),english:sourceTitles[chosen][1],
+   site:q('#pcSite').value.trim(),bed:q('#pcBed').value.trim(),date:printMode?q('#pcDate').value:s.date.trim(),
+   counted:s.counted.trim(),checked:s.checked.trim(),
+   group:chosen.group??null,source:chosen.title,english:chosen.english||'',
    rows:selected.map(r=>({...r}))
   });
-  q('#blankPrint10').onclick=()=>{
-   if(!selected.length)return;
-   const doc=pack();dialog.close();
-   printPreset=doc;prefilledPaper(doc);window.print();
+  q('#blankPrint10').onclick=async()=>{
+   const btn=q('#blankPrint10');
+   if(btn.disabled||!active())return;
+   const o=pack();
+   if(!pc){dialog.close();printPreset=o;prefilledPaper(o);window.print();return}
+   const doc=pc.snapshot({id:prefix11+'s_'+uid7(),code:pc.newCode(entries11(d,'paper')),date:today11(),
+    site:o.site,bed:o.bed,countDate:printMode?o.date:'',source:o.source,rows:o.rows,blankPages:Number(q('#pcPages').value)});
+   const controls=[...dialog.querySelectorAll('select,button,input')].filter(el=>!el.disabled);
+   controls.forEach(el=>el.disabled=true);dialog.oncancel=e=>e.preventDefault();
+   try{
+    await queue11(d,doc);
+   }catch{
+    if(!active())return;
+    controls.forEach(el=>el.disabled=false);dialog.oncancel=null;
+    q('.pc-error').textContent='تعذر حفظ النموذج على الجهاز. تحقق من المساحة ثم أعد المحاولة.';return;
+   }
+   if(!active())return;
+   dialog.close();
+   if(unlisted){openPaper(doc);return}
+   status('نموذج '+doc.code+' جاهز. افتح «إدخال من الورق» لاسترجاعه أو إعادة طباعته.','Sheet '+doc.code+' is ready. Use Enter from paper to open or reprint it.');
+   printCopy(doc);
   };
   q('#digital10').onclick=()=>{
    if(!selected.length)return;
@@ -3534,8 +3718,8 @@ async function forms9(ctx){
    const doc=pack();dialog.close();Object.assign(s,doc);model.last='';notice.replaceChildren();
    printPreset=null;redraw();draft11(d,s);$('#rows9 input[data-input9=qty]')?.focus();
   };
-  group(0);
- };
+  group();
+ }
 
 
 
@@ -3548,11 +3732,21 @@ async function forms9(ctx){
  function siteChoices(){
   const dl=$('#siteOptions11');if(!dl||!active())return;
   dl.innerHTML=sites11(d).filter(t=>!t.includes(' / ')).map(t=>'<option value="'+h(t)+'"></option>').join('');
+  container.querySelector('.pc-modal[open]')?.dispatchEvent(new Event('paper-refresh'));
+  if(p&&approvedPaper(p.id))summary();
  }
  form.querySelector('[data-input9=site]').setAttribute('list','siteOptions11');
  siteChoices();d.refresh11=siteChoices;
  function recordApproval(){
-  if(model.saving||!isValid(true))return;
+  if(model.saving||!isValid(true,true))return;
+  if(p){
+   if(approvedPaper(p.id))return status('سبق اعتماد هذا النموذج.','This sheet has already been approved.',true);
+   if(d.stock11.pending.get(pc.draftId(p.id))?.conflict)return status('راجع تعارض مسودة الورقة في حركة المخزون.','Resolve the draft conflict first.',true);
+   for(let i=0;i<p.pages;i++){
+    if(!pc.total(s,i).mismatch)continue;
+    goPaper(i);return problem11('راجع مجموع الشتلات في الصفحة '+(i+1)+' مع الورقة.', $('#pcWritten'));
+   }
+  }
   const o=clean(),today=today11();
   if(!clean11(o.site))return problem11('حدد موقع الجرد.',form.querySelector('[data-input9=site]'));
   if(!day11(o.date)||o.date>today)return problem11('أدخل تاريخ الجرد حتى اليوم.',form.querySelector('[data-input9=date]'));
@@ -3561,8 +3755,8 @@ async function forms9(ctx){
   for(const [i,r] of s.rows.entries()){
    if(!rowHasInfo(r)||isArea(r))continue;
    if(!isPlant11(r)||!r.qty.trim()){
-    if(!isPlant11(r))expand10(i);
-    return problem11(!isPlant11(r)?'أدخل اسم الشتلة.':'العدد فارغ. أدخل 0 فقط بعد التأكد من عدم وجود الشتلة.',rows.children[i].querySelector('[data-input9="'+(!isPlant11(r)?'name':'qty')+'"]'));
+    const el=p||!isPlant11(r)?reveal(i):rows.children[i];
+    return problem11(!isPlant11(r)?'أدخل اسم الشتلة.':'العدد فارغ. أدخل 0 فقط بعد التأكد من عدم وجود الشتلة.',el.querySelector('[data-input9="'+(!isPlant11(r)?'name':'qty')+'"]'));
    }
   }
   const site=[o.site,o.bed].map(clean11).filter(Boolean).join(' / ');
@@ -3573,12 +3767,20 @@ async function forms9(ctx){
   const overwritten=prior&&!prior.void?prior.rows.length-other.length:0;
   const full=[...other,...items];
   const already=prior&&!prior.void;
+  const paperIds=[...(already&&prior.paperIds||[]),...(p?[p.id]:[])];
+  const emptyPages=p?Array.from({length:p.pages},(_,i)=>i).filter(i=>!s.rows.slice(i*p.capacity,(i+1)*p.capacity).some(rowHasInfo)):[];
+  const seenGrades=new Set(),hasDuplicate=items.some(r=>{
+   const key=plotKey11(r);if(seenGrades.has(key))return true;
+   seenGrades.add(key);return false;
+  });
   const dialog=modal7(ctx,'اعتماد الجرد',`<div class="mv11-confirm">
    <strong>${h(site)} · <bdi dir="ltr">${h(o.date)}</bdi></strong>
+   ${p?'<p>رقم النموذج <bdi dir="ltr">'+h(p.code)+'</bdi> · عدد الصفحات '+num(p.pages)+'</p>':''}
+   ${emptyPages.length?'<p class="mv11-risk">تأكد أن هذه الصفحات خالية في الورقة أيضا · '+emptyPages.map(i=>i+1).join('، ')+'</p>':''}
    <div class="mv11-detail"><span>البنود <b>${num(items.length)}</b></span><span>الشتلات <b>${num(items.reduce((a,r)=>a+Number(r.qty),0))}</b></span></div>
    <p>الرصيد في نهاية اليوم بتوقيت السعودية. تدخل حركات اليوم ضمن هذا العدد.</p>
    ${o.rows.some(isArea)?'<p>المساحات منفصلة عن عدد الشتلات.</p>':''}
-   ${rows.querySelector('.g10-repeat')?'<p class="mv11-risk">توجد مقاسات مكررة. ستجمع كمياتها.</p>':''}
+   ${hasDuplicate?'<p class="mv11-risk">توجد مقاسات مكررة في الحوض نفسه. ستجمع كمياتها.</p>':''}
    ${already?'<p class="mv11-risk">يوجد جرد لهذا الموقع والتاريخ. ستستبدل الكميات المتطابقة في الحوض نفسه ('+num(overwritten)+') وتبقى بقية البنود.</p>':''}
    <div role="alert"></div>
    <button class="d7-primary" id="confirm11">${glyph('ClipboardCheck')}${already?'تحديث الجرد':'اعتماد الجرد'}</button></div>`);
@@ -3591,8 +3793,9 @@ async function forms9(ctx){
     const hash=await crypto.subtle.digest('SHA-256',json7(['count',d.uid,match11(site),o.date]));
     const id=prefix11+'c_'+Array.from(new Uint8Array(hash).slice(0,20),n=>n.toString(16).padStart(2,'0')).join('');
     if(!active())return;
-    if(x.pending.has(id)||prior?.token!==x.records.get(id)?.token)throw Error('changed');
+    if(x.pending.has(id)||prior?.token!==x.records.get(id)?.token||(p&&approvedPaper(p.id)))throw Error('changed');
     const r={...o,kind:'count',id,rev:prior?.rev||0,site,location:o.site,rows:full,source:already&&other.length&&prior.source!==o.source?'':o.source};
+    if(paperIds.length)r.paperIds=paperIds;
     await queue11(d,r);
     if(!active())return;
     model.approved=JSON.stringify(o);x.lastSite=site;
@@ -3610,7 +3813,7 @@ async function forms9(ctx){
  $('#nextQty11').onclick=()=>{
   const i=s.rows.findIndex(r=>rowHasInfo(r)&&(!r.qty.trim()||!legalCount(r.qty,isArea(r))));
   if(i>=0){
-   const target=rows.children[i].querySelector('[data-input9=qty]');
+   const target=(p?reveal(i):rows.children[i]).querySelector('[data-input9=qty]');
    target.focus({preventScroll:true});target.scrollIntoView({block:'center'});
   }
  };
@@ -3621,18 +3824,21 @@ async function forms9(ctx){
  const cleanup=ctx.token.cleanup;
  ctx.token.cleanup=function(){window.removeEventListener('beforeprint',printLayout);window.removeEventListener('afterprint',endPrint);d.onForm9=null;cleanup.call(this)};
  window.addEventListener('beforeprint',printLayout);window.addEventListener('afterprint',endPrint);
- $('#print9').onclick=()=>{if(!isValid())return;printPreset=null;printLayout();window.print()};
- redraw();printLayout();
+ $('#print9').onclick=()=>{
+  if(pc&&!p&&!s.rows.some(r=>r.qty.trim()))return setup10(true);
+  if(!isValid())return;printPreset=null;printLayout();window.print();
+ };
+ redraw();if(!p)printLayout();
 
  // Manager tools and the paper language selector are independent of a new
  // or partially filled sheet. Never transmit counts, prices or notes in a URL.
  const linksHost=container.querySelector('#countLinksMount');
  const loadPart=path=>import(new URL(path,deskRoot).href);
  let stopLanguage,stopLinks;
- loadPart('sheet-language.js?v=12').then(({mountSheet})=>{
+ loadPart('sheet-language.js?v=18').then(({mountSheet})=>{
   if(active())stopLanguage=mountSheet({container,active});
  }).catch(()=>{});
- loadPart('count-desk.js?v=17').then(({mountDesk})=>{
+ if(!p)loadPart('count-desk.js?v=17').then(({mountDesk})=>{
   if(!active())return;
   const safeRows=list=>{
    const seen=new Set(),out=[];
@@ -3673,6 +3879,7 @@ async function forms9(ctx){
    const rows=[...other,...sub.rows.map(r=>({...r,notes:'',stage:'',area:false}))];
    const saved={kind:'count',id,site,location:sub.site,bed:sub.bed,date:sub.date,rows,counted:sub.worker,
     checked:'مدير المنصة',source:'',english:'',fieldSubmission:sub.id,rev,token:uid7(),updated:new Date().toISOString()};
+   if(previous?.paperIds&&!previous.void)saved.paperIds=previous.paperIds;
    let bytes=await zip11(json7(saved));const blocks=[];
    if(bytes.length>16384-28){
     const batch=uid7(),parts=Math.ceil(bytes.length/partSize);
@@ -3757,7 +3964,7 @@ function inventoryBook9(s){
   const q=String(r.qty??'').trim().replace(/[٠-٩۰-۹]/g,t=>String(t.charCodeAt(0)&15)).replace('٫','.');
   if(q&&(!(area?/^(?:\d+\.?\d*|\.\d+)$/:/^\d+$/).test(q)||q.replace('.','').length>15))throw RangeError('invalid-count');
   (area?decimal:whole).push(index);
-  const values=[i+1,r.name,r.barcode==null?'':String(r.barcode),area?areaLabel:r.pot,height?r.height:'',diameter?r.diameter:'',q===''?'':Number(q),[r.plot,r.notes].filter(Boolean).join(' · '),r.stage];
+  const values=[r.line||i+1,r.name,r.barcode==null?'':String(r.barcode),area?areaLabel:r.pot,height?r.height:'',diameter?r.diameter:'',q===''?'':Number(q),[r.plot,r.notes].filter(Boolean).join(' · '),r.stage];
   const styles=[2,3,5,3,height?3:11,diameter?3:11,dynamicUnit?10:area?8:7,3,3];
   content+=row(index,35,values.map((v,j)=>cell(columns[j]+index,v,styles[j])).join(''));
   if(i&&i%14===0)breaks.push(`<brk id="${i+4}" min="0" max="16383" man="1"/>`);
@@ -4091,6 +4298,7 @@ async function refresh11(d){
  }finally{x.reading=false;notify11(d)}
  if(d.alive)flush11(d);
 }
+const isDraft11=r=>r.kind==='draft'||r.kind==='paperEntry';
 function queue11(d,record){
  const x=d.stock11;
  const r={...record,rev:record.rev||0,token:uid7(),updated:new Date().toISOString()};
@@ -4100,6 +4308,12 @@ function queue11(d,record){
   const current=r.kind==='draft',key=current?'current':r.id;
   if(current&&x.draft?.id===r.id)r.rev=x.draft.rev||0;
   if(current&&x.draft)r.parent=x.draft.token;
+  if(r.kind==='paperEntry'){
+   const last=x.records.get(r.id);
+   if(last&&(last.token===r.parent||last.writer===r.writer)){
+    r.rev=last.rev||0;r.parent=last.token;
+   }
+  }
   if(!x.db)throw Error('local');
   const box=await wrap7(await d.key,'local11',r.token,json7(r));
   await x.db.put(key,{box,token:r.token,current});
@@ -4111,9 +4325,9 @@ function queue11(d,record){
  });
  x.chain=job.catch(()=>{x.failedLocal=true});
  return job.finally(()=>{
-  x.writing--;notify11(d,r.kind!=='draft');
+  x.writing--;notify11(d,!isDraft11(r));
   if(!d.alive)return;
-  if(r.kind==='draft'){clearTimeout(x.timer);x.timer=setTimeout(()=>flush11(d),1800)}
+  if(isDraft11(r)){clearTimeout(x.timer);x.timer=setTimeout(()=>flush11(d),1800)}
   else flush11(d);
  });
 }
@@ -4148,7 +4362,7 @@ async function flush11(d){
   await x.ready;
   for(;;){
    if(!d.alive||!navigator.onLine||expire())break;
-   const r=[...x.pending.values()].filter(r=>!r.conflict).sort((a,b)=>(a.kind==='draft')-(b.kind==='draft'))[0];
+   const r=[...x.pending.values()].filter(r=>!r.conflict).sort((a,b)=>isDraft11(a)-isDraft11(b))[0];
    if(!r)break;
    let saved;
    try{
@@ -4163,7 +4377,7 @@ async function flush11(d){
       if(!row)throw e;
       const remote=await read11(d,row);
       if(remote.token===r.token)saved=remote;
-      else if(r.kind==='draft'&&(remote.token===r.parent||remote.writer===r.writer&&remote.updated<r.updated)){
+      else if(isDraft11(r)&&(remote.token===r.parent||remote.writer===r.writer&&remote.updated<r.updated)){
        saved=await write11(d,r,remote.rev);
       }else{
        if(x.pending.get(r.id)?.token===r.token){
@@ -4492,6 +4706,7 @@ function showForm11(d,c,copy){
  const {site,location,bed,counted,checked,date,rows,source,english}=c;
  const group=rows.map(r=>({...r,qty:copy?'':String(r.qty??''),stage:copy?'':r.stage||'',notes:copy?'':r.notes||'',folded:true}));
  if(copy){
+  for(const r of group){delete r.line;delete r.paperCode}
   const keys=new Set(group.map(key11));
   for(const m of entries11(d,'move')){
    if(m.void||m.date<=date)continue;
@@ -4503,7 +4718,7 @@ function showForm11(d,c,copy){
   }
  }
  const s={site:location||site||'',bed:bed||'',counted:copy?'':counted||'',checked:copy?'':checked||'',date:copy?today11():date||'',rows:group,source:source||'',english:english||''};
- d.form9={s,last:'',saving:false};
+ d.paper9=null;d.form9={s,last:'',saving:false};
  draft11(d,s);switchPage(11);
 }
 function confirmVoid11(ctx,r){
@@ -4659,7 +4874,7 @@ async function movement11(ctx){
   if(action==='copy')showForm11(d,r,true);
   if(action==='draft')showForm11(d,r.form,false);
   if(action==='resolve')resolve11(ctx,x.pending.get(a.r11));
-  if(action==='view')modal7(ctx,'بنود الجرد','<div class="mv11-confirm"><strong>'+stamp(r)+'</strong>'+r.rows.map((it,i)=>'<div class="mv11-detail"><span><bdi>'+num(i+1)+'</bdi> · '+h(it.name)+' · '+h(label11(it))+(it.plot?' · <strong>'+h(it.plot)+'</strong>':'')+'</span><bdi>'+num(+it.qty)+'</bdi></div>').join('')+'</div>');
+  if(action==='view')modal7(ctx,'بنود الجرد','<div class="mv11-confirm"><strong>'+stamp(r)+'</strong>'+r.rows.map((it,i)=>'<div class="mv11-detail"><span>'+(it.paperCode?'ورقة <bdi>'+h(it.paperCode)+'</bdi> · صف ':'')+'<bdi>'+num(it.line||i+1)+'</bdi> · '+h(it.name)+' · '+h(label11(it))+(it.plot?' · <strong>'+h(it.plot)+'</strong>':'')+'</span><bdi>'+num(+it.qty)+'</bdi></div>').join('')+'</div>');
  };
  d.refresh11=draw;draw();
  if(d.focusMetric){
@@ -4681,7 +4896,10 @@ function resolve11(ctx,r){
  box.querySelector('#accept11').onclick=async()=>{
   if(!confirm('استبعاد النسخة المحلية المتعارضة؟'))return;
   if(r.kind==='draft'){x.draft=remote;d.form9=null;await x.db.put('current',{current:true,sent:remote.rev,token:remote.token,box:await wrap7(await d.key,'local11',remote.token,json7(remote))})}
-  else await x.db.ack(r.id,r.token,remote.rev);
+  else{
+   if(r.kind==='paperEntry')d.paper9=null;
+   await x.db.ack(r.id,r.token,remote.rev);
+  }
   x.pending.delete(r.id);box.close();notify11(d);
  };
 }

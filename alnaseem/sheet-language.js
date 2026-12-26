@@ -8,6 +8,26 @@ const labels={
  'Plant inventory':['پودوں کی گنتی','গাছের মজুত গণনা','የችግኝ ቆጠራ'],
  'Al Naseem Nurseries':['النسیم نرسریز','আল নাসিম নার্সারি','አል ነሲም ችግኝ ጣቢያ'],
  'Page':['صفحہ','পৃষ্ঠা','ገጽ'],
+ 'Paper count':['کاغذی گنتی','কাগজে গণনা','የወረቀት ቆጠራ'],
+ 'Prepare and print':['تیار کریں اور پرنٹ کریں','প্রস্তুত করে প্রিন্ট করুন','አዘጋጅና አትም'],
+ 'Enter from paper':['کاغذ سے درج کریں','কাগজ থেকে লিখুন','ከወረቀት አስገባ'],
+ 'Sheet no.':['فارم نمبر','ফর্ম নম্বর','የቅጽ ቁጥር'],
+ 'Back to forms':['فارم پر واپس','ফর্মে ফিরুন','ወደ ቅጾች ተመለስ'],
+ 'Count from last inventory':['پچھلی فہرست سے گنتی کریں','আগের তালিকা থেকে গুনুন','ከቀድሞው ዝርዝር ቁጠር'],
+ 'Previous':['پچھلا','আগেরটি','ቀዳሚ'],
+ 'Bed':['کیاری','বেড','መደብ'],
+ 'Next page':['اگلا صفحہ','পরের পৃষ্ঠা','ቀጣይ ገጽ'],
+ 'Plants on page':['صفحے پر کل پودے','এই পৃষ্ঠার মোট চারা','በገጹ ላይ ያሉ ችግኞች'],
+ 'Written total (optional)':['کاغذ پر کل تعداد (اختیاری)','কাগজে লেখা মোট (ঐচ্ছিক)','የተጻፈ ድምር (አማራጭ)'],
+ 'Check the total':['کل تعداد چیک کریں','মোট যাচাই করুন','ድምሩን ያረጋግጡ'],
+ 'Write 0 if absent. Leave uncounted items blank.':[
+ 'پودا نہ ہو تو 0 لکھیں۔ گنتی نہ ہوئی ہو تو خالی چھوڑیں۔',
+ 'না থাকলে 0 লিখুন। গণনা না করলে ঘর ফাঁকা রাখুন।',
+ 'ከሌለ 0 ይጻፉ። ካልቆጠሩ ባዶ ይተዉ።'],
+ 'Use a line per size and bed. Add new items on empty lines. Height is optional.':[
+ 'ہر سائز اور کیاری کے لیے الگ قطار رکھیں۔ نئی اقسام خالی قطاروں میں لکھیں۔ اونچائی اختیاری ہے۔',
+ 'প্রতি মাপ ও বেডের জন্য আলাদা সারি নিন। নতুন জাত ফাঁকা সারিতে লিখুন। উচ্চতা ঐচ্ছিক।',
+ 'ለእያንዳንዱ መጠንና መደብ የተለየ መስመር ይጠቀሙ። አዳዲስ ዓይነቶችን በባዶ መስመሮች ይጻፉ። ቁመት አማራጭ ነው።'],
  'Print / PDF':['پرنٹ / PDF','প্রিন্ট / PDF','አትም / PDF'],
  'Excel':['ڈاؤن لوڈ','ডাউনলোড','አውርድ'],
  'Save to files':['فائلوں میں محفوظ کریں','ফাইলে রাখুন','ፋይል ውስጥ አስቀምጥ'],
@@ -130,7 +150,7 @@ export function mountSheet({container,active}){
    text(a,translated);
    b.hidden=true;
    const cell=el.parentElement;
-   if(!cell.classList.contains('f9-cell'))return;
+   if(!cell.matches('.f9-cell,.pc-cell'))return;
    const suffix=cell.closest('[data-idx]')?' · '+(1+Number(cell.closest('[data-idx]').dataset.idx)):'';
    for(const field of cell.querySelectorAll('input,select')){
     let label=translated;
@@ -138,7 +158,7 @@ export function mountSheet({container,active}){
      label=field.dataset.free==='pot'?tr('وعاء آخر','Other container'):tr('مقاس آخر','Other size');
      field.placeholder=label;
     }
-    if(field.dataset.input9==='name')field.placeholder=tr('اختر أو اكتب الصنف','Choose or type a plant');
+    if(field.dataset.input9==='name'&&!cell.classList.contains('pc-cell'))field.placeholder=tr('اختر أو اكتب الصنف','Choose or type a plant');
     field.setAttribute('aria-label',label+suffix);
     if(field.tagName!=='SELECT')continue;
     if(!['diameter','height'].includes(field.dataset.input9))field.dir=dir;

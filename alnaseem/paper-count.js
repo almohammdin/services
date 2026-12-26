@@ -1,0 +1,173 @@
+// The printed assignment is immutable. The editable copy has a different id.
+// Page boundaries and line numbers belong to the assignment, even for unused lines.
+export const capacity=14, presetCapacity=12;
+const fields=[
+ ['name','اسم الشتلة','Plant name',23,96],['pot','الوعاء والمقاس','Container',16,64],
+ ['diameter','القطر (بوصة)','Caliper (in)',10,10],['height','الطول (سم)','Height (cm)',10,10],
+ ['plot','الحوض','Bed',10,34],['qty','العدد','Count',13,10],['notes','ملاحظات','Notes',13,58]
+];
+const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const digits=s=>String(s).replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)&15)).replace(/[০-৯]/g,c=>String(c.charCodeAt(0)-2534));
+const numeric=k=>['diameter','height','qty'].includes(k);
+const unit=r=>r.spec==='area'||!!r.area;
+const measure=s=>s.trim().replace(/٫/g,'.').replace(/\s*(?:إلى|الى|[–-])\s*/g,'–');
+export function spec(r){
+ return unit(r)?'area':r.diameter.trim()?(r.height.trim()?'both':'diameter'):r.height.trim()?'height':'pot';
+}
+export const draftId=id=>id.replace('_s_','_e_');
+export const pageCount=(rows,blank=1)=>rows.length?Math.ceil(rows.length/presetCapacity):blank;
+export function newCode(records){
+ const existing=new Set(records.map(r=>r.code));
+ let code;
+ do{code=String(10000000+crypto.getRandomValues(new Uint32Array(1))[0]%90000000)}while(existing.has(code));
+ return code;
+}
+export function snapshot({id,code,date,source,site,bed,countDate,rows,blankPages=1}){
+ const pages=pageCount(rows,blankPages);
+ if(!Number.isInteger(pages)||pages<1||(!rows.length&&pages>50))throw Error('pages');
+ // Whitelist descriptive fields. Prior counts, costs, names of staff and notes never enter a new sheet.
+ const lines=rows.map(r=>({
+  name:String(r.name||'').trim(),pot:String(r.pot||'').trim(),diameter:String(r.diameter||'').trim(),
+  height:String(r.height||'').trim(),plot:String(r.plot||'').trim(),barcode:String(r.barcode||'').trim(),area:unit(r)
+ }));
+ return {kind:'paper',id,code,date,source,site,bed,countDate,lines,pages,capacity,presetCapacity};
+}
+export function makeForm(doc){
+ const {capacity:n,presetCapacity:m,code,id,pages}=doc;
+ const rows=Array.from({length:pages*n},(_,i)=>{
+  const slot=i%n,item=slot<m?doc.lines[Math.floor(i/n)*m+slot]:null;
+  const r={name:'',pot:'',height:'',diameter:'',plot:'',barcode:'',...item,notes:'',qty:'',stage:'',override:'',line:i+1,seed:!!item};
+  if(item)r.original={diameter:item.diameter,height:item.height,pot:item.pot};
+  r.spec=spec(r);return r;
+ });
+ return {site:doc.site,bed:doc.bed,date:doc.countDate,counted:'',checked:'',source:'جرد ورقي · '+code,
+  english:'Paper count · '+code,group:null,rows,paper:{id,code,pages,capacity:n,page:0,checks:{}}};
+}
+export function used(r){
+ return !!r.seed||fields.some(([key])=>!!r[key]?.trim());
+}
+export function validate(r,complete){
+ if(!used(r))return null;
+ if(complete&&!r.name.trim())return ['name','أدخل اسم الشتلة.'];
+ if(complete&&!unit(r)&&!r.pot.trim()&&(!r.seed||r.original?.pot))return ['pot','أدخل الوعاء والمقاس، مثل مركن 40 أو كيس 5 لتر.'];
+ if(!unit(r)&&/متر مربع|م²|m²/i.test(r.pot))return ['pot','أدخل وعاء الشتلة. المساحة لها وحدة مستقلة.'];
+ for(const k of ['diameter','height']){
+  if(r[k].trim()&&r[k]!==r.original?.[k]&&!/^\d+(?:\.\d+)?(?:–\d+(?:\.\d+)?)?$/.test(measure(r[k])))
+   return [k,'اكتب المقاس بالأرقام دون الوحدة.'];
+ }
+ if(!r.qty.trim())return complete?['qty','انقل العدد من الورقة. اكتب 0 فقط إذا تأكدت من عدم وجود الصنف.']:null;
+ if(!(unit(r)?/^\d{1,10}(?:\.\d{1,4})?$/:/^\d{1,10}$/).test(r.qty.trim()))
+  return ['qty',unit(r)?'أدخل المساحة بالمتر المربع.':'أدخل عددا صحيحا من 0 فأكثر.'];
+ return null;
+}
+export function total(form,page){
+ const n=form.paper.capacity,lines=form.rows.slice(page*n,(page+1)*n).filter(r=>!unit(r)&&used(r));
+ const ok=lines.every(r=>/^\d{1,10}$/.test(r.qty.trim()));
+ const sum=lines.reduce((a,r)=>a+(/^\d{1,10}$/.test(r.qty.trim())?Number(r.qty):0),0);
+ const written=(form.paper.checks[page]||'').trim();
+ return {sum,ok,mismatch:!!written&&(!/^\d{1,14}$/.test(written)||ok&&Number(written)!==sum)};
+}
+export function bar(label,printIcon,editIcon){
+ return `<div class="pc-steps">
+  <strong>${label('الجرد الورقي','Paper count')}</strong>
+  <button type="button" id="paperPrint" class="pc-start"><b>1</b>${printIcon}${label('تجهيز وطباعة','Prepare and print')}</button>
+  <button type="button" id="paperEnter"><b>2</b>${editIcon}${label('إدخال من الورق','Enter from paper')}</button>
+ </div>`;
+}
+export function navigation(p,label){
+ const options=Array.from({length:p.pages},(_,i)=>`<option value="${i}">${i+1} / ${p.pages}</option>`).join('');
+ return `<div class="pc-nav">
+  <strong>${label('رقم النموذج','Sheet no.')} <bdi dir="ltr">${esc(p.code)}</bdi></strong>
+  <div class="pc-seek"><button type="button" data-turn="-1">${label('السابق','Previous')}</button>
+  <label>${label('الصفحة','Page')}<select dir="ltr" id="pcPage">${options}</select></label>
+  <button type="button" data-turn="1">${label('التالي','Next')}</button></div>
+  <button type="button" id="pcBack">${label('العودة للنماذج','Back to forms')}</button>
+ </div>
+ <div class="pc-columns"><span>#</span>${fields.map(([,a,b])=>label(a,b)).join('')}</div>`;
+}
+export function footer(label){
+ return `<div class="pc-check">
+  <span>${label('شتلات الصفحة','Plants on page')} <bdi id="pcSum" dir="ltr"></bdi></span>
+  <label>${label('مجموع الورقة (اختياري)','Written total (optional)')}<input id="pcWritten" inputmode="numeric" dir="ltr" maxlength="18"></label>
+  <span id="pcMismatch" role="alert" hidden>${label('راجع المجموع','Check the total')}</span>
+  <button type="button" data-turn="1">${label('الصفحة التالية','Next page')}</button>
+ </div>`;
+}
+export function rowHTML(r,i,label){
+ const area=unit(r);
+ return `<div class="pc-row" data-idx="${i}"><bdi class="pc-number" dir="ltr">${i+1}</bdi>`+
+ fields.map(([k,ar,en,,len])=>{
+  if(area&&['diameter','height'].includes(k))return '<span class="pc-empty"></span>';
+  const text=area&&k==='qty'?label('المساحة (م²)','Area (m²)'):label(ar,en);
+  const attrs=k==='name'?'list="plants9"':k==='pot'?(area?'readonly':'list="pcPots"'):
+   numeric(k)?'inputmode="'+(k==='qty'&&!area?'numeric':'decimal')+'"':'';
+  return `<label class="pc-cell pc-${k}">${text}<input data-input9="${k}" dir="${numeric(k)?'ltr':'auto'}" ${attrs} maxlength="${len}" autocomplete="off" spellcheck="false" aria-label="${esc(ar)} · ${i+1}" value="${esc(r[k])}">${k==='name'&&r.barcode?'<small dir="ltr">'+esc(r.barcode)+'</small>':''}</label>`;
+ }).join('')+'</div>';
+}
+// Body and headings use the very same field list as the transcription editor.
+export function printHTML(form,label){
+ const {pages,capacity:n,code}=form.paper;
+ const field=(ar,en,v='')=>`<div>${label(ar,en)}<bdi dir="auto">${esc(v)}</bdi></div>`;
+ const cell=(r,k)=>{
+  let v=r[k]||'';
+  if(k==='pot'&&unit(r))v='m²';
+  if(k==='pot'&&/^(مركن|كيس) \d+(?: لتر)?$/.test(v)){
+   const parts=v.split(' ');
+   return `<span class="pc-vessel">${label(parts[0],parts[0]==='كيس'?'Bag':'Pot')}<bdi dir="ltr">${esc(parts[1])}${parts[2]?' L':''}</bdi></span>`;
+  }
+  return `<bdi dir="${numeric(k)?'ltr':'auto'}" class="${v.length>27?'pc-long':''}">${esc(v)}</bdi>`+
+    (k==='name'&&r.barcode?'<small dir="ltr">'+esc(r.barcode)+'</small>':'')+(k==='qty'&&unit(r)?' m²':'');
+ };
+ return Array.from({length:pages},(_,p)=>{
+  const part=form.rows.slice(p*n,(p+1)*n);
+  const sum=part.some(r=>!unit(r)&&r.qty)?total(form,p).sum:'';
+  return `<section class="f9-sheet pc-sheet" dir="rtl">
+   <div class="f9-paper-title"><div><canvas width="180" height="180"></canvas>${label('مشاتل النسيم','Al Naseem Nurseries')}</div>
+    <h2>${label('جرد النباتات','Plant inventory')}</h2>
+    <div class="f9-page">${label('الصفحة','Page')}<bdi dir="ltr">${p+1} / ${pages}</bdi></div>
+   </div>
+   <div class="pc-ref"><strong>${label('رقم النموذج','Sheet no.')} <bdi dir="ltr">${esc(code)}</bdi></strong>
+    ${label('اكتب 0 إذا لم تجد الصنف. اترك العدد فارغا حتى تعده.','Write 0 if absent. Leave uncounted items blank.')}</div>
+   <div class="f9-paper-meta">${field('الموقع','Site',form.site)}${field('الحوض أو القسم','Bed or section',form.bed)}${field('تاريخ الجرد','Count date',form.date)}</div>
+   <table><colgroup><col style="width:5%">${fields.map(c=>'<col style="width:'+c[3]+'%">').join('')}</colgroup>
+   <thead><tr><th>#</th>${fields.map(([k,a,b])=>'<th class="pc-'+k+'">'+label(a,b)+'</th>').join('')}</tr></thead>
+   <tbody>${part.map((r,j)=>`<tr class="${!r.seed&&part[j-1]?.seed?'pc-spare':''}"><th scope="row">${p*n+j+1}</th>${fields.map(([k])=>'<td class="pc-'+k+'">'+cell(r,k)+'</td>').join('')}</tr>`).join('')}</tbody></table>
+   <div class="f9-guidance">${label('لكل مقاس وحوض صف مستقل. استخدم الصفوف الفارغة للأصناف الجديدة. الطول اختياري.','Use a line per size and bed. Add new items on empty lines. Height is optional.')}</div>
+   <div class="f9-paper-sign">${field('شتلات الصفحة','Plants on page',sum)}${field('القائم بالجرد','Counted by',form.counted)}${field('المراجع','Checked by',form.checked)}</div>
+  </section>`;
+ }).join('');
+}
+
+export function openRegister({modal,list,active,refresh,open,print,blank}){
+ const dialog=modal('إدخال من الورق',`<div class="pc-list">
+  <label>ابحث برقم النموذج المطبوع أو الموقع<input type="search" id="pcSearch" dir="auto" autocomplete="off" placeholder="رقم النموذج أو الموقع"></label>
+  <div role="status" class="pc-message"></div><div class="pc-items"></div>
+  <button type="button" class="d7-text" id="pcUnnumbered">إدخال ورقة بلا رقم</button>
+ </div>`,'pc-modal');
+ const query=s=>dialog.querySelector(s),search=query('#pcSearch'),items=query('.pc-items');
+ let options=[];
+ function draw(){
+  if(!active()||!dialog.open)return;
+  const term=digits(search.value).trim().toLowerCase();
+  options=list().filter(({doc,site})=>doc.code.includes(term.replace(/[\s-]/g,''))||[site,doc.source].join(' ').toLowerCase().includes(term));
+  items.innerHTML=options.map(({doc,site,approved,started,local},i)=>`<article>
+   <div><strong><bdi dir="ltr">${esc(doc.code)}</bdi> · ${esc(site||doc.source)}</strong>
+   <small><bdi dir="ltr">${esc(doc.date)}</bdi> · الصفحات ${doc.pages} · ${approved?'معتمد':started?'قيد الإدخال':'جاهز للإدخال'}${local?' · بانتظار المزامنة':''}</small></div>
+   <div><button type="button" class="d7-text" data-print="${i}">${approved?'طباعة الجرد المعتمد':'إعادة الطباعة'}</button>
+   ${approved?'':`<button type="button" class="d7-primary" data-entry="${i}">${started?'متابعة الإدخال':'إدخال الأعداد'}</button>`}</div>
+  </article>`).join('')||'<p>لم أجد ورقة مطابقة. تحقق من الرقم ومن مزامنة جهاز الطباعة.</p>';
+ }
+ search.oninput=draw;dialog.addEventListener('paper-refresh',draw);
+ items.onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const entry=b.hasAttribute('data-entry'),selected=options[Number(entry?b.dataset.entry:b.dataset.print)];
+  if(!selected||!active())return;
+  dialog.close();if(entry)open(selected.doc);else print(selected.doc);
+ };
+ query('#pcUnnumbered').onclick=()=>{dialog.close();blank()};
+ search.focus();draw();
+ if(navigator.onLine){
+  const msg=query('.pc-message');msg.textContent='جار تحديث النماذج…';
+  refresh().finally(()=>{if(dialog.open){msg.textContent='';draw()}});
+ }
+}
