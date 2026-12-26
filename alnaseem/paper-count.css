@@ -27,11 +27,11 @@
 .pc-key{gap:12px 20px;padding:10px 13px;border-radius:10px;color:var(--pine);background:#edf5ef;justify-content:space-between;flex-wrap:wrap}
 .pc-key>span{gap:8px;font-weight:600;line-height:1.2}
 .pc-key small{display:block;color:#345548;font:13px/1.25 Arial,sans-serif;text-align:start}
-.pc-key b{border:1px solid currentColor;border-radius:6px;display:grid;place-items:center;width:28px;height:28px;font:bold 16px Arial}
+.pc-key b{border:1px solid currentColor;border-radius:50%;display:grid;place-items:center;width:28px;height:28px;flex:none;font:bold 15px/1 Arial,sans-serif}
 .pc-key i,.pc-circles i{width:29px;display:block;border-bottom:1px solid #617c6d;align-self:center;margin-top:10px}
 .pc-key .pc-examples{gap:14px;font:600 14px Arial}
 .pc-mode .pc-key{margin-bottom:10px}
-.pc-sample{display:grid;grid-template-columns:4fr 19fr 18fr 9fr 10fr 10fr 8fr 11fr 11fr;border-block:1px solid #cadace;align-items:stretch;margin-block:14px}
+.pc-sample{display:grid;grid-template-columns:4fr 19fr 19fr 9fr 10fr 10fr 8fr 11fr 10fr;border-block:1px solid #cadace;align-items:stretch;margin-block:14px}
 .pc-sample span{display:grid;text-align:center;place-items:center;min-width:0;padding:6px 2px;border-inline-start:1px solid #cadace;font-size:13px;background:#f1f6ef;color:var(--pine);overflow-wrap:anywhere}
 .pc-sample span:nth-child(8){font-weight:700;background:#cbe8cb}
 .pc-sample small{display:block;font:11px/1.2 Arial;color:#345548}
@@ -111,12 +111,15 @@
  #paper9 .pc-key{column-gap:5mm;padding:1.4mm 3mm;margin:0 0 2mm;flex-wrap:nowrap;border:.24mm solid #b7cbbd;border-radius:1mm;color:#143e2d}
  #paper9 .pc-key>span{gap:2mm;font-size:9pt;line-height:1.1}
  #paper9 .pc-key small{font-size:8pt;line-height:1.1}
- #paper9 .pc-key b{font-size:11pt;width:7mm;height:7mm;border-radius:1mm}
+ #paper9 .pc-key b{font-size:9pt;width:7mm;height:7mm}
  #paper9 .pc-key .pc-examples{gap:4mm;font-size:10pt}
  #paper9 .pc-key i{width:9mm}
  #paper9 .f9-sheet .f9-label [lang="en"]{color:#355749;font-size:8pt;line-height:1.12}
  #paper9 .g10-paper table tbody :is(th,td){height:10.8mm}
  #paper9 .g10-paper .f9-paper-title{padding-bottom:1.5mm}
+ #paper9 .g10-paper .f9-guidance{display:flex;align-items:start;gap:5mm;justify-content:space-between}
+ #paper9 .g10-paper .f9-guidance .f9-label{font-size:9pt;line-height:1.2}
+ #paper9 .g10-paper .f9-guidance .f9-label:first-child{flex:none}
  #paper9 .g10-paper .f9-paper-title h2 .f9-label{font-size:16pt}
  #paper9 .g10-paper :is(.f9-paper-meta,.f9-paper-sign) bdi{min-height:7mm}
  #paper9 .pc-sheet{margin:0;padding:0;break-inside:avoid;page:count9}
@@ -146,9 +149,10 @@
  #paper9 .pc-sheet table .pc-long,#paper9 .pc-sheet table td.pc-notes{font-size:8.1pt}
  #paper9 .pc-sheet table td small{font:8pt Arial;display:block;overflow-wrap:anywhere}
  #paper9 .pc-sheet table td bdi{display:block;max-height:11mm;overflow-wrap:anywhere}
- #paper9 .pc-sheet table .pc-circles{display:flex;gap:3.5mm;align-items:center;margin-inline:1.2mm}
- #paper9 .pc-sheet .pc-circles b{font:bold 10pt Arial;color:#204637}
- #paper9 .pc-sheet .pc-circles i{flex:1;border-bottom:.25mm solid #728b7b;margin-top:4.5mm}
+ #paper9 table .pc-circles{display:flex;gap:.75mm;align-items:center;justify-content:center;max-width:100%}
+ #paper9 table .pc-preset{display:inline-flex;gap:1mm;align-items:center;vertical-align:middle}
+ #paper9 table .pc-code{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;flex:none;width:6.5mm;height:6.5mm;border:.26mm solid #527164;border-radius:50%;color:#395d50;font:600 8pt/1 Arial,sans-serif;white-space:nowrap}
+ #paper9 table .pc-circles i{flex:1;min-width:2mm;max-width:8mm;border-bottom:.25mm solid #728b7b;margin-top:4mm}
  #paper9 .pc-sheet td.pc-pot bdi{font-weight:700}
  #paper9 .pc-sheet td.pc-potSize bdi{font-weight:600}
  #paper9 .pc-sheet .f9-guidance{display:flex;justify-content:space-between;gap:3mm;margin-top:2mm}
@@ -175,9 +179,6 @@ img.count-art.P8{object-position:right}
  #paper9 img.count-art,#paper9 .pc-key .pc-art img{width:7.4mm;height:7.4mm;print-color-adjust:exact}
  #paper9 .pc-sheet .f9-paper-sign{grid-template-columns:1fr 1fr 1fr 1fr;gap:3mm}
  #paper9 .pc-sheet .f9-paper-sign .f9-label{font-size:8.3pt}
- #paper9 .pc-sheet table .pc-circles{gap:1.9mm;margin-inline:.35mm}
- #paper9 .pc-sheet .pc-circles b{font-size:9pt}
- #paper9 .pc-sheet td.pc-pot img+bdi{display:inline-block;vertical-align:middle}
  #paper9 .pc-sheet table thead th.pc-pot .f9-label{font-size:8.4pt}
  #paper9 .pc-sheet table td.pc-qty{font-size:10.5pt}
 }

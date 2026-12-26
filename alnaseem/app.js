@@ -2971,7 +2971,7 @@ async function forms9(ctx){
  const cols=[['name','الصنف','Plant',42],['barcode','الباركود','Barcode',32],['pot','الوعاء والمقاس','Container',34],['height','الارتفاع الكلي (سم)','Height (cm)',10],['diameter','قطر الساق (بوصة)','Caliper (in)',10],['qty','العدد','Count',10],['notes','ملاحظات','Notes',58]];
  const makeRow=()=>({...Object.fromEntries(cols.map(([k])=>[k,''])),stage:'',spec:'',override:''});
  const blank=()=>({site:'',bed:'',date:'',counted:'',checked:'',english:'',source:'',group:null,rows:[makeRow()]});
- const [,pc]=await Promise.all([d.stock11.ready,import(new URL('paper-count.js?v=3',deskRoot).href).catch(()=>null)]);
+ const [,pc]=await Promise.all([d.stock11.ready,import(new URL('paper-count.js?v=4',deskRoot).href).catch(()=>null)]);
  if(!active())return;
  if(!pc&&d.paper9){container.innerHTML='<p role="alert">تعذر فتح نموذج الورق. أعد تحميل الصفحة عند الاتصال.</p>';return}
  const initial=d.stock11.draft?.form;
@@ -3659,9 +3659,9 @@ async function forms9(ctx){
   const fmt=(r,k)=>{
    const v=r[k]||'';
    if(k==='spec'){
-    if(r.area)return U.icon(U.areaUnit)+'<b>المساحة · Area (m²)</b>';
+    if(r.area)return pc?pc.codeChoices(r,true):U.icon(U.areaUnit)+'<b>المساحة · Area (m²)</b>';
     const pot=r.pot||'';
-    const container=pot?U.icon(pot)+'<bdi dir="auto">'+h(pc?pc.vesselLabel(r):pot)+'</bdi>':'';
+    const container=pc?(pot||(!r.diameter&&!r.height)?pc.codeChoices(r,true):''):pot?U.icon(pot)+'<bdi dir="auto">'+h(pot)+'</bdi>':'';
     const dims=[r.diameter?h(r.diameter)+'″':'',r.height?h(r.height)+' cm':''].filter(Boolean);
     return [container,dims.length?'<bdi dir="ltr"><b>'+dims.join(' · ')+'</b></bdi>':''].filter(Boolean).join(' · ');
    }
@@ -3670,7 +3670,7 @@ async function forms9(ctx){
    return `<bdi dir="${['barcode','qty'].includes(k)?'ltr':'auto'}" class="${v.length>30?'f9-long':''}">${h(v)}</bdi>`;
   };
   paper.innerHTML=packs.map((part,p)=>{const columns=printColumns(part);return `<section class="f9-sheet g10-paper" dir="rtl">
-   <div class="f9-paper-title"><div><canvas width="180" height="180"></canvas>${label('مشاتل النسيم','Al Naseem Nurseries')}</div>
+   <div class="f9-paper-title"><div><canvas width="180" height="180"></canvas><img class="brand-name" src="/services/alnaseem/brand.svg" alt="مشاتل بساتين النسيم الزراعية · Basaten Alnaseem Nurseries Agricultural"></div>
    <h2>${label('جرد النباتات','Plant inventory')}</h2><div class="f9-page">${label('الصفحة','Page')}<bdi dir="ltr">${p+1} / ${packs.length}</bdi></div></div>
    ${o.source?`<div class="g10-reference"><span>مرجع المقاسات · ${h(o.source)}</span><span dir="ltr" lang="en">${h(o.english||'')}</span></div>`:''}
    <div class="f9-paper-meta">${meta.map(head).join('')}</div>
@@ -3678,8 +3678,8 @@ async function forms9(ctx){
    <table><colgroup><col style="width:5%">${columns.map(c=>`<col style="width:${c[3]*95/columns.reduce((n,v)=>n+v[3],0)}%">`).join('')}</colgroup>
     <thead><tr><th>#</th>${columns.map(([k,a,b])=>`<th class="p10-${k}">${label(a,b)}</th>`).join('')}</tr></thead>
     <tbody>${(o.source?part:Array.from({length:14},(_,i)=>part[i]||{num:p*14+i+1})).map(r=>`<tr class="${r.tone?'g10-toned':''}"><th scope="row">${r.num}</th>${columns.map(([k])=>`<td class="p10-${k}">${fmt(r,k)}</td>`).join('')}</tr>`).join('')}
-    ${o.source?`<tr class="g10-spare"><th>+</th>${columns.map(([k])=>`<td class="p10-${k}"></td>`).join('')}</tr>`:''}</tbody></table>
-   <div class="f9-guidance">${o.source?label('عد كل نبتة مرة حسب مقاسها الحالي. أضف المقاس غير المدرج في صف (+). اكتب 0 للمقاس غير الموجود.','Count each plant once at its current size. Add any missing size in the (+) row. Write 0 if none.'):instruction}</div>
+    ${o.source?`<tr class="g10-spare"><th>+</th>${columns.map(([k])=>`<td class="p10-${k}">${k==='spec'&&pc?pc.codeChoices():''}</td>`).join('')}</tr>`:''}</tbody></table>
+   <div class="f9-guidance">${pc?label(pc.tickHint,'Mark the chosen circle with ✓.'):''}${o.source?label('عد كل نبتة مرة. أضف المقاس الجديد في صف (+). اكتب 0 للمقاس غير الموجود.','Count each plant once. Add missing sizes in (+). Write 0 if absent.'):instruction}</div>
    <div class="f9-paper-sign">${sign.map(head).join('')}</div>
   </section>`}).join('');
   const img=document.querySelector('#app .mast .brand img');
@@ -3716,7 +3716,7 @@ async function forms9(ctx){
      <label>تاريخ الجرد<input id="pcDate" dir="ltr" type="date"></label>
     </div>
     <label id="pcPagesLabel" hidden>عدد الصفحات<input type="number" id="pcPages" min="1" max="50" step="1" value="1" dir="ltr"></label>
-    ${printMode&&!unlisted?'<p>تطبع الورقة بالعربية والإنجليزية معا. استخدم رقم النموذج عند نقل الأعداد.</p>':''}
+    ${printMode&&!unlisted?'<p>تطبع الورقة بالعربية والإنجليزية معا. '+pc.tickHint+' استخدم رقم النموذج عند نقل الأعداد.</p>':''}
     ${printMode?pc.keyHTML:''}
    </div>
    <div class="g10-filters" id="filters10"></div>

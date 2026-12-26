@@ -948,6 +948,9 @@ header .mast nav{gap:clamp(9px,1.06vw,19px)}header .mast nav button{font-size:14
 #app header .mast{display:flex;gap:18px;align-items:center;min-height:78px;padding-block:6px}
 #app .mast .brand{font-size:19px;gap:7px}
 #app .mast .brand img{width:43px;height:45px}
+/* The lower portion of the same transparent SVG holds the two lines of type. */
+#app .mast .brand img.brand-name,#paper9 .f9-paper-title img.brand-name{display:block;object-fit:cover;object-position:center bottom;width:min(164px,44vw);height:auto;aspect-ratio:1323/270}
+@media print{#paper9 .f9-paper-title img.brand-name{width:43mm;print-color-adjust:exact}}
 #app #tabs{flex:1;display:grid;grid-template-columns:repeat(9,minmax(0,1fr));height:auto;gap:3px;padding:0;min-width:0;align-self:center}
 #app #tabs button{display:flex;justify-content:center;align-items:center;flex-direction:column;gap:4px;line-height:1.25;font-size:14px;font-weight:500;color:#476356;min-width:0;height:60px;padding:0;border-radius:13px}
 #app #tabs button>.i{display:block;width:21px;height:21px;transition:transform .16s}
@@ -1313,7 +1316,7 @@ button.f3-year:hover,button.move:hover,.portion.s6-over{background:#edf6ee}
 #app main{padding-bottom:36px}
 #gate .access{display:flex;justify-content:center;height:auto;align-self:center;margin:auto;gap:26px}
 #gate .access>.brand{position:static;justify-content:center;align-items:center;gap:14px}
-#gate .access>.brand>h1{font:700 32px/1.5 Heading,Hatta,sans-serif;color:var(--pine)}
+#gate .access>.brand img{display:block;width:min(264px,72vw,36svh);height:auto;max-width:100%}
 #gate #go{margin-top:0}
 #gate #message:empty{display:none}
 #gate #message{text-align:center;padding-top:12px}

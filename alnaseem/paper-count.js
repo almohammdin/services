@@ -3,9 +3,9 @@ import * as U from './count/units.js?v=3.7.0';
 // Page boundaries and line numbers belong to the assignment, even for unused lines.
 export const capacity=14, presetCapacity=12;
 const fields=[
- ['name','الصنف','Plant',19,96],['pot','الوعاء / الوحدة','Container / unit',18,64],['potSize','المقاس','Size',9,24],
+ ['name','الصنف','Plant',19,96],['pot','الوعاء / الوحدة','Container / unit',19,64],['potSize','المقاس','Size',9,24],
  ['diameter','القطر (بوصة)','Dia. (in)',10,10],['height','الطول (سم)','Height (cm)',10,10],
- ['plot','الحوض','Bed',8,34],['qty','الكمية','Qty',11,10],['notes','ملاحظات','Notes',11,58]
+ ['plot','الحوض','Bed',8,34],['qty','الكمية','Qty',11,10],['notes','ملاحظات','Notes',10,58]
 ];
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const digits=s=>String(s).replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)&15)).replace(/[০-৯]/g,c=>String(c.charCodeAt(0)-2534));
@@ -47,12 +47,23 @@ export function vesselLabel(row){
  if(!['M','K'].includes(type))return row.pot||'';
  return [type,size,type==='K'&&/لتر$/u.test(row.pot)?'L':''].filter(Boolean).join(' ');
 }
+const codes=['M','K','P','m²'];
+const circle=code=>'<b class="pc-code" dir="ltr">'+esc(code)+'</b>';
+export const tickHint='ضع علامة ✓ على دائرة الرمز المناسب.';
+export function codeChoices(row={},inline=false){
+ const {type,size}=vessel(row);
+ if(!type)return '<span class="pc-circles" dir="rtl">'+codes.map(circle).join('')+'<i></i></span>';
+ if(!codes.includes(type))return '<bdi dir="auto">'+esc(inline?vesselLabel(row):type)+'</bdi>';
+ const suffix=type==='K'&&/لتر$/u.test(row.pot)?' L':'';
+ const measure=inline&&size?'<bdi dir="ltr">'+esc(size+suffix)+'</bdi>':'';
+ return '<span class="pc-preset" dir="ltr">'+U.icon(type==='m²'?U.areaUnit:row.pot)+circle(type)+measure+'</span>';
+}
 export const keyHTML=`<div class="pc-key" dir="rtl">
  <span><b dir="ltr">M</b><span>مركن<small lang="en">Pot</small></span></span>
  <span><b dir="ltr">K</b><span>كيس<small lang="en">Bag</small></span></span>
- <span><i></i><span>آخر<small lang="en">Other</small></span></span>
  <span><b dir="ltr">P</b><span>كيس إنتاج<small lang="en">Grow bag</small></span><span class="pc-art">${U.icon('P8')}${U.icon('P25')}</span><bdi dir="ltr">P8 / P25</bdi></span>
- <span>${U.icon(U.areaUnit)}<span>إنجيلة · م²<small lang="en">Turf · m²</small></span></span>
+ <span><b dir="ltr">m²</b>${U.icon(U.areaUnit)}<span>إنجيلة · م²<small lang="en">Turf · m²</small></span></span>
+ <span><i></i><span>آخر<small lang="en">Other</small></span></span>
 </div>`;
 export function previewHTML(){
  return '<div class="pc-sample" dir="rtl"><span>#</span>'+fields.map(([,ar,en])=>'<span>'+ar+'<small lang="en">'+en+'</small></span>').join('')+'</div>';
@@ -167,12 +178,11 @@ export function printHTML(form,label){
  const field=(ar,en,v='')=>`<div>${label(ar,en)}<bdi dir="auto">${esc(v)}</bdi></div>`;
  const cell=(r,k)=>{
   let v=r[k]||'';
-  if(k==='pot'||k==='potSize'){
+  if(k==='pot')return codeChoices(r);
+  if(k==='potSize'){
    const {type,size}=vessel(r);
-   if(k==='pot'&&!type)return '<span class="pc-circles" dir="rtl"><b>M</b><b>K</b><b>P</b><b>m²</b><i></i></span>';
-   if(k==='pot'&&(unit(r)||type==='P'))return U.icon(r.pot)+'<bdi dir="ltr">'+(unit(r)?'m²':'P')+'</bdi>';
-   v=k==='pot'?type:size;
-   if(k==='potSize'&&type==='K'&&/لتر$/u.test(r.pot)&&size)v+=' L';
+   v=size;
+   if(type==='K'&&/لتر$/u.test(r.pot)&&size)v+=' L';
   }
   return `<bdi dir="${numeric(k)?'ltr':'auto'}" class="${v.length>27?'pc-long':''}">${esc(v)}</bdi>`+
     (k==='name'&&r.barcode?'<small dir="ltr">'+esc(r.barcode)+'</small>':'')+(k==='qty'&&unit(r)?' m²':'');
@@ -182,12 +192,12 @@ export function printHTML(form,label){
   const {metres,hasArea}=total(form,p);
   const sum=part.some(r=>!unit(r)&&r.qty)?total(form,p).sum:'';
   return `<section class="f9-sheet pc-sheet" dir="rtl">
-   <div class="f9-paper-title"><div><canvas width="180" height="180"></canvas>${label('مشاتل النسيم','Al Naseem Nurseries')}</div>
+   <div class="f9-paper-title"><div><canvas width="180" height="180"></canvas><img class="brand-name" src="/services/alnaseem/brand.svg" alt="مشاتل بساتين النسيم الزراعية · Basaten Alnaseem Nurseries Agricultural"></div>
     <h2>${label('جرد النباتات','Plant inventory')}</h2>
     <div class="f9-page">${label('الصفحة','Page')}<bdi dir="ltr">${p+1} / ${pages}</bdi></div>
    </div>
    <div class="pc-ref"><strong>${label('رقم النموذج','Sheet no.')} <bdi dir="ltr">${esc(code)}</bdi></strong>
-    ${label('ضع دائرة حول الرمز واكتب المقاس. للإنجيلة اكتب المساحة فقط.','Circle the unit and enter the size. For turf, enter area only.')}</div>
+    ${label(tickHint+' اكتب المقاس، وللإنجيلة اكتب المساحة فقط.','Mark the chosen circle with ✓ and enter the size. For turf, enter area only.')}</div>
    <div class="f9-paper-meta">${field('الموقع','Site',form.site)}${field('الحوض أو القسم','Bed or section',form.bed)}${field('تاريخ الجرد','Count date',form.date)}</div>
    ${keyHTML}
    <table><colgroup><col style="width:4%">${fields.map(c=>'<col style="width:'+c[3]+'%">').join('')}</colgroup>
