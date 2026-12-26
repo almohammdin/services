@@ -2290,7 +2290,7 @@ async function template13(){
 async function agreement13(ctx){
  const {d,container,active,token}=ctx;
  try{
-  const [api,repo]=await Promise.all(['agreement.js?v=2-mandate','agreement-store.js?v=1'].map(p=>import(new URL(p,rootURL).href)));
+  const [api,repo]=await Promise.all(['agreement.js?v=3-annual','agreement-store.js?v=1'].map(p=>import(new URL(p,rootURL).href)));
   if(!active())return;
   const doc=agreementDoc13;
   const read=async()=>{
