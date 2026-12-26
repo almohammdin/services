@@ -493,3 +493,39 @@
 }
 
 
+
+/* Contract and separate incentive schedule */
+.ag13 .ag-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}
+.ag13 .ag-flag{display:inline-block;border-radius:20px;font-size:14px;line-height:1.6;background:#fff2d9;color:#744911;padding:5px 13px;font-weight:600}
+.ag13 .ag-flag.done{background:#e2f3e7;color:#135336}
+.ag13 .ag-payout>[data-live=plan]{gap:5px}
+.ag13 .ag-incentives .ag-field .ag-box:has(input:disabled){opacity:.55;background:#edf2ef}
+.ag13 .ag-incentives .ag-field input::placeholder{color:#778a81;font:400 14px Hatta,Tahoma,sans-serif;direction:rtl}
+.ag13 .ag-incentives .ag-check{align-self:center}
+.ag13 .ag-decision{display:grid;gap:6px;padding-block:14px 0;border-top:1px solid var(--b)}
+.ag13 .ag-decision .ag-check{font-weight:600}
+.ag13 .ag-decision p{padding-inline-start:27px}
+.ag13 .ag-decision:has(input:disabled) p{color:#814e15}
+.ag13 .ag-incentives [data-live=delta]:empty{display:none}
+.ag13 .ag-incentives [data-live=delta] .ag-pair{color:var(--pine);padding:8px 14px;background:var(--f);border-radius:10px}
+.ag13 .ag-sheet table th:nth-child(2){width:33%}
+.ag13 .ag-sheet table th:nth-child(3){width:14%}
+.ag13 .ag-sign{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:20px;break-inside:avoid}
+.ag13 .ag-sign span{padding-bottom:32px;border-bottom:1px solid #9db0a4}
+@media(max-width:720px){
+ .ag13 .ag-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .ag13 .ag-tabs button{min-height:38px}
+ .ag13 .ag-incentives .ag-two,.ag13 .ag-incentives .ag-metrics>div{grid-template-columns:minmax(0,1fr)}
+ .ag13 .ag-incentives .ag-metrics{background:#f5f9f5;border-radius:12px;padding:12px}
+ .ag13 .ag-incentives .ag-metrics .ag-box{background:#fff}
+ .ag13 .ag-incentives .ag-metrics .ag-btn{background:#fff;border-radius:50%}
+ .ag13 .ag-sheet table{font-size:12px}
+ .ag13 .ag-sheet :is(th,td){padding:7px 3px}
+ .ag13 .ag-sheet table th:nth-child(3){width:18%}
+ .ag13 .ag-sheet .ag-sign{gap:10px;font-size:13px}
+ .ag13 .ag-sheet{padding:15px}
+}
+@media print{
+ .ag13 .ag-sheet .ag-footnote{break-after:avoid}
+ .ag13 .ag-sheet .ag-sign{margin-top:8mm}
+}
