@@ -5,7 +5,15 @@ export function formatQuoteNumber(number, version, compact = true) {
  return number + (compact ? '-' : ' · النسخة ') + String(version);
 }
 export const isIssued=row=>Boolean(row?.sentAt)||['تم إرسال العرض','مقبول'].includes(row?.status);
-export function fingerprint(row){const {updatedAtIso,...data}=row||{};return JSON.stringify(Object.keys(data).sort().map(k=>[k,data[k]]));}
+// A saved quote may return with a different property order inside each extra.
+// Compare nested map contents consistently without changing the order of rows.
+export function fingerprint(row){
+ const {updatedAtIso,...data}=row||{};
+ return JSON.stringify(data,(_,value)=>{
+  if(!value||typeof value!=='object'||Array.isArray(value))return value;
+  return Object.fromEntries(Object.keys(value).sort().map(key=>[key,value[key]]));
+ });
+}
 export function preserveIssuedContent(previous,current){
  if(!isIssued(previous))return current;
  const next={...current};
