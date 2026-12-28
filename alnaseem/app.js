@@ -195,7 +195,7 @@ const marks={motion11:'ChartNoAxesCombined',forms9:'ClipboardList',files7:'BookO
 const ic=id=>marks[id]?glyph(marks[id]):`<svg class="i" aria-hidden="true"><use href="#${id}"/></svg>`;
 const message=$('#message'), go=$('#go');
 const month='يناير فبراير مارس أبريل مايو يونيو يوليو أغسطس سبتمبر أكتوبر نوفمبر ديسمبر'.split(' ');
-const tabs=['الأداء المالي','أداء المواقع','أرقام من السوق','تحليل سوات','الملخص التنفيذي','أولويات العمل','جرد النباتات','الهيكل والعمالة','الملاحظات','مستندات المشروع','ورشة النسيم','النماذج','حركة المخزون','اتفاق الإدارة والتطوير'];
+const tabs=['الأداء المالي','أداء المواقع','أرقام من السوق','تحليل سوات','الملخص التنفيذي','أولويات العمل','جرد النباتات','الهيكل والعمالة','ملاحظات المراجعة','مستندات المشروع','ورشة النسيم','النماذج','حركة المخزون','اتفاق الإدارة والتطوير'];
 const routeTab=()=>({notes:8,team:7,inventory:6,documents:9,workshop:10,forms:11,movements:12,agreement:13})[new URLSearchParams(location.search).get('section')]||4;
 const marketRoute=()=>/\/market\/(index\.html)?$/.test(location.pathname);
 const rootURL=new URL('.',document.currentScript.src);
@@ -223,7 +223,7 @@ function stripHash(){
  if(location.hash) history.replaceState(history.state,'',location.pathname+location.search);
 }
 stripHash();
-let authClient=null,epoch=0,currentId='',opening=false,controller=null,checking=false,lastCheck=0;
+let accountBar=null,authClient=null,epoch=0,currentId='',opening=false,controller=null,checking=false,lastCheck=0;
 const originalButton=go.innerHTML;
 function agreementGate13(){
  const old=$('#agreementGate13');
@@ -245,6 +245,7 @@ const waiting=busy=>{
  if(busy)go.textContent='جار التحقق من الحساب…';else go.innerHTML=originalButton;
 };
 function lock(reason=''){
+ accountBar?.close();accountBar=null;
  if(isOpen)seedFragment13='';
  endDesk();
  ++epoch;
@@ -283,8 +284,8 @@ async function verify(){
  checking=true;
  try{
   await authClient.check(currentId);
-  if(epoch===current)lastCheck=Date.now();
- }catch(error){if(epoch===current){if(retry11(error)||!navigator.onLine){if(desk){desk.stock11.netError=true;status11(desk)}}else lock(explain(error))}}
+  if(epoch===current){lastCheck=Date.now();accountBar?.connected(true)}
+ }catch(error){if(epoch===current){if(retry11(error)||!navigator.onLine){accountBar?.connected(false);if(desk){desk.stock11.netError=true;status11(desk)}}else lock(explain(error))}}
  finally{if(epoch===current)checking=false}
 }
 for(const event of ['pointerdown','keydown','scroll'])document.addEventListener(event,()=>{
@@ -325,6 +326,7 @@ $('#login').onsubmit=async e=>{
   data=parsed;for(const s of data.stock.sheets)for(const r of s.rows)r.barcode=String(r.barcode??'');startDesk(grant);
   isOpen=true;opening=false;lastAction=lastCheck=Date.now();$('#gate').hidden=true;$('#app').hidden=false;
   render(true);
+  accountBar=installAccount(grant);
  }catch(err){
   if(still())lock(explain(err));
  }finally{if(still()){waiting(false);opening=false}}
@@ -334,7 +336,7 @@ async function prepare(){
   message.textContent='افتح اللوحة في متصفح محدث عبر اتصال آمن.';return;
  }
  try{
-  const adapter=await import(new URL('access.js?v=15-returns',rootURL).href);
+  const adapter=await import(new URL('access.js?v=16-workspace',rootURL).href);
   authClient=await adapter.ready(uid=>{
    if(currentId&&currentId!==uid)lock('انتهت جلسة الدخول.');
   });
@@ -848,7 +850,7 @@ function meetingPdf(logo,makeCanvas=()=>document.createElement('canvas')){
   box(75,y,1090,258,'#f3f7f3');box(1155,y,10,258,i%2?gold:green);
   write(h,1118,y+55,30,green,1000,true);write(a,1118,y+127,26,ink,986);write(b,1118,y+196,25,gray,986);
  });
- write('الفروق ومراجع الخلايا في «الملاحظات».',1150,1570,25,green,1060);
+ write('الفروق ومراجع الخلايا في «المراجعة».',1150,1570,25,green,1060);
  finish();
  canvas.width=canvas.height=1;
  return pdfFile(images,1240,1754);
@@ -1043,7 +1045,7 @@ function render(reset=false){
  if(idx===6)html=badge11()+stockPage();
  if(idx===7)html=teamPage();
  if(idx===8)html=reviewPage();
- if(idx===9||idx===10||idx===11||idx===12||idx===13)html=getDeskPanel7();
+ if(idx>=9&&idx<=13)html=getDeskPanel7();
  detach7();
  $('#main').innerHTML=top+'<div id="actionStatus" class="sub" role="status"></div><div class="layout">'+html+'</div>';
  $('#main').dataset.view=idx;bindSections(idx,v);
@@ -1055,7 +1057,7 @@ function render(reset=false){
  if(idx===6)bindStock();
  if(idx===7)bindTeam();
  if(idx===8)bindAudit();
- if(idx===9||idx===10||idx===11||idx===12||idx===13)bindDesk7(idx);
+ if(idx>=9&&idx<=13)bindDesk7(idx);
  if($('#getPdf'))$('#getPdf').onclick=exportMeeting;
  if(reset){window.scrollTo(0,0);$('#main').focus({preventScroll:true})}
 }
@@ -2032,7 +2034,7 @@ function checkpoints(){
  const p=data.people.totals,s=data.stock.sheets[0],w=data.people.workers;
  const a=auditList(),todo=a.filter(n=>n.lane==='decision').length;
  const item=(attrs,icon,title,brief)=>`<button ${attrs} class="s6-check"><i>${glyph(icon)}</i><span>${title}</span><strong>${brief}</strong>${ic('arr')}</button>`;
- return `<section class="panel s6-ops"><div class="row"><h2>متابعة التشغيل</h2><button class="action" data-audit="all">الملاحظات (${num(a.length)}) ${ic('arr')}</button></div>
+ return `<section class="panel s6-ops"><div class="row"><h2>متابعة التشغيل</h2><button class="action" data-audit="all">المراجعة (${num(a.length)}) ${ic('arr')}</button></div>
  ${item('data-sheet="0"','PackageOpen','رصيد المخزون',s.exactCount?stockSum(s.rows):'غير محدد')}
  ${item('data-s6-pay="nopay"','Wallet','رواتب غير مدخلة',val(p.missing))}
  ${item('data-go="7" data-mode="papers"','ContactRound','سجلات الإقامة',val(w.count))}
@@ -2057,10 +2059,179 @@ function summaryPage(){
  <div>زيادة الفائض <strong>${money(df)}</strong></div></div></details>`:'';
  return summaryMetrics(v)+badge11()+financeStory(v)+'<div class="s6-context">'+drivers+context(v)+'</div><div class="s6-duo">'+breakdown(v)+checkpoints()+'</div>';
 }
+function installAccount(grant) {
+ const area=$('#account'),store=authClient;
+ const events=new AbortController(),opts={signal:events.signal};
+ const alive=()=>!events.signal.aborted && currentId===grant.uid && isOpen;
+ const label=grant.name;
+ area.innerHTML='<div class="who"><bdi></bdi><span role="status" class="connection"></span><time></time></div>'+
+  (desk?'<button type="button" id="feedbackBtn" aria-haspopup="dialog">'+ic('steps')+'<span>ملاحظات التطوير</span></button>':'')+
+  '<button type="button" id="openGuide" aria-label="دليل الاستخدام" title="دليل الاستخدام" aria-haspopup="dialog">'+ic('info')+'<span>الدليل</span></button>';
+ area.querySelector('bdi').textContent=label;
+ const date=area.querySelector('time'),net=area.querySelector('.connection');
+ const format=new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn',{day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Riyadh'});
+ const today=()=>{date.textContent=format.format(new Date())};
+ today();
+ const clock=setInterval(today,60000);
+ const notes=desk?developmentNotes(grant,desk,alive):null;
+ const guide=usageGuide(grant,store,alive,opts);
+ function connected(ok){
+  if(!alive())return;
+  const online=ok&&navigator.onLine;
+  net.dataset.online=String(online);
+  net.textContent=online?'متصل':'غير متصل';
+  if(online)notes?.refresh();
+ }
+ connected(true);
+ window.addEventListener('offline',()=>connected(false),opts);
+ window.addEventListener('online',()=>{
+  net.textContent='جار الاتصال';
+  lastCheck=0;verify();
+ },opts);
+ return {connected,close(){
+  events.abort();clearInterval(clock);guide.remove();notes?.remove();area.replaceChildren();
+ }};
+}
+function usageGuide(grant,store,alive,opts){
+ const trigger=$('#openGuide'),guide=document.createElement('dialog');
+ const steps=[
+  ['ابدأ بالملخص','راجع المبيعات والمصروفات والفائض. اختر المزارع أو منافذ البيع لمقارنة المواقع.',4],
+  ['قارن النتائج','افتح «المالية» واختر الموقع والسنة والفترة. من «المراجعة» يمكنك الرجوع إلى مصدر الرقم.',0],
+  ...(grant.canImport?[
+   ['أرسل رابط الجرد','اختر الموقع من «النماذج» وأنشئ رابطا لمسؤول الموقع. راجع الجرد عند وصوله واعتمده أو أعده للتعديل.',11],
+   ['راجع حركة المخزون','افتح «الحركة» وراجع النوع والكمية. يمكنك الاعتماد أو التعديل أو طلب صور.',12],
+   ['ارجع إلى ملفات المشروع','افتح «الملفات» للمستندات. تجد قرارات الفريق في «الورشة» وبنود التكليف في «الاتفاق». على الجوال افتح «المزيد» لبقية الأقسام.',9],
+   ['اقترح تحسيناتك','افتح «ملاحظات التطوير» واكتب ما تريد تحسينه. تظهر ملاحظتك للفريق باسمك مع القسم والتاريخ.',null]
+  ]:[])
+ ];
+ guide.className='personal-dialog tour';
+ guide.setAttribute('aria-labelledby','stepTitle');
+ guide.innerHTML='<div class="tour-top"><span>دليل الاستخدام</span><button type="button" class="skip">تخطي</button></div>'+
+ '<div class="tour-track"></div><div class="tour-copy" aria-live="polite"><h2 id="stepTitle"></h2><p></p></div>'+
+ '<div class="tour-end"><button type="button" class="next">التالي</button><button type="button" class="prev">السابق</button><small></small></div>';
+ const el=s=>guide.querySelector(s),prev=el('.prev'),next=el('.next');
+ const ring=document.createElement('div');
+ ring.className='tour-ring';ring.hidden=true;
+ document.body.append(ring,guide);
+ let index=0,manual=false;
+ const remember='alnaseem.guide.1.'+grant.uid;
+ function position(){
+  if(!guide.open)return;
+  const id=steps[index][2],target=id===null?$('#feedbackBtn'):$('#tabs [data-tab="'+id+'"]');
+  const r=target?.getBoundingClientRect();
+  ring.hidden=!r||!r.width||r.top<0||r.bottom+guide.offsetHeight+32>innerHeight;
+  guide.style.top=ring.hidden?'':(r.bottom+14)+'px';
+  guide.classList.toggle('anchored',!ring.hidden);
+  if(!ring.hidden) Object.assign(ring.style,{width:r.width+4+'px',height:r.height+4+'px',top:r.top-2+'px',left:r.left-2+'px'});
+ }
+ function step(i){
+  index=i;const [title,copy]=steps[i],last=i===steps.length-1;
+  el('h2').textContent=title;el('p').textContent=copy;
+  el('small').textContent=(i+1)+' من '+steps.length;
+  el('.tour-track').style.setProperty('--done',100*(i+1)/steps.length+'%');
+  prev.hidden=i===0;next.textContent=last?'إنهاء':'التالي';
+  if(!guide.open)guide.showModal();
+  next.focus({preventScroll:true});position();
+ }
+ const close=()=>{ring.hidden=true;guide.close()};
+ next.onclick=()=>index+1===steps.length?close():step(index+1);
+ prev.onclick=()=>step(index-1);
+ el('.skip').onclick=close;
+ guide.onclose=()=>{ring.hidden=true};
+ trigger.onclick=()=>{manual=true;step(0)};
+ window.addEventListener('resize',position,opts);
+ function show(first){
+  if(!alive())return;
+  if(first&&!manual){
+   if(document.querySelector('dialog[open]'))return;
+   step(0);
+  }
+  try{localStorage.setItem(remember,'1')}catch{}
+ }
+ let seen=false;
+ try{seen=localStorage.getItem(remember)==='1'}catch{}
+ if(!seen)store.firstVisit(grant.uid).then(show).catch(()=>show(true));
+ return {remove(){ring.remove();guide.remove()}};
+}
+
+function developmentNotes(grant,workspace,alive){
+ const button=$('#feedbackBtn'),dialog=document.createElement('dialog');
+ dialog.className='personal-dialog feedback';
+ dialog.setAttribute('aria-labelledby','feedbackTitle');
+ dialog.innerHTML='<div class="tour-top"><h2 id="feedbackTitle">ملاحظات التطوير</h2><button type="button" class="done">إغلاق</button></div>'+
+  '<form><label for="suggestion"></label><textarea id="suggestion" required maxlength="1600" placeholder="ما الذي تقترح تحسينه؟"></textarea>'+
+  '<div class="tour-end"><button type="submit" class="next" disabled>إضافة الملاحظة</button><span role="status"></span></div></form>'+
+  '<div class="feed-heading"><h3>ملاحظات الفريق</h3><button type="button" class="refresh">تحديث</button></div><div class="feed"></div>';
+ document.body.append(dialog);
+ const el=q=>dialog.querySelector(q),field=el('textarea'),send=el('[type=submit]'),status=el('[role=status]'),feed=el('.feed');
+ const api=workspace.storage.feedback;
+ const date=new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn',{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit',timeZone:'Asia/Riyadh'});
+ let section=0,entry='',posting=false,sequence=0,refreshTimer;
+ const live=()=>alive()&&workspace.alive;
+ const context=()=>{el('label').textContent=grant.name+' · '+tabs[section]};
+ async function refresh(){
+  if(!dialog.open||!live())return;
+  const ticket=++sequence;
+  if(!feed.childNodes.length)feed.textContent='جار تحميل الملاحظات…';
+  try{
+   if(!navigator.onLine)throw Error('offline');
+   const key=await workspace.key,rows=await api.list();
+   const items=await Promise.all(rows.map(async row=>{
+    const item=document.createElement('article'),head=document.createElement('div'),author=document.createElement('b'),stamp=document.createElement('time'),body=document.createElement('p'),zone=document.createElement('small');
+    author.textContent=row.author;stamp.textContent=date.format(row.at);head.append(author,stamp);
+    try{
+     const note=data7(await open7(key,'feedback',row.id,row.box));
+     zone.textContent=tabs[note.section]||'المنصة';
+     body.textContent=note.text;
+    }catch{body.textContent='تعذر فتح هذه الملاحظة.'}
+    item.append(head,zone,body);return item;
+   }));
+   if(!live()||ticket!==sequence)return;
+   feed.replaceChildren(...items);
+   if(!items.length)feed.textContent='لا توجد ملاحظات تطوير حتى الآن.';
+   el('.refresh').textContent='تحديث';
+  }catch{
+   if(!live()||ticket!==sequence)return;
+   if(!feed.querySelector('article'))feed.textContent='تعذر التحميل. تحقق من الاتصال ثم اضغط تحديث.';
+   el('.refresh').textContent='إعادة المحاولة';
+  }
+ }
+ button.onclick=()=>{
+  if(!field.value.trim())section=state.tab;
+  context();if(!field.value.trim())status.textContent='تظهر لمديري المنصة';
+  dialog.showModal();refresh();
+  refreshTimer=setInterval(()=>{if(!document.hidden&&navigator.onLine)refresh()},60000);
+ };
+ field.oninput=()=>{entry='';send.disabled=!field.value.trim();status.textContent='تظهر لمديري المنصة'};
+ el('form').onsubmit=async event=>{
+  event.preventDefault();
+  const text=field.value.trim();
+  if(posting||!text||!live())return;
+  if(!navigator.onLine){status.textContent='غير متصل. أعد الإرسال عند الاتصال.';return}
+  posting=field.readOnly=send.disabled=true;
+  status.textContent='جار الإضافة…';
+  entry ||= uid7();
+  try{
+   const box=await wrap7(await workspace.key,'feedback',entry,json7({section,text}));
+   if(!live())return;
+   await api.post(entry,box,grant.uid,grant.name);
+   if(!live())return;
+   entry=field.value='';section=state.tab;context();
+   status.textContent='تمت الإضافة';refresh();
+  }catch{if(live())status.textContent='لم تتأكد الإضافة. أعد المحاولة.'}
+  finally{posting=field.readOnly=false;send.disabled=!field.value.trim()}
+ };
+ el('.refresh').onclick=refresh;
+ el('.done').onclick=()=>dialog.close();
+ dialog.onclose=()=>clearInterval(refreshTimer);
+ return {refresh,remove(){clearInterval(refreshTimer);sequence++;dialog.remove()}};
+}
+
 function navMarkup(idx){
- const labels=['المالية','المواقع','السوق','سوات','الملخص','الأولويات','الجرد','العمالة','الملاحظات','الملفات','الورشة','النماذج','الحركة','الاتفاق'];
+ const labels=['المالية','المواقع','السوق','سوات','الملخص','الأولويات','الجرد','العمالة','المراجعة','الملفات','الورشة','النماذج','الحركة','الاتفاق'];
  const icons=['bars','pin','globe','leaf','view','steps','sprout','team','audit','files7','work7','forms9','motion11','steps'];
- return [4,9,11,6,12,0,1,7,8,3,2,5,13,10].map(i=>`<button data-tab="${i}" type="button" aria-label="${tabs[i]}" title="${tabs[i]}" class="${i===idx?'on ':''}${[4,9,11,6,12,0].includes(i)?'s6-core':'s6-extra'}" ${i===idx?'aria-current="page"':''}>${ic(icons[i])}<span>${labels[i]}</span></button>`).join('')+`<button type="button" class="s6-more-nav${[1,7,8,3,2,5,13,10].includes(idx)?' selected':''}" aria-expanded="false">${glyph('SquareStack')}<span>المزيد</span></button>`;
+ const items=desk?[4,9,11,6,12,0,1,7,8,3,2,5,13,10]:[4,0,1,6,7,8,3,2,5];
+ return items.map((i,pos)=>`<button data-tab="${i}" type="button" aria-label="${tabs[i]}" title="${tabs[i]}" class="${i===idx?'on ':''}${pos<6?'s6-core':'s6-extra'}" ${i===idx?'aria-current="page"':''}>${ic(icons[i])}<span>${labels[i]}</span></button>`).join('')+`<button type="button" class="s6-more-nav${items.indexOf(idx)>=6?' selected':''}" aria-expanded="false">${glyph('SquareStack')}<span>المزيد</span></button>`;
 }
 function bindNav(){
  const nav=$('#tabs'),btn=nav.querySelector('.s6-more-nav');
@@ -2212,8 +2383,10 @@ function endDesk(){
 function startDesk(grant){
  endDesk();
  if(!grant.canImport)return;
- const key=deskKey(grant.noteSecret);
- desk={key,alive:true,uid:grant.uid,storage:makeStore7(grant.uid),work:[],files:[],seeds:[],seedError:false};
+ const key=grant.workspaceKey
+  ? crypto.subtle.importKey('raw',raw(grant.workspaceKey),'AES-GCM',false,['encrypt','decrypt'])
+  : deskKey(grant.noteSecret);
+ desk={key,alive:true,uid:grant.uid,workspaceId:grant.workspaceId||grant.uid,storage:makeStore7(grant.uid),work:[],files:[],seeds:[],seedError:false};
  start11(desk);
 }
 const blockId=(id,n)=>id+'_'+n.toString().padStart(3,'0');
@@ -2275,7 +2448,7 @@ async function decision7(d,item){
  return {...fields,id,rev:rev+1};
 }
 function getDeskPanel7(){
- return desk?'<div id="desk7" class="d7"><p role="status">جار الفتح…</p></div>':'<p>هذا القسم خاص بمالك اللوحة.</p>';
+ return desk?'<div id="desk7" class="d7"><p role="status">جار الفتح…</p></div>':'<p>هذا القسم خاص بمديري اللوحة.</p>';
 }
 function bindDesk7(idx){
  if(!desk)return;
@@ -2823,7 +2996,7 @@ async function docs7(ctx){
  $('#docSearch').oninput=e=>{query=e.target.value;renderList()};
  $('#attach7').onclick=()=>addFile7(ctx,()=>{
   category='الكل';query='';$('#docSearch').value='';renderList();
-  $('#note7').hidden=false;$('#note7').textContent='حفظ الملف في حسابك.';
+  $('#note7').hidden=false;$('#note7').textContent='حفظ الملف في مستندات المشروع.';
  });
  renderList();
 }
@@ -3876,7 +4049,7 @@ async function forms9(ctx){
    if(ok.disabled||!active())return;
    model.saving=true;ok.disabled=close.disabled=true;summary();
    try{
-    const hash=await crypto.subtle.digest('SHA-256',json7(['count',d.uid,match11(site),o.date]));
+    const hash=await crypto.subtle.digest('SHA-256',json7(['count',d.workspaceId,match11(site),o.date]));
     const id=prefix11+'c_'+Array.from(new Uint8Array(hash).slice(0,20),n=>n.toString(16).padStart(2,'0')).join('');
     if(!active())return;
     if(x.pending.has(id)||prior?.token!==x.records.get(id)?.token||(p&&approvedPaper(p.id)))throw Error('changed');
@@ -3952,7 +4125,7 @@ async function forms9(ctx){
   };
   const stock=async sub=>{
    const site=[sub.site,sub.bed].map(clean11).filter(Boolean).join(' / ');
-   const hash=await crypto.subtle.digest('SHA-256',json7(['count',d.uid,match11(site),sub.date]));
+   const hash=await crypto.subtle.digest('SHA-256',json7(['count',d.workspaceId,match11(site),sub.date]));
    const id=prefix11+'c_'+Array.from(new Uint8Array(hash).slice(0,20),n=>n.toString(16).padStart(2,'0')).join('');
    available(id);
    const doc=await d.storage.field.readStock(id);
@@ -3990,7 +4163,7 @@ async function forms9(ctx){
    getPhotos:()=>entries11(d,'photo').filter(p=>p.src),
    guidePhotos:()=>entries11(d,'photo').filter(p=>p.liveGuide),
    async setPhoto(name,src){
-    const hash=await crypto.subtle.digest('SHA-256',json7(['photo',d.uid,name]));
+    const hash=await crypto.subtle.digest('SHA-256',json7(['photo',d.workspaceId,name]));
     const id=prefix11+'p_'+Array.from(new Uint8Array(hash).slice(0,20),n=>n.toString(16).padStart(2,'0')).join('');
     available(id);
     const base=x.records.get(id)?.rev||0;

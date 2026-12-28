@@ -10,14 +10,14 @@
 <title>لوحة مشاتل النسيم</title>
 <link rel="icon" type="image/png" href="/services/alnaseem/mark.png?v=2">
 <link rel="preload" href="../assets/hatta/fonts/sans-bold.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=13">
+<link rel="stylesheet" href="style.css?v=14-account">
 <link rel="stylesheet" href="move/desk.css?v=2">
 <link rel="stylesheet" href="move/photos.css?v=2">
 <link rel="stylesheet" href="count-manager.css?v=13">
 <link rel="stylesheet" href="sheet-language.css?v=12">
 <link rel="stylesheet" href="agreement.css?v=6-annex">
 <link rel="stylesheet" href="paper-count.css?v=4">
-<script src="app.js?v=31-review" defer></script>
+<script src="app.js?v=32-workspace" defer></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -44,8 +44,6 @@
  <div class="access">
   <h1 class="brand"><img src="/services/alnaseem/brand.svg" alt="مشاتل بساتين النسيم الزراعية · Basaten Alnaseem Nurseries Agricultural" width="1323" height="1189"></h1>
   <form id="login" autocomplete="off">
-    
-    
     <button id="go" type="submit" disabled aria-describedby="message">
       <svg width="20" height="20" viewBox="0 0 18 18" aria-hidden="true" dir="ltr">
        <path fill="#4285F4" d="M17.64 9.205c0-.638-.057-1.252-.164-1.841H9v3.482h4.844a4.14 4.14 0 0 1-1.796 2.716v2.258h2.909c1.702-1.567 2.683-3.875 2.683-6.615z"/>
@@ -72,8 +70,9 @@
 <div id="app" hidden>
  <header><div class="wrap mast">
    <div class="brand"><img src="/services/alnaseem/mark.png?v=2" alt=""><div><img class="brand-name" src="/services/alnaseem/brand.svg" alt="مشاتل بساتين النسيم الزراعية · Basaten Alnaseem Nurseries Agricultural"></div></div>
+   <div id="account"></div>
    <nav id="tabs" aria-label="أقسام اللوحة"></nav>
-   <button class="quit" id="logout"><svg class="i"><use href="#exit"/></svg> خروج</button>
+   <button class="quit" id="logout" aria-label="خروج" title="خروج"><svg class="i"><use href="#exit"/></svg><span>خروج</span></button>
  </div></header>
  <main class="wrap" id="main" tabindex="-1"></main>
 </div>
