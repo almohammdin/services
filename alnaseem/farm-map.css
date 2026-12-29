@@ -227,3 +227,22 @@
  .fm .fm-preview{top:6px;right:49px;max-width:54%;padding:4px 7px}
 }
 @media print{#farmCountPicker{display:none!important}}
+
+.fm-data>div{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.fm .fm-data [data-do=delete-example]{background:transparent;color:#8b3427;border-color:#d8b8a2;font-size:13px;font-weight:500}
+.fm .fm-data [data-do=delete-example]:hover{background:#fff2ec;border-color:#b3785d}
+.fm .fm-cases{display:grid;grid-template-columns:1fr;max-height:299px;overflow-y:auto;gap:3px;overscroll-behavior:contain}
+.fm .fm-cases button{padding-block:6px;min-height:38px}
+.fm .fm-cases button bdi{display:inline-flex;min-width:24px;align-items:center;justify-content:center;background:#fff;border:1px solid #d2e4db;color:#24503e;border-radius:7px;font-size:13px}
+.fm .fm-cases button small{flex-shrink:0}
+.fm-scenario{border:1px solid #ebd6ac;border-radius:13px;background:#fffbf0;display:grid;gap:6px;padding:11px 13px;color:#604613}
+.fm-scenario p{color:#624f2e;font-size:14px;line-height:1.65}
+.fm-scenario>div{display:flex;gap:6px}
+.fm-scenario span{background:#fff;border:1px solid #efe1c7;flex:1;display:grid;align-content:start;justify-items:center;gap:1px;padding:5px 3px;font-size:12.5px;text-align:center;border-radius:9px}
+.fm-scenario bdi{color:#104833;font-size:17px;font-weight:700}
+.fm .fm-title [hidden],.fm .fm-line [hidden]{display:none!important}
+@media(max-width:520px){
+ .fm.fm-demo .fm-data>div{display:grid;width:100%;grid-template-columns:repeat(2,1fr);gap:5px}
+ .fm.fm-demo .fm-data button{font-size:12.5px;padding:5px}
+ .fm .fm-cases{max-height:235px}
+}

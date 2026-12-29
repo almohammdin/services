@@ -203,7 +203,7 @@ let U;
 function switchPage(id){
  const path=id===2?'market/':'./';
  const to=new URL(path,rootURL);
- to.search=location.search;to.searchParams.delete('section');if(id!==9)to.searchParams.delete('library');if(id>=6)to.searchParams.set('section',({6:'inventory',7:'team',8:'notes',9:'documents',14:'map',11:'forms',12:'movements',13:'agreement'})[id]);
+ to.search=location.search;to.searchParams.delete('section');if(id!==9)to.searchParams.delete('library');if(id!==14)to.searchParams.delete('sample');if(id>=6)to.searchParams.set('section',({6:'inventory',7:'team',8:'notes',9:'documents',14:'map',11:'forms',12:'movements',13:'agreement'})[id]);
  if(location.pathname!==to.pathname)history.pushState({section:id},'',to);
  else history.replaceState({section:id},'',to);
  state.tab=id;render(true);
@@ -2181,7 +2181,7 @@ function usageGuide(grant,store,alive,opts){
  const steps=[
   ['ابدأ بالملخص','راجع المبيعات والمصروفات والفائض. اختر المزارع أو منافذ البيع لمقارنة المواقع.',4],
   ...(grant.canImport?[
-   ['خرائط المزارع','تطابق أرقام الأحواض تقسيم المزرعة الرئيسية. اختر الحوض لعرض نباتاته أو تعديل اسمه مع بقاء رقمه ثابتا. يتحدث الرصيد بعد اعتماد الجرد ومزامنته. المثال منفصل عن السجلات.',14]
+   ['خرائط المزارع','تطابق أرقام الأحواض تقسيم المزرعة الرئيسية. اختر الحوض لعرض نباتاته أو تعديل اسمه مع بقاء رقمه ثابتا. يتحدث الرصيد بعد اعتماد الجرد ومزامنته. من «تجربة بيانات افتراضية» استعرض حالات التشغيل. يمكنك حذف المثال دون تغيير الجرد.',14]
   ]:[]),
   ['قارن النتائج','افتح «المالية» واختر الموقع والسنة والفترة. من «المراجعة» يمكنك الرجوع إلى مصدر الرقم.',0],
   ...(grant.canImport?[
@@ -2693,7 +2693,7 @@ function fileSave7(ctx,bin,name){
 async function farmMap(ctx){
  const {container,d,active,token}=ctx,x=d.stock11;
  const [mod,library,farms]=await Promise.all([
-  import(new URL('farm-map.js?v=3',deskRoot).href),
+  import(new URL('farm-map.js?v=4',deskRoot).href),
   import(new URL('plant-library.js?v=2',deskRoot).href).catch(()=>null),
   farmContext11(d),x.ready
  ]);
@@ -2775,7 +2775,7 @@ async function farmMap(ctx){
 }
 const farmDoc11=()=>prefix11+'b_140cc32e29b948ed880809d46dadf138';
 async function farmContext11(d){
- const mod=await import(new URL('farm-plan.js?v=3',deskRoot).href);
+ const mod=await import(new URL('farm-plan.js?v=4',deskRoot).href);
  const plan=()=>mod.farmPlan(d.stock11.records.get(farmDoc11()));
  const getBeds=site=>mod.bedGuide(plan(),site);
  const match=(site,bed)=>mod.bedMatch(getBeds(site),bed);

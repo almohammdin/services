@@ -13,7 +13,7 @@ export const uses={
 export const usage={'?':['غير مقيم','#dae2de'],full:['مستغل بالكامل','#69ab8b'],part:['متاح جزئيا','#f0c26e'],free:['فارغ','#9ecfea'],check:['يحتاج مراجعة','#e6a395']};
 export const stock={'?':['بانتظار الجرد','#d8e5df'],live:['رصيد مسجل','#6db48e'],zero:['رصيد صفري','#b6cfed'],check:['يحتاج مراجعة','#e7aa99'],archive:['جرد سابق','#d5bde1']};
 export const planning={proposed:['استخدام مقترح','#8fc9c1'],opportunity:['مساحة متاحة بلا خطة','#f5ca71'],existing:['الاستخدام الحالي','#d7e3d9'],'?':['غير محدد','#e1e4e6']};
-Object.assign(stock,{sample:['نباتات افتراضية','#61b58d'],empty:['بدون نباتات','#e6ded0']});
+Object.assign(stock,{sample:['رصيد افتراضي','#61b58d'],reserved:['محجوز للعملاء','#b5a3dc'],review:['فرق جرد','#efa998'],waiting:['بانتظار الاعتماد','#efc36a'],facility:['مرفق','#a3cce1'],empty:['بدون نباتات','#e6ded0']});
 export const layers={use:uses,space:usage,stock,plan:planning};
 export const clean=s=>fold(s).replace(/[\u064B-\u065Fـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي');
 export const english=s=>String(s??'').replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)&15)).trim();
@@ -35,6 +35,7 @@ export function farmPlan(saved){
  if(saved.version===2)return saved;
  const plan=initial(),prior=saved.zones||[];
  plan.rev=saved.rev||0;
+ if(saved.exampleRemoved===true)plan.exampleRemoved=true;
  plan.profile={...plan.profile,...saved.profile,site:saved.profile?.site||mainSite};
  plan.previousLayout={version:1,zones:prior};
  plan.zones=plan.zones.map(z=>{
@@ -130,12 +131,12 @@ export function analyze(plan,groups){
   const sameFarm=linked&&(plan.demo||clean(linked.location)===clean(plan.profile.site));
   const auto=automatic.get(z.id),g=auto||(sameFarm&&!taken.has(z.link)&&linked)||null,rows=g?.rows||[];
   const valid=rows.filter(r=>Number.isFinite(r.qty)&&r.qty>0);
-  const state=z.demo?(rows.length?'sample':'empty'):!g?(z.link?'check':'?'):!isLive(g)?'archive':rows.some(r=>r.unconfirmed)?'check':valid.length?'live':'zero';
+  const state=z.demo?(z.scenario?.tag||(rows.length?'sample':'empty')):!g?(z.link?'check':'?'):!isLive(g)?'archive':rows.some(r=>r.unconfirmed)?'check':valid.length?'live':'zero';
   const use=uses[z.use]?z.use:!z.demo&&state==='live'?'plants':'?',status=usage[z.space]?z.space:'?';
   const space=(status==='free'||use==='open')&&isLive(g)&&(valid.length||state==='check')?'check':status;
   const inventory=rows.map(r=>[r.name,r.spec,r.barcode].join(' ')).join(' ');
-  const stockTerms=clean([z.number?label(z):[label(z),z.code].join(' '),g?.title,inventory].join(' '));
-  const terms=clean([stockTerms,z.content,z.next,uses[use][0]].join(' '));
+  const stockTerms=clean([z.demo?stock[state][0]:'',z.number?label(z):[label(z),z.code].join(' '),g?.title,inventory].join(' '));
+  const terms=clean([stockTerms,z.content,z.next,uses[use][0],z.scenario?.title,z.scenario?.detail,z.demo?stock[state][0]:''].join(' '));
   const planningState=z.next?'proposed':['free','part'].includes(space)?'opportunity':use!=='?'?'existing':'?';
   return {z,g,automatic:!!auto,rows,valid,use,space,plan:planningState,stock:state,terms,stockTerms,total:U.totalLabel(valid.filter(r=>!r.unconfirmed)),last:rows.flatMap(r=>[r.date,r.last]).filter(Boolean).sort().at(-1)};
  });
