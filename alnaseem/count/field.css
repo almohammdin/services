@@ -301,3 +301,75 @@ footer .send:active{background:#e2f4e9}
 .bed-choice[aria-pressed=true]::after{content:'✓';font:700 1rem/1 Arial}
 #rows .plot-line.single-bed{display:flex;justify-content:flex-end}
 #rows .single-bed .row-done{flex:1;max-width:none}
+
+/* Field count. Keep controls within reach and reserve colour for row and save states. */
+:root{--paper:#f4f7f3;--green:#075b44;--soft:#e5f3ea;--ink:#14352d;--sub:#436356;--edge:#d5e2d9}
+main{max-width:720px;padding-block:10px calc(12px + var(--safe))}
+header{padding:3px 2px 4px;color:var(--green)}
+header>div{min-width:0;flex:1 1 auto;gap:2px 10px}
+header small{color:var(--sub)}
+header h1{font-size:1.21rem}
+#connection{font-size:.92rem;line-height:1.5;border-radius:8px;padding:4px 9px}
+.languages{margin-block:0 7px}
+.languages button:before{border-color:var(--edge);inset-block:5px}
+@media(min-width:42.5rem){
+ main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:10px 12px;align-items:center}
+ main>:is(#sheet,#status){grid-column:1/-1;min-width:0}
+ .languages{margin:0;width:100%;justify-self:end}
+}
+#status[aria-busy=true] #symbol{background:var(--soft);color:var(--green)}
+#sheet>.panel,.panel.center,footer{border:1px solid var(--edge);border-radius:14px}
+#sheet>.panel{padding-block:5px 8px}
+#sheet>.panel:has(#fieldDetails[hidden]){padding-block:2px}
+.site{margin:0;gap:7px}
+.location{flex:1;min-width:0}
+#focusBed{font-size:.94rem}
+#fieldFocus{display:flex;gap:4px;align-items:center;padding:5px 2px;min-height:44px;max-width:48%;font-size:.95rem;background:transparent;border:0}
+#fieldFocus svg{flex:none}
+#fieldFocus[aria-expanded=false] svg{transform:rotate(180deg)}
+#fieldDetails{border-top:1px solid var(--edge);margin-top:3px;padding-top:9px}
+#bedPicker{margin-bottom:2px}
+.meta input,#rows input,#search{border:1px solid #8aa69a;border-radius:10px}
+.meta input[aria-invalid=true],#rows input[aria-invalid=true]{border:2px solid var(--red)}
+.meta label{font-size:.97rem}
+#counter{padding-block:8px 7px;gap:6px 8px;background:var(--paper)}
+#counter>div:first-child{gap:0 10px}
+#counter:has(#next:not([hidden]))>div:first-child{flex:1 1 8rem}
+#memory{font-size:.89rem;line-height:1.5}
+#memory[data-state=saved],#memory[data-state=restored]{color:var(--green)}
+#memory[data-state=saved]:before{content:'✓';font-weight:700;margin-inline-end:4px}
+#counter #next{border:1px solid #b5cfc1;padding:5px 9px;max-width:48%;font-size:.96rem}
+#counter progress{height:5px}
+#counter #lastRemoval{display:flex;align-items:center;gap:5px;background:white;border:1px solid var(--edge);border-radius:10px;flex:1 1 100%;padding-inline-start:10px}
+#removedLabel{margin-inline-end:auto;color:var(--sub);font-size:.95rem}
+#counter :is(#undoRow,#dropUndo){border:0;padding:4px 8px;min-height:44px;min-width:44px;max-width:45%}
+#counter #undoRow{text-decoration:underline;text-underline-offset:3px}
+#counter #dropUndo{font-size:1.25rem;color:var(--sub)}
+@media(min-height:620px){
+ #counter{position:sticky;top:env(safe-area-inset-top,0px);z-index:4}
+ #counter:has(.alert){position:relative}
+}
+#hint{font-size:.96rem;margin-bottom:10px}
+#rows{gap:9px}
+#rows article{border:1px solid #e5dabb;border-inline-start:4px solid #cf9110;background:#fffcf4;box-shadow:none;border-radius:13px;scroll-margin-top:6rem}
+#rows article:focus-within:not(.is-compact){border-inline-start-color:#b17a0c}
+#rows article.is-compact{background:#edf8ef;border-color:#c5dfcd;border-inline-start-color:#278151}
+#rows .row-compact{min-height:58px;padding-block:5px}
+#rows .row-compact .number{border-radius:8px}
+#rows .repeat-bed{background:#e1f2e7;border-color:#c5dfcd}
+#rows .row-state{font-size:.95rem}
+#rows .heading{margin-bottom:3px}
+#rows .remove{margin-block:-4px}
+#rows .pot-kinds .other-type,#rows button:not(.row-compact,.row-done),#rows summary{min-height:44px}
+#rows .diameter .diameter-option{min-width:44px}
+#rows .qty input{font-variant-numeric:tabular-nums}
+#add{margin-block:12px;box-shadow:none;min-height:52px;border-radius:12px}
+@media(hover:hover){
+ #fieldFocus:hover,#counter button:hover,.languages button:hover:before,#rows .row-compact:hover{background:var(--soft)}
+}
+@media(prefers-reduced-motion:no-preference){
+ #fieldFocus svg,button{transition:transform .16s ease,background-color .16s ease}
+ progress::-webkit-progress-value{transition:width .16s ease}
+ @keyframes field-wait{to{background-position:-220% 0}}
+ #status[aria-busy=true] #symbol{background:linear-gradient(100deg,var(--soft) 25%,#fff 50%,var(--soft) 75%) 120% 0/200% 100%;animation:field-wait 1.7s ease 3}
+}

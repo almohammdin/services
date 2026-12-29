@@ -1,0 +1,192 @@
+/* Executive summary. The period, its qualifications and the monthly figures have distinct scopes. */
+#app #main[data-view="4"]{--gap:12px}
+#app #main[data-view="4"] .pagehead{
+ display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;
+ padding:11px 18px;min-height:76px;margin-bottom:var(--gap);border-radius:14px;
+}
+#app #main[data-view="4"] .pagehead h1{font-size:24px}
+#app #main[data-view="4"] .pagehead p{line-height:1.5;margin-top:1px;text-shadow:0 1px 4px #062e26}
+.ns-overview-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+#app #main[data-view="4"] .ns-overview-actions :is(#getPdf,#nsPresent){
+ position:static;white-space:nowrap;font-size:14px;min-height:41px;
+ border-radius:10px;box-shadow:none;padding:7px 12px;gap:6px
+}
+#app #main[data-view="4"] .ns-overview-actions .i{width:18px;height:18px}
+#app #main[data-view="4"] #nsPresent{background:#09513ee8;border:1px solid #d5eee6b0;color:white}
+#app #main[data-view="4"] #nsPresent:hover{background:#006647}
+#app #main[data-view="4"] #nsPresent[aria-pressed=true]{background:#fff4d9;color:#684312}
+#app #main[data-view="4"] .s6-metrics{
+ gap:0;border:1px solid var(--line);border-radius:14px;background:#fff;overflow:hidden
+}
+#main[data-view="4"] .s6-stat{
+ border:0;border-radius:0;padding:10px 17px;gap:4px;box-shadow:none;
+ font-variant-numeric:tabular-nums
+}
+#main[data-view="4"] .s6-stat+.s6-stat{border-inline-start:1px solid var(--line)}
+#main[data-view="4"] .s6-stat:focus-visible{outline:3px solid var(--pine);outline-offset:-4px}
+#main[data-view="4"] .s6-stat[aria-pressed=true]{box-shadow:inset 0 -3px 0 var(--tone)}
+#main[data-view="4"] .s6-stat[data-s6=f]{background:#eff8f2;color:var(--pine)}
+#main[data-view="4"] .s6-stat>strong{font-size:clamp(22px,2.25vw,30px);line-height:1.32}
+#main[data-view="4"] .s6-stat .s6-k{font-size:15px;gap:6px}
+#main[data-view="4"] .s6-stat .s6-k i{width:22px;height:23px;background:none;color:var(--tone)}
+#main[data-view="4"] .s6-stat .s6-k i .i{width:18px;height:18px}
+#main[data-view="4"] .s6-tail{gap:3px}
+#main[data-view="4"] .s6-spark{width:35%;height:23px}
+#main[data-view="4"] .s6-context{gap:8px;grid-template-columns:1fr 1.1fr}
+#main[data-view="4"] :is(.s6-info,.s6-impact){border-radius:10px}
+#main[data-view="4"] :is(.s6-info,.s6-impact):only-child{grid-column:1/-1}
+#main[data-view="4"] :is(.s6-info,.s6-impact) summary{
+ min-height:42px;font-size:14px;padding:7px 13px;gap:7px
+}
+#main[data-view="4"] :is(.s6-info,.s6-impact) summary>.i{width:17px;flex:none}
+#main[data-view="4"] .s6-info .dlink{min-height:38px}
+#main[data-view="4"] .s6-impact .s6-causes button{min-height:42px}
+
+/* Keep both queues visible. Descriptive records remain accessible without a second row. */
+#app #main[data-view="4"] .layout>.s6-ops{
+ grid-template-columns:minmax(0,1fr) auto;display:grid;align-items:center;
+ gap:12px;padding:6px 15px;border-radius:13px
+}
+#main[data-view="4"] .ns-check-line{
+ min-width:0;display:grid;grid-template-columns:1fr 1.1fr 1fr;align-items:center;gap:14px
+}
+#app #main[data-view="4"] .s6-ops .row{margin:0;gap:7px;flex-wrap:wrap;align-items:center}
+#app #main[data-view="4"] .s6-ops h2{font-size:16px;line-height:1.4;margin:0}
+#main[data-view="4"] .s6-ops .action{
+ color:var(--pine);font-size:14px;gap:5px;min-height:42px;align-items:center
+}
+#main[data-view="4"] .s6-ops :is(.action,.s6-check)>.i{width:15px;height:15px}
+#main[data-view="4"] .s6-check{
+ gap:7px;border:0;min-width:0;min-height:44px;font-size:14px;
+ padding:4px 7px;border-radius:8px;line-height:1.45
+}
+#main[data-view="4"] .s6-check i{width:23px;height:24px;background:none}
+#main[data-view="4"] .s6-check strong{font-variant-numeric:tabular-nums;font-size:15px}
+#main[data-view="4"] .ns-check-line>.s6-check{
+ border-inline-start:1px solid var(--line);border-radius:0;padding-inline-start:14px
+}
+#main[data-view="4"] .ns-check-line>.s6-check strong{
+ min-width:30px;padding:2px 6px;text-align:center;border-radius:8px;
+ color:#79511c;background:#f9f1df
+}
+#main[data-view="4"] :is(.ns-ops-extra,.ns-count-breakdown)>summary{
+ list-style:none;display:flex;align-items:center;justify-content:space-between;gap:6px;
+ min-height:44px;cursor:pointer;font-size:14px;color:var(--pine);font-weight:500
+}
+#main[data-view="4"] :is(.ns-ops-extra,.ns-count-breakdown)>summary::-webkit-details-marker{display:none}
+#main[data-view="4"] :is(.ns-ops-extra,.ns-count-breakdown)>summary .i{width:16px;height:16px}
+#main[data-view="4"] :is(.ns-ops-extra,.ns-count-breakdown)[open]>summary .i{transform:rotate(180deg)}
+#main[data-view="4"] .ns-ops-extra[open]{grid-column:1/-1;border-top:1px solid var(--line)}
+#main[data-view="4"] .s6-ops:has(.ns-ops-extra[open]) .ns-check-line{grid-column:1/-1}
+#main[data-view="4"] .ns-ops-extra>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#main[data-view="4"] .ns-ops-extra .s6-check{background:#f7faf7}
+
+/* Use the existing chart with room for the selected month, including on narrow screens. */
+#app #main[data-view="4"] .layout>.fs-story{padding:14px;border-radius:14px;gap:16px}
+#app #main[data-view="4"] .fs-top{flex-wrap:wrap;gap:7px}
+#app #main[data-view="4"] .fs-modes{max-width:100%;flex-wrap:wrap}
+#app #main[data-view="4"] .fs-modes button{padding:5px 10px;min-height:36px}
+#app #main[data-view="4"] .fs-graph{height:clamp(196px,15.7vw,236px)}
+#app #main[data-view="4"] .fs-month{background:#f3f8f4;border:0;padding:11px 14px;gap:8px}
+#app #main[data-view="4"] .fs-nav h3{font-size:16px;white-space:normal}
+#app #main[data-view="4"] .fs-total strong{font-size:clamp(24px,2.2vw,32px)}
+#app #main[data-view="4"] .s6-duo>.panel{padding:10px 15px 5px;border-radius:14px}
+#app #main[data-view="4"] .s6-duo>.panel:only-child{grid-column:1/-1}
+#app #main[data-view="4"] .s6-duo .row{margin-bottom:5px}
+#app #main[data-view="4"] .s6-duo .action,
+#app #main[data-view="4"] .s6-duo .mv11-link{min-height:42px}
+#app #main[data-view="4"] .s6-duo h2{font-size:17px}
+#main[data-view="4"] .s6-duo .s6-bar button{min-height:32px}
+#main[data-view="4"] .s6-duo .s6-sector{padding:6px 10px}
+#main[data-view="4"] .s6-duo .s6-sector strong{font-size:19px}
+#main[data-view="4"] .s6-duo .ns-ledger{
+ margin:7px 0 10px;border:0;border-radius:10px;gap:10px;padding:12px
+}
+#main[data-view="4"] .s6-duo .ns-ledger span:first-child{width:100%;display:flex;flex-wrap:wrap;justify-content:space-between}
+#main[data-view="4"] .s6-duo .ns-ledger span{gap:2px}
+#main[data-view="4"] .ns-count-breakdown{border-top:1px solid var(--line)}
+#main[data-view="4"] .ns-count-breakdown .mv11-k{
+ display:grid;gap:6px;grid-template-columns:repeat(2,minmax(0,1fr));margin:0 0 8px
+}
+#main[data-view="4"] .ns-count-breakdown .mv11-k button{
+ display:grid;grid-template-columns:1fr auto;padding:8px;align-items:center
+}
+#main[data-view="4"] .ns-count-breakdown .mv11-k button>span{font-size:14px;gap:5px}
+#main[data-view="4"] .ns-count-breakdown .mv11-k button>bdi{font-size:17px}
+#main[data-view="4"] .ns-count-breakdown .mv11-k button>small{grid-column:1/-1}
+
+@media screen and (max-width:1030px){
+ #app #main[data-view="4"] .s6-ops .row{display:block}
+ #main[data-view="4"] .ns-check-line{grid-template-columns:.7fr 1.2fr 1fr;gap:6px}
+ #main[data-view="4"] .ns-check-line>.s6-check{padding-inline-start:7px}
+ #main[data-view="4"] .s6-stat{padding-inline:11px}
+ #main[data-view="4"] .s6-ops .action{min-height:30px}
+}
+@media screen and (max-width:880px){
+ #main[data-view="4"] .s6-context,#main[data-view="4"] .s6-duo{grid-template-columns:minmax(0,1fr)}
+ #app #main[data-view="4"] .layout>.s6-ops{grid-template-columns:minmax(0,1fr);gap:0;padding:6px 12px 0}
+ #app #main[data-view="4"] .ns-check-line{grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 8px}
+ #app #main[data-view="4"] .ns-check-line .row{display:flex;grid-column:1/-1}
+ #main[data-view="4"] .ns-check-line>.s6-check{border-inline-start:0;padding:4px}
+ #main[data-view="4"] .ns-ops-extra{border-top:1px solid var(--line)}
+ #main[data-view="4"] .ns-ops-extra>div{margin-bottom:8px}
+}
+@media screen and (max-width:720px){
+ #app #main[data-view="4"]{--gap:9px}
+ #app #main[data-view="4"] .pagehead{padding:11px 13px;gap:7px}
+ #app #main[data-view="4"] .pagehead h1{font-size:21px}
+ #app #main[data-view="4"] .pagehead p{font-size:13px;margin-top:3px}
+ #app #main[data-view="4"] .ns-overview-actions :is(#getPdf,#nsPresent){padding:5px 11px;font-size:13px}
+ #main[data-view="4"] .s6-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #main[data-view="4"] .s6-stat:nth-child(3){border-inline-start:0}
+ #main[data-view="4"] .s6-stat:nth-child(n+3){border-block-start:1px solid var(--line)}
+ #main[data-view="4"] .s6-stat{padding:8px 11px;gap:2px}
+ #main[data-view="4"] .s6-stat>strong{font-size:clamp(18px,5.45vw,25px)}
+ #main[data-view="4"] .s6-stat .s6-k{font-size:14px;gap:5px}
+ #main[data-view="4"] .s6-stat .s6-k>.i{display:none}
+ #main[data-view="4"] .s6-spark{height:19px}
+ #main[data-view="4"] .s6-context{gap:5px}
+ #main[data-view="4"] :is(.s6-info,.s6-impact) summary{font-size:13px;padding:7px 9px}
+ #app #main[data-view="4"] .layout>.fs-story{padding:11px;gap:10px}
+ #app #main[data-view="4"] .fs-graph{height:184px}
+ #app #main[data-view="4"] .fs-month{padding:8px 11px}
+ #app #main[data-view="4"] .fs-modes button{font-size:13px}
+ #app #main[data-view="4"] .s6-duo>.panel{padding:8px 11px 4px}
+}
+@media screen and (max-width:530px){
+ #app #main[data-view="4"] .ns-check-line{grid-template-columns:minmax(0,1fr);gap:0}
+ #main[data-view="4"] .ns-check-line>.s6-check{border-block-start:1px solid var(--line);padding:3px 0}
+ #main[data-view="4"] .ns-ops-extra>div{grid-template-columns:minmax(0,1fr);gap:5px}
+ #main[data-view="4"] .s6-stat .s6-k{font-size:13px;gap:3px}
+ #main[data-view="4"] .s6-stat .s6-k i{width:19px}
+ #app #main[data-view="4"] .fs-modes{width:100%;display:grid;grid-template-columns:1.2fr 1fr}
+ #app #main[data-view="4"] .fs-modes button{padding:4px 3px;white-space:normal;line-height:1.5}
+ #app #main[data-view="4"] .fs-total strong{font-size:22px}
+ #main[data-view="4"] .s6-duo .s6-sector{padding:5px 7px}
+ #main[data-view="4"] .s6-duo .s6-sector strong{font-size:16px}
+}
+@media screen and (max-width:380px){
+ #main[data-view="4"] .s6-stat{padding:7px 8px}
+ #main[data-view="4"] .s6-stat .s6-k i{display:none}
+ #main[data-view="4"] .s6-spark{width:28%;height:16px}
+ #main[data-view="4"] .s6-impact .s6-causes button{grid-template-columns:minmax(0,1fr) 25px auto;gap:6px}
+ #main[data-view="4"] .s6-duo .s6-sector>span .i{display:none}
+}
+@media (pointer:coarse),(max-width:720px){
+ #app #main[data-view="4"] .ns-overview-actions :is(#getPdf,#nsPresent),
+ #app #main[data-view="4"] :is(summary,.action,.sync11,.fs-nav button,.fs-modes button,.s6-bar button,.mv11-link,.s6-causes button){min-height:44px}
+ #app #main[data-view="4"] .fs-nav button{width:44px;height:44px;flex:none}
+}
+@media (hover:hover) and (prefers-reduced-motion:no-preference){
+ #main[data-view="4"] .s6-stat{transition:background .16s,box-shadow .16s}
+ #main[data-view="4"] .s6-stat:hover{background:#f3faf5;box-shadow:inset 0 -2px 0 var(--tone)}
+}
+body.ns-meeting #app>header,
+body.ns-meeting #main[data-view="4"] :is(.s6-ops,#stockPulse11,.s6-info .dlink,.s6-sectors .action,.s6-sector>span>.i:last-child){display:none!important}
+body.ns-meeting #main[data-view="4"] .s6-duo{grid-template-columns:minmax(0,1fr)}
+body.ns-meeting #main[data-view="4"] .s6-sectors [data-summary]{cursor:default;opacity:1;color:inherit;filter:none}
+body.ns-meeting #main[data-view="4"] .s6-bar button:first-child{color:#fff}
+body.ns-meeting #main[data-view="4"] .s6-bar button+button{color:#5e4019}
+@media print{
+ #app #main[data-view="4"] .ns-overview-actions{display:none!important}
+}

@@ -1,7 +1,7 @@
 import * as U from './units.js?v=3.7.0';
 import {setupSmart,containerPicker,diameterPicker,sizeIcon,canonical} from './smart.js?v=3.7.0';
 import {plantPicker,plantThumb,plantCaption,initPlants,plantMatches,guideResults,plantBreakdown} from './plants.js?v=3.7.0';
-import {openTask,loadDraft,saveDraft,clearDraft,sendCount,newCount,findReturn} from './transport.js?v=3.8.0';
+import {openTask,loadDraft,saveDraft,clearDraft,sendCount,newCount,findReturn} from './transport.js?v=3.9.0';
 import {workerSvg} from './beds.js?v=1';
 
 const byId=id=>document.getElementById(id);
@@ -11,6 +11,11 @@ const PAGE=35,MAX=1500;
 let task,rows=[],page=0,visible=[],saving=Promise.resolve(),timer,busy=false,version=0,payload;
 const langs=['ar','en','ur','bn','am'];
 const words={
+ hideDetails:['طي التفاصيل','Hide details','تفصیل چھپائیں','বিবরণ লুকান','ዝርዝሩን ደብቅ'],
+ showDetails:['عرض التفاصيل','Show details','تفصیل دکھائیں','বিবরণ দেখুন','ዝርዝሩን አሳይ'],
+ removed:['تم حذف البند {0}','Row {0} removed','قطار {0} ہٹا دی گئی','সারি {0} মুছে ফেলা হয়েছে','ረድፍ {0} ተሰርዟል'],
+ undo:['تراجع','Undo','واپس لائیں','ফিরিয়ে আনুন','መልስ'],
+ dismiss:['إغلاق','Close','بند کریں','বন্ধ করুন','ዝጋ'],
  chooseBed:['اختر الحوض من الخريطة أو القائمة','Pick a bed on the map or list','نقشے یا فہرست سے کیاری منتخب کریں','মানচিত্র বা তালিকা থেকে বেড বেছে নিন','ከካርታው ወይም ከዝርዝሩ መደብ ይምረጡ'],
  bedMap:['خريطة الأحواض','Bed map','کیاریوں کا نقشہ','বেডের মানচিত্র','የመደቦች ካርታ'],
  fixedBed:['الحوض المحدد للجرد','Assigned bed','مقررہ کیاری','নির্ধারিত বেড','የተመደበው መደብ'],
@@ -144,13 +149,25 @@ function selectBed(number){
  if(busy||task.bed||!choices.some(b=>b.number===number)||bed.value===number)return;
  const next=choices.find(b=>b.number===number);
  if(chosenBed()&&rows.some(counted)&&!confirm(t('changeBed',bedText(next))))return;
- bed.value=number;
+ bed.value=number;clearUndo();
  const focused=document.activeElement?.closest?.('[data-bed-number]');
  const parent=focused?.closest('#bedMap,#bedChoices');
  renderBeds();dirty();
  // Repainting a selected polygon must not lose the keyboard's position.
  if(parent)Array.from(parent.querySelectorAll('[data-bed-number]')).find(b=>b.dataset.bedNumber===number)?.focus({preventScroll:true});
 }
+// Folding location details is purely visual. The same controls and draft stay mounted.
+function detailsOpen(open){
+  byId('fieldDetails').hidden=!open;
+  const control=byId('fieldFocus'),label=control.querySelector('span');
+  control.setAttribute('aria-expanded',String(open));
+  label.dataset.t=open?'hideDetails':'showDetails';
+  label.textContent=t(label.dataset.t);
+  const badge=byId('focusBed');
+  badge.textContent=chosenBed()?bedText(chosenBed()):task.bed?'':clean(bed.value);
+  badge.hidden=open||!badge.textContent;
+}
+byId('fieldFocus').onclick=()=>detailsOpen(byId('fieldDetails').hidden);
 function renderBeds(){
  const picker=byId('bedPicker'),map=byId('bedMap'),buttons=byId('bedChoices');
  const offered=(task.farmBeds||[]).filter(b=>!task.bed||b.number===task.bed);
@@ -163,9 +180,10 @@ function renderBeds(){
  byId('bedField').hidden=bed.disabled=mapped||fixed;
  picker.hidden=!mapped;
  byId('place').textContent=[task.site,!mapped&&task.bed].filter(Boolean).join(' · ');
- if(!mapped){map.replaceChildren();buttons.replaceChildren();return}
+ if(!mapped){map.replaceChildren();buttons.replaceChildren();detailsOpen(!byId('fieldDetails').hidden);return}
  if(fixed)bed.value=task.bed;
  else if(!chosenBed())bed.value='';
+ detailsOpen(!byId('fieldDetails').hidden||!chosenBed());
  byId('bedHeading').textContent=t(fixed?'fixedBed':'chooseBed');
  const status=byId('bedChoice');
  status.textContent=chosenBed()?bedText(chosenBed()):'';
@@ -207,6 +225,7 @@ function reviewLabels(){
 }
 function renderMessage(){
   const [heading,body,icon,action]=lastMessage;
+  byId('status').setAttribute('aria-busy',String(heading==='loading'));
   byId('heading').textContent=t(heading);
   byId('explain').textContent=t(body)+(heading==='failed'?'\n'+t('keep'):'');
   byId('symbol').textContent=icon; byId('restart').hidden=action!=='restart'||!!task?.followUp; byId('retry').hidden=action!=='retry';
@@ -249,7 +268,7 @@ function network(){
   byId('connection').textContent=t(navigator.onLine?'local':'offline');
 }
 function draftStatus(key,warning=false){
-  draftKey=key;byId('memory').textContent=t(key);
+  draftKey=key;byId('memory').dataset.state=key;byId('memory').textContent=t(key);
   byId('memory').classList.toggle('alert',warning);
 }
 function showError(){
@@ -257,8 +276,25 @@ function showError(){
   const text=t(key,number(MAX));
   byId('error').textContent=row?t('item',row,text):text;
 }
-// Keep the same four touch targets in place. The active language's slot
-// switches to Arabic so there is always a direct route back to the default.
+// Session-only undo. Never reinsert a deleted entry into a different bed or count.
+let removedRow=null;
+function updateUndo(){
+  const ok=removedRow&&removedRow.bed===bed.value&&rows.length<MAX;
+  byId('lastRemoval').hidden=!ok;
+  byId('removedLabel').textContent=ok?t('removed',removedRow.index+1):'';
+}
+function clearUndo(){removedRow=null;updateUndo()}
+byId('dropUndo').onclick=clearUndo;
+byId('undoRow').onclick=()=>{
+  if(!removedRow||busy||sheet.hidden||removedRow.bed!==bed.value||rows.length>=MAX)return;
+  const {index,row}=removedRow;
+  if(index<task.rows.length||index>rows.length)return;
+  rows.splice(index,0,row);activeRow=index;search.value='';page=Math.floor(index/PAGE);
+  clearUndo();draw();dirty();
+  const item=list.querySelector('[data-row="'+index+'"]');
+  item.tabIndex=-1;item.focus({preventScroll:true});item.scrollIntoView({block:'center'});
+};
+// Keep the four language slots stable, switching the selected one back to Arabic.
 const languageSelect=byId('languages');
 const languageButtons=Array.from(languageSelect.options).slice(1).map(option=>{
   const button=document.createElement('button');
@@ -287,7 +323,7 @@ function language(code){
   for(const e of document.querySelectorAll('[data-t]'))e.textContent=t(e.dataset.t);
   for(const e of document.querySelectorAll('[data-ph]'))e.placeholder=t(e.dataset.ph);
   for(const e of document.querySelectorAll('[data-aria]'))e.setAttribute('aria-label',t(e.dataset.aria));
-  network();renderMessage();showError();
+  network();renderMessage();showError();updateUndo();
   byId('memory').textContent=t(draftKey);
   if(!sheet.hidden){
     renderBeds();
@@ -362,6 +398,7 @@ function summary(){
 function fail(key,input,row){
   lastError=[key,row];byId('error').hidden=false;showError();
   if(input){
+    if(byId('fieldDetails').contains(input))detailsOpen(true);
     input.setAttribute('aria-invalid','true');
     input.focus({preventScroll:true});input.scrollIntoView({block:'center'});
   }
@@ -423,7 +460,10 @@ function card(i){
   head.append(n,status);item.append(head);
   if(!fixed&&rows.length>1)head.append(button('remove',t('remove'),()=>{
     if(Object.values(r).some(Boolean)&&!window.confirm(t('deleteQuestion')))return;
+    removedRow={index:i,row:{...r},bed:bed.value};
     rows.splice(i,1);activeRow=Math.max(0,Math.min(rows.length-1,i));draw();dirty();
+    const undo=byId('undoRow');
+    undo.focus({preventScroll:true});undo.scrollIntoView({block:'nearest'});
   }));
   const fields=node('div','fields'),extra=node('div','row-extra');
   if(fixed){
@@ -618,6 +658,7 @@ list.addEventListener('focusout',()=>setTimeout(()=>{
   if(!pressingRow&&document.hasFocus()&&document.activeElement===document.body)foldOthers(null);
 },150));
 function draw(){
+  updateUndo();
   const query=norm(search.value);
   visible=rows.map((r,i)=>i).filter(i=>{
     const r=rows[i];
@@ -684,7 +725,7 @@ function next(after=-1){
   else sheet.querySelector('[type=submit]').focus();
 }
 function start(draft){
-  returnOffer=null;reviewLabels();
+  returnOffer=null;reviewLabels();clearUndo();detailsOpen(true);
   const restored=!!draft;
   draft??=task.followUp?.data;
   worker.value=draft?.worker||'';bed.value=task.bed||draft?.bed||'';
@@ -760,12 +801,16 @@ async function submit(){
   try{
     await store();
     const result=await sendCount(task,payload);
-    payload=null;modal.close();syncState(result);
+    payload=null;clearUndo();modal.close();syncState(result);
     if(!result.queued)await clearDraft(task).catch(()=>{});
   }catch(e){modal.close();fail(getError(e))}
   finally{busy=false;byId('submit').disabled=byId('cancel').disabled=false;byId('submit').textContent=t('confirm')}
 }
-sheet.oninput=e=>{e.target.removeAttribute('aria-invalid');if([worker,bed,date].includes(e.target))dirty()};
+sheet.oninput=e=>{
+  e.target.removeAttribute('aria-invalid');
+  if(e.target===bed)clearUndo();
+  if([worker,bed,date].includes(e.target))dirty();
+};
 sheet.onsubmit=review;
 search.oninput=()=>{page=0;draw()};
 search.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();search.blur()}};
@@ -796,7 +841,7 @@ function applyChanges(){
   if(!task||busy||task.pending||reloading||document.hidden||document.querySelector('dialog[open]'))return;
   if(pressingRow||document.activeElement?.matches('input,textarea,select,[contenteditable=true]'))return;
   if(guideWaiting&&!sheet.hidden){guideWaiting=false;renderBeds();draw();network()}
-  if(!updateWaiting||!navigator.onLine||timer||draftKey==='saving'||draftKey==='saveFailed')return;
+  if(!updateWaiting||removedRow||!navigator.onLine||timer||draftKey==='saving'||draftKey==='saveFailed')return;
   // Reload only while idle. All edits must already be durable in IndexedDB.
   if(!sheet.hidden&&version&&draftKey!=='saved'&&draftKey!=='restored')return;
   if(!sheet.hidden&&(locale!==0||page||search.value||list.querySelector('details[open],[aria-expanded=true]')))return;

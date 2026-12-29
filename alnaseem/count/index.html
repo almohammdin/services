@@ -9,16 +9,16 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; worker-src 'self'; connect-src 'self' https://firestore.googleapis.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>جرد النباتات | مشاتل النسيم</title>
 <link rel="icon" href="../mark.png">
-<link rel="stylesheet" href="./field.css?v=3.8.0">
-<link rel="stylesheet" href="./plants.css?v=3.8.0">
-<script src="./field.js?v=3.8.0" type="module"></script>
+<link rel="stylesheet" href="./field.css?v=3.9.0">
+<link rel="stylesheet" href="./plants.css?v=3.9.0">
+<script src="./field.js?v=3.9.0" type="module"></script>
 </head>
 <body>
 <main>
   <header>
     <img src="../mark.png" width="46" height="46" alt="">
     <div><small data-t="brand">مشاتل النسيم</small><h1 data-t="title">جرد النباتات</h1></div>
-    <span id="connection" hidden></span>
+    <span id="connection" role="status" hidden></span>
   </header>
   <div class="languages" role="group" dir="rtl" data-aria="language" aria-label="اللغة">
     <select id="languages" hidden data-aria="language" aria-label="اللغة">
@@ -29,7 +29,7 @@
       <option value="am" lang="am" data-flag="🇪🇹">አማርኛ</option>
     </select>
   </div>
-  <section id="status" class="panel center" role="status">
+  <section aria-busy="true" id="status" class="panel center" role="status">
     <div id="symbol" aria-hidden="true">…</div>
     <h2 id="heading">جار فتح الجرد</h2><p id="explain"></p>
     <button type="button" id="openReturn" class="primary" data-t="openReturn" hidden>مراجعة الطلب</button>
@@ -45,8 +45,13 @@
     <section class="panel">
       <div class="site">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></svg>
-        <h2 dir="auto" id="place"></h2>
+        <div class="location"><h2 dir="auto" id="place"></h2><small id="focusBed" hidden></small></div>
+        <button type="button" id="fieldFocus" aria-expanded="true" aria-controls="fieldDetails">
+          <span data-t="hideDetails">طي التفاصيل</span>
+          <svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="m4 13 6-6 6 6"/></svg>
+        </button>
       </div>
+      <div id="fieldDetails">
       <div class="meta">
         <label><span data-t="worker">اسمك</span><input id="worker" name="worker" maxlength="42" required dir="auto" data-ph="yourName" placeholder="اكتب اسمك" enterkeyhint="next"></label>
         <label><span data-t="date">تاريخ الجرد</span><input id="date" name="date" type="date" required dir="ltr"></label>
@@ -57,10 +62,16 @@
         <div id="bedMap" dir="ltr"></div>
         <div id="bedChoices" role="group" aria-labelledby="bedHeading"></div>
       </section>
+      </div>
     </section>
     <div class="counter" id="counter">
       <div><b id="progress"></b><small id="memory" role="status"></small></div>
       <button type="button" id="next" hidden><span data-t="unfilled">العدد التالي</span> <span aria-hidden="true">↓</span></button>
+      <div id="lastRemoval" hidden>
+        <bdi id="removedLabel" role="status"></bdi>
+        <button type="button" id="undoRow" data-t="undo">تراجع</button>
+        <button type="button" id="dropUndo" data-aria="dismiss" aria-label="إغلاق">×</button>
+      </div>
       <progress id="gauge" value="0" max="1" data-aria="progress" aria-label="تقدم الجرد"></progress>
     </div>
     <p class="hint" id="hint" data-t="hint">اكتب 0 إذا لم تجد الصنف، واترك العدد فارغا حتى تعده.</p>

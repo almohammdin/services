@@ -1,0 +1,101 @@
+/* Tables in reports, source inventories and staff views. Printing uses the source layout. */
+@media screen {
+ #main .nt-tools,#main .nt-plant,#main .nt-top{display:flex;align-items:center;gap:7px}
+ #main .nt-tools{flex-wrap:wrap;gap:5px 8px;margin-block:9px 6px}
+ #main .nt-tools button,#main .nt-density,#main .nt-top button{
+  display:inline-flex;justify-content:center;align-items:center;gap:7px;
+  border-radius:8px;padding:4px 10px;min-height:33px;font-size:14px;font-weight:500;
+  line-height:1.5;background:#f0f5f1;color:var(--pine)
+ }
+ #main .nt-tools button:hover,#main .nt-density:hover,#main .nt-top button:hover{background:#dcefe4}
+ #main .nt-tools .nt-primary{color:white;background:var(--pine)}
+ #main .nt-tools .nt-primary:hover{background:#076143}
+ #main .nt-density{margin-inline-start:auto;background:transparent;color:#416053}
+ #main .nt-density::before{content:"";width:15px;height:14px;border-block:1.7px solid currentColor;background:linear-gradient(currentColor,currentColor) center/100% 1.7px no-repeat}
+ #main .nt-density[aria-pressed=true]::before{height:10px}
+ #main .nt-total{color:var(--pine);font-size:14px}
+ #main .nt-total:empty{display:none}
+ #main .nt-pick{display:inline-grid;place-items:center;min-width:32px;min-height:32px;cursor:pointer}
+ #main .nt-pick input{width:18px;height:18px;accent-color:var(--pine);margin:0;cursor:pointer}
+ #main .nt-name{display:flex;align-items:center;justify-content:space-between;gap:9px;flex:1;min-width:0;min-height:32px;text-align:start;font-weight:600;line-height:1.45;overflow-wrap:anywhere}
+ #main .nt-name::after{content:"";width:7px;height:7px;margin-inline-end:3px;flex:none;border-inline-end:1.7px solid currentColor;border-block-end:1.7px solid currentColor;transform:rotate(45deg)}
+ #main .nt-name:hover{color:var(--green);text-decoration:underline;text-underline-offset:3px}
+ #main .nt-tools+.nt-scroll{margin-top:2px}
+ #main .nt-scroll{min-width:0;max-width:100%}
+ #main .nt-scroll table{font-variant-numeric:tabular-nums}
+ #main .nt-scroll tbody tr{--nt-row:white}
+ #main .nt-scroll tbody tr:nth-child(even){--nt-row:#f6f9f7}
+ #main .nt-scroll tbody tr:is(:hover,:focus-within){--nt-row:#edf6f0}
+ #main .nt-scroll tbody tr:is(.nt-selected,.ph-chosen){--nt-row:#daf0e3}
+ #main .nt-scroll tbody tr.nt-skip{display:none}
+ #main .nt-scroll tbody tr>*{background:var(--nt-row)}
+ #main .nt-scroll tbody tr>:first-child{color:var(--pine)}
+ #main .nt-scroll thead th{font-weight:600;background:#eaf2ed;color:#324f42}
+ #main .nt-scroll :is(.soft,.xref){color:#556b60}
+ #main .nt-scroll button:focus-visible{outline-offset:0}
+ #main .nt-scroll button,#main .nt-scroll .breakdown summary{scroll-margin-block:52px}
+ #main .nt-scroll .bar7 bdi{white-space:normal;overflow-wrap:anywhere}
+ #main.nt-dense .nd-item>.nd-grid{padding-block:4px}
+ #main:not(.nt-dense) .nd-item>.nd-grid{padding-block:10px}
+ #main .nt-dialog{color:var(--ink);font:inherit;max-width:94vw;width:fit-content;max-height:88dvh;background:white;padding:0;border:none;border-radius:16px;box-shadow:0 20px 65px #00271936}
+ #main .nt-dialog[open]{display:flex;flex-direction:column;min-width:min(450px,94vw)}
+ #main .nt-dialog::backdrop{background:#0d2a215f}
+ #main .nt-top{justify-content:space-between;padding:10px 14px;color:var(--pine)}
+ #main .nt-pane{overflow:auto;overscroll-behavior:contain;min-height:0}
+ #main .nt-compare{width:100%;border-spacing:0;font-size:15px;line-height:1.5}
+ #main .nt-compare :is(th,td){text-align:start;padding:10px 14px;border-block-end:1px solid var(--line);background:white}
+ #main .nt-compare tbody tr:nth-child(even)>*{background:#f6f9f7}
+ #main .nt-compare th{position:sticky;color:var(--pine)}
+ #main .nt-compare tr>:first-child{inset-inline-start:0;width:120px;min-width:96px;font-size:14px}
+ #main .nt-compare thead th{top:0;z-index:1;background:#eaf2ed}
+ #main .nt-compare thead th:first-child{z-index:2}
+ #main .nt-compare bdi{display:block;min-width:135px;max-width:360px;white-space:pre-line;overflow-wrap:anywhere}
+ .ns-meeting #main :is(.nt-tools,.nt-density,.nt-pick,.nt-dialog){display:none!important}
+}
+@media screen and (min-width:761px) {
+ #main .nt-scroll{overflow:auto;max-height:clamp(275px,60dvh,680px);border-radius:10px;scrollbar-width:thin;scrollbar-color:#9ebbac #f3f6f4}
+ .ns-focus #main .nt-scroll{max-height:calc(100dvh - 105px)}
+ #main .nt-scroll table{border-collapse:separate;border-spacing:0}
+ #main .nt-scroll :is(td,th){padding:10px 12px;line-height:1.5}
+ #main.nt-dense .nt-scroll :is(td,th){padding:6px 9px;height:38px}
+ #main .nt-scroll tr>th:first-child{position:sticky;inset-inline-start:0;z-index:1;box-shadow:-1px 0 var(--line)}
+ #main .nt-scroll thead th{position:sticky;top:0;z-index:2}
+ #main .nt-scroll thead th:first-child{z-index:3}
+ #main .nt-scroll tbody th:first-child{min-width:110px;max-width:240px;overflow-wrap:anywhere}
+ #main #stockGrid .nt-scroll th:first-child{min-width:170px}
+ #main #stockGrid .nt-scroll :is(th,td):not(:first-child){min-width:88px}
+ #main #stockGrid .nt-scroll .action{min-width:116px}
+ #main #stockGrid .nt-scroll td{max-width:210px;overflow-wrap:anywhere}
+ #main.nt-dense #stockGrid .bar7{min-height:30px;padding-block:3px}
+ #main #stockGrid .bar7{max-width:160px}
+}
+@media screen and (max-width:760px) {
+ #main .nt-scroll .dt,#main .nt-scroll .dt tbody{grid-template-columns:minmax(0,1fr)}
+ #main .nt-scroll :is(.dt,.report) tr{min-width:0}
+ #main .nt-scroll .dt tbody th:first-child{background:#eaf4ed}
+ #main .nt-scroll .dt tr.nt-selected th:first-child{background:#ccebd9}
+ #main .nt-scroll .dt :is(td,th){overflow-wrap:anywhere}
+ #main .nt-scroll .dt :is(.dchip,bdi),#main #stockGrid .bar7{white-space:normal;max-width:100%;overflow-wrap:anywhere}
+ #main .nt-scroll .dt bdi{min-width:0}
+ #main #stockGrid .bar7 bdi{white-space:normal;max-width:100%;min-width:0}
+ #main.nt-dense .nt-scroll .dt :is(th,td){padding:5px 8px}
+ #main.nt-dense .nt-scroll .dt tbody{gap:7px}
+ #main .nt-tools button,#main .nt-density{padding-inline:8px;font-size:13px}
+ #main .nt-compare :is(th,td){padding:8px 10px}
+}
+@media screen and (max-width:700px) {
+ #main .nt-scroll .report,#main .nt-scroll .report :is(tbody,tfoot){grid-template-columns:minmax(0,1fr)}
+ #main.nt-dense .nt-scroll .report :is(th,td){padding:5px 8px}
+ #main .nt-scroll .report tbody th:first-child{background:#eaf4ed}
+ #main .nt-scroll .report :is(bdi,.pill){white-space:normal;overflow-wrap:anywhere;max-width:100%}
+}
+@media screen and (pointer:coarse),screen and (max-width:760px) {
+ #main :is(.nt-tools button,.nt-density,.nt-name,.nt-pick,.nt-top button,.nt-scroll button,.pager button),#main.nt-dense #stockGrid .bar7,#main #stockGrid .bar7{min-height:44px}
+ #main .nt-pick{min-width:44px}
+ #main .nt-scroll .breakdown summary{min-height:44px}
+ #main .nd-actions button,#main .nd-links button{min-height:44px}
+}
+@media print {
+ .nt-tools,.nt-density,.nt-dialog,.nt-pick{display:none!important}
+ .nt-name{font:inherit;text-align:start}
+}

@@ -196,22 +196,67 @@ const ic=id=>marks[id]?glyph(marks[id]):`<svg class="i" aria-hidden="true"><use 
 const message=$('#message'), go=$('#go');
 const month='يناير فبراير مارس أبريل مايو يونيو يوليو أغسطس سبتمبر أكتوبر نوفمبر ديسمبر'.split(' ');
 const tabs=['الأداء المالي','أداء المواقع','أرقام من السوق','تحليل سوات','الملخص التنفيذي','أولويات العمل','جرد النباتات','الهيكل والعمالة','ملاحظات المراجعة','المستندات والصور','ملاحظة سابقة','النماذج','حركة المخزون','اتفاق الإدارة والتطوير','خرائط المزارع'];
-const routeTab=()=>({sites:1,notes:8,team:7,inventory:6,documents:9,workshop:8,map:14,forms:11,movements:12,agreement:13})[new URLSearchParams(location.search).get('section')]||4;
+const sectionNames={0:'finance',1:'sites',3:'swot',5:'priorities',6:'inventory',7:'team',8:'notes',9:'documents',11:'forms',12:'movements',13:'agreement',14:'map'};
+function routeTab(){
+ const part=new URLSearchParams(location.search).get('section');
+ if(part==='workshop')return 8;
+ const match=Object.keys(sectionNames).find(i=>sectionNames[i]===part);
+ return match==null?4:Number(match);
+}
 const marketRoute=()=>/\/market\/(index\.html)?$/.test(location.pathname);
 const rootURL=new URL('.',document.currentScript.src);
 let U;
-function switchPage(id){
- const path=id===2?'market/':'./';
- const to=new URL(path,rootURL);
- to.search=location.search;to.searchParams.delete('section');if(id!==9)to.searchParams.delete('library');if(id!==14)to.searchParams.delete('sample');if(id===1||id>=6)to.searchParams.set('section',({1:'sites',6:'inventory',7:'team',8:'notes',9:'documents',14:'map',11:'forms',12:'movements',13:'agreement'})[id]);
- if(location.pathname!==to.pathname)history.pushState({section:id},'',to);
- else history.replaceState({section:id},'',to);
+// Only a route identifier goes in history. Private filters stay in this session's memory.
+let workspace=null, visit=0,seq=0;
+const visits=new Map();
+function rememberView(){
+ if(!isOpen)return;
+ const tab=Number($('#main').dataset.view);
+ const grid=$('#stockGrid');
+ const doc=$('#docSearch');
+ const snapshot={tab,top:scrollY,scope:{...state,tab},focusSheet,sheetQuery,sheetKind,stockSite,stockField,stockFilter,stockMeasure,
+  page:Number(grid?.dataset.page)||0,personView,siteIndex,workerQuery,payState,reviewGroup,reviewQuery,lane:$('.av-story')?.dataset.lane,
+  expanded:all('#main details[open][id]').map(el=>el.id),doc:doc&&{query:doc.value,sort:$('#ndSort')?.value,type:$('#ndType')?.value,archive:$('[data-nd-view="archive"]')?.getAttribute('aria-pressed')==='true',cat:$('#cats7 [aria-pressed="true"]')?.dataset.ndCat}};
+ visits.set(visit,snapshot);
+ if(visits.size>40)visits.delete(visits.keys().next().value);
+}
+function restoreView(v){
+ if(v.tab===6||v.tab<=1)Object.assign(state,v.scope);
+ if(v.tab===6)({focusSheet,sheetQuery,sheetKind,stockSite,stockField,stockFilter,stockMeasure}=v);
+ if(v.tab===7)({personView,siteIndex,workerQuery,payState}=v);
+ if(v.tab===8)({reviewGroup,reviewQuery}=v);
+ if(v.tab===9&&desk)desk.documentView=v.doc?{...v.doc,top:v.top}:null;
+}
+function restorePosition(v){
+ if(v.tab===6&&v.page)stockGrid(v.page);
+ if(v.tab===8&&v.lane&&$('.av-story')){$('.av-story').dataset.lane=v.lane;reviewRows()}
+ for(const id of v.expanded){const el=document.getElementById(id);if(el?.tagName==='DETAILS'&&$('#main').contains(el))el.open=true}
+ const now=visit;
+ requestAnimationFrame(()=>{if(isOpen&&now===visit)window.scrollTo({top:v.top,behavior:'instant'})});
+}
+function switchPage(id,prepare){
+ if(!isOpen)return;
+ const to=new URL(id===2?'market/':'./',rootURL);
+ to.search=location.search;to.searchParams.delete('section');if(id!==9)to.searchParams.delete('library');if(id!==14)to.searchParams.delete('sample');
+ if(sectionNames[id])to.searchParams.set('section',sectionNames[id]);
+ if(id!==state.tab||location.pathname!==to.pathname||prepare){
+  rememberView();visit=++seq;
+  history.pushState({section:id,visit},'',to);
+ }else history.replaceState({section:id,visit},'',to);
+ prepare?.();
  state.tab=id;render(true);
 }
+if('scrollRestoration' in history)history.scrollRestoration='manual';
 window.addEventListener('popstate',e=>{
+ if(isOpen)rememberView();
  const i=e.state?.section;
+ visit=e.state?.visit||0;
  state.tab=marketRoute()?2:[0,1,3,4,5,6,7,8,9,11,12,13,14].includes(i)?i:routeTab();
- if(isOpen)render(true);else agreementGate13();
+ if(!isOpen){agreementGate13();return}
+ const v=visits.get(visit),restore=v&&v.tab===state.tab;
+ if(restore)restoreView(v);
+ render(true);
+ if(restore)restorePosition(v);
 });
 const state={tab:marketRoute()?2:routeTab(),scope:'all',yr:2026,range:'auto',chart:'flow',rank:'s'};
 const palette=['#02784b','#cd9d58','#51aa80','#498293','#a2b962','#7d6545','#b4cbbf'];
@@ -270,7 +315,9 @@ const waiting=busy=>{
  else go.innerHTML=originalButton;
 };
 function lock(reason='',signOut=true){
+ document.body.classList.remove('ns-meeting');
  if(signOut){reconnecting=false;forgetAction()}
+ workspace?.close();workspace=null;visits.clear();visit=0;
  accountBar?.close();accountBar=null;
  if(isOpen)pinSuggestion='';
  if(isOpen)seedFragment13='';
@@ -378,6 +425,9 @@ async function openDashboard(){
   isOpen=true;opening=false;lastCheck=Date.now();$('#gate').hidden=true;$('#app').hidden=false;
   render(true);
   accountBar=installAccount(grant);
+  visit=++seq;history.replaceState({section:state.tab,visit},'',location.href);
+  workspace=installWorkspace(grant);
+  if(desk)status11(desk);
  }catch(err){
   if(!still())return;
   if(authClient.hasSession()&&!expired(lastAction)&&(retry11(err)||(!navigator.onLine&&!err?.code))){
@@ -608,13 +658,24 @@ async function storeSettings(rows,chosen){
 async function saveNotes(){
  const rows=all('.sw-input').map(t=>t.value.trim());
  if(rows.length!==4)return;
+ const before=notes;
  const done=await storeSettings(rows,levels);
+ if(done)offerUndo(before,levels);
  if(!isOpen)return;
  if(done){
   if(!editDraft||editDraft.every((value,i)=>value.trim()===rows[i]))editDraft=null;
   all('.sw-extra').forEach((el,i)=>{el.hidden=!notes[i];el.textContent=notes[i]});
  }
  if($('#swStatus'))$('#swStatus').textContent=done?'حفظت على هذا الجهاز.':noteStatus;
+}
+function offerUndo(previous,priorities){
+ const expected=noteVersion;
+ workspace?.saved(async()=>{
+  if(!isOpen||noteVersion!==expected||writing||editDraft)return false;
+  if(!await storeSettings(previous,priorities))return false;
+  if(state.tab===3||state.tab===5)render();
+  return true;
+ });
 }
 function priorityList(){
  return Object.entries(levels).map(([id,rank])=>{
@@ -668,7 +729,9 @@ function swEvents(){
  all('[data-priority]').forEach(el=>el.onchange=async()=>{
   const id=el.dataset.priority,next={...levels};
   if(+el.value)next[id]=+el.value;else delete next[id];
+  const before=levels;
   const ok=await storeSettings(notes,next);
+  if(ok)offerUndo(notes,before);
   if(!isOpen)return;
   el.value=String(levels[id]||0);el.className='level lv-'+el.value;
   if($('#levelStatus'))$('#levelStatus').textContent=ok?'حفظت الأولوية في هذا المتصفح.':noteStatus;
@@ -813,7 +876,7 @@ function pdfFile(images,width,height){
  put('trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+cross+'\n%%EOF\n');
  return new Blob(parts,{type:'application/pdf'});
 }
-function meetingPdf(logo,makeCanvas=()=>document.createElement('canvas')){
+function meetingPdf(logo,makeCanvas=()=>document.createElement('canvas'),summaryOnly=false){
  const v=latest(), sw=data.swot, green='#075039', ink='#16382b', mint='#e9f4ed', gold='#ae874c', gray='#577167', red='#a33532', images=[];
  const canvas=makeCanvas();canvas.width=1240;canvas.height=1754;
  const ctx=canvas.getContext('2d',{alpha:false});
@@ -829,20 +892,20 @@ function meetingPdf(logo,makeCanvas=()=>document.createElement('canvas')){
   box(0,0,1240,1754,'#fff');box(0,0,1240,15,green);box(0,0,280,15,gold);
   if(logo)ctx.drawImage(logo,1075,53,92,94);
   write('مشاتل النسيم',logo?1050:1165,99,34,green,600,true);
-  write('تقرير الاجتماع',75,99,26,gray,400,false,false,'left');
+  write(summaryOnly?'الملخص المالي':'تقرير الاجتماع',75,99,26,gray,400,false,false,'left');
   box(75,177,1090,2,'#d6e4db');
   write(title,1165,248,50,green,1070,true);
   write(caption,1165,325,28,gray);
   box(75,1625,1090,2,'#d6e4db');
 
-  write('0'+page+' / 04',75,1680,23,green,170,true,true,'left');
+  write('0'+page+(summaryOnly?' / 01':' / 04'),75,1680,23,green,170,true,true,'left');
  }
  function finish(){images.push(raw(canvas.toDataURL('image/jpeg',.94).split(',')[1]))}
  begin(1,'الملخص التنفيذي',v.title+' مقارنة بالفترة نفسها من '+(v.y-1)+'   ·   بالريال السعودي');
  box(75,385,1090,100,green);
  write('مزارع بالتقرير   '+group('farm').length,1125,434,32,'#fff',240,true);
  write('منافذ البيع   '+group('shop').length,870,434,29,'#fff',250,true);
- write('كمية ورقة الجرد غير محددة',565,434,27,'#fff',455,true);
+ write(summaryOnly?'النتائج المالية أولية':'كمية ورقة الجرد غير محددة',565,434,27,'#fff',455,true);
  [['s','المبيعات'],['e','المصروفات'],['f','الفائض المسجل'],['r','هامش الفائض']].forEach(([key,label],i)=>{
   const x=903-i*276,r=key==='r',diffVal=r?diff(v.c.r,v.p.r):change(v.c[key],v.p[key]);
   box(x,507,262,196,i===0?mint:'#f3f6f3');
@@ -868,6 +931,10 @@ function meetingPdf(logo,makeCanvas=()=>document.createElement('canvas')){
  write('الفائض أولي قبل تسويات المخزون والإهلاك واستبعاد التوريد الداخلي.',1131,1507,25,gray,1040);
  if(v.c.blank)write(data.missing,1131,1560,24,gray,1040);
  finish();
+ if(summaryOnly){
+  canvas.width=canvas.height=1;
+  return pdfFile(images,1240,1754);
+ }
  begin(2,'تحليل سوات',priorityList().length?'أولويات الفريق للبنود المصنفة':'نقاط القوة والضعف والفرص والتهديدات');
  sw.groups.forEach((g,i)=>{
   const x=i%2?75:635,y=i<2?390:1073,h=i<2?647:510;
@@ -919,19 +986,20 @@ function meetingPdf(logo,makeCanvas=()=>document.createElement('canvas')){
  return pdfFile(images,1240,1754);
 }
 async function exportMeeting(){
- const button=$('#getPdf'),status=$('#actionStatus');
+ const button=$('#getPdf'),status=$('#actionStatus'),summaryOnly=document.body.classList.contains('ns-meeting');
  button.disabled=true;status.textContent='جار إعداد التقرير…';
  try{
   const logo=$('#app .brand img');
   if(document.fonts)await document.fonts.ready;
   if(logo?.decode)await logo.decode().catch(()=>{});
   if(!isOpen||!button.isConnected)return;
-  const file=meetingPdf(logo?.naturalWidth?logo:null);
+  if(summaryOnly!==document.body.classList.contains('ns-meeting'))return;
+  const file=meetingPdf(logo?.naturalWidth?logo:null,undefined,summaryOnly);
   const url=URL.createObjectURL(file),a=document.createElement('a');
-  a.href=url;a.download='تقرير-اجتماع-مشاتل-النسيم.pdf';
+  a.href=url;a.download=summaryOnly?'الملخص-المالي-لمشاتل-النسيم.pdf':'تقرير-اجتماع-مشاتل-النسيم.pdf';
   document.body.append(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),60000);
-  status.textContent='تم تصدير التقرير دون الملاحظات الخاصة.';
+  status.textContent=summaryOnly?'تم تصدير الملخص المالي فقط.':'تم تصدير التقرير دون الملاحظات الخاصة.';
  }catch{status.textContent='تعذر تصدير التقرير. أعد المحاولة في متصفح محدث.'}
  finally{button.disabled=false}
 }
@@ -1067,15 +1135,15 @@ function auditList(){
 $('#app').addEventListener('click',e=>{
  const el=e.target.closest('button');if(!el)return;const d=el.dataset;
  if(d.audit){
-   reviewGroup=d.audit;reviewQuery='';switchPage(8);
+   switchPage(8,()=>{reviewGroup=d.audit;reviewQuery=''})
    if(d.lane&&auditLanes.some(l=>l.id===d.lane)){
     const root=$('.av-story');root.dataset.lane=d.lane;reviewRows();
    }
  }
- else if(d.sheet!=null){focusSheet=Number(d.sheet);resetStock();switchPage(6)}
+ else if(d.sheet!=null){switchPage(6,()=>{focusSheet=Number(d.sheet);resetStock()})}
  else if(d.go!=null){if(d.mode)personView=d.mode;switchPage(Number(d.go))}
  else if(d.mode){personView=d.mode;render(true)}
- else if(d.tab==='8'&&reviewGroup!=='all'){reviewGroup='all';reviewQuery=''}
+
 });
 
 function activate(selector,el){
@@ -1088,6 +1156,7 @@ function tagCells(){
  });
 }
 function render(reset=false){
+ if(reset||state.tab!==4)document.body.classList.remove('ns-meeting');
  if(!isOpen)return;
  const idx=state.tab,filtered=idx<2,v=idx===4?latest():view();
  $('#tabs').innerHTML=navMarkup(idx);
@@ -1096,7 +1165,7 @@ function render(reset=false){
  const title=idx===14?'المزرعة الرئيسية':tabs[idx];
  document.title=title+' | مشاتل النسيم';
  const print=`<button id="getPdf" class="pdf-button" title="تقرير الاجتماع" aria-label="تصدير تقرير الاجتماع بصيغة PDF">${ic('doc')} تقرير PDF</button>`;
- const homeTools=idx===4&&desk?`<div class="home-actions13"><button class="pdf-button" type="button" data-tab="13">${ic('steps')} اتفاق الإدارة والتطوير</button>${print}</div>`:print;
+ const homeTools=idx===4?`<div class="ns-overview-actions"><button type="button" class="pdf-button" id="nsPresent" aria-pressed="false">${glyph('Users')}<span>عرض الاجتماع</span></button>${print}</div>`:print;
  const top=idx===14&&desk?'':`<div class="row pagehead${idx===4||idx===5?' with-pdf':''}"><div><h1>${title}</h1>${subtitle?`<p>${subtitle}</p>`:''}</div>${filtered?filters(v):idx===4||idx===5?homeTools:''}</div>`;
  let html;
  if(idx===4)html=summaryPage();
@@ -1113,7 +1182,7 @@ function render(reset=false){
  $('#main').innerHTML=top+'<div id="actionStatus" class="sub" role="status"></div><div class="layout">'+html+'</div>';
  $('#main').dataset.view=idx;bindSections(idx,v);
  if(idx===0){draw(v);bindHeat(v)}
- if(idx===4)bindFinanceStory(v);
+ if(idx===4){bindFinanceStory(v);bindOverviewMode()}
  if(idx===4||idx===6)band11();
  if(idx===1)tagCells();
  if(idx===3)swEvents();
@@ -1123,6 +1192,8 @@ function render(reset=false){
  if(idx===8)bindAudit();
  if([9,11,12,13,14].includes(idx))bindDesk7(idx);
  if($('#getPdf'))$('#getPdf').onclick=exportMeeting;
+ workspace?.page(idx,reset);
+ window.NaseemTables?.mount($('#main'));
  if(reset){window.scrollTo(0,0);$('#main').focus({preventScroll:true})}
 }
 $('#app').addEventListener('change',e=>{
@@ -1136,10 +1207,9 @@ $('#app').addEventListener('change',e=>{
 $('#app').addEventListener('click',e=>{
  const el=e.target.closest('button');if(!el)return;
  const d=el.dataset;
- if(d.tab!=null){if(d.tab==='8'){reviewGroup='all';reviewQuery=''}switchPage(Number(d.tab))}
+ if(d.tab!=null){switchPage(Number(d.tab))}
  else if(d.summary){
-  state.scope=d.summary;state.range='auto';state.yr=2026;
-  switchPage(d.summary==='all'?0:1);
+  switchPage(d.summary==='all'?0:1,()=>{state.scope=d.summary;state.range='auto';state.yr=2026});
  }
  else if(d.area){
   all('[data-zone]').forEach(node=>node.hidden=d.area!=='all'&&node.dataset.zone!==d.area);
@@ -1149,7 +1219,7 @@ $('#app').addEventListener('click',e=>{
   all('[data-currency]').forEach(node=>node.hidden=node.dataset.currency!==d.fx);
   activate('[data-fx]',el);
  }
- else if(d.unit!=null){state.scope=d.unit;switchPage(1)}
+ else if(d.unit!=null){switchPage(1,()=>{state.scope=d.unit})}
  else if(d.set){state[d.set]=d.v;render();$('button[data-set="'+d.set+'"][data-v="'+d.v+'"]')?.focus({preventScroll:true})}
 });
 let resizeTimer;window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(isOpen&&state.tab===0)draw(view())},100)});
@@ -1282,7 +1352,7 @@ function financeStory(v) {
    <div class="fs-top">
     <div class="fs-name"><span aria-hidden="true">${glyph('ChartNoAxesCombined')}</span><h2 id="fs-title">الأداء الشهري</h2></div>
     <div class="fs-modes" role="group" aria-label="الرسم المالي">
-     <button type="button" data-fs-mode="flow" aria-pressed="true">الحركة</button>
+     <button type="button" data-fs-mode="flow" aria-pressed="true">المبيعات والمصروفات</button>
      <button type="button" data-fs-mode="compare" aria-pressed="false">مقارنة الفائض</button>
     </div>
    </div>
@@ -1347,7 +1417,7 @@ function bindFinanceStory(v) {
   plot.setAttribute('aria-valuenow',String(i+v.a+1));
   plot.setAttribute('aria-valuetext',pointLabel(i));
   for(const b of steps)b.disabled=i+Number(b.dataset.fsStep)<0||i+Number(b.dataset.fsStep)>=n;
-  const date=label+' '+v.y;
+  const date=label+' '+v.y+' فقط';
   el('#fs-date').textContent=date;
   const d=c.f!=null&&p.f!=null?c.f-p.f:null;
   const change=d==null?'':d===0?'<div class="fs-trend">لم تتغير النتيجة عن '+(v.y-1)+'</div>':
@@ -2087,7 +2157,7 @@ function summaryMetrics(v){
  return '<div class="s6-metrics" role="group" aria-label="اختر مؤشرا لمقارنة الأشهر">'+Object.entries(indicators).map(([k,[title,icon]])=>{
  const d=metricChange(k,v.c,v.p);
  return `<button type="button" class="s6-stat" data-s6="${k}" aria-pressed="false" aria-controls="financeStory" title="مقارنة ${title} حسب الشهر">
- <span class="s6-k"><i>${glyph(icon)}</i>${title}${glyph('ArrowUpLeft')}</span>
+ <span class="s6-k"><i>${glyph(icon)}</i>${k==='f'?'الفائض الأولي':title}${glyph('ArrowUpLeft')}</span>
  <strong>${metricDisplay(k,v.c[k])}</strong><span class="s6-tail"><span>${delta(d,k==='e',k==='r'?'':'%')}${k==='r'?' نقطة':''}</span>${metricSpark(v,k)}</span></button>`
  }).join('')+'</div>';
 }
@@ -2108,11 +2178,16 @@ function checkpoints(){
  const p=data.people.totals,s=data.stock.sheets[0],w=data.people.workers;
  const a=auditList(),todo=a.filter(n=>n.lane==='decision').length;
  const item=(attrs,icon,title,brief)=>`<button ${attrs} class="s6-check"><i>${glyph(icon)}</i><span>${title}</span><strong>${brief}</strong>${ic('arr')}</button>`;
- return `<section class="panel s6-ops"><div class="row"><h2>متابعة التشغيل</h2><button class="action" data-audit="all">المراجعة (${num(a.length)}) ${ic('arr')}</button></div>
- ${item('data-sheet="0"','PackageOpen','آخر ورقة جرد',s.exactCount?stockSum(s.rows):'غير محدد')}
- ${item('data-s6-pay="nopay"','Wallet','رواتب غير مدخلة',val(p.missing))}
- ${item('data-go="7" data-mode="papers"','ContactRound','سجلات الإقامة',val(w.count))}
- ${item('data-audit="all" data-lane="decision"','ClipboardCheck','ملاحظات تحتاج قرارا',val(todo))}</section>`;
+ return `<section class="panel s6-ops">
+ <div class="ns-check-line">
+  <div class="row"><h2>تحتاج متابعتك</h2><button type="button" class="action" data-audit="all">المراجعة (${num(a.length)}) ${ic('arr')}</button></div>
+  ${item('data-audit="all" data-lane="decision"','ClipboardCheck','ملاحظات تحتاج قرارا',val(todo))}
+  ${item('data-s6-pay="nopay"','Wallet','رواتب غير مدخلة',val(p.missing))}
+ </div>
+ <details id="nsOps" class="ns-ops-extra"><summary>سجلات التشغيل ${ic('down')}</summary><div>
+  ${item('data-sheet="0"','PackageOpen','آخر ورقة جرد',s.exactCount?stockSum(s.rows):'غير محدد')}
+  ${item('data-go="7" data-mode="papers"','ContactRound','سجلات الإقامة',val(w.count))}
+ </div></details></section>`;
 }
 function context(v){
  const list=[];
@@ -2125,14 +2200,117 @@ function context(v){
  return `<details class="s6-info"><summary>${glyph('Info')} ${title} ${ic('down')}</summary>
  <p>الفائض قبل تسويات المخزون والإهلاك.${v.c.ids.length>1?' الإجمالي يشمل التوريد الداخلي.':''}</p>${list.map(x=>'<p>'+safe(x)+'</p>').join('')}${jump('finance','الملاحظات المالية')}</details>`;
 }
+function bindOverviewMode(){
+ const trigger=$('#nsPresent'),pdf=$('#getPdf');
+ function changeMode(on){
+  document.body.classList.toggle('ns-meeting',on);
+  trigger.setAttribute('aria-pressed',String(on));
+  trigger.querySelector('span').textContent=on?'إنهاء العرض':'عرض الاجتماع';
+  pdf.title=on?'تصدير الملخص المالي فقط':'التقرير الكامل مع سوات والأولويات والجرد والعمالة';
+  pdf.setAttribute('aria-label',pdf.title+' بصيغة PDF');
+  pdf.lastChild.textContent=on?' ملخص PDF':' تقرير PDF';
+  $('#actionStatus').textContent='';
+  for(const button of all('#main .s6-sectors [data-summary]'))button.disabled=on;
+  $('#financeStory')?.dispatchEvent(new Event('fs-resize'));
+ }
+ trigger.onclick=()=>{
+  changeMode(!document.body.classList.contains('ns-meeting'));
+  window.scrollTo(0,0);
+  trigger.focus({preventScroll:true});
+ };
+ changeMode(document.body.classList.contains('ns-meeting'));
+}
+document.addEventListener('keydown',e=>{
+ if(e.key!=='Escape'||e.defaultPrevented||!document.body.classList.contains('ns-meeting')||$('dialog[open]'))return;
+ e.preventDefault();
+ $('#nsPresent')?.click();
+});
 function summaryPage(){
  const v=latest(),ds=diff(v.c.s,v.p.s),de=diff(v.p.e,v.c.e),df=diff(v.c.f,v.p.f);
  const drivers=ds>=0&&de>=0&&df>0&&ds!=null&&de!=null?
- `<details class="s6-impact"><summary>${glyph('TrendingUp')}<span>انخفاض المصروفات يفسر <b>${percent(de/df*100,1)}</b> من تحسن الفائض</span>${ic('down')}</summary>
+ `<details class="s6-impact"><summary>${glyph('TrendingUp')}<span>انخفاض المصروفات يفسر <b>${percent(de/df*100,1)}</b> من تحسن فائض الفترة</span>${ic('down')}</summary>
  <div class="s6-causes">${[[de,'انخفاض المصروفات','e'],[ds,'ارتفاع المبيعات','s']].map(([n,t,k])=>`<button data-s6-driver="${k}"><span>${t}</span><i><b style="width:${100*n/df}%"></b></i><strong>${money(n)}</strong></button>`).join('')}
  <div>زيادة الفائض <strong>${money(df)}</strong></div></div></details>`:'';
- return summaryMetrics(v)+badge11()+financeStory(v)+'<div class="s6-context">'+drivers+context(v)+'</div><div class="s6-duo">'+breakdown(v)+checkpoints()+'</div>';
+ return summaryMetrics(v)+'<div class="s6-context">'+context(v)+drivers+'</div>'+checkpoints()+
+  financeStory(v)+'<div class="s6-duo">'+badge11()+breakdown(v)+'</div>';
 }
+// Limit the search index to the signed-in user's active dashboard. Read document
+// names on demand using the same access path as the documents page.
+function installWorkspace(grant){
+ if(!window.NaseemWorkspace)return null;
+ const d=desk;
+ async function fileTitles(){
+  if(!d||!d.alive)return [];
+  const [seed,privateFiles]=await Promise.allSettled([d.seeds.length?d.seeds:packed7(d,'index').then(data7),load7(d,'files')]);
+  if(!d.alive||d!==desk)return [];
+  const meta=new Map(entries11(d,'documentMeta').map(r=>[r.fileKey,r]));
+  const group=(rows,seed)=>rows.map(f=>{
+   const m=meta.get(seed?'source:'+f.name:'upload:'+f.id);
+   return {name:f.name,title:f.title||f.name,archive:!!m?.archived,cat:m?.cat||f.cat};
+  });
+  return group(seed.value||d.seeds,true).concat(group(privateFiles.value||d.files,false));
+ }
+ const panel=window.NaseemWorkspace({
+  uid:grant.uid,tabs,admin:!!d,safe,view:()=>state.tab,go:switchPage,
+  docs:fileTitles,
+  items(){
+   const rows=[];
+   data.units.forEach((unit,i)=>rows.push({title:site(i),type:'موقع',hint:nice(i),open:()=>switchPage(1,()=>{state.scope=String(i);state.yr=2026;state.range='auto'})}));
+   const facts=d?.stock11.field14?.current('',today11())||[];
+   const seen=new Set();
+   for(const {item,site,confirmed} of facts){
+    if(!confirmed||!item?.name)continue;
+    const key=JSON.stringify([site,item.name,item.barcode]);
+    if(seen.has(key))continue;
+    seen.add(key);
+    rows.push({title:item.name,type:'الرصيد الفعلي',hint:[site,item.barcode].filter(Boolean).join(' · '),open:()=>goBalance11(d,site,item.name)});
+   }
+   data.stock.sheets.forEach((w,i)=>{
+    const unique=new Set();
+    for(const r of w.rows){
+     const title=String(r.name||r.barcode||'').trim();
+     if(!title)continue;
+     const token=JSON.stringify([title,r.barcode]);
+     if(unique.has(token))continue;
+     unique.add(token);
+     rows.push({title,hint:[w.name,r.barcode].filter(Boolean).join(' · '),type:'ورقة جرد',open:()=>{
+      switchPage(6,()=>{focusSheet=i;resetStock();sheetQuery=title});
+      const box=$('#stockRows');box.open=true;box.scrollIntoView({block:'start'});
+     }});
+    }
+   });
+   return rows;
+  },
+  file(f){
+   if(!d?.alive)return;
+   switchPage(9,()=>{d.documentView={query:f.name,archive:f.archive,seek:true}});
+  },
+  follow(){
+   const audit=auditList(),x=d?.stock11;
+   const issues=x?.loaded&&x.field14?flow14.totals(x.field14.current('',today11())).review.length:0;
+   const list=[
+    ['ملاحظات تحتاج قرارا',audit.filter(n=>n.lane==='decision').length,()=>{
+      switchPage(8,()=>{reviewGroup='all';reviewQuery=''});
+      const box=$('.av-story');if(box){box.dataset.lane='decision';reviewRows()}
+    }],
+    ['رواتب غير مدخلة',data.people.totals.missing,()=>{
+      switchPage(7,()=>{personView='roster';siteIndex='all';workerQuery='';payState='nopay'});
+      const box=$('#hrRows');if(box){box.open=true;box.scrollIntoView({block:'start'})}
+    }],
+    ['بنود خارج الرصيد المعتمد',issues,()=>goBalance11(d)],
+    ['عمليات بانتظار المزامنة',x?.pending.size,()=>switchPage(12)],
+    ['التحقق من النسخة الاحتياطية',x?.backupError?1:0,()=>switchPage(6)],
+    ['كل ملاحظات المراجعة',audit.length,()=>switchPage(8,()=>{reviewGroup='all';reviewQuery=''})]
+   ];
+   return list.filter(([,n])=>n>0);
+  },
+  refresh(){if(!d)return; if([...d.stock11.pending.values()].some(r=>r.conflict))switchPage(12);else refresh11(d)}
+ });
+ panel.page(state.tab,false);
+ return panel;
+}
+
+
 function installAccount(grant) {
  const area=$('#account'),store=authClient;
  const events=new AbortController(),opts={signal:events.signal};
@@ -2203,13 +2381,14 @@ function guideReferences(){
 function usageGuide(grant,store,alive,opts){
  const trigger=$('#openGuide'),guide=document.createElement('dialog');
  const steps=[
+  ['البحث والتنقل','ابحث عن نبات أو موقع أو مستند من العدسة، أو اضغط Ctrl + K. ثبّت أقسامك بالنجمة. يعرض الجرس ما يحتاج متابعة، ويخفي وضع التركيز أدوات التنقل مؤقتا.',4],
   ['ابدأ بالملخص','راجع المبيعات والمصروفات والفائض. اختر المزارع أو منافذ البيع لمقارنة المواقع.',4],
   ...(grant.canImport?[
    ['موقع النباتات','افتح «بانتظار تحديد المزرعة» لاختيار موقع بند من أوراق الجرد الحالية. إذا اخترت المزرعة الرئيسية ينتقل البند إلى ساحة الانتظار. تأكد من العدد واعتمد الجرد ثم وزع المتاح على الأحواض. يبقى الرصيد السابق منفصلا.',6],
    ['خرائط المزارع','تطابق أرقام الأحواض تقسيم المزرعة الرئيسية. اختر الحوض لعرض نباتاته أو تعديل اسمه مع بقاء رقمه ثابتا. يتحدث الرصيد بعد اعتماد الجرد ومزامنته. من «تجربة بيانات افتراضية» استعرض حالات التشغيل. يمكنك حذف المثال دون تغيير الجرد.',14]
   ]:[]),
   ['قارن النتائج','افتح «المالية» واختر الموقع والسنة والفترة. للرجوع إلى مصدر الرقم افتح «المزيد» ثم «المراجعة».',0],
-  ['أقسام إضافية','افتح «المزيد» للوصول إلى الأولويات وسوات والمراجعة'+(grant.canImport?' والاتفاق. على الجوال تجد هنا أيضا المالية والعمالة والسوق والمستندات والصور.':'.'),'more'],
+  ['أقسام إضافية','افتح «المزيد» للوصول إلى الأولويات وسوات والمراجعة'+(grant.canImport?' والاتفاق. هنا تجد الخرائط والنماذج والعمالة والسوق والمستندات والصور.':'.'),'more'],
   ...(grant.canImport?[
    ['أرسل رابط الجرد','من «النماذج» أنشئ رابطا للمزرعة الرئيسية. اترك الحوض للعامل ليختاره من الرسم أو القائمة، أو خصص له حوضا محددا. راجع الجرد ثم اعتمده ليظهر الرصيد على الخريطة.',11],
    ['راجع حركة المخزون','افتح «الحركة» ثم «من أين جاء الرقم؟» لمعرفة الجرد والحركات. تجد الأرصدة التجريبية في «تجريبي سابق».',12],
@@ -2534,9 +2713,8 @@ const compactNav=window.matchMedia('(max-width:720px)');
 function navMarkup(idx,narrow=compactNav.matches){
  const labels=['المالية','المواقع','السوق','سوات','الملخص','الأولويات','الجرد','العمالة','المراجعة','المستندات والصور','','النماذج','الحركة','الاتفاق','الخرائط'];
  const icons=['bars','pin','globe','leaf','view','steps','sprout','team','audit','files7','','forms9','motion11','steps','mapPlan'];
- const primary=desk?[4,14,1,6,12,11,0,7,2,9]:[4,6,1,0,7,2];
- const secondary=desk?[5,3,8,13]:[5,3,8];
- if(narrow)secondary.unshift(...primary.splice(6));
+ const primary=desk?(narrow?[4,6,12,0]:[4,1,6,12,0]):(narrow?[4,6,1,0]:[4,1,6,0,7]);
+ const secondary=desk?[...(narrow?[1]:[]),14,11,7,9,2,5,3,8,13]:[...(narrow?[7]:[]),2,5,3,8];
  const current=secondary.includes(idx);
  const button=i=>`<button data-tab="${i}" type="button" aria-label="${tabs[i]}" title="${tabs[i]}"${i===idx?' class="on" aria-current="page"':''}>${ic(icons[i])}<span>${labels[i]}</span></button>`;
  return primary.map(button).join('')+`<button type="button" class="s6-more-nav${current?' selected':''}" aria-expanded="false" aria-controls="moreSections"${current?' aria-label="المزيد، القسم الحالي '+tabs[idx]+'"':''}>${ic('down')}<span>المزيد</span></button>
@@ -2778,7 +2956,7 @@ async function upload7(d,file,opts,progress){
  return {...item,id,rev:1};
 }
 function getDeskPanel7(){
- return desk?'<div id="desk7" class="d7"><p role="status">جار الفتح…</p></div>':'<p>هذا القسم خاص بمديري اللوحة.</p>';
+ return desk?'<div id="desk7" class="d7"><p role="status" class="ns-skeleton">جار الفتح…</p></div>':'<p>هذا القسم خاص بمديري اللوحة.</p>';
 }
 function bindDesk7(idx){
  if(!desk)return;
@@ -2942,7 +3120,7 @@ async function importStock11(ctx,f){
   }
  };
 }
-const farmRoot11=()=>'<div class="fs-host" data-farm-home></div>';
+const farmRoot11=()=>'<div class="fs-host" data-farm-home><div class="ns-skeleton" role="status">تجهيز بيانات المزرعة…</div></div>';
 const farmState11=d=>{
  const x=d.stock11;
  return {plan:x.records.get(farmDoc11()),loaded:x.loaded,online:navigator.onLine&&!x.netError,
@@ -2954,7 +3132,8 @@ const farmState11=d=>{
 const farmIO11=()=>({key:key11,canonical:item11,spec:label11,plantTitle:n=>plants7().title(n)});
 function openSheet11(index){
  if(!data.stock.sheets[index])return;
- focusSheet=index;resetStock();switchPage(6);
+ switchPage(6,()=>{focusSheet=index;resetStock()});
+ if($('#wsSources'))$('#wsSources').open=true;
  $('#sheetFile')?.scrollIntoView({block:'center'});
 }
 function farmActions11(ctx,view){
@@ -3253,6 +3432,7 @@ async function docs7(ctx){
   <button type="button" aria-controls="plantFiles" aria-pressed="false">${ic('sprout')}أسماء النباتات وصورها</button>
  </div><div id="projectFiles" class="d7"><p role="status">جار فتح المستندات…</p></div><div id="plantFiles" hidden></div>`;
  const el=container.querySelector('#projectFiles'),library=container.querySelector('#plantFiles');
+ const savedView=d.documentView;d.documentView=null;
  const [docs,plants]=container.querySelectorAll('.pl-tabs button');
  let opened=false;
  const choose=async show=>{
@@ -3293,7 +3473,7 @@ async function docs7(ctx){
  };
  docs.onclick=()=>choose(false);plants.onclick=()=>choose(true);
  const url=new URL(location.href);
- if(url.searchParams.get('library')==='plants'){
+ if(!savedView?.seek&&url.searchParams.get('library')==='plants'){
   choose(true);
  }
  const both=await Promise.allSettled([packed7(d,'index').then(data7),load7(d,'files')]);
@@ -3337,6 +3517,18 @@ async function docs7(ctx){
    if(d.alive){x.records.set(id,saved);options.set(fileKey,saved)}
   }
  });
+ if(savedView&&active()){
+  if(savedView.seek)choose(false);
+  if(savedView.archive)el.querySelector('[data-nd-view="archive"]')?.click();
+  if(savedView.cat)Array.from(el.querySelectorAll('[data-nd-cat]')).find(b=>b.dataset.ndCat===savedView.cat)?.click();
+  const input=el.querySelector('#docSearch');
+  if(savedView.type)el.querySelector('#ndType').value=savedView.type;
+  if(savedView.sort)el.querySelector('#ndSort').value=savedView.sort;
+  input.value=savedView.query||'';input.dispatchEvent(new Event('input'));
+  if(savedView.seek){input.focus({preventScroll:true});input.scrollIntoView({block:'center'})}
+  else if(savedView.top!=null)window.scrollTo(0,savedView.top);
+ }
+
  const cleanup=ctx.token.cleanup.bind(ctx.token);
  ctx.token.cleanup=()=>{stop?.();cleanup()};
 
@@ -4985,6 +5177,7 @@ function status11(d){
  const msg=x.failedLocal?'تعذر الحفظ على الجهاز · احتفظ بالصفحة مفتوحة':x.badLocal?'الحفظ على الجهاز غير متاح':conflict?'تعارض في الحفظ · راجع الحركات':x.writing?'جار الحفظ…':hold?
    (disconnected?'محفوظ على الجهاز · سيرفع عند الاتصال':x.syncing?'جار الرفع…':'محفوظ على الجهاز'):
    !x.loaded&&!disconnected?'جار التحديث…':disconnected?'دون اتصال · الحفظ على الجهاز':'تمت المزامنة';
+ workspace?.sync(msg,bad||conflict?'error':disconnected||hold||x.writing||!x.loaded?'wait':'ok');
  for(const b of all('[data-sync11]')){
   b.dataset.net=bad||conflict?'error':disconnected||hold?'wait':'ok';
   b.querySelector('span').textContent=msg;
@@ -5474,13 +5667,18 @@ function goBalance11(d,site='',name='',traceKey='',trial=false){
 }
 function badge11(){
  if(!desk)return '';
- return `<section class="panel mv11-band" id="stockPulse11"><div class="mv11-line"><button class="mv11-link" data-tab="12">حركة المخزون ${ic('arr')}</button>${state.tab===6?'<button type="button" class="mv11-link" data-tab="14">'+ic('pin')+' خرائط المزارع</button><button type="button" class="mv11-link" id="manageStock11">إدارة البيانات</button>':''}<small>المسجل هذا الشهر · كل المواقع</small></div><div class="mv11-kbox"></div></section>`;
+ return `<section class="panel mv11-band" id="stockPulse11"><div class="mv11-line"><button class="mv11-link" data-tab="12">حركة المخزون ${ic('arr')}</button>${state.tab===6?'<button type="button" class="mv11-link" data-tab="14">'+ic('pin')+' خرائط المزارع</button><button type="button" class="mv11-link" id="manageStock11">إدارة البيانات</button>':''}${state.tab===4?networkBar11():'<small>المسجل هذا الشهر · كل المواقع</small>'}</div><div class="mv11-kbox"></div></section>`;
 }
 function band11(){
  const d=desk,el=$('#stockPulse11 .mv11-kbox');if(!d||!el)return;
  el.onclick=e=>{if(e.target.closest('[data-ledger]'))return goBalance11(d);const b=e.target.closest('[data-k11]');if(b)d.focusMetric=b.dataset.k11};
  const draw=()=>{if(d.alive&&el.isConnected){
-  el.innerHTML=stockBand11(d)+metricsUI11(d,report11(d),false)+(d.stock11.netError||d.stock11.pending.size||d.stock11.badLocal?networkBar11():'');
+  const balance=stockBand11(d),metrics=metricsUI11(d,report11(d),false);
+  if(state.tab===4){
+   if(!el.querySelector('.ns-count-breakdown'))el.innerHTML='<div class="ns-count-total"></div><details id="nsCounts" class="ns-count-breakdown"><summary>تفاصيل الحركة هذا الشهر '+ic('down')+'</summary><div></div></details>';
+   el.querySelector('.ns-count-total').innerHTML=balance;
+   el.querySelector('.ns-count-breakdown>div').innerHTML=metrics;
+  }else el.innerHTML=balance+metrics+(d.stock11.netError||d.stock11.pending.size||d.stock11.badLocal?networkBar11():'');
   status11(d);
  }};
  d.refresh11=draw;draw();
