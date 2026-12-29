@@ -5,7 +5,14 @@ import {fmt,totalLabel} from './count/units.js?v=3.7.0';
 const valid=r=>r.qty>0&&!r.unconfirmed;
 const total=rows=>totalLabel(rows.filter(valid));
 const unit=(v,area)=>fmt(v)+(area?' م²':' شتلة');
-const amount=r=>r.kind==='infinite'?'∞ غير محدد':r.kind==='plus'?String(r.qty).replace(/\+/g,'')+'+':r.qty==null?'غير محدد':unit(r.qty,r.area);
+function amount(r){
+ if(r.kind==='infinite')return '∞ غير محدد';
+ if(r.kind==='plus'){
+  const n=Number(english(r.qty).replace(/[,+٬]/g,''));
+  return Number.isFinite(n)&&n>0?fmt(n)+'+':String(r.qty);
+ }
+ return r.qty==null?'غير محدد':unit(r.qty,r.area);
+}
 const path=(t,k,cls='')=>`<button type="button" class="${cls}" data-fs="${k}">${t}</button>`;
 const waitingIcon='<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>';
 const title=r=>[r.section,r.plot].filter(Boolean).join(' / ')||'دون حوض';
@@ -24,20 +31,20 @@ export function showFarm(el,m,io){
  const ready=beds.filter(a=>a.automatic&&a.stock!=='check').length;
  const caption=list=>!loaded?'—':list.some(valid)?total(list):list.length?'للمراجعة':'0';
  const open=book.filter(r=>!r.linked&&!r.site),staged=m.staged;
- const extra=trial.length+archive.length;
+ const extra=[trial.length&&fmt(trial.length)+' بنود تجريبية',archive.length&&fmt(archive.length)+' من الجرد السابق'].filter(Boolean).join(' · ');
  const tone=a=>!loaded?'':a.stock==='live'?'live':a.stock==='check'?'review':a.stock==='zero'?'zero':'';
  const tools=[['map','الخريطة'],['inventory','الجرد'],['sites','المواقع'],['files','ملف الجرد']];
  const html=`<div class="fs-top"><strong>${h(plan.profile.site)} <span>· ${fmt(count)} حوضا</span></strong>
  <div>${tools.filter(([k])=>k!==io.view).map(([k,t])=>path(t,k)).join('')}</div></div>
  <div class="fs-main"><div class="fs-status">
  <div class="fs-line"><span>الرصيد المعتمد <b>${loaded&&(rows.length||ready)?caption(rows):'—'}</b></span>
- <small>${loaded?fmt(ready)+' من '+fmt(count)+' بحصر مؤكد':m.offline?'لا يتوفر رصيد متزامن':'جار تحميل الأرصدة…'}</small></div>
+ <small>${loaded?'أحواض بجرد أو توزيع معتمد · '+fmt(ready)+' من '+fmt(count):m.offline?'لا يتوفر رصيد متزامن':'جار تحميل الأرصدة…'}</small></div>
  <div class="fs-beds" aria-label="الانتقال إلى حوض">${beds.map(a=>{
  const tip=h(label(a.z)+' · '+(!loaded?'جار التحديث':a.stock==='live'?a.total:stock[a.stock][0]));
  return `<button type="button" data-fs-bed="${h(a.z.id)}" class="${tone(a)}" aria-label="${tip}" title="${tip}">${h(a.z.number)}</button>`;
  }).join('')}</div>
- <div class="fs-legend"><span>داخل الأحواض <b>${caption(assigned)}</b></span><span>أخضر · رصيد</span><span>رمادي · بلا جرد</span>${problems?'<span>للمراجعة · '+fmt(problems)+'</span>':''}</div></div>
- ${path(`<span>${waitingIcon} ساحة الانتظار <span>←</span></span><b>${caption(waiting)}</b><small>${loaded?fmt(waiting.length+staged.length)+' بند دون حوض'+(staged.length?' · '+fmt(staged.length)+' بانتظار العد':''):'بانتظار المزامنة'}${extra?' · '+fmt(extra)+' للمراجعة':''}</small>`,'waiting','fs-wait')}
+ <div class="fs-legend"><span>داخل الأحواض <b>${ready||assigned.length?caption(assigned):'—'}</b></span><span>أخضر · رصيد</span><span>رمادي · بلا جرد</span>${problems?'<span>للمراجعة · '+fmt(problems)+'</span>':''}</div></div>
+ ${path(`<span>${waitingIcon} ساحة الانتظار <span>←</span></span><b>${caption(waiting)}</b><small>${loaded?(waiting.length||staged.length?fmt(waiting.length+staged.length)+' بند دون حوض'+(staged.length?' · '+fmt(staged.length)+' بانتظار العد':''):'لا توجد بنود معلقة'):'بانتظار المزامنة'}${extra?' · '+extra+' خارج الرصيد':''}</small>`,'waiting','fs-wait')}
  </div>
  <div class="fs-source fs-workbook">${path('بانتظار تحديد المزرعة · '+(loaded?fmt(open.length):'—'),'book')}<span>أوراق الجرد الحالية · جميع المزارع</span>${path('كل البنود · '+fmt(book.length)+' ←','all')}</div>
  ${m.pending||m.offline?'<small class="fs-warning">تظهر آخر أرصدة متزامنة. تحديث التوزيع متاح عند اكتمال المزامنة.</small>':''}`;
@@ -98,7 +105,12 @@ export function showList(m,io,mode,query='',initial='',exactRef=''){
   const r=shown[+k.slice(3)];if(!r)return;
   if(k.startsWith('loc'))return place(m,io,r,box);
   if(r.original){
-   if(r.linked){box.close();io.go('movement')}
+   if(r.linked){
+    const preview=io.modal('الجرد المعتمد',`<div class="fs-pick"><strong>${h(r.name)} · ${h(r.spec)}</strong>
+     <span>${h(r.linked)} · ${h(r.date)}</span><small>المصدر · ${h(r.book)} · ${h(r.cell)}</small>
+     ${path('عرض حركة المخزون','movement')}</div>`,'fs-dialog');
+    preview.querySelector('[data-fs="movement"]').onclick=()=>{preview.close();box.close();io.go('movement')};
+   }
    else if(io.prepare(r))box.close();
   }else if(!r.unconfirmed&&r.available>0&&!m.offline&&m.loaded&&!m.pending){
    distribute(m,io,r,box);

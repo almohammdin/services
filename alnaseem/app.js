@@ -2842,7 +2842,7 @@ function farmActions11(ctx,view){
    d.fromWorkbook=row;switchPage(11);return true;
   },
   async located(site){
-   const ui=await import(new URL('farm-overview.js?v=1',deskRoot).href);
+   const ui=await import(new URL('farm-overview.js?v=2',deskRoot).href);
    if(!active())return;
    const model=ui.summary(farmState11(d),farmIO11());
    if(site===model.plan.profile.site)ui.showList(model,this,'waiting','','staged');
@@ -2920,7 +2920,7 @@ async function bindFarm11(idx,v){
  const active=()=>token.alive&&d.alive&&container.isConnected,ctx={container,d,token,active};
  const prior=d.refresh11;
  try{
-  const [ui,mod]=await Promise.all([import(new URL('farm-overview.js?v=1',deskRoot).href),import(new URL('farm-plan.js?v=5',deskRoot).href),d.stock11.ready]);
+  const [ui,mod]=await Promise.all([import(new URL('farm-overview.js?v=2',deskRoot).href),import(new URL('farm-plan.js?v=5',deskRoot).href),d.stock11.ready]);
   if(!active())return;
   const actions=farmActions11(ctx,idx===6?'inventory':'sites');
   const card=document.createElement('div');container.replaceChildren(card);
@@ -2956,7 +2956,7 @@ async function bindFarm11(idx,v){
 async function farmMap(ctx){
  const {container,d,active,token}=ctx,x=d.stock11;
  const [mod,library,farms]=await Promise.all([
-  import(new URL('farm-map.js?v=5',deskRoot).href),
+  import(new URL('farm-map.js?v=6',deskRoot).href),
   import(new URL('plant-library.js?v=3',deskRoot).href).catch(()=>null),
   farmContext11(d),x.ready
  ]);
@@ -3153,7 +3153,7 @@ async function docs7(ctx){
  if(both[0].status==='fulfilled')d.seeds=both[0].value;
  if(both[1].status==='fulfilled')d.files=both[1].value;
  const privateError=both[1].status==='rejected',seedError=both[0].status==='rejected';
- const [docsUI]=await Promise.all([import(new URL('documents.js?v=1',deskRoot).href),d.stock11.ready]);
+ const [docsUI]=await Promise.all([import(new URL('documents.js?v=2',deskRoot).href),d.stock11.ready]);
  const metaReady=active()&&navigator.onLine&&await readFarmMeta11(d);
  if(!active())return;
  const x=d.stock11;

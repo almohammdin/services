@@ -1,4 +1,4 @@
-import {summary as farmSummary,showFarm,showList} from './farm-overview.js?v=1';
+import {summary as farmSummary,showFarm,showList} from './farm-overview.js?v=2';
 import {W,H,farmPlan,isBed,outline,paths,pointString,center,validShape,clean,english,label,layers,uses,usage,sources,analyze,stats,isLive} from './farm-plan.js?v=5';
 import {example} from './farm-example.js?v=4';
 import {esc as h,fold} from './move/model.js?v=2';

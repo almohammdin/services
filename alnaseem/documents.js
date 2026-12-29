@@ -70,7 +70,7 @@ export function mountDocuments({el,files,categories,preview,download,upload,relo
   const {file:f,stock,ext,title,cat,archived,created,busy,index:i}=item,name=h(f.name||title);
   const meta=[Number.isFinite(created)?`<bdi dir="ltr">${day.format(created)}</bdi>`:'',
    f.expiry?`<span class="${f.expiry<day.format(Date.now())?'nd-expired':''}">${f.expiry<day.format(Date.now())?'انتهى':'ينتهي'} <bdi dir="ltr">${h(f.expiry)}</bdi></span>`:'',
-   f.seed&&/محجوب/.test(f.name)&&!/محجوب/.test(title)?'نسخة محجوبة':'',
+   f.seed&&/محجوب/.test(f.name)&&!/محجوب/.test(title+' '+(f.info||''))?'نسخة محجوبة':'',
    stock?'مصدر الجرد':h(f.info)].filter(Boolean).join(' · ');
   const disabled=busy?' disabled':'',action=archived?'استعادة':'أرشفة';
   return `<article class="nd-item" data-nd-index="${i}" data-tone="${color(cat)}">
