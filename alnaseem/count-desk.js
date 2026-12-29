@@ -1,5 +1,5 @@
 import {randomId,taskKey,seal,unseal,line,normalizeRow,cleanPayload,returnAddress,unpackTask} from './count/format.js?v=3.7.0';
-import {mount} from './count-manager.js?v=19';
+import {mount} from './count-manager.js?v=20';
 const invalid='تحقق من بيانات الجرد.';
 function assert(ok,msg=invalid){if(!ok)throw Error(msg)}
 function accessible(e){
@@ -9,7 +9,7 @@ function accessible(e){
  if(e?.code==='permission-denied')return Error('إدارة روابط الجرد متاحة لحساب المدير فقط.');
  return Error('تعذر الاتصال بالمنصة. تحقق من الإنترنت ثم حدث القائمة.');
 }
-export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,groups=[],getSales=()=>[],getPhotos=()=>[],guidePhotos=()=>[],setPhoto}){
+export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,groups=[],getSales=()=>[],getPhotos=()=>[],guidePhotos=()=>[],listedNames=()=>[],photosReady=()=>true}){
  const inbox=new Map(),previews=new Map(),assignments=new Map();
  const check=()=>assert(active(),'أعد فتح قسم النماذج.');
  function guarded(fn){return async(...a)=>{
@@ -25,7 +25,7 @@ export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,gro
   const source=task.rows.length?task.rows:groups.flatMap(g=>g.rows);
   const photos=available.filter(p=>p.src);
   task.plants=[...new Set(source.map(r=>line(r.name,96,true)))];
-  if(!task.rows.length)for(const {name} of photos)if(!task.plants.includes(name))task.plants.push(name);
+  if(!task.rows.length)for(const name of [...photos.map(p=>p.name),...listedNames()])if(!task.plants.includes(name))task.plants.push(name);
   const allowed=new Set(task.plants);
   const attached=photos.filter(p=>p.src&&allowed.has(p.name)).map(p=>[p.name,p.src]);
   if(attached.length)task.photos=attached;
@@ -56,7 +56,7 @@ export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,gro
  function hints(t){
   return {plants:t.plants||[],photos:t.photos||[],sizes:t.sizes||[],calipers:t.calipers||[]};
  }
- async function updateGuide(id,key,task,saved){
+ async function updateGuide(id,key,task,saved,photosOnly){
   // Keep historical private pictures within their original invitations.
   // Only photos saved with the live-links notice can extend that set.
   const photos=new Map(task.photos||[]);
@@ -65,12 +65,17 @@ export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,gro
   }
   const guide=guideFor(task,Array.from(photos,([name,src])=>({name,src})));
   const prior=saved?await unseal(key,'guide/'+id,saved.box):hints(task);
+  if(photosOnly){
+   // A photo edit must never change the sale dimensions or their ordering.
+   guide.sizes=prior.sizes;guide.calipers=prior.calipers;
+  }
   if(JSON.stringify(prior)===JSON.stringify(guide))return;
   const box=await seal(key,'guide/'+id,guide);
   assert(box.length<=700000);
   check();await storage.saveGuide(id,box,(saved?.rev||0)+1);
  }
  const issue=guarded(async ({site,bed,label,rows})=>{
+  assert(photosReady(),'انتظر تحديث بيانات الجرد أو أعد المحاولة عند الاتصال.');
   const id=randomId(),secret=randomId(),key=await taskKey(secret);
   const task={site:line(site,42,true),bed:line(bed||'',34),rows:rows.map(r=>normalizeRow(r,true))};
   assert(task.rows.length<=1500,'اختر أصنافا أقل. الحد 1,500 بند لكل رابط.');
@@ -94,23 +99,27 @@ export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,gro
    if(priv.root===id){check();await storage.revoke(item.id)}
   }
  });
- const snapshot=guarded(async ()=>{
+ const snapshot=guarded(async (photosOnly=false)=>{
   const {links,keys,inbox:rows,guides=[]}=await storage.list(),privateDocs=new Map(keys.map(x=>[x.id,x]));
+  if(photosOnly)assert(photosReady(),'تعذر تحديث الصور. تحقق من الاتصال.');
   const found=new Map(),tasks=new Map(),owner=await ownerKey;
   const list=[],guidesById=new Map(guides.map(g=>[g.id,g]));
   let unsynced=0;
   for(const {id,box,active} of links){
+   if(photosOnly&&!active)continue;
    if(!privateDocs.has(id))continue;
    const {label,secret,created,root,parent,kind}=await unseal(owner,'manager/'+id,privateDocs.get(id).box);
    if(kind==='movements')continue;
    const key=await taskKey(secret),task=unpackTask(await unseal(key,'task/'+id,box));
    tasks.set(id,{task,key,secret,active,root:root||id,parent});
    if(task.followUp)continue;
-   if(active&&storage.saveGuide){
-    try{await updateGuide(id,key,task,guidesById.get(id))}catch{unsynced++}
+   if(active&&photosOnly&&(!storage.saveGuide||!photosReady())){unsynced++;continue}
+   if(active&&storage.saveGuide&&photosReady()){
+    try{await updateGuide(id,key,task,guidesById.get(id),photosOnly)}catch{unsynced++}
    }
    list.push({id,label,created,active,site:task.site,bed:task.bed,count:task.rows.length,url:active?url(id,secret):''});
   }
+  if(photosOnly)return {unsynced};
   for(const {id,link,box,at,state} of rows){
    const config=tasks.get(link);
    if(!config)continue;
@@ -208,10 +217,7 @@ export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,gro
   check();await storage.decide(id,state,record?.wire,target.id);
   previews.delete(id);sub.state=state;record?.done();return true;
  });
- return {snapshot,issue,revoke,review,decide,returnCount,...(setPhoto?{setPhoto:guarded(async(name,src)=>{
-  await setPhoto(name,src);
-  try{return await snapshot()}catch{return {unsynced:1}}
- })}:{})};
+ return {snapshot,issue,revoke,review,decide,returnCount,syncPhotos:()=>snapshot(true)};
 }
 export function mountDesk(params){
  return mount({...params,...service(params)});

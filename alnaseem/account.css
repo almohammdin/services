@@ -1,0 +1,157 @@
+/* Signed-in identity and Riyadh civil day. */
+#account .who {
+  flex:0 1 auto;
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr);
+  gap:0 9px;
+  align-items:center;
+  min-height:44px;
+  padding:4px 12px;
+  border:1px solid #b7d6c4;
+  border-radius:13px;
+  background:#f5faf6;
+  line-height:1.3;
+}
+#account .who .i { grid-area:1 / 1 / 3; width:23px; height:23px; color:var(--pine) }
+#account .who bdi { grid-area:1 / 2; line-height:1.35 }
+#account .who .connection { grid-area:2 / 2; font-size:12px; gap:5px }
+#account .who .connection:before { width:6px; height:6px }
+#account button { flex:none }
+#account .today-strip {
+  display:flex;
+  flex:0 0 auto;
+  align-items:stretch;
+  margin-inline:auto;
+  min-height:38px;
+  overflow:hidden;
+  border-radius:11px;
+  white-space:nowrap;
+  font-weight:600;
+  font-size:14px;
+}
+.today-strip > * { display:grid; align-items:center; text-align:center; padding:3px 13px }
+.today-strip strong { color:white; background:var(--pine) }
+.today-strip .hijri { color:#064f39; background:#e3f4eb }
+.today-strip .gregorian { color:#744b17; background:#fff2d9 }
+@media(min-width:981px) and (max-width:1180px) {
+  #app .mast .brand div { display:none }
+  .today-strip > * { padding-inline:9px }
+  #account button { padding-inline:8px }
+}
+@media(max-width:980px) {
+  #app header .mast { grid-template-columns:auto minmax(0,1fr) auto auto auto; gap:5px 7px }
+  #app .mast .brand div { display:none }
+  #account { display:contents }
+  #account .who { grid-area:1 / 2; justify-self:start; max-width:100% }
+  #account #feedbackBtn { grid-area:1 / 3 }
+  #account #openGuide { grid-area:1 / 4 }
+  #app .mast #logout { grid-area:1 / 5 }
+  #account .today-strip { grid-area:2 / 1 / 3 / -1; display:grid; grid-template-columns:auto 1fr 1fr; margin:0; min-height:32px; line-height:1.35; font-size:14px }
+  .today-strip > * { padding:3px 9px }
+  #app #tabs { grid-row:3 }
+  :root { scroll-padding-top:155px }
+}
+@media(max-width:720px) {
+  #app header .mast { gap:4px }
+  #account .who { padding:4px 8px; gap:0 6px }
+  #account .who .i { width:18px; height:18px }
+  #account .who .connection { font-size:11px }
+  #account .today-strip { font-size:clamp(11px,3.35vw,14px); min-height:30px }
+  .today-strip > * { padding-inline:3px }
+  .today-strip strong { padding-inline:9px }
+}
+@media(max-width:390px) {
+  #app header .mast { grid-template-columns:0 minmax(0,1fr) auto auto auto; column-gap:3px }
+  #account .who { grid-column:1 / 3 }
+}
+@media(max-width:350px) {
+  #account .who .i { display:none }
+  #account .who { column-gap:0; padding-inline:5px }
+  .today-strip strong { padding-inline:6px }
+}
+@media(max-width:319px) {
+  #account .today-strip { white-space:normal }
+}
+/* Development notes use the same compact ledger in both views. */
+.personal-dialog.feedback { width:min(900px,95vw); max-height:90dvh; overflow:auto }
+.feedback .tour-end,.feedback-tools,.feedback .go-review,.review-feed-bar { display:flex; align-items:center; gap:8px }
+.feedback .tour-end { flex-wrap:wrap }
+.feedback textarea { min-height:74px }
+.feedback-tools { border-top:1px solid var(--line); padding-top:12px; margin-top:14px }
+.feedback-tools input {
+  min-width:0; flex:1; font-size:16px; padding:5px 10px;
+  border:1px solid #c3d4c8; border-radius:10px; color:var(--ink)
+}
+.feedback-tools input:focus-visible { outline:2px solid var(--green) }
+.feedback .go-review { flex:none; min-height:38px; gap:5px; padding:5px 9px; color:var(--pine); background:var(--pale) }
+.feedback .go-review .i { width:16px }
+#reviewFeedback { padding:0 16px; border-color:#c8dfcf }
+#reviewFeedback summary {
+  display:flex; align-items:center; gap:8px; list-style:none;
+  color:var(--pine); font-size:16px; font-weight:700; padding:10px 0;
+}
+#reviewFeedback summary::-webkit-details-marker { display:none }
+#reviewFeedback summary bdi { background:var(--pale); border-radius:7px; font-size:13px; padding:2px 7px; font-weight:600 }
+#reviewFeedback summary .i { flex:none; width:18px; height:18px }
+#reviewFeedback summary .i:last-child { margin-inline-start:auto }
+#reviewFeedback[open] summary .i:last-child { transform:rotate(180deg) }
+.review-feed-bar { justify-content:space-between; font-size:13px; color:#435f50 }
+#reviewFeedback .review-feed-bar { border-top:1px solid var(--line) }
+.review-feed-bar button.refresh { min-height:34px; font-size:14px; padding:3px 6px }
+.feedback .feed,#reviewFeedback .feed { overflow:auto; border-radius:10px; color:var(--ink); scroll-padding-top:36px }
+.feedback .feed { max-height:38dvh }
+#reviewFeedback .feed { max-height:54dvh; margin-bottom:12px }
+.feed:focus-visible { outline:2px solid var(--green); outline-offset:1px }
+.feedback-table { width:100%; border-spacing:0; table-layout:fixed; font-size:14px; line-height:1.45 }
+.feedback-table th,.feedback-table td { text-align:right; overflow-wrap:anywhere; vertical-align:middle; padding:5px 9px }
+.feedback-table th { color:white; background:#17533f; position:sticky; top:0; z-index:1; font-weight:600; padding-block:6px }
+.feedback-table th:nth-child(2) { width:17% }
+.feedback-table th:nth-child(3) { width:16% }
+.feedback-table th:nth-child(4) { width:146px }
+.feedback-table td { border-bottom:1px solid #dae7df }
+.feedback-table tbody tr:nth-child(odd) { background:#fff }
+.feedback-table tbody tr:nth-child(even) { background:#e9f4ed }
+.feedback-table tbody tr:focus-within { background:#fff3d9 }
+.feedback-table td:not(:first-child) { color:#345246; font-size:13px }
+.feedback-table td:first-child { font-weight:500 }
+.feedback-table .note-copy { white-space:pre-wrap }
+.feedback-table time { display:inline-block; font:13px/1.4 Arial,sans-serif; color:#395348; font-variant-numeric:tabular-nums }
+.feedback-table button.note-more {
+  display:inline; font-size:13px; font-weight:700; border-radius:4px; background:none;
+  text-decoration:underline; text-underline-offset:3px; color:#00623f;
+  min-height:24px; padding:0 5px; margin-inline-start:3px; line-height:1.3;
+}
+.feedback-table button.note-more:focus-visible { outline:2px solid var(--green); outline-offset:0 }
+.feed-empty:not(:empty) { background:#eff6f0; border-radius:8px; padding:8px 12px }
+@media(hover:hover) { .feedback-table tbody tr:hover { background:#def0e6 } }
+@media(max-width:700px) {
+  .personal-dialog.feedback { padding:12px }
+  #reviewFeedback { padding-inline:10px }
+  .feedback-table,.feedback-table tbody { display:block }
+  .feedback-table thead { position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden }
+  .feedback-table tbody tr {
+    display:flex; flex-wrap:wrap; gap:3px 9px; align-items:baseline;
+    padding:6px 8px; border-bottom:1px solid #d7e6de
+  }
+  .feedback-table td { display:block; min-width:0; padding:0; border:0 }
+  .feedback-table td:first-child { flex:1 1 100%; font-size:15px; line-height:1.45 }
+  .feedback-table td:not(:first-child),.feedback-table time { font-size:12px; line-height:1.4 }
+  .feedback-table td:nth-child(2) { font-weight:700; color:#075039 }
+  .feedback-table td:last-child { margin-inline-start:auto }
+  .feedback-table button.note-more { font-size:14px; min-height:27px }
+  .feedback .feed,#reviewFeedback .feed { scroll-padding-top:4px }
+}
+@media(max-width:420px) {
+  #reviewFeedback summary { font-size:14px; gap:5px }
+  #reviewFeedback summary bdi { font-size:12px }
+  .feedback .go-review { font-size:13px; padding-inline:6px }
+  .feedback .go-review .i { display:none }
+  .feedback .tour-end { font-size:12px }
+  .feedback .tour-end button { padding:5px 10px; font-size:14px }
+  .feedback-tools input { padding-inline:7px }
+}
+@media print {
+  .review-feed-bar { display:none }
+  #reviewFeedback .feed { max-height:none; overflow:visible }
+  .feedback-table th { position:static }
+}

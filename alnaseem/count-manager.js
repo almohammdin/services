@@ -81,7 +81,7 @@ async function copyUrl(url,target){
  }
 }
 
-export function mount({host,active,modal,sites,groups,recent=[],refreshRecent,sheet,snapshot,issue,revoke,review,decide,returnCount,getPhotos,setPhoto}){
+export function mount({host,active,modal,sites,groups,recent=[],refreshRecent,sheet,snapshot,issue,revoke,review,decide,returnCount}){
  if(!active())return;
  host.innerHTML='<div class="cm-tools" dir="rtl">'+addBtn+'<button type="button" class="cm-open">'+icons.inbox+'روابط الجرد والطلبات <span class="cm-badge" aria-live="polite">…</span></button>'+refreshBtn+alertBox+'</div>';
  const badge=host.querySelector('.cm-badge');
@@ -142,23 +142,12 @@ export function mount({host,active,modal,sites,groups,recent=[],refreshRecent,sh
    <button type="button" class="cm-latest" hidden></button>
    <label hidden>تحديد صنف (اختياري)<select name="plant"></select></label>
    <p class="cm-note" role="status"></p>
-   <details class="cm-pictures">
-    <summary>صور المزرعة (اختياري)</summary>
-    <p>اختر الصنف ثم أضف صورة له. عند الحفظ تظهر الصورة على الروابط النشطة التي تشمل الصنف عند فتحها مجددا.</p>
-    <label>اسم الشتلة<input class="cm-name" list="cm-plant-names" maxlength="42" placeholder="ابحث أو اكتب الاسم"></label>
-    <datalist id="cm-plant-names"></datalist>
-    <img hidden width="154" height="154" style="object-fit:contain" alt="معاينة صورة الشتلة">
-    <label>من الكاميرا أو المعرض<input type="file" accept="image/*" disabled></label>
-    <p role="status"></p>
-    <button type="button" class="cm-save" disabled>حفظ الصورة</button>
-    <button type="button" class="cm-clear" hidden>إزالة صورة المزرعة</button>
-   </details>
+   <p>لإضافة صور الجرد أو تحديثها افتح <a href="${esc(new URL('./?section=documents&library=plants',import.meta.url).href)}" target="_blank" rel="noopener noreferrer">الملفات ← أسماء الشتلات وصورها</a>.</p>
    <label>اسم الرابط للإدارة فقط (اختياري)<input name="label" maxlength="42" placeholder="فريق الصباح"></label>
    <p>كل من يملك الرابط يستطيع إرسال الجرد لهذا الموقع. لا تتغير الأرصدة حتى تعتمد الطلب.</p>
    ${alertBox}<button type="submit" class="d7-primary">إصدار الرابط</button></form>`);
   const form=dialog.querySelector('form'),{site,bed,label,source,plant}=form.elements;
   const submit=form.querySelector('button[type=submit]'),latest=form.querySelector('.cm-latest'),beds=form.querySelector('.cm-beds');
-  managePhotos(dialog,sources.flatMap(s=>s.rows),getPhotos,setPhoto,live);
   const rows=()=>sources[+source.value].rows.filter(r=>!plant.value||r.name===plant.value);
   function summary(){
    const n=rows().length;
@@ -399,78 +388,4 @@ export function mount({host,active,modal,sites,groups,recent=[],refreshRecent,sh
  host.querySelector('.cm-open').onclick=openHub;
  host.querySelector('.cm-refresh').onclick=reload;
  reload();
-}
-
-// Re-encode only the selected image, dropping camera location and other metadata.
-// Keep the private thumbnail small enough to include in an encrypted count link.
-async function thumbnail(file){
- if(!/^image\/(jpeg|jpg|png|webp|heic|heif|avif)$/i.test(file.type)||file.size>26000000)throw Error('اختر صورة من الكاميرا أو المعرض بحجم أقل من 26 ميغابايت.');
- const image=new Image(),url=URL.createObjectURL(file);
- try{
-  image.src=url;await image.decode();
-  const canvas=document.createElement('canvas');
-  const ctx=canvas.getContext('2d');
-  for(const [side,quality] of [[320,.77],[248,.68],[192,.55],[144,.45],[112,.42]]){
-   const ratio=Math.min(1,side/Math.max(image.naturalWidth,image.naturalHeight));
-   canvas.width=Math.max(1,Math.round(image.naturalWidth*ratio));
-   canvas.height=Math.max(1,Math.round(image.naturalHeight*ratio));
-   ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
-   ctx.drawImage(image,0,0,canvas.width,canvas.height);
-   let src=canvas.toDataURL('image/webp',quality);
-   if(!src.startsWith('data:image/webp;'))src=canvas.toDataURL('image/jpeg',quality);
-   if(src.length<4800&&src.startsWith('data:image/'))return src;
-  }
-  throw Error('جرب صورة أقرب للشتلة.');
- }finally{URL.revokeObjectURL(url)}
-}
-function managePhotos(dialog,items,getPhotos,setPhoto,live){
- const box=dialog.querySelector('.cm-pictures');
- if(!setPhoto||!getPhotos){box.remove();return}
- const find=s=>box.querySelector(s),name=find('.cm-name'),file=find('input[type=file]'),preview=find('img'),note=find('[role=status]');
- const save=find('.cm-save'),clear=find('.cm-clear'),names=[...new Set(items.map(p=>p.name).concat(U.turf,getPhotos().map(p=>p.name)))];
- find('datalist').innerHTML=names.sort((a,b)=>a.localeCompare(b,'ar')).map(n=>'<option value="'+esc(n)+'"></option>').join('');
- let pending='',revision=0;
- function show(src,text){
-  preview.hidden=!src;
-  if(src)preview.src=src;else preview.removeAttribute('src');
-  note.textContent=text;
- }
- const value=()=>name.value.trim().normalize('NFC').replace(/\s+/g,' ');
- async function render(){
-  const id=++revision,n=value(),own=getPhotos().find(p=>p.name===n);
-  pending='';file.value='';file.disabled=!n;save.disabled=true;clear.hidden=!own;
-  if(!n)return show('','');
-  if(own)return show(own.src,'صورة المزرعة المحفوظة');
-  show('','يمكنك إضافة صورة لهذا الصنف.');
-  try{
-   const {lookupPlant}=await import('./count/plant-data.js?v=3');
-   const p=U.isTurf(n)?U.turfPlant:lookupPlant(n);
-   if(live(dialog)&&id===revision&&p?.src)show(new URL(p.src,new URL('./count/',import.meta.url)).href,'صورة مرجعية للتوضيح');
-  }catch{}
- }
- name.oninput=render;
- name.onkeydown=e=>{if(e.key==='Enter')e.preventDefault()};
- file.onchange=async()=>{
-  const selected=file.files?.[0];if(!selected)return;
-  const id=++revision;pending='';save.disabled=true;
-  try{
-   const src=await thumbnail(selected);
-   if(!live(dialog)||id!==revision)return;
-   pending=src;show(src,'اضغط حفظ الصورة لتحديث روابط الصنف النشطة.');save.disabled=false;
-  }catch(e){if(id===revision)note.textContent=e.name==='Error'?e.message:'تعذر فتح الصورة، جرب صورة أخرى.'}
- };
- async function change(src){
-  const n=value();if(!n||/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/.test(n))return;
-  if(!src&&!window.confirm('إزالة صورة المزرعة لهذا الصنف من الروابط النشطة؟'))return;
-  const restore=busy(dialog);
-  try{
-   const result=await setPhoto(n,src);
-   if(!live(dialog))return;
-   restore();await render();
-   note.textContent=result?.unsynced?'حفظت الصورة. حدث قائمة الروابط لإعادة محاولة المزامنة.':src?'حفظت الصورة للروابط النشطة.':'تمت إزالة الصورة من الروابط النشطة.';
-  }catch{restore();note.textContent='تعذر حفظ الصورة. تحقق من الاتصال وحدث الصفحة.'}
- }
- save.onclick=()=>{if(pending)change(pending)};
- clear.onclick=()=>change('');
- render();
 }

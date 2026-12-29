@@ -211,7 +211,11 @@ function namesFor(name,plant){
 }
 const matchesQuery=(terms,q)=>searchTerms(q).every(t=>terms.some(term=>term.includes(t)));
 export function plantMatches(name,q){return matchesQuery(namesFor(name,lookup(name)),q)}
-const lookup=name=>U.isTurf(name)?U.turfPlant:name?lookupPlant(name,context.getTask()):null;
+function lookup(name){
+ if(!name)return null;
+ const plant=lookupPlant(name,context.getTask());
+ return U.isTurf(name)?(plant?.src?.startsWith('data:image/')?{...U.turfPlant,src:plant.src}:U.turfPlant):plant;
+}
 export function initPlants(opts){
  context=opts;
  const outside=e=>{if(opened&&!opened.el.contains(e.target))opened.close(true)};
@@ -248,7 +252,7 @@ function choices(i){
  add(U.turf);
  // Extra rows are free entry even on a preset sheet. Keep those presets
  // first, then offer the public guide without exposing any other task.
- const assigned=new Set([...list.values()].map(v=>v.plant?.id).filter(Boolean));
+ const assigned=new Set([...list.values()].map(v=>v.plant?.id||lookupPlant(v.name)?.id).filter(Boolean));
  for(const name of referenceNames){
   const p=lookup(name);
   if(!assigned.has(p?.id))add(name);
