@@ -15,7 +15,7 @@ const code=extract('const barDigits7=','\n')+extract('const clean11=','let flow1
  extract('const sourceRefs11=','function canPrepare11')+extract('const plan11=','// Local queue')+
  extract('function visible11','const icons11')+extract('function report11','function goBalance11')+
  extract('const farmRoot11=','function openSheet11')+
- '({key:key11,canonical:item11,spec:label11,report11,stockBand11,savedEntries11,farmState11,importDraft11,refsUsed11})';
+ '({sourceRefs11,linkedBatch11,key:key11,canonical:item11,spec:label11,report11,stockBand11,savedEntries11,farmState11,importDraft11,refsUsed11})';
 const rt=runInNewContext(code,{U,cycle11,flow14,plants7:()=>({id:v=>v}),farmDoc11:()=>'plan',data:{stock:{sheets:[]},units:[{name:main}]},today11:()=>date,esc7:String,num:String,navigator:{onLine:true}});
 const {key,canonical}=rt;
 const count=(id,site,qty)=>({id,rev:1,kind:'count',site,location:site,date,updated:date+'T03:00:00.000Z',rows:[{...item,qty:String(qty)}]});
@@ -82,4 +82,12 @@ test('equivalent Arabic units use the same grade; draft import never mutates tot
  assert.ok(rt.refsUsed11(d).has(source.importRef));assert.equal(rows()[0].qty,35);
  const book=mapped(rt.farmState11(d),rt);
  assert.equal(book.staged[0].ref,source.importRef);assert.equal(book.waiting[0].qty,35);
+});
+
+test('independent lots preserve source lineage while recounts replace it',()=>{
+ const previous={baseRows:[{...item,sourceCell:'first',qty:'8'}]};
+ const added=rt.linkedBatch11({...item,importRef:'second',importInfo:{mode:'add'},qty:'13'},previous);
+ assert.deepEqual([...rt.sourceRefs11({rows:[added]})].sort(),['first','second']);
+ const replaced=rt.linkedBatch11({...item,importRef:'third',qty:'5'},{baseRows:[added]});
+ assert.deepEqual([...rt.sourceRefs11({rows:[replaced]})],['third']);
 });

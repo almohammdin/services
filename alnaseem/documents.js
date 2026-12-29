@@ -26,7 +26,7 @@ export function mountDocuments({el,files,categories,preview,download,upload,relo
     stock?sheets.map(s=>[s.name,s.title,s.update].join(' ')).join(' '):''].join(' '))};
  }
  const items=files.map(entry);
- const canImport=item=>!!importStock&&item.type==='sheet'&&!item.archived&&!item.stock;
+ const canImport=item=>!!importStock&&item.cat==='جرد'&&item.type==='sheet'&&!item.archived&&!item.stock;
  let review;
  const q=selector=>el.querySelector(selector);
  let archive=initialCategory==='الأرشيف',category=cats.includes(initialCategory)?initialCategory:'الكل',expanded=null,editing=null,stopped=false;
@@ -136,12 +136,25 @@ export function mountDocuments({el,files,categories,preview,download,upload,relo
  };
  search.oninput=type.onchange=sort.onchange=filter;
  q('#reload7').onclick=()=>reload();
- q('#attach7').onclick=()=>upload(file=>{
+ q('#attach7').onclick=()=>upload((file,reviewNow)=>{
   if(!live()||!file)return;
   const item=entry(file,items.length);
   items.push(item);archive=false;sort.value='new';reset();render();
+  if(reviewNow&&canImport(item)){reviewFile(item);return}
   note(canImport(item)?'حُفظ المستند دون تغيير الرصيد. اختر «مراجعة استيراد الجرد» من صف الملف لنقل البنود.':'حُفظ الملف في مستندات المشروع.');
- });
+ },category);
+ async function reviewFile(item){
+   if(!canImport(item)||review)return;
+   const ctrl=review=new AbortController();
+   try{
+    const {openStockImport}=await import('./stock-import.js?v=1');
+    if(!live()||ctrl.signal.aborted)return;
+    const batch=await openStockImport({...item.file,cat:item.cat},importStock,ctrl.signal);
+    if(batch&&live())note(batch.stage?'حُفظت البنود للمتابعة دون تغيير الرصيد.':'نُقلت البنود إلى مسودة الجرد.');
+   }catch{if(live())note('تعذر فتح مراجعة الجرد. حدّث المستندات وحاول مجددًا.',true)}
+   finally{review=null}
+   return;
+  }
  list.onclick=async e=>{
   const button=e.target.closest('button');if(!button||button.disabled)return;
   const {ndAct:action,ndSheet:sheet}=button.dataset;
@@ -158,17 +171,7 @@ export function mountDocuments({el,files,categories,preview,download,upload,relo
    editing=action==='edit'&&editing!==item?item:null;expanded=null;render();focus(editing?'select':'[data-nd-act=edit]');return;
   }
   if(action==='preview'){await preview({...item.file,cat:item.cat});return}
-  if(action==='import'&&canImport(item)&&!review){
-   const ctrl=review=new AbortController();
-   try{
-    const {openStockImport}=await import('./stock-import.js?v=1');
-    if(!live()||ctrl.signal.aborted)return;
-    const batch=await openStockImport({...item.file,cat:item.cat},importStock,ctrl.signal);
-    if(batch&&live())note(batch.stage?'حُفظت البنود للمتابعة دون تغيير الرصيد.':'نُقلت البنود إلى مسودة الجرد.');
-   }catch{if(live())note('تعذر فتح مراجعة الجرد. حدّث المستندات وحاول مجددًا.',true)}
-   finally{review=null}
-   return;
-  }
+  if(action==='import')return reviewFile(item);
   if(action==='download'){
    button.disabled=true;
    try{await download(item.file)}catch{if(live())note('تعذر تحميل الملف. تحقق من الاتصال وحاول مجددا.',true)}

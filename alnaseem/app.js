@@ -2212,7 +2212,9 @@ function usageGuide(grant,store,alive,opts){
   ['أقسام إضافية','افتح «المزيد» للوصول إلى الأولويات وسوات والمراجعة'+(grant.canImport?' والاتفاق. على الجوال تجد هنا أيضا المالية والعمالة والسوق والمستندات والصور.':'.'),'more'],
   ...(grant.canImport?[
    ['أرسل رابط الجرد','من «النماذج» أنشئ رابطا للمزرعة الرئيسية. اترك الحوض للعامل ليختاره من الرسم أو القائمة، أو خصص له حوضا محددا. راجع الجرد ثم اعتمده ليظهر الرصيد على الخريطة.',11],
-   ['راجع حركة المخزون','افتح «الحركة» وراجع النوع والكمية. يمكنك الاعتماد أو التعديل أو طلب صور.',12],
+   ['راجع حركة المخزون','افتح «الحركة» ثم «من أين جاء الرقم؟» لمعرفة الجرد والحركات. تجد الأرصدة التجريبية في «تجريبي سابق».',12],
+   ['استيراد الجرد','عند رفع جدول اختر تصنيف «جرد». راجع الفرق واختر إعادة العد أو إضافة دفعة مستقلة. يتغير الرصيد بعد الاعتماد والمزامنة.',9],
+   ['إدارة البيانات','من «الجرد» افتح «إدارة البيانات» لتصدير الجداول أو استعادة نسخة. تحفظ نسخة يومية عند فتح المنصة ومزامنتها. تصفير التجريبي مستقل عن الفعلي.',6],
    ['ملاحظات التطوير','اكتب اقتراحك، وأرفق صورة أو ملفا عند الحاجة. يمكنك لصق لقطة شاشة في مربع الكتابة. اضغط «إضافة الملاحظة» لحفظها مع اسمك والقسم والتاريخ.',null],
    ['راجع ملاحظات الفريق','افتح «المزيد» ثم «المراجعة». في «ملاحظات التطوير» ابحث بالنص أو باسم الكاتب أو الملف. اضغط اسم المرفق لمعاينته أو تحميله. يراها مديرو المنصة.',8],
    ['أسماء النباتات وصورها','افتح «المستندات والصور». من «أسماء النباتات وصورها» أضف نباتا، أو عدل اسمه وصورته. يمكنك استعادة ما حذفته من «المحذوفة». على الجوال افتح «المزيد» لبقية الأقسام.',9]
@@ -2867,9 +2869,14 @@ async function readFarmMeta11(d){
  }catch{return false}
 }
 // The workbook is read-only. Preserve its cell references across same-day merges.
-const sourceRefs11=c=>!c||c.void?[]:[...new Set([...(c.sourceRefs||[]),...c.rows.flatMap(r=>[r.sourceCell,r.importRef]).filter(Boolean)])];
+const sourceRefs11=c=>!c||c.void?[]:[...new Set([...(c.sourceRefs||[]),...c.rows.flatMap(r=>[r.sourceCell,r.importRef,...(r.carriedRefs||[])]).filter(Boolean)])];
 const imports11=d=>entries11(d,'importSheet').flatMap(g=>g.batches||[g]);
 const refsUsed11=d=>new Set([...actual11(d,'count').flatMap(sourceRefs11),...imports11(d).flatMap(g=>g.rows.map(r=>r.importRef))]);
+function linkedBatch11(r,previous){
+ if(r.addedQty==null&&r.importInfo?.mode!=='add')return r;
+ const carriedRefs=sourceRefs11({rows:previous?.baseRows||[]});
+ return carriedRefs.length?{...r,carriedRefs}:r;
+}
 function priorVersions11(prior){
  if(!prior)return [];
  const {versions=[],...snapshot}=prior;
@@ -2924,7 +2931,7 @@ async function importStock11(ctx,f){
    // One revision check per workbook sheet, even for partially overlapping selections.
    const id=prefix11+'b_'+await hashStock11(['stock-import',d.workspaceId,batch.version,batch.sheet]);
    const raw=x.records.get(id),prev=visible11(d,raw);
-   if(!ready())throw Error('تعذر إكمال الحفظ الآن.');
+   if(!ready()||draft&&!canPrepare11(d))throw Error('تغير نموذج الجرد. راجع بياناته أولا.');
    const saved=await write11(d,{id,kind:'importSheet',batches:[...(prev?.batches||[]),batch],token:uid7(),updated:new Date().toISOString()},raw?.rev||0);
    if(!d.alive)return;
    x.records.set(id,saved);notify11(d);
@@ -3294,7 +3301,7 @@ async function docs7(ctx){
  if(both[0].status==='fulfilled')d.seeds=both[0].value;
  if(both[1].status==='fulfilled')d.files=both[1].value;
  const privateError=both[1].status==='rejected',seedError=both[0].status==='rejected';
- const [docsUI]=await Promise.all([import(new URL('documents.js?v=3',deskRoot).href),d.stock11.ready]);
+ const [docsUI]=await Promise.all([import(new URL('documents.js?v=4',deskRoot).href),d.stock11.ready]);
  const metaReady=active()&&navigator.onLine&&await readFarmMeta11(d);
  if(!active())return;
  const x=d.stock11;
@@ -3312,7 +3319,7 @@ async function docs7(ctx){
   warning:(metaReady?'':'تعذر تحديث التصنيف والأرشيف. ')+(seedError?'تعذر جلب مستندات المشروع. ':'')+(privateError?'تعذر جلب مستنداتك السحابية. ':''),
   preview:f=>preview7(ctx,f),reload:()=>render(),openStock:openSheet11,sheets:data.stock.sheets,
   importStock:f=>importStock11(ctx,f),
-  upload:done=>addFile7(ctx,result=>done(result)),
+  upload:(done,category)=>addFile7(ctx,done,category),
   async download(f){const bytes=await bytes7(d,f);if(active())fileSave7(ctx,bytes,f.name)},
   async thumbnail(f){
    const ext=suffix7(f.name);
@@ -3334,7 +3341,7 @@ async function docs7(ctx){
  ctx.token.cleanup=()=>{stop?.();cleanup()};
 
 }
-function addFile7(ctx,done){
+function addFile7(ctx,done,preferred){
  const {d,active}=ctx;
  const dlg=modal7(ctx,'رفع ملف',`<form class="d7-form" autocomplete="off">
  <label class="d7-upload">${glyph('FileSearch')}اختر من الجهاز<input type="file" required name="file"></label>
@@ -3342,19 +3349,29 @@ function addFile7(ctx,done){
  <label>وصف للبحث <small>اختياري</small><input name="info" maxlength="230" placeholder="مثل رخصة المشتل الرئيسي"></label>
  <label>تاريخ الانتهاء <small>اختياري</small><input type="date" name="expiry" dir="ltr"></label>
  <p class="sub">حتى 20 ميغابايت. يحفظ الملف كما ترفعه. احجب بيانات الهوية والجواز قبل الرفع.</p>
- <span role="status"></span><button class="d7-primary" type="submit">${glyph('Check')}حفظ في المستندات</button></form>`);
+ <span role="status"></span><button class="d7-primary" type="submit">${glyph('Check')}حفظ في المستندات</button>
+ <button id="uploadReview" type="submit" class="d7-text" hidden>حفظ ومراجعة استيراد الجرد</button></form>`);
  const form=dlg.querySelector('form'),message=form.querySelector('[role=status]'),submit=form.querySelector('[type=submit]'),quit=dlg.querySelector('.d7-close');
+ const fileInput=form.elements.namedItem('file'),category=form.elements.namedItem('category'),review=form.querySelector('#uploadReview');
+ if(preferred&&preferred!=='الكل'&&[...category.options].some(o=>o.value===preferred))category.value=preferred;
+ const updateReview=()=>{
+  const table=['xlsx','xls','xlsm','csv','tsv'].includes(suffix7(fileInput.files[0]?.name||''));
+  review.hidden=!table||category.value!=='جرد';
+  message.textContent=!table?'':review.hidden?'لاستيراد جداول الجرد اختر تصنيف «جرد».':'المراجعة لا تغير الرصيد حتى اعتماد الجرد.';
+ };
+ category.onchange=fileInput.onchange=updateReview;
  dlg.oncancel=e=>{if(submit.disabled)e.preventDefault()};
  form.onsubmit=async e=>{
   e.preventDefault();if(submit.disabled)return;
   const file=form.elements.namedItem('file').files[0];if(!file)return;
   if(!file.size||file.size>maximum){message.textContent=file.size?'حجم الملف يتجاوز 20 ميغابايت.':'الملف فارغ.';return}
-  quit.disabled=submit.disabled=true;message.textContent='جار حفظ الملف…';
+  const reviewNow=e.submitter===review&&!review.hidden;
+  quit.disabled=submit.disabled=review.disabled=true;message.textContent='جار حفظ الملف…';
   try{
    const meta={cat:formValue7(form,'category'),info:formValue7(form,'info'),expiry:formValue7(form,'expiry'),title:safeName7(file.name)};
    const result=await upload7(d,file,meta,n=>{message.textContent='جار الحفظ '+num(n*100)+'%'});
-   if(!active())return;d.files.unshift(result);dlg.close();done(result);
-  }catch(err){message.textContent=error7(err);quit.disabled=submit.disabled=false}
+   if(!active())return;d.files.unshift(result);dlg.close();done(result,reviewNow);
+  }catch(err){message.textContent=error7(err);quit.disabled=submit.disabled=review.disabled=false}
  };
 }
 async function preview7(ctx,f){
@@ -4445,6 +4462,7 @@ async function forms9(ctx){
   const prior=entries11(d,'count').find(c=>match11(c.site)===match11(site)&&c.date===o.date);
   const matchGrade=r=>JSON.stringify([key11(r),flow14.placeOf(site,r.plot,plan).key]);
   const included=new Set(items.map(matchGrade));
+  if(items.some(r=>flow14.placeOf(site,r.plot,plan).ambiguous))return problem11('راجع رقم الحوض أو اختر ساحة الانتظار. لا يمكن إسناد الكمية لحوض غير مطابق.',bedInput);
   const other=prior&&!prior.void?prior.rows.filter(r=>!included.has(matchGrade(r))).map(r=>({...r,observedAt:r.observedAt||prior.updated})):[];
   const overwritten=prior&&!prior.void?prior.rows.length-other.length:0;
   const full=[...other,...items];
@@ -4501,7 +4519,7 @@ async function forms9(ctx){
       if(old?.qty!==fresh?.qty||old?.unconfirmed!==fresh?.unconfirmed||old?.held!==fresh?.held)throw Error('changed');
      }
     }
-    const picked=merged();
+    const picked=merged().map(row=>linkedBatch11(row,importPosition11(o.site,o.bed,row,balances,plan)));
     if(picked.some(r=>!U.validQty(String(r.qty),U.area(r))))throw Error('changed');
     const r={...o,...farms.stamp(o.site,o.bed,full),kind:'count',id,rev:raw?.rev||0,site,location:o.site,rows:[...other,...picked],versions:priorVersions11(prior),source:already&&other.length&&prior.source!==o.source?'':o.source};
     const refs=sourceRefs11(r);
@@ -4586,7 +4604,7 @@ async function forms9(ctx){
    available(id);return {id,site,previous,baseRev:doc?.rev||0,period:x.records.get(cycle11.cycleId)?.rev};
   };
   const prepare=async(sub,{id,site,previous,baseRev,period},other)=>{
-   if(!flow14||flow14.isTrial(sub)||sub.rows.some(r=>flow14.isTrial(r))||period!==x.records.get(cycle11.cycleId)?.rev)throw Error('راجع الموقع وأعد فتح المراجعة.');
+   if(!flow14||flow14.isTrial(sub)||sub.rows.some(r=>flow14.isTrial(r)||flow14.placeOf(site,r.plot,plan11(d)).ambiguous)||period!==x.records.get(cycle11.cycleId)?.rev)throw Error('راجع الموقع وأعد فتح المراجعة.');
    available(id);
    const base=baseRev,rev=base+1,key=await d.key;
    const rows=[...other.map(r=>({...r,observedAt:r.observedAt||previous?.updated})),...sub.rows.map(r=>({...r,notes:'',stage:'',area:U.area(r)}))];
