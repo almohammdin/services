@@ -2503,29 +2503,10 @@ function navMarkup(idx){
  const labels=['المالية','المواقع','السوق','سوات','الملخص','الأولويات','الجرد','العمالة','المراجعة','المستندات والصور','','النماذج','الحركة','الاتفاق','الخرائط'];
  const icons=['bars','pin','globe','leaf','view','steps','sprout','team','audit','files7','','forms9','motion11','steps','mapPlan'];
  const items=desk?[4,14,1,6,12,11,0,7,5,3,2,8,13,9]:[4,6,1,0,7,5,3,2,8];
- const yard=`<button type="button" class="s6-core" data-farm-yard aria-haspopup="dialog" aria-label="ساحة الانتظار" title="ساحة الانتظار">
-  <svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>
-  <span>ساحة الانتظار</span></button>`;
- return items.map((i,pos)=>`<button data-tab="${i}" type="button" aria-label="${tabs[i]}" title="${tabs[i]}" class="${i===idx?'on ':''}${pos<6?'s6-core':'s6-extra'}" ${i===idx?'aria-current="page"':''}>${ic(icons[i])}<span>${labels[i]}</span></button>${i===14?yard:''}`).join('')+`<button type="button" class="s6-more-nav${items.indexOf(idx)>=6?' selected':''}" aria-expanded="false">${glyph('SquareStack')}<span>المزيد</span></button>`;
+ return items.map((i,pos)=>`<button data-tab="${i}" type="button" aria-label="${tabs[i]}" title="${tabs[i]}" class="${i===idx?'on ':''}${pos<6?'s6-core':'s6-extra'}" ${i===idx?'aria-current="page"':''}>${ic(icons[i])}<span>${labels[i]}</span></button>`).join('')+`<button type="button" class="s6-more-nav${items.indexOf(idx)>=6?' selected':''}" aria-expanded="false">${glyph('SquareStack')}<span>المزيد</span></button>`;
 }
 function bindNav(){
  const nav=$('#tabs'),btn=nav.querySelector('.s6-more-nav');
- const yard=nav.querySelector('[data-farm-yard]');
- if(yard)yard.onclick=async()=>{
-  toggle(false);
-  if(state.tab===14&&viewHandle){
-   if(viewHandle.openYard)viewHandle.openYard();
-   else viewHandle.pendingYard=true;
-   return;
-  }
-  const d=desk,container=$('#main .layout'),active=()=>d.alive&&yard.isConnected&&container.isConnected;
-  yard.disabled=true;
-  try{
-   const [ui]=await Promise.all([import(new URL('farm-overview.js?v=3',deskRoot).href),d.stock11.ready]);
-   if(active())ui.showList(ui.summary(farmState11(d),farmIO11()),farmActions11({container,d,active},'yard'),'waiting');
-  }catch{if(active())$('#actionStatus').textContent='تعذر فتح ساحة الانتظار. أعد المحاولة.'}
-  finally{yard.disabled=false}
- };
  const toggle=open=>{
   nav.classList.toggle('expanded',open);
   btn.setAttribute('aria-expanded',String(open));
@@ -2975,7 +2956,7 @@ async function bindFarm11(idx,v){
 async function farmMap(ctx){
  const {container,d,active,token}=ctx,x=d.stock11;
  const [mod,library,farms]=await Promise.all([
-  import(new URL('farm-map.js?v=7',deskRoot).href),
+  import(new URL('farm-map.js?v=8',deskRoot).href),
   import(new URL('plant-library.js?v=3',deskRoot).href).catch(()=>null),
   farmContext11(d),x.ready
  ]);
@@ -3021,8 +3002,6 @@ async function farmMap(ctx){
   map.update();
   if(x.loaded&&!x.netError&&d.storage.field?.list)syncFarmLinks11(d,farms).catch(()=>{});
  };
- token.openYard=map.openYard;
- if(token.pendingYard)map.openYard();
  if(x.loaded&&d.storage.field?.list)syncFarmLinks11(d,farms).catch(()=>{});
  watchFarm11(ctx);
  const cleanup=token.cleanup.bind(token);

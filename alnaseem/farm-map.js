@@ -638,5 +638,5 @@ export function mount(host,io){
  };
  update();
  if(io.focusBed&&!demo&&all.some(a=>a.z.id===io.focusBed)){layer='stock';pick(io.focusBed,true,true)}
- return {update,openYard,remove(){removed=true;clearTimeout(timer);pointers.clear()}};
+ return {update,remove(){removed=true;clearTimeout(timer);pointers.clear()}};
 }

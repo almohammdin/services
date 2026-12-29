@@ -247,22 +247,6 @@
  .fm .fm-cases{max-height:235px}
 }
 
-/* The waiting list opens in place, beside Maps even in the compact navigation. */
-#app #tabs button[data-farm-yard]{color:#794910;background:#fff5dc;box-shadow:inset 0 0 0 1px #efdaa7;gap:2px}
-#app #tabs button[data-farm-yard]:is(:hover,:focus-visible){background:#ffe8aa;color:#643605}
-#app #tabs button[data-farm-yard] span{max-width:100%;white-space:normal;text-wrap:balance;line-height:1.12}
-@media(min-width:721px){
- #app #tabs:has([data-farm-yard]){grid-template-columns:repeat(15,minmax(0,1fr))}
-}
-@media(max-width:1230px){
- #app #tabs button[data-farm-yard]>.i{width:17px;height:17px}
- #app #tabs button[data-farm-yard]{font-size:11.5px}
-}
-@media(max-width:720px){
- #app #tabs:has([data-farm-yard]) :is(.s6-core,.s6-more-nav){flex-basis:12.5%;font-size:clamp(10px,2.62vw,12px)}
- #app #tabs button[data-farm-yard]{border-radius:9px}
-}
-
 /* Keep the marker in the clear corner of the plan, separate from survey geometry. */
 .fm .fm-yard{
  position:absolute;top:3%;right:max(10%,65px);width:25%;height:19%;display:flex;
