@@ -1,11 +1,12 @@
 // Exclusively the standalone guest form. No Firebase response, link or
 // authenticated dashboard document belongs in this offline cache.
-const release='3.7.0',version='alnaseem-field-v'+release+'-plants2',gallery='alnaseem-count-photos';
+const release='3.8.0',version='alnaseem-field-v'+release,gallery='alnaseem-count-photos';
 const root=new URL('./',self.location.href),shell=new URL('./?v='+release,root),index=new URL('./index.html',root);
-const names=['field.css','field.js','transport.js','format.js','smart.js','plants.css','plants.js','units.js'];
+const names=['field.css','field.js','transport.js','format.js','plants.css'];
+const pinned={'smart.js':'3.7.0','plants.js':'3.7.0','units.js':'3.7.0','plant-data.js':'3','beds.js':'1'};
 const file=(name,v)=>'./'+name+'?v='+v;
-const bundle=v=>names.map(name=>new URL(file(name,v),root).href);
-const common=['./grow-bags.webp','./turf.webp','./plant-data.js?v=3','./credits.html','../mark.png','../../assets/hatta/fonts/sans-bold.woff2'];
+const bundle=v=>names.map(name=>new URL(file(name,pinned[name]||v),root).href);
+const common=[...Object.entries(pinned).map(([name,v])=>file(name,v)),'./grow-bags.webp','./turf.webp','./credits.html','../mark.png','../../assets/hatta/fonts/sans-bold.woff2'];
 const urls=new Set([...bundle(release),...common.map(path=>new URL(path,root).href)]);
 const query=/^\?v=(\d{1,5}(?:\.\d{1,5}){0,2})$/;
 const rank=v=>v.split('.').reduce((sum,n,i)=>sum+Number(n)*100000**(2-i),0);
@@ -19,12 +20,12 @@ function htmlVersion(html){
 }
 const requests=(paths,signal)=>paths.map(path=>new Request(path,{cache:'reload',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',signal}));
 async function verify(cache,v){
- const deps={'field.js':['plants.js','smart.js','transport.js'],'plants.js':['smart.js','plant-data.js'],'transport.js':['format.js'],'format.js':['units.js'],'smart.js':['units.js']};
+ const deps={'field.js':['plants.js','smart.js','transport.js','units.js','beds.js'],'plants.js':['smart.js','plant-data.js'],'transport.js':['format.js'],'format.js':['units.js'],'smart.js':['units.js']};
  await Promise.all(Object.entries(deps).map(async([name,imports])=>{
-  const response=await cache.match(new URL(file(name,v),root).href);
+  const response=await cache.match(new URL(file(name,pinned[name]||v),root).href);
   const js=await response.text();
   if(!imports.every(other=>{
-   const path=file(other,other==='plant-data.js'?'3':v);
+   const path=file(other,pinned[other]||v);
    return js.includes("'"+path+"'")||js.includes('"'+path+'"');
   }))throw Error('Incomplete count form release');
  }));

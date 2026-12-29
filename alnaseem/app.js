@@ -203,7 +203,7 @@ let U;
 function switchPage(id){
  const path=id===2?'market/':'./';
  const to=new URL(path,rootURL);
- to.search=location.search;to.searchParams.delete('section');if(id>=6)to.searchParams.set('section',({6:'inventory',7:'team',8:'notes',9:'documents',14:'map',11:'forms',12:'movements',13:'agreement'})[id]);
+ to.search=location.search;to.searchParams.delete('section');if(id!==9)to.searchParams.delete('library');if(id>=6)to.searchParams.set('section',({6:'inventory',7:'team',8:'notes',9:'documents',14:'map',11:'forms',12:'movements',13:'agreement'})[id]);
  if(location.pathname!==to.pathname)history.pushState({section:id},'',to);
  else history.replaceState({section:id},'',to);
  state.tab=id;render(true);
@@ -228,8 +228,8 @@ function stripHash(){
 stripHash();
 let accountBar=null,authClient=null,epoch=0,currentId='',opening=false,controller=null,checking=false,lastCheck=0;
 const originalButton=go.innerHTML;
-const activityKey='alnaseem.activity.v1',idleLimit=15*60*1000;
-const idleMessage='أغلقت اللوحة بعد 15 دقيقة من عدم النشاط.';
+const activityKey='alnaseem.activity.v1',idleLimit=30*60*1000;
+const idleMessage='أغلقت اللوحة بعد 30 دقيقة من عدم النشاط.';
 let preparing=false,retired=false,reconnecting=false,persistedAction=0;
 // Firebase owns its session. The dashboard remembers only when the user interacted.
 function rememberAction(){
@@ -2181,15 +2181,15 @@ function usageGuide(grant,store,alive,opts){
  const steps=[
   ['ابدأ بالملخص','راجع المبيعات والمصروفات والفائض. اختر المزارع أو منافذ البيع لمقارنة المواقع.',4],
   ...(grant.canImport?[
-   ['خرائط المزارع','من «الخرائط» افتح موقع المزرعة أو ابحث عن نبات لتظهر أحواضه. راجع المساحات المتاحة وخطة التوزيع. اختر «بيانات المزرعة» لحفظ رابط الموقع. انتقل إلى «البيانات الفعلية» لتعديل الأحواض. لا يدخل المثال في الجرد.',14]
+   ['خرائط المزارع','تطابق أرقام الأحواض تقسيم المزرعة الرئيسية. اختر الحوض لعرض نباتاته أو تعديل اسمه مع بقاء رقمه ثابتا. يتحدث الرصيد بعد اعتماد الجرد ومزامنته. المثال منفصل عن السجلات.',14]
   ]:[]),
   ['قارن النتائج','افتح «المالية» واختر الموقع والسنة والفترة. من «المراجعة» يمكنك الرجوع إلى مصدر الرقم.',0],
   ...(grant.canImport?[
-   ['أرسل رابط الجرد','اختر الموقع من «النماذج» وأنشئ رابطا لمسؤول الموقع. راجع الجرد عند وصوله واعتمده أو أعده للتعديل.',11],
+   ['أرسل رابط الجرد','من «النماذج» أنشئ رابطا للمزرعة الرئيسية. اترك الحوض للعامل ليختاره من الرسم أو القائمة، أو خصص له حوضا محددا. راجع الجرد ثم اعتمده ليظهر الرصيد على الخريطة.',11],
    ['راجع حركة المخزون','افتح «الحركة» وراجع النوع والكمية. يمكنك الاعتماد أو التعديل أو طلب صور.',12],
    ['ملاحظات التطوير','اضغط «ملاحظات التطوير» أعلى اللوحة من أي قسم. اكتب اقتراحك واضغط «إضافة الملاحظة». يحفظ اسمك والقسم والتاريخ معه.',null],
    ['راجع ملاحظات الفريق','تجد الملاحظات نفسها في «المراجعة» ضمن «ملاحظات التطوير». ابحث بنص الملاحظة أو باسم كاتبها واضغط «المزيد» لقراءة النص الكامل. يراها مديرو المنصة.',8],
-   ['الملفات وصور النباتات','افتح «الملفات» في آخر القائمة للمستندات. من «أسماء النباتات وصورها» أضف نباتا، أو عدل اسمه وصورته. يمكنك استعادة ما حذفته من «المحذوفة». على الجوال افتح «المزيد» لبقية الأقسام.',9]
+   ['أسماء النباتات وصورها','افتح «الملفات» في آخر القائمة للمستندات. من «أسماء النباتات وصورها» أضف نباتا، أو عدل اسمه وصورته. يمكنك استعادة ما حذفته من «المحذوفة». على الجوال افتح «المزيد» لبقية الأقسام.',9]
   ]:[])
  ];
  guide.className='personal-dialog tour';
@@ -2692,13 +2692,13 @@ function fileSave7(ctx,bin,name){
 
 async function farmMap(ctx){
  const {container,d,active,token}=ctx,x=d.stock11;
- const [mod,library]=await Promise.all([
-  import(new URL('farm-map.js?v=2',deskRoot).href),
+ const [mod,library,farms]=await Promise.all([
+  import(new URL('farm-map.js?v=3',deskRoot).href),
   import(new URL('plant-library.js?v=2',deskRoot).href).catch(()=>null),
-  x.ready
+  farmContext11(d),x.ready
  ]);
  if(!active())return;
- const doc=prefix11+'b_140cc32e29b948ed880809d46dadf138';
+ const doc=farmDoc11();
  const stored=()=>x.records.get(doc);
  const state=()=>({
   plan:stored(),loaded:x.loaded,online:navigator.onLine&&!x.netError,
@@ -2708,7 +2708,7 @@ async function farmMap(ctx){
  const map=mod.mount(container,{
   suggestion:typeof pinSuggestion==='string'?pinSuggestion:'',
   clearSuggestion(){pinSuggestion=''},
-  state,active,key:key11,canonical:item11,spec:label11,plantTitle:n=>plants7().title(n),
+  state,active,forms:()=>switchPage(11),key:key11,canonical:item11,spec:label11,plantTitle:n=>plants7().title(n),
   modal:(title,ui)=>modal7(ctx,title,ui,'farm-editor'),
   refresh:()=>refresh11(d),photo:(name,example)=>library?.plantImage?.(name,example?[]:entries11(d,'photo'))||'',
   async save(plan,base){
@@ -2720,6 +2720,7 @@ async function farmMap(ctx){
     const saved=await write11(d,record,base);
     if(d.alive&&(stored()?.rev||0)<=saved.rev)x.records.set(doc,saved);
     if(active())map.update();
+    syncFarmLinks11(d,farms).catch(()=>{});
    }catch(e){if(e.message==='conflict')refresh11(d);throw e}
   },
   count(source){
@@ -2736,9 +2737,70 @@ async function farmMap(ctx){
    switchPage(11);
   }
  });
- d.refresh11=map.update;
+ // An approval in this tab changes x.records before the map opens. Across devices
+ // read only count revisions while the map is visible, with a slower idle cadence.
+ let timer,wait=30000,live=true;
+ function update(){
+  if(!active())return;
+  map.update();
+  if(x.loaded&&!x.netError&&d.storage.field?.list)syncFarmLinks11(d,farms).catch(()=>{});
+ }
+ const listen=()=>{if(live&&active()&&d.storage.list)timer=setTimeout(poll,wait)};
+ async function poll(){
+  if(!live||!active())return;
+  if(document.hidden||!navigator.onLine||x.reading||x.syncing||x.netError||!x.loaded||expire())return listen();
+  try{
+   const rows=await d.storage.list('decisions',prefix11+'c_');
+   const changed=rows.filter(r=>r.id.startsWith(prefix11+'c_')&&!x.pending.has(r.id)&&(x.records.get(r.id)?.rev||0)<r.rev);
+   const incoming=await Promise.all(changed.map(r=>read11(d,r)));
+   if(!live||!active())return;
+   let redraw=false;
+   for(const r of incoming)if(r.kind==='count'&&!x.pending.has(r.id)&&(x.records.get(r.id)?.rev||0)<r.rev){
+    x.records.set(r.id,r);redraw=true;
+   }
+   if(redraw)map.update();
+   wait=redraw?30000:Math.min(90000,wait+15000);
+  }catch(e){
+   if(!live||!active())return;
+   if(e?.code==='permission-denied'||e?.code==='unauthenticated'){lock(denied);return}
+   x.netError=true;notify11(d);
+  }
+  listen();
+ }
+ d.refresh11=update;
+ if(x.loaded&&d.storage.field?.list)syncFarmLinks11(d,farms).catch(()=>{});
+ listen();
  const cleanup=token.cleanup.bind(token);
- token.cleanup=()=>{map.remove();cleanup()};
+ token.cleanup=()=>{live=false;clearTimeout(timer);map.remove();cleanup()};
+}
+const farmDoc11=()=>prefix11+'b_140cc32e29b948ed880809d46dadf138';
+async function farmContext11(d){
+ const mod=await import(new URL('farm-plan.js?v=3',deskRoot).href);
+ const plan=()=>mod.farmPlan(d.stock11.records.get(farmDoc11()));
+ const getBeds=site=>mod.bedGuide(plan(),site);
+ const match=(site,bed)=>mod.bedMatch(getBeds(site),bed);
+ return {get mapSite(){return plan().profile.site},getBeds,match,draw:mod.workerSvg,
+  stamp:(site,bed,rows)=>{
+   const b=match(site,bed);
+   return b&&b.number===bed&&!rows.some(r=>r.plot)?{farmBedId:'main-'+b.number}:{};
+  }};
+}
+async function syncFarmLinks11(d,farms){
+ const x=d.stock11;
+ if(!d.alive||!x.loaded||x.netError||!navigator.onLine||!d.storage.field?.list)return;
+ const revision=x.records.get(farmDoc11())?.rev||0;
+ if(x.guideRevision===revision||x.syncingBeds)return;
+ x.syncingBeds=true;
+ try{
+  const {service}=await import(new URL('count-desk.js?v=23',deskRoot).href);
+  const active=()=>d.alive&&d===desk&&!expire();
+  if(!active())return;
+  const {unsynced}=await service({...photoService7(d),...farms,active}).syncBeds();
+  if(!unsynced)x.guideRevision=revision;
+ }finally{
+  x.syncingBeds=false;
+  if(d.alive&&revision!==(x.records.get(farmDoc11())?.rev||0))syncFarmLinks11(d,farms).catch(()=>{});
+ }
 }
 
 const makeStore7=uid=>authClient.workspace(uid);
@@ -2814,6 +2876,13 @@ async function docs7(ctx){
  const choose=async show=>{
   docs.setAttribute('aria-pressed',String(!show));plants.setAttribute('aria-pressed',String(show));
   el.hidden=show;library.hidden=!show;
+  const heading=document.querySelector('#main .pagehead h1'),title=show?'أسماء النباتات وصورها':'الملفات';
+  if(heading)heading.textContent=title;
+  document.title=title+' | مشاتل النسيم';
+  const target=new URL(location.href);
+  if(show){target.searchParams.set('section','documents');target.searchParams.set('library','plants')}
+  else target.searchParams.delete('library');
+  if(target.href!==location.href)history.replaceState(history.state,'',target);
   if(!show||opened)return;
   opened=true;library.innerHTML='<p role="status">جار فتح صور النباتات…</p>';
   try{
@@ -2824,8 +2893,8 @@ async function docs7(ctx){
     ...entries11(d,'count').filter(r=>!r.void&&!x.pending.has(r.id)).flatMap(c=>c.rows.map(r=>r.name)),
     ...entries11(d,'move').filter(r=>!r.void&&!x.pending.has(r.id)).map(m=>m.item?.name)];
    const resync=async()=>{
-    const {service}=await import(new URL('count-desk.js?v=22',deskRoot).href);
-    const manager=service({...api,active:()=>d.alive&&d===desk&&!expire(),groups:[{rows:catalogue11().items}]});
+    const {service}=await import(new URL('count-desk.js?v=23',deskRoot).href);
+    const manager=service({...api,...await farmContext11(d),active:()=>d.alive&&d===desk&&!expire(),groups:[{rows:catalogue11().items}]});
     return manager.syncPhotos();
    };
    d.refresh11=mod.mountLibrary({host:library,active,modal:(...args)=>modal7(ctx,...args),glyph,
@@ -2843,7 +2912,6 @@ async function docs7(ctx){
  docs.onclick=()=>choose(false);plants.onclick=()=>choose(true);
  const url=new URL(location.href);
  if(url.searchParams.get('library')==='plants'){
-  url.searchParams.delete('library');history.replaceState(history.state,'',url);
   choose(true);
  }
  const both=await Promise.allSettled([packed7(d,'index').then(data7),load7(d,'files')]);
@@ -3038,7 +3106,7 @@ async function forms9(ctx){
  const cols=[['name','الصنف','Plant',42],['barcode','الباركود','Barcode',32],['pot','الوعاء والمقاس','Container',34],['height','الارتفاع الكلي (سم)','Height (cm)',10],['diameter','قطر الساق (بوصة)','Caliper (in)',10],['qty','العدد','Count',10],['notes','ملاحظات','Notes',58]];
  const makeRow=(plot='')=>({...Object.fromEntries(cols.map(([k])=>[k,''])),stage:'',spec:'',override:'',...(plot?{plot}:{})});
  const blank=()=>({site:'',bed:'',mapPlot:'',date:'',counted:'',checked:'',english:'',source:'',group:null,rows:[makeRow()]});
- const [,pc]=await Promise.all([d.stock11.ready,import(new URL('paper-count.js?v=4',deskRoot).href).catch(()=>null)]);
+ const [,pc,farms]=await Promise.all([d.stock11.ready,import(new URL('paper-count.js?v=4',deskRoot).href).catch(()=>null),farmContext11(d)]);
  if(!active())return;
  if(!pc&&d.paper9){container.innerHTML='<p role="alert">تعذر فتح نموذج الورق. أعد تحميل الصفحة عند الاتصال.</p>';return}
  const initial=d.stock11.draft?.form;
@@ -3347,6 +3415,7 @@ async function forms9(ctx){
    <div id="notice9" role="status" aria-live="polite"></div>
    <form id="count9" autocomplete="off" novalidate>
     <div class="f9-meta">${meta.map(m=>field(m,s)).join('')}</div>
+    <div id="farmCountPicker" hidden></div>
     <datalist id="plants9">${names.map(n=>`<option value="${h(n)}"></option>`).join('')}</datalist>
     ${p?'<datalist id="pcTypes"><option value="M">مركن · Pot</option><option value="K">كيس · Bag</option><option value="P">كيس إنتاج · Grow bag</option></datalist><datalist id="pcProduction"><option value="8"></option><option value="25"></option></datalist><datalist id="pcSizes">'+unique(choices.pot.map(pot=>pc.vessel({pot}).size)).sort(byNumber).map(v=>opt(v,v,false)).join('')+'</datalist>'+pc.navigation(p,label):''}
     <div class="f9-grid">
@@ -3500,6 +3569,7 @@ async function forms9(ctx){
   }else{
    if((k==='site'||k==='bed')&&s.mapPlot&&rec[k]!==t.value)s.mapPlot='';
    rec[k]=k==='pot'&&U.productionCode(t.value)?U.productionCode(t.value):t.value;
+   if(k==='site'||k==='bed')showFarmBeds();
    if(k==='pot'&&!rec.override&&rec.pot){
     const next=infer(rec);
     if(next!==rec.spec&&next){changeSpec(rec,next);syncFields(row,rec,+row.dataset.idx)}
@@ -3571,6 +3641,7 @@ async function forms9(ctx){
    !confirm('مسح البيانات الحالية وبدء جرد جديد؟\nClear this sheet and start a new count?'))return;
   Object.assign(s,blank());model.last='';
   form.querySelectorAll('.f9-sign input,.f9-meta input').forEach(f=>f.value='');
+  siteInput.value='';bedInput.value='';showFarmBeds();
   redraw();dirty();form.querySelector('input').focus();
  };
  function isValid(archive=false,approve=false){
@@ -3872,7 +3943,8 @@ async function forms9(ctx){
    const o=clean();
    if(o.rows.length&&model.last!==JSON.stringify(o)&&model.approved!==JSON.stringify(o)&&!confirm('استبدال الصفوف غير المحفوظة بصفوف فارغة العدد؟\nReplace unsaved rows with blank counts?'))return;
    const doc=pack();dialog.close();Object.assign(s,{mapPlot:''},doc);model.last='';notice.replaceChildren();
-   printPreset=null;redraw();draft11(d,s);$('#rows9 input[data-input9=qty]')?.focus();
+   for(const [k] of [...meta,...sign])form.querySelector('[data-input9="'+k+'"]').value=s[k]||'';
+   showFarmBeds();printPreset=null;redraw();draft11(d,s);$('#rows9 input[data-input9=qty]')?.focus();
   };
   group();
  }
@@ -3885,9 +3957,42 @@ async function forms9(ctx){
   status(msg,'',true);el?.focus();el?.scrollIntoView({block:'center'});
   if(el){el.setCustomValidity(msg);el.reportValidity();el.setCustomValidity('')}
  }
+ const mapBox=form.querySelector('#farmCountPicker'),siteInput=form.querySelector('[data-input9=site]'),bedInput=form.querySelector('[data-input9=bed]');
+ let previousPicker='';
+ function showFarmBeds(){
+  if(p)return;
+  if(s.rows.some(r=>r.plot)){mapBox.hidden=true;previousPicker='';return}
+  const site=clean11(s.site),beds=farms.getBeds(site),selected=farms.match(site,s.bed);
+  const key=JSON.stringify([site,farms.mapSite,selected?.number,beds]);
+  if(key===previousPicker)return;previousPicker=key;
+  mapBox.hidden=!!site&&!beds.length;
+  if(mapBox.hidden){mapBox.replaceChildren();return}
+  if(!site){
+   mapBox.innerHTML=`<button type="button" data-pick-site class="d7-text">${ic('pin')} اختيار ${h(farms.mapSite)}</button>`;
+   return;
+  }
+  const text=b=>['حوض '+b.number,b.name].filter(Boolean).join(' · ');
+  mapBox.innerHTML=`<details ${!selected?'open':''}><summary>${ic('pin')} ${selected?h(text(selected))+' · تغيير الحوض':'اختر الحوض من الخريطة أو القائمة'}</summary>
+   <div class="fc-body"><div class="fc-map">${farms.draw(beds,selected?.number||'')}</div>
+    <div class="fc-choices">${beds.map(b=>`<button type="button" data-bed-number="${h(b.number)}" aria-pressed="${b.number===selected?.number}">${h(text(b))}</button>`).join('')}</div>
+   </div></details>`;
+ }
+ mapBox.onclick=mapBox.onkeydown=e=>{
+  const b=e.target.closest('[data-pick-site],[data-bed-number]');
+  if(!b||model.saving||e.type==='keydown'&&(!['Enter',' '].includes(e.key)||b.matches('button')))return;
+  e.preventDefault();
+  const n=b.dataset.bedNumber||'';
+  if(n&&!farms.getBeds(s.site).some(row=>row.number===n))return;
+  if((s.site||s.bed)&&s.bed!==n&&s.rows.some(r=>r.qty?.trim())&&!confirm('تغيير حوض الجرد لكل البنود المدخلة؟'))return;
+  s.site=siteInput.value=farms.mapSite;
+  s.bed=bedInput.value=n;s.mapPlot='';
+  showFarmBeds();dirty();
+  if(n)mapBox.querySelector('summary')?.focus({preventScroll:true});
+ };
  function siteChoices(){
   const dl=$('#siteOptions11');if(!dl||!active())return;
-  dl.innerHTML=sites11(d).filter(t=>!t.includes(' / ')).map(t=>'<option value="'+h(t)+'"></option>').join('');
+  showFarmBeds();
+  dl.innerHTML=Array.from(new Set([farms.mapSite,...sites11(d).filter(t=>!t.includes(' / '))])).map(t=>'<option value="'+h(t)+'"></option>').join('');
   container.querySelector('.pc-modal[open]')?.dispatchEvent(new Event('paper-refresh'));
   if(p&&approvedPaper(p.id))summary();
  }
@@ -3918,6 +4023,16 @@ async function forms9(ctx){
     return problem11(!isPlant11(r)?'راجع الصنف والوعاء.':isArea(r)?'أدخل المساحة بالمتر المربع.':'العدد فارغ. أدخل 0 فقط بعد التأكد من عدم وجود الشتلة.',el.querySelector('[data-input9="'+(!isPlant11(r)?'name':'qty')+'"]'));
    }
   }
+  const mapped=farms.getBeds(o.site).length>0&&!items.some(r=>r.plot);
+  const chosen=mapped?farms.match(o.site,o.bed):null;
+  if(mapped&&!chosen&&!p){
+   showFarmBeds();mapBox.querySelector('details')?.setAttribute('open','');
+   return problem11('اختر رقم الحوض من خريطة المزرعة أو القائمة.',bedInput);
+  }
+  if(chosen){
+   o.site=farms.mapSite;o.bed=chosen.number;
+   s.site=siteInput.value=o.site;s.bed=bedInput.value=o.bed;
+  }
   const site=[o.site,o.bed].map(clean11).filter(Boolean).join(' / ');
   const x=d.stock11;
   const prior=entries11(d,'count').find(c=>match11(c.site)===match11(site)&&c.date===o.date);
@@ -3933,7 +4048,7 @@ async function forms9(ctx){
    seenGrades.add(key);return false;
   });
   const dialog=modal7(ctx,'اعتماد الجرد',`<div class="mv11-confirm">
-   <strong>${h(site)} · <bdi dir="ltr">${h(o.date)}</bdi></strong>
+   <strong>${h(site)}${chosen?.name?' · '+h(chosen.name):''} · <bdi dir="ltr">${h(o.date)}</bdi></strong>
    ${p?'<p>رقم النموذج <bdi dir="ltr">'+h(p.code)+'</bdi> · عدد الصفحات '+num(p.pages)+'</p>':''}
    ${emptyPages.length?'<p class="mv11-risk">تأكد أن هذه الصفحات خالية في الورقة أيضا · '+emptyPages.map(i=>i+1).join('، ')+'</p>':''}
    <div class="mv11-detail"><span>البنود <b>${num(items.length)}</b></span><span>${U.totalLabel(items)}</span></div>
@@ -3953,7 +4068,7 @@ async function forms9(ctx){
     const id=prefix11+'c_'+Array.from(new Uint8Array(hash).slice(0,20),n=>n.toString(16).padStart(2,'0')).join('');
     if(!active())return;
     if(x.pending.has(id)||prior?.token!==x.records.get(id)?.token||(p&&approvedPaper(p.id)))throw Error('changed');
-    const r={...o,kind:'count',id,rev:prior?.rev||0,site,location:o.site,rows:full,source:already&&other.length&&prior.source!==o.source?'':o.source};
+    const r={...o,...farms.stamp(o.site,o.bed,full),kind:'count',id,rev:prior?.rev||0,site,location:o.site,rows:full,source:already&&other.length&&prior.source!==o.source?'':o.source};
     if(paperIds.length)r.paperIds=paperIds;
     await queue11(d,r);
     if(!active())return;
@@ -3961,6 +4076,7 @@ async function forms9(ctx){
     dialog.close();
     status('سجل الجرد في حركة المخزون.','Count recorded.');
     notice.insertAdjacentHTML('beforeend','<button id="openMv11" type="button" class="d7-text" data-tab="12">حركة المخزون '+ic('arr')+'</button>');
+    if(chosen)notice.insertAdjacentHTML('beforeend','<button type="button" class="d7-text" data-tab="14">خريطة المزرعة '+ic('pin')+'</button>');
     notice.scrollIntoView({block:'center'});
    }catch(e){
     dialog.querySelector('[role=alert]').textContent=e.message==='changed'?'انتظر مزامنة الجرد السابق وراجعه ثم أعد الاعتماد.':'تعذر حفظ الجرد على الجهاز. احتفظ بالصفحة مفتوحة وحمل Excel.';
@@ -3997,7 +4113,7 @@ async function forms9(ctx){
  loadPart('sheet-language.js?v=22').then(({mountSheet})=>{
   if(active())stopLanguage=mountSheet({container,active});
  }).catch(()=>{});
- if(!p)loadPart('count-desk.js?v=22').then(({mountDesk})=>{
+ if(!p)loadPart('count-desk.js?v=23').then(({mountDesk})=>{
   if(!active())return;
   const safeRows=list=>{
    const seen=new Set(),out=[];
@@ -4036,7 +4152,7 @@ async function forms9(ctx){
    available(id);
    const base=previous?.rev||0,rev=base+1,key=await d.key;
    const rows=[...other,...sub.rows.map(r=>({...r,notes:'',stage:'',area:U.area(r)}))];
-   const saved={kind:'count',id,site,location:sub.site,bed:sub.bed,date:sub.date,rows,counted:sub.worker,
+   const saved={kind:'count',...farms.stamp(sub.site,sub.bed,rows),id,site,location:sub.site,bed:sub.bed,date:sub.date,rows,counted:sub.worker,
     checked:'مدير المنصة',source:'',english:'',fieldSubmission:sub.id,rev,token:uid7(),updated:new Date().toISOString()};
    if(previous?.paperIds&&!previous.void)saved.paperIds=previous.paperIds;
    let bytes=await zip11(json7(saved));const blocks=[];
@@ -4056,7 +4172,7 @@ async function forms9(ctx){
     x.lastSite=site;notify11(d);x.field14?.sync(true);
    }};
   };
-  stopLinks=mountDesk({host:linksHost,active,modal:(...args)=>modal7(ctx,...args),sites:sites11(d),get recent(){return recent()},refreshRecent:recent,
+  stopLinks=mountDesk({...farms,host:linksHost,active,modal:(...args)=>modal7(ctx,...args),sites:Array.from(new Set([farms.mapSite,...sites11(d)])),get recent(){return recent()},refreshRecent:recent,
    groups:sourceSheets.map((w,i)=>({title:sourceTitles[i][0],get rows(){return safeRows(sizes(w))}})),
    sheet:()=>({site:s.site,bed:s.bed,rows:safeRows(s.rows)}),...photoService7(d),
    stock,prepare,keyOf:plotKey11});

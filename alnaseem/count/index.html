@@ -9,9 +9,9 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; worker-src 'self'; connect-src 'self' https://firestore.googleapis.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>جرد النباتات | مشاتل النسيم</title>
 <link rel="icon" href="../mark.png">
-<link rel="stylesheet" href="./field.css?v=3.7.0">
-<link rel="stylesheet" href="./plants.css?v=3.7.0">
-<script src="./field.js?v=3.7.0" type="module"></script>
+<link rel="stylesheet" href="./field.css?v=3.8.0">
+<link rel="stylesheet" href="./plants.css?v=3.8.0">
+<script src="./field.js?v=3.8.0" type="module"></script>
 </head>
 <body>
 <main>
@@ -52,6 +52,11 @@
         <label><span data-t="date">تاريخ الجرد</span><input id="date" name="date" type="date" required dir="ltr"></label>
         <details id="bedField"><summary data-t="section">تحديد قسم للجرد كله</summary><label><span data-t="bed">الحوض أو القسم</span><input id="bed" name="bed" maxlength="34" dir="auto" data-ph="optional" placeholder="اختياري"></label></details>
       </div>
+      <section id="bedPicker" aria-labelledby="bedHeading" hidden>
+        <div class="bed-title"><h2 id="bedHeading"></h2><strong id="bedChoice" role="status"></strong></div>
+        <div id="bedMap" dir="ltr"></div>
+        <div id="bedChoices" role="group" aria-labelledby="bedHeading"></div>
+      </section>
     </section>
     <div class="counter" id="counter">
       <div><b id="progress"></b><small id="memory" role="status"></small></div>

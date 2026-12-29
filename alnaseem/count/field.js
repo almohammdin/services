@@ -1,7 +1,8 @@
 import * as U from './units.js?v=3.7.0';
 import {setupSmart,containerPicker,diameterPicker,sizeIcon,canonical} from './smart.js?v=3.7.0';
 import {plantPicker,plantThumb,plantCaption,initPlants,plantMatches,guideResults,plantBreakdown} from './plants.js?v=3.7.0';
-import {openTask,loadDraft,saveDraft,clearDraft,sendCount,newCount,findReturn} from './transport.js?v=3.7.0';
+import {openTask,loadDraft,saveDraft,clearDraft,sendCount,newCount,findReturn} from './transport.js?v=3.8.0';
+import {workerSvg} from './beds.js?v=1';
 
 const byId=id=>document.getElementById(id);
 const sheet=byId('sheet'), list=byId('rows'), modal=byId('confirm');
@@ -10,6 +11,11 @@ const PAGE=35,MAX=1500;
 let task,rows=[],page=0,visible=[],saving=Promise.resolve(),timer,busy=false,version=0,payload;
 const langs=['ar','en','ur','bn','am'];
 const words={
+ chooseBed:['اختر الحوض من الخريطة أو القائمة','Pick a bed on the map or list','نقشے یا فہرست سے کیاری منتخب کریں','মানচিত্র বা তালিকা থেকে বেড বেছে নিন','ከካርታው ወይም ከዝርዝሩ መደብ ይምረጡ'],
+ bedMap:['خريطة الأحواض','Bed map','کیاریوں کا نقشہ','বেডের মানচিত্র','የመደቦች ካርታ'],
+ fixedBed:['الحوض المحدد للجرد','Assigned bed','مقررہ کیاری','নির্ধারিত বেড','የተመደበው መደብ'],
+ anotherCount:['جرد حوض آخر','Count another bed','دوسری کیاری کی گنتی','অন্য বেডের গণনা','ሌላ መደብ ይቁጠሩ'],
+ changeBed:['ستنتقل كل بنود الجرد إلى {0}. هل تريد تغيير الحوض؟','Move all rows in this count to {0}?','اس گنتی کی تمام قطاریں {0} میں منتقل کریں؟','এই গণনার সব সারি কি {0} এ নেওয়া হবে?','ሁሉንም ረድፎች ወደ {0} ይውሰዱ?'],
  productionSize:['مقاس كيس الإنتاج','Grow bag size','نرسری بیگ کا سائز','নার্সারি ব্যাগের মাপ','የችግኝ ከረጢት መጠን'],
  productionType:['كيس إنتاج {0}','Grow bag {0}','نرسری بیگ {0}','নার্সারি ব্যাগ {0}','የችግኝ ከረጢት {0}'],
  areaQty:['المساحة (م²)','Area (m²)','رقبہ (m²)','ক্ষেত্রফল (m²)','ስፋት (m²)'],
@@ -131,6 +137,64 @@ function setUnit(r,area){
 }
 const initial=(name='')=>({name,pot:'',height:'',diameter:'',spec:'',barcode:'',plot:'',qty:''});
 const presets=()=>task.rows.map(r=>({...initial(),...r,qty:''}));
+let choices=[],legacyDraft=false;
+const bedText=b=>[t('plotLabel',b.number),b.name].filter(Boolean).join(' · ');
+const chosenBed=()=>choices.find(b=>b.number===bed.value);
+function selectBed(number){
+ if(busy||task.bed||!choices.some(b=>b.number===number)||bed.value===number)return;
+ const next=choices.find(b=>b.number===number);
+ if(chosenBed()&&rows.some(counted)&&!confirm(t('changeBed',bedText(next))))return;
+ bed.value=number;
+ const focused=document.activeElement?.closest?.('[data-bed-number]');
+ const parent=focused?.closest('#bedMap,#bedChoices');
+ renderBeds();dirty();
+ // Repainting a selected polygon must not lose the keyboard's position.
+ if(parent)Array.from(parent.querySelectorAll('[data-bed-number]')).find(b=>b.dataset.bedNumber===number)?.focus({preventScroll:true});
+}
+function renderBeds(){
+ const picker=byId('bedPicker'),map=byId('bedMap'),buttons=byId('bedChoices');
+ const offered=(task.farmBeds||[]).filter(b=>!task.bed||b.number===task.bed);
+ // A draft from the earlier multi-plot form must never silently move to a
+ // single bed when its manager later enables a map for the same link.
+ if(offered.length&&task.legacyBeds&&(rows.some(r=>clean(r.plot))||
+    (bed.value&&!offered.some(b=>b.number===bed.value))))legacyDraft=true;
+ choices=legacyDraft?[]:offered;
+ const mapped=!!choices.length,fixed=!!task.bed;
+ byId('bedField').hidden=bed.disabled=mapped||fixed;
+ picker.hidden=!mapped;
+ byId('place').textContent=[task.site,!mapped&&task.bed].filter(Boolean).join(' · ');
+ if(!mapped){map.replaceChildren();buttons.replaceChildren();return}
+ if(fixed)bed.value=task.bed;
+ else if(!chosenBed())bed.value='';
+ byId('bedHeading').textContent=t(fixed?'fixedBed':'chooseBed');
+ const status=byId('bedChoice');
+ status.textContent=chosenBed()?bedText(chosenBed()):'';
+ buttons.hidden=fixed;buttons.removeAttribute('aria-invalid');buttons.replaceChildren();
+ map.innerHTML=workerSvg(choices,bed.value);
+ const svg=map.querySelector('svg');
+ svg?.setAttribute('aria-label',t('bedMap'));
+ for(const mark of map.querySelectorAll('[data-bed-number]')){
+  const b=choices.find(v=>v.number===mark.dataset.bedNumber);
+  if(!b)continue;
+  mark.setAttribute('aria-label',bedText(b));
+  if(fixed){mark.setAttribute('aria-disabled','true');mark.setAttribute('tabindex','-1')}
+ }
+ if(!fixed)for(const b of choices){
+  const option=button('bed-choice','',()=>selectBed(b.number));
+  option.dataset.bedNumber=b.number;
+  option.setAttribute('aria-pressed',String(b.number===bed.value));
+  option.setAttribute('aria-label',bedText(b));
+  option.append(node('bdi','',b.number));
+  if(b.name)option.append(node('bdi','bed-name',b.name));
+  buttons.append(option);
+ }
+}
+function pickFromMap(e){
+ if(e.type==='keydown'&&!['Enter',' '].includes(e.key))return;
+ const mark=e.target.closest('[data-bed-number]');
+ if(mark){e.preventDefault();selectBed(mark.dataset.bedNumber)}
+}
+byId('bedMap').onclick=byId('bedMap').onkeydown=pickFromMap;
 let lastMessage=['loading','','…'],draftKey='',lastError=[],returnOffer,checkingReturn=false;
 const requestHeading=f=>t(f.kind==='confirm'?'confirmRequest':'editRequest');
 function reviewLabels(){
@@ -146,6 +210,7 @@ function renderMessage(){
   byId('heading').textContent=t(heading);
   byId('explain').textContent=t(body)+(heading==='failed'?'\n'+t('keep'):'');
   byId('symbol').textContent=icon; byId('restart').hidden=action!=='restart'||!!task?.followUp; byId('retry').hidden=action!=='retry';
+  byId('restart').textContent=t(!task?.bed&&task?.farmBeds?.length>1?'anotherCount':'restart');
   byId('openReturn').hidden=!returnOffer;
   if(returnOffer){
     byId('heading').textContent=requestHeading(returnOffer);
@@ -225,6 +290,7 @@ function language(code){
   network();renderMessage();showError();
   byId('memory').textContent=t(draftKey);
   if(!sheet.hidden){
+    renderBeds();
     const unfolded=Array.from(list.querySelectorAll('details[open]'),el=>el.closest('article').dataset.row);
     draw();
     for(const i of unfolded){const d=list.querySelector('[data-row="'+i+'"] details');if(d)d.open=true}
@@ -426,15 +492,17 @@ function card(i){
     item.refreshSteps?.();
   }
   syncUnit();
-  const line=node('div','plot-line'),plot=field(r,i,'plot',34);
+  const line=node('div','plot-line');
   const done=button('row-done',t('finishRow')+' ✓',()=>finish(i));
   done.setAttribute('aria-label',t('finishRow')+' · '+t('rowNo',i+1));
-  line.append(plot,done);
-  const chips=node('div','plot-suggest');
-  chips.hidden=true;
-  extra.before(line,chips);
-  plot.querySelector('input').addEventListener('focus',()=>suggestPlots(item,i));
-  plot.querySelector('input').addEventListener('input',()=>suggestPlots(item,i));
+  if(choices.length){
+    line.classList.add('single-bed');line.append(done);extra.before(line);
+  }else{
+    const plot=field(r,i,'plot',34),chips=node('div','plot-suggest');
+    line.append(plot,done);chips.hidden=true;extra.before(line,chips);
+    plot.querySelector('input').addEventListener('focus',()=>suggestPlots(item,i));
+    plot.querySelector('input').addEventListener('input',()=>suggestPlots(item,i));
+  }
   const compact=button('row-compact','',()=>go(i));
   const repeat=button('repeat-bed',t('repeatBed'),()=>anotherBed(i));
   repeat.setAttribute('aria-label',t('repeatBed')+' · '+t('rowNo',i+1));
@@ -478,7 +546,7 @@ function fold(item,closed){
   item.classList.toggle('is-compact',closed);
   item.setAttribute('aria-label',t('rowNo',i+1)+' · '+t(closed?'counted':'working'));
   compact.hidden=!closed;
-  repeat.hidden=!closed||!clean(r.pot)||rows.length>=MAX;
+  repeat.hidden=!!choices.length||!closed||!clean(r.pot)||rows.length>=MAX;
 }
 function finish(i){
   const item=list.querySelector('[data-row="'+i+'"]'),r=rows[i];
@@ -494,6 +562,7 @@ function finish(i){
   item.scrollIntoView({block:'nearest'});return true;
 }
 function anotherBed(i){
+  if(choices.length)return;
   if(rows.length>=MAX)return fail('tooMany');
   const {name,pot,diameter,height}=rows[i];
   rows.push({...initial(name),pot,diameter,height,...(U.area(rows[i])?{spec:'area'}:{})});activeRow=rows.length-1;
@@ -619,10 +688,9 @@ function start(draft){
   const restored=!!draft;
   draft??=task.followUp?.data;
   worker.value=draft?.worker||'';bed.value=task.bed||draft?.bed||'';
-  byId('bedField').hidden=!!task.bed;bed.disabled=!!task.bed;
+  legacyDraft=false;
   byId('bedField').open=!!bed.value&&!task.bed;
   date.max=today();date.value=draft?.date||date.max;
-  byId('place').textContent=[task.site,task.bed].filter(Boolean).join(' · ');
   rows=presets();
   heightKeys.clear();
   const seenSizes=new Map();
@@ -637,6 +705,7 @@ function start(draft){
     rows.push(...draft.rows.slice(rows.length,MAX).map(r=>({...initial(),...r})));
   }
   if(!rows.length)rows.push(initial());
+  renderBeds();
   byId('hint').hidden=!task.rows.length;
   activeRow=Number.isInteger(draft?.activeRow)?Math.min(Math.max(draft.activeRow,0),rows.length-1):0;
   search.value='';page=Math.floor(activeRow/PAGE);byId('status').hidden=true;sheet.hidden=false;byId('error').hidden=true;
@@ -648,6 +717,8 @@ function start(draft){
 function review(e){
   e.preventDefault();if(busy)return;
   if(!clean(worker.value))return fail('yourName',worker);
+  if(choices.length&&!chosenBed())return fail('chooseBed',byId('bedChoices').querySelector('button'));
+  if(choices.length&&rows.some(r=>clean(r.plot)))return fail('badData');
   date.max=today();
   if(!date.value||date.value>date.max)return fail('enterDate',date);
   const items=[];
@@ -677,9 +748,10 @@ function review(e){
     if(U.invalidProduction(pot))return issue('enterPot','pot');
     items.push({name:clean(row.name),pot:/^\d+$/.test(pot)?'مركن '+pot:pot,diameter,height,spec:diameter?(height?'both':'diameter'):height?'height':'pot',barcode:clean(row.barcode),plot,qty:row.qty});
   }
-  payload={worker:clean(worker.value),date:date.value,site:task.site,bed:task.bed||clean(bed.value),rows:items};
+  if(choices.length)for(const item of items)delete item.plot;
+  payload={worker:clean(worker.value),date:date.value,site:task.site,bed:task.bed||chosenBed()?.number||clean(bed.value),rows:items};
   const quantity=summary();
-  byId('review').textContent=[payload.site,payload.bed].filter(Boolean).join(' · ')+'\n'+payload.worker+' · '+payload.date+'\n'+t('total')+' '+byId('total').textContent+'\n'+byId('plantTypes').textContent+'\n'+t('review',number(items.length),number(quantity));
+  byId('review').textContent=[payload.site,chosenBed()?bedText(chosenBed()):payload.bed].filter(Boolean).join(' · ')+'\n'+payload.worker+' · '+payload.date+'\n'+t('total')+' '+byId('total').textContent+'\n'+byId('plantTypes').textContent+'\n'+t('review',number(items.length),number(quantity));
   modal.showModal();
 }
 async function submit(){
@@ -708,7 +780,11 @@ byId('cancel').onclick=()=>modal.close();
 byId('restart').onclick=async()=>{
   if(busy)return;
   busy=true;
-  try{await newCount(task);start(null)}
+  try{
+    const sameWorker=worker.value;
+    await newCount(task);start(null);
+    if(!task.bed&&choices.length){worker.value=sameWorker;byId('bedPicker').scrollIntoView({block:'start'})}
+  }
   catch(e){message('restartFailed',getError(e),'!','retry')}
   finally{busy=false}
 };
@@ -719,7 +795,7 @@ let guideWaiting=false,updateWaiting=false,reloading=false;
 function applyChanges(){
   if(!task||busy||task.pending||reloading||document.hidden||document.querySelector('dialog[open]'))return;
   if(pressingRow||document.activeElement?.matches('input,textarea,select,[contenteditable=true]'))return;
-  if(guideWaiting&&!sheet.hidden){guideWaiting=false;draw();network()}
+  if(guideWaiting&&!sheet.hidden){guideWaiting=false;renderBeds();draw();network()}
   if(!updateWaiting||!navigator.onLine||timer||draftKey==='saving'||draftKey==='saveFailed')return;
   // Reload only while idle. All edits must already be durable in IndexedDB.
   if(!sheet.hidden&&version&&draftKey!=='saved'&&draftKey!=='restored')return;

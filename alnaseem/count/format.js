@@ -27,7 +27,34 @@ export async function returnAddress(secret,receipt){
  },material,512));
  return {id:hex(bytes.slice(0,32)),secret:hex(bytes.slice(32))};
 }
+// Only the assigned farm's numbers, labels and relative drawing coordinates
+// travel in an invitation. Never include stock, usage, prices or manager notes.
+export function normalizeBeds(value){
+ if(value==null)return [];
+ ensure(Array.isArray(value));
+ const seen=new Set();
+ return value.map(row=>{
+  const number=line(row.number,8,true),name=line(row.name??'',96);
+  ensure(/^[1-9]\d{0,7}$/.test(number)&&!seen.has(number));
+  seen.add(number);
+  ensure(Array.isArray(row.points)&&row.points.length>=3&&row.points.length<=24);
+  const points=row.points.map(pair=>{
+   ensure(Array.isArray(pair)&&pair.length===2);
+   const [x,y]=pair;
+   ensure(Number.isFinite(x)&&Number.isFinite(y)&&x>=0&&x<=840&&y>=0&&y<=600);
+   return [x,y];
+  });
+  return {number,name,points};
+ });
+}
 export function unpackTask(task){
+ // legacyBeds is a runtime hint added by the transport for pre-map drafts only.
+ delete task.legacyBeds;
+ if(task.farmBeds!=null){
+  const beds=normalizeBeds(task.farmBeds);
+  task.farmBeds=task.bed?beds.filter(b=>b.number===task.bed):beds;
+  ensure(!beds.length||task.farmBeds.length>0);
+ }
  const f=task.followUp;
  if(!f)return task;
  ensure(['edit','confirm'].includes(f.kind)&&validId(f.responseId));
@@ -71,6 +98,10 @@ export function normalizeRow(r,fixed){
 export function cleanPayload(task,p){
  ensure(p.site===task.site&&(!task.bed||p.bed===task.bed));
  const worker=line(p.worker,42,true),bed=line(p.bed,34),date=line(p.date,10,true);
+ // An encrypted assignment with a map fixes the allowed bed numbers. A later
+ // guide on an older invitation never invalidates its queued or historical rows.
+ const mapped=task.farmBeds?.length&&!task.legacyBeds;
+ if(mapped)ensure(p.bed===bed&&task.farmBeds.some(b=>b.number===bed));
  const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Riyadh',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
  ensure(/^\d{4}-\d\d-\d\d$/.test(date)&&date<='9999-12-31'&&date<=today&&Number.isFinite(Date.parse(date))&&new Date(date).toISOString().slice(0,10)===date);
  ensure(Array.isArray(p.rows)&&p.rows.length>=Math.max(1,task.rows.length)&&p.rows.length<=1500);
@@ -87,6 +118,7 @@ export function cleanPayload(task,p){
   }
   ensure(U.validQty(r.qty,U.area(row)));
   const plot=line(r.plot===undefined?'':r.plot,34);
+  if(mapped)ensure(!plot);
   return {...row,...(plot?{plot}:{}),qty:String(Number(r.qty))};
  });
  return {worker,site:task.site,bed,date,rows};

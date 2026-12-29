@@ -1,4 +1,4 @@
-import {as64,from64,taskKey,randomId,seal,unseal,cleanPayload,returnAddress,unpackTask} from './format.js?v=3.7.0';
+import {as64,from64,taskKey,randomId,seal,unseal,cleanPayload,returnAddress,unpackTask,normalizeBeds} from './format.js?v=3.8.0';
 const root='projects/alnaseem-nurseries/databases/(default)/documents';
 const endpoint='https://firestore.googleapis.com/v1/'+root;
 const invalid='الرابط غير صالح أو تم إيقافه.',failStore='تعذر حفظ الجرد على الجهاز. لا تغلق الصفحة.';
@@ -59,6 +59,20 @@ async function getGuide(){
   return null;
  }
 }
+// Geometry can refresh without changing the site, a fixed assignment or the
+// set of assignable numbers. Old forms may already contain free-text plots.
+function applyBeds(data,guide){
+ const issued=normalizeBeds(data.farmBeds);
+ let current=[];
+ if(!data.followUp){
+  try{current=normalizeBeds(guide?.farmBeds)}catch{} // A malformed refresh cannot erase the original.
+ }
+ const byNumber=new Map(current.map(b=>[b.number,b]));
+ const choices=issued.length?issued.map(b=>byNumber.get(b.number)||b):current;
+ data.farmBeds=choices.filter(b=>!data.bed||data.bed===b.number);
+ data.legacyBeds=!issued.length&&!!data.farmBeds.length;
+ if(issued.length&&!data.farmBeds.length)throw Error(invalid);
+}
 async function getTemplate(){
  const hints=getGuide();
  let box,offline=false;
@@ -75,6 +89,7 @@ async function getTemplate(){
  try{data=unpackTask(await unseal(key,'task/'+id,box))}catch{throw Error(invalid)}
  if(!offline)await local(s=>s.put(box,slot('template')));
  const guide=await hints;
+ applyBeds(data,guide);
  for(const k of ['plants','photos','sizes','calipers','plantLabels','hiddenPlants'])if(Array.isArray(guide?.[k]))data[k]=guide[k];
  return {...data,id,offline};
 }
@@ -215,7 +230,7 @@ async function refresh(){
  try{
   const fresh=await getTemplate();
   if(task!==current||task.pending||task.sent||fresh.offline)return;
-  const keys=['plants','photos','sizes','calipers','plantLabels','hiddenPlants'];
+  const keys=['plants','photos','sizes','calipers','plantLabels','hiddenPlants','farmBeds','legacyBeds'];
   const changed=task.offline||keys.some(k=>JSON.stringify(task[k])!==JSON.stringify(fresh[k]));
   if(changed){
    for(const k of keys)task[k]=fresh[k];

@@ -1,5 +1,5 @@
-import {randomId,taskKey,seal,unseal,line,normalizeRow,cleanPayload,returnAddress,unpackTask} from './count/format.js?v=3.7.0';
-import {mount} from './count-manager.js?v=21';
+import {randomId,taskKey,seal,unseal,line,normalizeRow,cleanPayload,returnAddress,unpackTask,normalizeBeds} from './count/format.js?v=3.8.0';
+import {mount} from './count-manager.js?v=22';
 const invalid='تحقق من بيانات الجرد.';
 function assert(ok,msg=invalid){if(!ok)throw Error(msg)}
 function accessible(e){
@@ -9,13 +9,24 @@ function accessible(e){
  if(e?.code==='permission-denied')return Error('إدارة روابط الجرد متاحة لحساب المدير فقط.');
  return Error('تعذر الاتصال بالمنصة. تحقق من الإنترنت ثم حدث القائمة.');
 }
-export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,groups=[],directory=()=>({id:n=>n,active:n=>n,rows:v=>v,hints:()=>({})}),getSales=()=>[],getPhotos=()=>[],guidePhotos=()=>[],listedNames=()=>[],photosReady=()=>true}){
+export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,groups=[],getBeds,mapSite='',directory=()=>({id:n=>n,active:n=>n,rows:v=>v,hints:()=>({})}),getSales=()=>[],getPhotos=()=>[],guidePhotos=()=>[],listedNames=()=>[],photosReady=()=>true}){
  const inbox=new Map(),previews=new Map(),assignments=new Map();
  const check=()=>assert(active(),'أعد فتح قسم النماذج.');
  function guarded(fn){return async(...a)=>{
   try{check();return await fn(...a)}catch(e){throw accessible(e)}
  }}
  const url=(id,secret)=>new URL('count/#'+id+'.'+secret,baseURL).href;
+ // Never send another site's plan, stock, usage or profile. Locked invitations
+ // and private returns carry only the geometry of their assigned bed.
+ const siteBeds=site=>getBeds&&(!mapSite||site===mapSite)?normalizeBeds(getBeds(site)):[];
+ function assignedBeds(task){
+  const current=siteBeds(task.site);
+  // Updates may relabel and redraw a bed. A new number requires a new invitation.
+  const beds=task.farmBeds?.length
+   ?task.farmBeds.map(b=>current.find(row=>row.number===b.number)||b)
+   :current;
+  return task.bed?beds.filter(b=>b.number===task.bed):beds;
+ }
  // The assignment is immutable. Updates are a separate encrypted guide,
  // scoped to that assignment and never used as a source for identity fields.
  function guideFor(assignment,available){
@@ -59,9 +70,26 @@ export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,gro
   return hints(task);
  }
  function hints(t){
-  return {plants:t.plants||[],photos:t.photos||[],sizes:t.sizes||[],calipers:t.calipers||[],plantLabels:t.plantLabels||[],hiddenPlants:t.hiddenPlants||[]};
+  return {plants:t.plants||[],photos:t.photos||[],sizes:t.sizes||[],calipers:t.calipers||[],plantLabels:t.plantLabels||[],hiddenPlants:t.hiddenPlants||[],...(t.farmBeds?.length?{farmBeds:t.farmBeds}:{})};
  }
- async function updateGuide(id,key,task,saved,photosOnly){
+ async function updateGuide(id,key,task,saved,mode){
+  const prior=saved?await unseal(key,'guide/'+id,saved.box):hints(task);
+  let guide;
+  if(mode==='beds'){
+   guide={...prior};
+  }else{
+   guide=plantGuide(task,prior,mode==='photos');
+  }
+  const beds=getBeds?assignedBeds(task):prior.farmBeds;
+  if(beds?.length)guide.farmBeds=beds;
+  else delete guide.farmBeds;
+  if(JSON.stringify(prior)===JSON.stringify(guide))return;
+  const box=await seal(key,'guide/'+id,guide);
+  assert(box.length<=700000);
+  check();assert(photosReady());
+  await storage.saveGuide(id,box,(saved?.rev||0)+1);
+ }
+ function plantGuide(task,prior,photosOnly){
   // Keep historical private pictures within their original invitations.
   // Only photos saved with the live-links notice can extend that set.
   const index=directory();
@@ -70,16 +98,12 @@ export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,gro
    if(src)photos.set(name,src);else photos.delete(name);
   }
   const guide=guideFor(task,Array.from(photos,([name,src])=>({name,src})));
-  const prior=saved?await unseal(key,'guide/'+id,saved.box):hints(task);
   if(photosOnly){
    // A photo edit must never change the sale dimensions or their ordering.
    guide.sizes=task.rows.length?prior.sizes:(prior.sizes||[]).flatMap(([name,...v])=>index.active(name)?[[index.active(name),...v]]:[]);
    guide.calipers=prior.calipers;
   }
-  if(JSON.stringify(prior)===JSON.stringify(guide))return;
-  const box=await seal(key,'guide/'+id,guide);
-  assert(box.length<=700000);
-  check();await storage.saveGuide(id,box,(saved?.rev||0)+1);
+  return guide;
  }
  const issue=guarded(async ({site,bed,label,rows})=>{
   assert(photosReady(),'انتظر تحديث بيانات الجرد أو أعد المحاولة عند الاتصال.');
@@ -88,6 +112,11 @@ export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,gro
   assert(current.length===rows.length,'تغيرت قائمة النباتات. افتح نموذج الرابط مجددا.');
   const task={site:line(site,42,true),bed:line(bed||'',34),rows:current.map(r=>normalizeRow(r,true))};
   assert(task.rows.length<=1500,'اختر أصنافا أقل. الحد 1,500 بند لكل رابط.');
+  const beds=siteBeds(task.site);
+  if(beds.length){
+   task.farmBeds=task.bed?beds.filter(b=>b.number===task.bed):beds;
+   assert(task.farmBeds.length,'اختر رقم الحوض من قائمة المزرعة.');
+  }
   Object.assign(task,guideFor(task,getPhotos()));
   let body=await seal(key,'task/'+id,task);
   if(body.length>700000&&task.sizes){
@@ -108,27 +137,29 @@ export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,gro
    if(priv.root===id){check();await storage.revoke(item.id)}
   }
  });
- const snapshot=guarded(async (photosOnly=false)=>{
+ const snapshot=guarded(async (mode='')=>{
+  const guidesOnly=mode==='photos'||mode==='beds';
   const {links,keys,inbox:rows,guides=[]}=await storage.list(),privateDocs=new Map(keys.map(x=>[x.id,x]));
-  if(photosOnly)assert(photosReady(),'تعذر تحديث الصور. تحقق من الاتصال.');
+  if(guidesOnly)assert(photosReady(),'تعذر تحديث الروابط. تحقق من الاتصال.');
   const found=new Map(),tasks=new Map(),owner=await ownerKey;
   const list=[],guidesById=new Map(guides.map(g=>[g.id,g]));
   let unsynced=0;
   for(const {id,box,active} of links){
-   if(photosOnly&&!active)continue;
+   if(guidesOnly&&!active)continue;
    if(!privateDocs.has(id))continue;
    const {label,secret,created,root,parent,kind}=await unseal(owner,'manager/'+id,privateDocs.get(id).box);
    if(kind==='movements')continue;
    const key=await taskKey(secret),task=unpackTask(await unseal(key,'task/'+id,box));
    tasks.set(id,{task,key,secret,active,root:root||id,parent});
    if(task.followUp)continue;
-   if(active&&photosOnly&&(!storage.saveGuide||!photosReady())){unsynced++;continue}
+   if(mode==='beds'&&(!getBeds||mapSite&&task.site!==mapSite))continue;
+   if(active&&guidesOnly&&(!storage.saveGuide||!photosReady())){unsynced++;continue}
    if(active&&storage.saveGuide&&photosReady()){
-    try{await updateGuide(id,key,task,guidesById.get(id),photosOnly)}catch{unsynced++}
+    try{await updateGuide(id,key,task,guidesById.get(id),mode)}catch{unsynced++}
    }
    list.push({id,label,created,active,site:task.site,bed:task.bed,count:task.rows.length,url:active?url(id,secret):''});
   }
-  if(photosOnly)return {unsynced};
+  if(guidesOnly)return {unsynced};
   for(const {id,link,box,at,state} of rows){
    const config=tasks.get(link);
    if(!config)continue;
@@ -175,6 +206,12 @@ export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,gro
   const data=cleanPayload(config.task,sub);
   const revision={site:config.task.site,bed:config.task.bed,rows:[],
    followUp:{kind,note,data,fixed:config.task.rows.length,responseId:randomId()}};
+  // A return is private to the submission. Do not reopen the whole site.
+  // Preserve older free-text drafts that used different plots on each row.
+  if(data.bed&&!data.rows.some(r=>r.plot)){
+   const bed=assignedBeds(config.task).find(b=>b.number===data.bed);
+   if(bed){revision.bed=data.bed;revision.farmBeds=[bed]}
+  }
   // Keep the review scoped to submitted varieties, including any farm thumbnails
   // from the invitation. Drop suggestions first if the payload is near the limit.
   const names=new Set(data.rows.map(row=>row.name));
@@ -227,7 +264,7 @@ export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,gro
   check();await storage.decide(id,state,record?.wire,target.id);
   previews.delete(id);sub.state=state;record?.done();return true;
  });
- return {snapshot,issue,revoke,review,decide,returnCount,syncPhotos:()=>snapshot(true)};
+ return {snapshot,issue,revoke,review,decide,returnCount,syncPhotos:()=>snapshot('photos'),syncBeds:()=>snapshot('beds')};
 }
 export function mountDesk(params){
  return mount({...params,...service(params)});
