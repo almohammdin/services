@@ -3,7 +3,7 @@
 import {W,H,mainBeds} from './count/beds.js?v=1';
 export {W,H,outline,paths,workerSvg} from './count/beds.js?v=1';
 import * as U from './count/units.js?v=3.7.0';
-import {balances,fold} from './move/model.js?v=1';
+import {balances,fold} from './move/model.js?v=2';
 export const uses={
  '?':['غير محدد','#d8e5df'],plants:['نباتات مسجلة','#77bda8'],grow:['زراعة وإنتاج','#6bb594'],prop:['إكثار','#b3cf73'],
  shade:['بيوت محمية','#8dc9cb'],show:['عرض وبيع','#ebbe85'],store:['تخزين وتجهيز','#c8b7d7'],
@@ -26,7 +26,8 @@ export function center(p){
 }
 export const mainSite='المزرعة الرئيسية';
 export const initial=()=>({version:2,profile:{title:mainSite,site:mainSite},zones:mainBeds()});
-export const isBed=z=>z&&/^main-([1-9]|1[0-4])$/.test(z.id)&&z.id==='main-'+z.number;
+const mappedIds=new Set(mainBeds().map(b=>b.id));
+export const isBed=z=>!!z&&mappedIds.has(z.id)&&z.id==='main-'+z.number;
 const numberKey=s=>clean(s).replace(/^(?:الحوض|حوض|bed)\s*[-#]?\s*/,'').replace(/^0+(?=\d)/,'');
 // Match the confirmed NUMBER rather than a polygon index in the former 26-zone sketch.
 // The prior layout and unmatched metadata remain encrypted and can be reviewed separately.
@@ -45,8 +46,11 @@ export function farmPlan(saved){
  });
  return plan;
 }
+// Only explicit aliases for the main farm, never a prefix match on a similar site.
+const siteKey=s=>['الرئيسيه','المزرعه الرئيسيه','المزرعه الرئيسه'].includes(clean(s))?clean(mainSite):clean(s);
+export const sameFarm=(a,b)=>!!a&&!!b&&siteKey(a)===siteKey(b);
 export function bedGuide(plan,site){
- if(!site||clean(site)!==clean(plan.profile.site))return [];
+ if(!sameFarm(site,plan.profile.site))return [];
  return plan.zones.filter(isBed).map(({number,name,points})=>({number,name:name||'',points}));
 }
 export function bedMatch(beds,value){
@@ -54,7 +58,7 @@ export function bedMatch(beds,value){
  if(!key)return;
  const num=beds.find(b=>b.number===key);
  if(num)return num;
- const named=beds.filter(b=>b.name&&[clean(b.name),clean(b.number+' · '+b.name),clean(b.number+' '+b.name),clean(b.number+' - '+b.name)].includes(key));
+ const named=beds.filter(b=>b.name&&[clean(b.name),numberKey(b.name),clean(b.number+' · '+b.name),clean(b.number+' '+b.name),clean(b.number+' - '+b.name)].includes(key));
  return named.length===1?named[0]:undefined;
 }
 export const display=z=>z.number?'حوض '+z.number:(z.name||'مساحة '+z.code);
@@ -82,54 +86,74 @@ export const isLive=g=>g?.kind==='live';
 // Repeated observations, holds, received transfers and size changes follow
 // the same rules as the balances tab. Workbook rows stay separate.
 export function sources(s,io){
- const groups=new Map(),roots=new Map();
+ const groups=new Map();
  const add=(group,row)=>{
   if(!groups.has(group.id))groups.set(group.id,{...group,rows:[]});
   groups.get(group.id).rows.push(row);
  };
  const saved=r=>!r.void&&!s.pending.has(r.id)&&r.date<=s.today;
  const counts=s.counts.filter(saved),moves=s.moves.filter(saved);
- for(const c of counts)if(!roots.has(fold(c.site)))roots.set(fold(c.site),c);
  for(const r of balances({counts,moves,key:io.key,canonical:io.canonical,to:s.today})){
-  const c=r.base||roots.get(fold(r.site));
-  const plot=String(r.plot||'').trim(),section=String(c?.bed||'').trim(),location=c?.location||r.site;
-  if(!plot&&!section)continue;
-  const g={id:id('live',r.site,plot),kind:'live',location,section,plot,bedId:c?.farmBedId,title:[section,plot].filter(Boolean).join(' / ')};
-  add(g,{name:io.plantTitle?.(r.item.name)||r.item.name,spec:io.spec(r.item),barcode:r.item.barcode,qty:r.qty,held:r.held,area:U.area(r.item),date:r.base?.date,last:r.last,unconfirmed:!r.base||r.qty<0||r.held>r.qty||r.held<0});
+  const c=r.base,parts=r.site.split(/\s*\/\s*/);
+  const location=String(c?.location||parts[0]).trim(),section=String(c?.bed||parts.slice(1).join(' / ')).trim();
+  const plot=String(r.plot||'').trim();
+  const g={id:id('live',r.site,plot),kind:'live',location,section,plot,title:[section,plot].filter(Boolean).join(' / ')||'ساحة الانتظار'};
+  const unconfirmed=(!c&&(!r.allocated||r.otherIn===true))||r.qty<0||r.held>r.qty||r.held<0;
+  add(g,{name:io.plantTitle?.(r.item.name)||r.item.name,spec:io.spec(r.item),barcode:r.item.barcode,
+   qty:r.qty,held:r.held,area:U.area(r.item),date:c?.date,last:r.last,unconfirmed,
+   site:r.site,plot,section,location,bedId:c?.farmBedId,item:r.item,available:r.available,
+   ref:id(r.site,plot,io.key(r.item)),origin:c?.id,revision:c?.rev});
  }
- for(const sheet of s.sheets)for(const r of sheet.rows){
-  if(r.hidden||!r.name||r.bed==null||!String(r.bed).trim()||!r.site)continue;
-  const location=[r.site,r.siteNo].filter(v=>v!=null&&v!=='').join(' '),section=String(r.bed);
-  const g={id:id('archive',sheet.name,location,section),kind:'archive',location,section,plot:'',title:section,book:sheet.name};
-  add(g,{name:io.plantTitle?.(r.name)||r.name,barcode:r.barcode,spec:[r.pot,r.size,r.height].filter(Boolean).join(' · '),qty:r.kind==='exact'&&r.qty!=null?Number(r.qty):null,area:U.area(r)||(!r.pot&&U.isTurf(r.name))});
+ for(const sheet of s.sheets||[])for(const r of sheet.rows){
+  if(r.hidden||!r.name||!r.site)continue;
+  const location=[r.site,r.siteNo].filter(v=>v!=null&&v!=='').join(' '),section=String(r.bed??'').trim();
+  const g={id:id('archive',sheet.name,location,section),kind:'archive',location,section,plot:'',title:section||'دون حوض',book:sheet.name};
+  add(g,{name:io.plantTitle?.(r.name)||r.name,barcode:r.barcode,spec:[r.pot,r.size,r.height].filter(Boolean).join(' · '),
+   qty:r.kind==='exact'&&r.qty!=null?Number(r.qty):null,area:U.area(r)||(!r.pot&&U.isTurf(r.name)),section,book:sheet.name});
  }
  return groups;
 }
-// Read approved balances directly. There is no second inventory to update or reconcile.
-// Always prefer the mapped farm and canonical bed; do not guess between legacy matches.
-function autoGroups(plan,groups){
- const beds=plan.zones.filter(isBed),assigned=new Map(),candidates=new Map();
- const manual=new Set(plan.zones.filter(z=>!isBed(z)).map(z=>z.link).filter(Boolean));
- for(const g of groups.values()){
-  if(!isLive(g)||!g.rows.some(r=>r.date)||manual.has(g.id)||clean(g.location)!==clean(plan.profile.site))continue;
-  const section=bedMatch(beds,g.section),plot=bedMatch(beds,g.plot);
-  const bed=g.bedId?beds.find(b=>b.id===g.bedId):g.plot?plot:section;
-  if(!bed||section&&section!==bed||g.plot&&plot!==bed||g.section&&g.plot&&(!section||section!==plot))continue;
-  const rank=g.section===bed.number&&!g.plot?4:g.bedId?3:g.section&&!g.plot?2:1;
-  const prior=candidates.get(bed.id);
-  if(!prior||prior.rank<rank)candidates.set(bed.id,{rank,g});
-  else if(prior.rank===rank)prior.g=null;
- }
- for(const [id,{g}] of candidates)if(g)assigned.set(id,g);
- return assigned;
+// A ledger row can carry a stable id, a section, a row plot, or a combination.
+// Require agreement. Resolve every balance independently, never pick a winning group.
+function resolveBed(beds,r){
+ const refs=[];
+ if(r.bedId)refs.push(beds.find(b=>b.id===r.bedId));
+ if(r.section)refs.push(bedMatch(beds,r.section));
+ if(r.plot)refs.push(bedMatch(beds,r.plot));
+ return refs.length&&refs[0]&&refs.every(b=>b===refs[0])?refs[0]:null;
 }
-export function analyze(plan,groups){
- const automatic=plan.demo?new Map():autoGroups(plan,groups);
- const taken=new Set([...automatic.values()].map(g=>g.id));
+function partition(plan,groups){
+ const beds=plan.zones.filter(isBed),automatic=new Map(),waiting=[],trial=[],archive=[],taken=new Set();
+ const manual=new Map(plan.zones.filter(z=>isBed(z)&&z.link).map(z=>[z.link,z]));
+ if(!plan.demo)for(const g of groups.values()){
+  if(!sameFarm(g.location,plan.profile.site))continue;
+  if(!isLive(g)){
+   if(g.kind==='archive'&&!manual.has(g.id)&&!bedMatch(beds,g.section))archive.push(...g.rows);
+   continue;
+  }
+  if(/^نموذج تجريبي(?: |$)/.test(clean(g.section))){
+   taken.add(g.id);trial.push(...g.rows.filter(r=>r.qty||r.held));continue;
+  }
+  for(const r of g.rows){
+   const bed=resolveBed(beds,r)||manual.get(g.id);
+   if(!bed){
+    if(r.qty>0||r.qty<0||r.held)waiting.push(r);
+    continue;
+   }
+   taken.add(g.id);
+   if(!automatic.has(bed.id))automatic.set(bed.id,{id:g.id,kind:'live',location:plan.profile.site,section:bed.number,plot:'',title:label(bed),ids:new Set(),rows:[]});
+   automatic.get(bed.id).ids.add(g.id);
+   automatic.get(bed.id).rows.push(r);
+  }
+ }
+ return {automatic,waiting,trial,archive,taken};
+}
+export function analyze(plan,groups,split=partition(plan,groups)){
+ const {automatic,taken}=split;
  return plan.zones.map(z=>{
   const linked=groups.get(z.link);
-  const sameFarm=linked&&(plan.demo||clean(linked.location)===clean(plan.profile.site));
-  const auto=automatic.get(z.id),g=auto||(sameFarm&&!taken.has(z.link)&&linked)||null,rows=g?.rows||[];
+  const allowed=linked&&(plan.demo||sameFarm(linked.location,plan.profile.site));
+  const auto=automatic.get(z.id),g=auto||(allowed&&!taken.has(z.link)&&linked)||null,rows=g?.rows||[];
   const valid=rows.filter(r=>Number.isFinite(r.qty)&&r.qty>0);
   const state=z.demo?(z.scenario?.tag||(rows.length?'sample':'empty')):!g?(z.link?'check':'?'):!isLive(g)?'archive':rows.some(r=>r.unconfirmed)?'check':valid.length?'live':'zero';
   const use=uses[z.use]?z.use:!z.demo&&state==='live'?'plants':'?',status=usage[z.space]?z.space:'?';
@@ -140,6 +164,12 @@ export function analyze(plan,groups){
   const planningState=z.next?'proposed':['free','part'].includes(space)?'opportunity':use!=='?'?'existing':'?';
   return {z,g,automatic:!!auto,rows,valid,use,space,plan:planningState,stock:state,terms,stockTerms,total:U.totalLabel(valid.filter(r=>!r.unconfirmed)),last:rows.flatMap(r=>[r.date,r.last]).filter(Boolean).sort().at(-1)};
  });
+}
+export function farmStock(plan,groups){
+ const split=partition(plan,groups),all=analyze(plan,groups,split);
+ const beds=all.filter(a=>isBed(a.z)).sort((a,b)=>Number(a.z.number)-Number(b.z.number));
+ const assigned=beds.flatMap(a=>isLive(a.g)?a.rows.filter(r=>r.qty!==0||r.held):[]);
+ return {all,beds,assigned,waiting:split.waiting,trial:split.trial,archive:split.archive};
 }
 export function stats(all){
  let known=0,occupied=0,free=0,partial=0,measured=0;
@@ -153,4 +183,68 @@ export function stats(all){
   }
  }
  return {free,partial,known,measured,used:known?Math.round(1000*occupied/known)/10:null,available:known?Math.round((known-occupied)*100)/100:null};
+}
+
+// Produce a single internal ledger entry; an empty receipts array means an
+// inter-site shipment and would incorrectly leave stock in transit.
+export function allocation(snapshot,io,request,now){
+ const {row,number,qty,rev}=request;
+ const plan=farmPlan(snapshot.plan),before=farmStock(plan,sources(snapshot,io));
+ const target=before.beds.find(a=>a.z.number===number);
+ const source=before.waiting.find(r=>r.ref===row.ref);
+ if(!target||(plan.rev||0)!==rev||!source||source.unconfirmed||source.qty!==row.qty||
+    source.held!==row.held||source.origin!==row.origin||source.revision!==row.revision)
+  throw Error('تغير الرصيد أو بيانات المزرعة. افتح ساحة الانتظار من جديد.');
+ if(!U.validQty(String(qty),source.area)||!(qty>0&&qty<=source.available))
+  throw Error('أدخل كمية ضمن المتاح بعد استبعاد المحجوز.');
+ const move={kind:'move',type:'transfer',allocation:true,sourceCount:source.origin,site:source.site,plot:source.plot,
+  item:source.item,qty:Number(qty),toSite:plan.profile.site+' / '+number,toPlot:'',
+  date:snapshot.today,at:now,worker:'المدير',note:'توزيع من ساحة الانتظار إلى '+label(target.z)};
+ const after=farmStock(plan,sources({...snapshot,moves:[...snapshot.moves,move]},io));
+ const sum=rows=>U.round(rows.reduce((n,r)=>n+(r.item&&!r.unconfirmed&&io.key(r.item)===io.key(move.item)?r.qty:0),0));
+ const dest=after.beds.find(a=>a.z.id===target.z.id);
+ if(U.round(sum(before.waiting)-sum(after.waiting))!==move.qty||
+    U.round(sum(dest.rows)-sum(target.rows))!==move.qty)
+  throw Error('راجع توقيت الجرد ورصيد الحوض قبل التوزيع.');
+ return move;
+}
+
+// The protected workbook's first two sheets cover different product families.
+// They are stock references, not two physical counts of the main farm.
+export function workbookRows(sheets,counts,pending,today,placements=[]){
+ const byRef=new Map(placements.map(p=>[p.ref,p]));
+ const seen=new Map();
+ for(const c of counts){
+  if(c.void||pending.has(c.id)||c.date>today)continue;
+  for(const ref of [...(c.sourceRefs||[]),...c.rows.map(r=>r.sourceCell).filter(Boolean)]){
+   const prior=seen.get(ref);
+   if(!prior||prior.date<c.date)seen.set(ref,c);
+  }
+ }
+ return sheets.slice(0,2).flatMap((s,index)=>s.rows.flatMap((r,i)=>{
+  if(r.hidden||!r.name)return [];
+  const ref=JSON.stringify([s.name,r.qtyCell||i]),link=seen.get(ref);
+  const area=U.area(r)||(!r.pot&&U.isTurf(r.name));
+  return [{index,book:s.name,stamp:s.update,ref,cell:r.qtyCell,name:r.name,barcode:r.barcode,
+   spec:[r.pot,r.size,r.height].filter(Boolean).join(' · '),kind:r.kind,qty:r.qty,area,
+   site:byRef.get(ref)?.site??r.site??'',rev:byRef.get(ref)?.rev||0,bed:r.bed||'',original:r,linked:link?.site||'',date:link?.date}];
+ }));
+}
+
+// Voiding after a recount can undo only one side of a transfer. Verify both
+// ledger deltas and retained holds before offering a reversal.
+export function cancellationError(snapshot,io,record){
+ const live=snapshot.moves.filter(m=>m.allocation&&!m.void);
+ if(record.kind==='count'&&live.some(m=>m.sourceCount===record.id))
+  return 'يتضمن الجرد رصيدا موزعا. راجع حركات التوزيع المرتبطة قبل إلغائه.';
+ if(!record.allocation)return '';
+ const stock=moves=>balances({counts:snapshot.counts,moves,key:io.key,canonical:io.canonical,to:snapshot.today});
+ const before=stock(snapshot.moves),after=stock(snapshot.moves.filter(m=>m.id!==record.id));
+ const find=(list,site,plot)=>list.find(r=>fold(r.site)===fold(site)&&fold(r.plot)===fold(plot)&&io.key(r.item)===io.key(record.item));
+ for(const [site,plot,delta] of [[record.site,record.plot,record.qty],[record.toSite,record.toPlot,-record.qty]]){
+  const old=find(before,site,plot),next=find(after,site,plot);
+  if(!old||U.round((next?.qty||0)-old.qty)!==delta||next?.available<0)
+   return 'يوجد جرد أحدث أو حركة تعتمد على هذا التوزيع. راجع رصيد الحوض وساحة الانتظار.';
+ }
+ return '';
 }

@@ -83,7 +83,7 @@ async function copyUrl(url,target){
 
 export function mount({host,active,modal,sites,groups,mapSite='',getBeds=()=>[],recent=[],refreshRecent,sheet,snapshot,issue,revoke,review,decide,returnCount}){
  if(!active())return;
- const mainSite=value=>!!mapSite&&norm(value)===norm(mapSite);
+ const mainSite=value=>!!mapSite&&(norm(value)===norm(mapSite)||!!getBeds(value)?.length);
  const bedsAt=value=>value&&(!mapSite||mainSite(value))?getBeds(mapSite||clean(value))||[]:[];
  const bedTitle=b=>['حوض '+b.number,b.name].filter(Boolean).join(' · ');
  const displayPlace=r=>{
@@ -139,7 +139,7 @@ export function mount({host,active,modal,sites,groups,mapSite='',getBeds=()=>[],
   const parts=[[mapSite],...history.map(r=>[r.site,r.bed]),...sites.map(s=>s.split(' / '))];
   const list=values=>Array.from(new Set(values.filter(Boolean)),v=>'<option value="'+esc(v)+'"></option>').join('');
   const dialog=show('إصدار رابط جرد',`<form class="cm-form" autocomplete="off">
-   ${mapSite?`<button type="button" class="cm-choose-map">اختيار ${safe(mapSite)}</button>`:''}
+   ${mapSite?`<button type="button" class="cm-choose-map">اختيار ${safe(mapSite)} · ${number(bedsAt(mapSite).length)} حوضا</button>`:''}
    <div class="cm-pair">
     <label>الموقع<input name="site" list="cm-sites" maxlength="42" value="${esc(current.site)}" placeholder="اختر الموقع أو اكتبه" required></label>
     <label>الحوض أو القسم (اختياري)<input name="bed" list="cm-beds" maxlength="34" value="${esc(current.bed)}"></label>
@@ -152,7 +152,7 @@ export function mount({host,active,modal,sites,groups,mapSite='',getBeds=()=>[],
    <button type="button" class="cm-latest" hidden></button>
    <label hidden>تحديد صنف (اختياري)<select name="plant"></select></label>
    <p class="cm-note" role="status"></p>
-   <p>لإضافة نبات أو تعديل اسمه وصورته افتح <a href="${esc(new URL('./?section=documents&library=plants',import.meta.url).href)}" target="_blank" rel="noopener noreferrer">الملفات ← أسماء النباتات وصورها</a>.</p>
+   <p>لإضافة نبات أو تعديل اسمه وصورته افتح <a href="${esc(new URL('./?section=documents&library=plants',import.meta.url).href)}" target="_blank" rel="noopener noreferrer">المستندات والصور ← أسماء النباتات وصورها</a>.</p>
    <label>اسم الرابط للإدارة فقط (اختياري)<input name="label" maxlength="42" placeholder="فريق الصباح"></label>
    <p>كل من يملك الرابط يستطيع إرسال الجرد لهذا الموقع. لا تتغير الأرصدة حتى تعتمد الطلب.</p>
    ${alertBox}<button type="submit" class="d7-primary">إصدار الرابط</button></form>`);
@@ -191,7 +191,7 @@ export function mount({host,active,modal,sites,groups,mapSite='',getBeds=()=>[],
     const value=norm(bed.value).replace(/^حوض\s*/,'').replace(/^0+(?=\d)/,'');
     const selected=farm.find(b=>b.number===value);
     mappedBed.value=bed.value=selected?.number||'';
-    mapHint.textContent=selected?'هذا الرابط مخصص لجرد '+bedTitle(selected)+' فقط.':'يختار العامل الحوض من الخريطة أو القائمة عند كل جرد. يشمل الإرسال أصناف الحوض المختار فقط.';
+    mapHint.textContent=number(farm.length)+' حوضا · '+(selected?'هذا الرابط مخصص لجرد '+bedTitle(selected)+' فقط.':'يختار العامل الحوض من الخريطة أو القائمة عند كل جرد. يشمل الإرسال أصناف الحوض المختار فقط.');
    }
    const mappedNumber=mapped?bed.value:null,bedChanged=previousMappedBed!==mappedNumber;
    previousMappedBed=mappedNumber;

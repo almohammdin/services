@@ -265,7 +265,7 @@ export function mountLibrary({host,active,modal,glyph,download,read,names,record
     status.textContent='الاسم مستخدم. راجع قائمة النباتات والمحذوفة.';return
    }
    if(remove&&!confirm('حذف «'+name+'» من قوائم الاختيار؟ تبقى الأعداد والحركات السابقة محفوظة ويمكن استعادته من المحذوفة.'))return;
-   if(clear&&!confirm('إزالة صورة المزرعة لهذا النبات من الملفات وروابط الجرد النشطة؟'))return;
+   if(clear&&!confirm('إزالة صورة المزرعة لهذا النبات من المستندات والصور وروابط الجرد النشطة؟'))return;
    if(!remove&&!clear&&!newItem&&!pending&&!renamed()&&!row.removed)return;
    lock(true);status.textContent='جار الحفظ…';
    try{
@@ -284,7 +284,7 @@ export function mountLibrary({host,active,modal,glyph,download,read,names,record
    }catch(err){
     if(!live())return;
     lock(false);
-    status.textContent=err.message==='conflict'?'تغيرت بيانات النبات على جهاز آخر. أغلق النافذة وحدث الملفات.':err.message==='image'?'تعذر تجهيز الصورة، جرب صورة أخرى.':'تعذر الحفظ. تحقق من الاتصال ثم أعد المحاولة.';
+    status.textContent=err.message==='conflict'?'تغيرت بيانات النبات على جهاز آخر. أغلق النافذة وحدث المستندات والصور.':err.message==='image'?'تعذر تجهيز الصورة، جرب صورة أخرى.':'تعذر الحفظ. تحقق من الاتصال ثم أعد المحاولة.';
    }
   }
   form.onsubmit=e=>{e.preventDefault();commit(false)};

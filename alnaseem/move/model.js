@@ -105,7 +105,11 @@ export function balances({counts,moves,key,canonical,to=day(),site='',from=''}){
    if(!row.name||!U.validQty(String(row.qty),U.area(row)))continue;
    const r=get(c.site,row,row.plot);
    if(r.base&&r.base.date>c.date)continue;
-   if(!r.base||r.base.date<c.date){r.start=r.qty=0;r.base=c}
+   if(!r.base||r.base.date<c.date){
+    r.start=r.qty=0;
+    // A partial recount of another grade must not reset this grade's movements.
+    r.base=row.observedAt?{...c,updated:row.observedAt}:c;
+   }
    r.start=r.qty=U.round(r.qty+Number(row.qty));
   }
  }
@@ -119,6 +123,10 @@ export function balances({counts,moves,key,canonical,to=day(),site='',from=''}){
    if(m.date>r.last)r.last=m.date;
    if(m.type==='sale'&&m.date>r.sold)r.sold=m.date;
    if(!after(m,r.base))continue;
+   if(!r.base&&a.delta>0){
+    if(m.type==='transfer'&&m.allocation===true)r.allocated=true;
+    else r.otherIn=true;
+   }
    r.qty=U.round(r.qty+a.delta);
    if(m.date>=from)r[a.delta>0?'in':'out']+=Math.abs(a.delta);
   }

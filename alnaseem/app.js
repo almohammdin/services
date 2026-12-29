@@ -195,15 +195,15 @@ const marks={mapPlan:'Layers3',motion11:'ChartNoAxesCombined',forms9:'ClipboardL
 const ic=id=>marks[id]?glyph(marks[id]):`<svg class="i" aria-hidden="true"><use href="#${id}"/></svg>`;
 const message=$('#message'), go=$('#go');
 const month='يناير فبراير مارس أبريل مايو يونيو يوليو أغسطس سبتمبر أكتوبر نوفمبر ديسمبر'.split(' ');
-const tabs=['الأداء المالي','أداء المواقع','أرقام من السوق','تحليل سوات','الملخص التنفيذي','أولويات العمل','جرد النباتات','الهيكل والعمالة','ملاحظات المراجعة','الملفات','ملاحظة سابقة','النماذج','حركة المخزون','اتفاق الإدارة والتطوير','خرائط المزارع'];
-const routeTab=()=>({notes:8,team:7,inventory:6,documents:9,workshop:8,map:14,forms:11,movements:12,agreement:13})[new URLSearchParams(location.search).get('section')]||4;
+const tabs=['الأداء المالي','أداء المواقع','أرقام من السوق','تحليل سوات','الملخص التنفيذي','أولويات العمل','جرد النباتات','الهيكل والعمالة','ملاحظات المراجعة','المستندات والصور','ملاحظة سابقة','النماذج','حركة المخزون','اتفاق الإدارة والتطوير','خرائط المزارع'];
+const routeTab=()=>({sites:1,notes:8,team:7,inventory:6,documents:9,workshop:8,map:14,forms:11,movements:12,agreement:13})[new URLSearchParams(location.search).get('section')]||4;
 const marketRoute=()=>/\/market\/(index\.html)?$/.test(location.pathname);
 const rootURL=new URL('.',document.currentScript.src);
 let U;
 function switchPage(id){
  const path=id===2?'market/':'./';
  const to=new URL(path,rootURL);
- to.search=location.search;to.searchParams.delete('section');if(id!==9)to.searchParams.delete('library');if(id!==14)to.searchParams.delete('sample');if(id>=6)to.searchParams.set('section',({6:'inventory',7:'team',8:'notes',9:'documents',14:'map',11:'forms',12:'movements',13:'agreement'})[id]);
+ to.search=location.search;to.searchParams.delete('section');if(id!==9)to.searchParams.delete('library');if(id!==14)to.searchParams.delete('sample');if(id===1||id>=6)to.searchParams.set('section',({1:'sites',6:'inventory',7:'team',8:'notes',9:'documents',14:'map',11:'forms',12:'movements',13:'agreement'})[id]);
  if(location.pathname!==to.pathname)history.pushState({section:id},'',to);
  else history.replaceState({section:id},'',to);
  state.tab=id;render(true);
@@ -967,7 +967,7 @@ function stockGrid(page=0){
  const rows=matches.filter(r=>stockFilter===null||stockCode(r,stockField)===stockFilter);
  updateStockStory(w,matches,rows);
  const hasSite=w.rows.some(r=>r.site),hasNote=w.rows.some(r=>r.notes),hasSize=w.rows.some(r=>r.size!=null||r.breakdown?.length),hasHeight=w.rows.some(r=>r.height!=null),hasPot=w.rows.some(r=>r.pot!=null);
- const cols=[['اسم البند',r=>showText(r.name)+(r.serial!=null?' <small class="serial">#'+safe(r.serial)+'</small>':'')+(r.hidden?' '+dChip('مخفي','neutral'):'')],['الباركود',barCell7],...(hasSite?[['الموقع',r=>showText(r.site)+(r.siteNo!=null?' · '+showText(r.siteNo):'')+(r.bed!=null?' · حوض '+showText(r.bed):'')]]:[]),...(hasPot?[['الوعاء أو الوحدة',r=>U.icon(r.pot)+showText(stockArea(r)?'م²':r.pot)]]:[]),...(hasHeight?[['الطول',r=>showText(r.height)]]:[]),...(hasSize?[['السمك أو المقاس',r=>r.breakdown?.length?'<details class="breakdown"><summary>تفصيل المقاسات</summary>'+r.breakdown.map(([a,b,c])=>'<p>'+showText(a)+' · العدد '+showText(b)+' '+ref(c)+'</p>').join('')+'</details>':showText(r.size)]]:[]),
+ const cols=[['اسم البند',r=>showText(r.name)+(r.serial!=null?' <small class="serial">#'+safe(r.serial)+'</small>':'')+(r.hidden?' '+dChip('مخفي','neutral'):'')],['الباركود',barCell7],...(desk&&focusSheet<2?[['ربط الموقع',r=>r.hidden||!r.name?'—':'<button type="button" class="action" data-farm-cell="'+esc7(r.qtyCell)+'">'+esc7(desk.bookStatus?.get(JSON.stringify([w.name,r.qtyCell]))||'بانتظار تحديد المزرعة')+'</button>']]:[]),...(hasSite?[['الموقع',r=>showText(r.site)+(r.siteNo!=null?' · '+showText(r.siteNo):'')+(r.bed!=null?' · حوض '+showText(r.bed):'')]]:[]),...(hasPot?[['الوعاء أو الوحدة',r=>U.icon(r.pot)+showText(stockArea(r)?'م²':r.pot)]]:[]),...(hasHeight?[['الطول',r=>showText(r.height)]]:[]),...(hasSize?[['السمك أو المقاس',r=>r.breakdown?.length?'<details class="breakdown"><summary>تفصيل المقاسات</summary>'+r.breakdown.map(([a,b,c])=>'<p>'+showText(a)+' · العدد '+showText(b)+' '+ref(c)+'</p>').join('')+'</details>':showText(r.size)]]:[]),
  ['الكمية',r=>(r.kind==='infinite'?dChip('∞ غير محدد','warn'):r.kind==='plus'?dChip(bi(safe(r.qty)),'warn'):showText(r.qty))+(stockArea(r)?' م²':'')+' '+ref(r.qtyCell)],
  ...(w.priceRange?[['السعر',r=>showText(r.price)+' '+(r.priceCell?ref(r.priceCell):'')]]:[]),...(hasNote?[['ملاحظات',r=>r.notes?showText(r.notes):'—']]:[])];
  gridPage(rows,cols.map(c=>c[0]),'stockGrid',page,r=>cols.map(c=>c[1](r)));
@@ -1100,11 +1100,11 @@ function render(reset=false){
  let html;
  if(idx===4)html=summaryPage();
  if(idx===0)html=detailedFinance(v);
- if(idx===1)html=sitePanels(v);
+ if(idx===1)html=(desk?farmRoot11():'')+sitePanels(v);
  if(idx===2)html=data.market;
  if(idx===3)html=swot();
  if(idx===5)html=workList();
- if(idx===6)html=badge11()+stockPage();
+ if(idx===6)html=(desk?farmRoot11():'')+badge11()+stockPage();
  if(idx===7)html=teamPage();
  if(idx===8)html=reviewPage();
  if([9,11,12,13,14].includes(idx))html=getDeskPanel7();
@@ -1117,6 +1117,7 @@ function render(reset=false){
  if(idx===1)tagCells();
  if(idx===3)swEvents();
  if(idx===6)bindStock();
+ if(idx===1||idx===6)bindFarm11(idx,v);
  if(idx===7)bindTeam();
  if(idx===8)bindAudit();
  if([9,11,12,13,14].includes(idx))bindDesk7(idx);
@@ -2181,6 +2182,7 @@ function usageGuide(grant,store,alive,opts){
  const steps=[
   ['ابدأ بالملخص','راجع المبيعات والمصروفات والفائض. اختر المزارع أو منافذ البيع لمقارنة المواقع.',4],
   ...(grant.canImport?[
+   ['موقع النباتات','افتح «بانتظار تحديد المزرعة» لاختيار موقع بند من أوراق الجرد الحالية. إذا اخترت المزرعة الرئيسية ينتقل البند إلى ساحة الانتظار. تأكد من العدد واعتمد الجرد ثم وزع المتاح على الأحواض. يبقى الرصيد السابق منفصلا.'],
    ['خرائط المزارع','تطابق أرقام الأحواض تقسيم المزرعة الرئيسية. اختر الحوض لعرض نباتاته أو تعديل اسمه مع بقاء رقمه ثابتا. يتحدث الرصيد بعد اعتماد الجرد ومزامنته. من «تجربة بيانات افتراضية» استعرض حالات التشغيل. يمكنك حذف المثال دون تغيير الجرد.',14]
   ]:[]),
   ['قارن النتائج','افتح «المالية» واختر الموقع والسنة والفترة. من «المراجعة» يمكنك الرجوع إلى مصدر الرقم.',0],
@@ -2189,7 +2191,7 @@ function usageGuide(grant,store,alive,opts){
    ['راجع حركة المخزون','افتح «الحركة» وراجع النوع والكمية. يمكنك الاعتماد أو التعديل أو طلب صور.',12],
    ['ملاحظات التطوير','اكتب اقتراحك، وأرفق صورة أو ملفا عند الحاجة. يمكنك لصق لقطة شاشة في مربع الكتابة. اضغط «إضافة الملاحظة» لحفظها مع اسمك والقسم والتاريخ.',null],
    ['راجع ملاحظات الفريق','تجد الملاحظات ومرفقاتها في «المراجعة» ضمن «ملاحظات التطوير». ابحث بالنص أو باسم الكاتب أو الملف. اضغط اسم المرفق لمعاينته أو تحميله. يراها مديرو المنصة.',8],
-   ['أسماء النباتات وصورها','افتح «الملفات» في آخر القائمة للمستندات. من «أسماء النباتات وصورها» أضف نباتا، أو عدل اسمه وصورته. يمكنك استعادة ما حذفته من «المحذوفة». على الجوال افتح «المزيد» لبقية الأقسام.',9]
+   ['أسماء النباتات وصورها','افتح «المستندات والصور». من «أسماء النباتات وصورها» أضف نباتا، أو عدل اسمه وصورته. يمكنك استعادة ما حذفته من «المحذوفة». على الجوال افتح «المزيد» لبقية الأقسام.',9]
   ]:[])
  ];
  guide.className='personal-dialog tour';
@@ -2498,7 +2500,7 @@ function developmentNotes(grant,workspace,alive){
 }
 
 function navMarkup(idx){
- const labels=['المالية','المواقع','السوق','سوات','الملخص','الأولويات','الجرد','العمالة','المراجعة','الملفات','','النماذج','الحركة','الاتفاق','الخرائط'];
+ const labels=['المالية','المواقع','السوق','سوات','الملخص','الأولويات','الجرد','العمالة','المراجعة','المستندات والصور','','النماذج','الحركة','الاتفاق','الخرائط'];
  const icons=['bars','pin','globe','leaf','view','steps','sprout','team','audit','files7','','forms9','motion11','steps','mapPlan'];
  const items=desk?[4,14,1,6,12,11,0,7,5,3,2,8,13,9]:[4,6,1,0,7,5,3,2,8];
  return items.map((i,pos)=>`<button data-tab="${i}" type="button" aria-label="${tabs[i]}" title="${tabs[i]}" class="${i===idx?'on ':''}${pos<6?'s6-core':'s6-extra'}" ${i===idx?'aria-current="page"':''}>${ic(icons[i])}<span>${labels[i]}</span></button>`).join('')+`<button type="button" class="s6-more-nav${items.indexOf(idx)>=6?' selected':''}" aria-expanded="false">${glyph('SquareStack')}<span>المزيد</span></button>`;
@@ -2794,22 +2796,176 @@ function fileSave7(ctx,bin,name){
  setTimeout(()=>{URL.revokeObjectURL(src);ctx.token.urls.delete(src)},30000);
 }
 
+async function readFarmMeta11(d){
+ const x=d.stock11;
+ try{
+  const list=await d.storage.list('decisions',prefix11+'b_');
+  const fresh=r=>!x.pending.has(r.id)&&(x.records.get(r.id)?.rev||0)<r.rev;
+  const changed=await Promise.all(list.filter(fresh).map(r=>read11(d,r)));
+  if(d.alive)for(const r of changed)if(fresh(r))x.records.set(r.id,r);
+  return true;
+ }catch{return false}
+}
+// The workbook is read-only. Preserve its cell references across same-day merges.
+const sourceRefs11=c=>!c||c.void?[]:[...new Set([...(c.sourceRefs||[]),...c.rows.map(r=>r.sourceCell).filter(Boolean)])];
+const farmRoot11=()=>'<div class="fs-host" data-farm-home></div>';
+const farmState11=d=>{
+ const x=d.stock11;
+ return {plan:x.records.get(farmDoc11()),loaded:x.loaded,online:navigator.onLine&&!x.netError,
+  counts:entries11(d,'count'),moves:entries11(d,'move'),pending:x.pending,sheets:data.stock.sheets,
+  placements:entries11(d,'workbookSite'),
+  sites:data.units.map(u=>u.name),today:today11()};
+};
+const farmIO11=()=>({key:key11,canonical:item11,spec:label11,plantTitle:n=>plants7().title(n)});
+function openSheet11(index){
+ if(!data.stock.sheets[index])return;
+ focusSheet=index;resetStock();switchPage(6);
+ $('#sheetFile')?.scrollIntoView({block:'center'});
+}
+function farmActions11(ctx,view){
+ const {d,active}=ctx,x=d.stock11;
+ return {view,modal:(...args)=>modal7(ctx,...args),sheet:openSheet11,
+  go(k){
+   if(!active())return;
+   if(k==='sites')state.scope='all';
+   if(k==='files')d.docCategory='جرد';
+   switchPage(({sites:1,inventory:6,files:9,map:14,movement:12})[k]);
+  },
+  bed(id){if(active()){d.focusBed=id;switchPage(14)}},
+  prepare(row){
+   if(!active())return false;
+   const current=d.form9?.approved&&d.form9.approved===d.form9.snapshot?.()?null:d.form9?.s||x.draft?.form;
+   if(d.paper9||d.form9?.saving||current&&(current.site||current.bed||current.counted||current.checked||current.rows?.some(r=>r.name||r.pot||r.qty||r.barcode||r.notes||r.plot||r.diameter||r.height||r.stage))){
+    if(!confirm('يوجد نموذج مفتوح. هل تريد مراجعته أولا؟ ستبقى بنود الملف متاحة دون تغيير.'))return false;
+    switchPage(11);return true;
+   }
+   d.fromWorkbook=row;switchPage(11);return true;
+  },
+  async located(site){
+   const ui=await import(new URL('farm-overview.js?v=1',deskRoot).href);
+   if(!active())return;
+   const model=ui.summary(farmState11(d),farmIO11());
+   if(site===model.plan.profile.site)ui.showList(model,this,'waiting','','staged');
+   else ui.showList(model,this,'book','',site?'site'+model.sites.indexOf(site):'open');
+  },
+  async place(row,site){
+   if(!active()||expire()||!x.loaded||!navigator.onLine||x.netError||!data.units.slice(0,5).some(u=>u.name===site)&&site!=='')throw Error('تحقق من الاتصال والموقع.');
+   const digest=await crypto.subtle.digest('SHA-256',json7(['workbook-site',d.workspaceId,row.ref]));
+   const id=prefix11+'b_'+Array.from(new Uint8Array(digest).slice(0,16),n=>n.toString(16).padStart(2,'0')).join('');
+   try{
+    await refresh11(d);
+    if(!active()||x.netError||x.reading||expire()||entries11(d,'count').some(c=>!c.void&&sourceRefs11(c).includes(row.ref)))throw Error('conflict');
+    const saved=await write11(d,{id,kind:'workbookSite',ref:row.ref,site,token:uid7(),updated:new Date().toISOString()},row.rev);
+    if(!d.alive)return;
+    x.records.set(id,saved);notify11(d);
+   }catch(e){refresh11(d);throw Error(error7(e))}
+  },
+  async assign(request){
+   const syncing=()=>!active()||expire()||!x.loaded||x.reading||!navigator.onLine||x.netError||
+     [...x.pending.values()].some(r=>r.kind==='count'||r.kind==='move');
+   if(syncing())throw Error('انتظر اكتمال المزامنة ثم أعد المحاولة.');
+   await refresh11(d);
+   if(syncing())throw Error('تعذر التحقق من الرصيد. حدث البيانات وأعد المحاولة.');
+   const mod=await import(new URL('farm-plan.js?v=5',deskRoot).href);
+   const snapshot=farmState11(d),at=new Date().toISOString();
+   const move=mod.allocation(snapshot,farmIO11(),request,at);
+   const problem=valid11(move,today11());if(problem)throw Error(problem);
+   // Two devices acting on the same source revision compete for the same id.
+   // Subsequent distributions see the prior movement and get another id.
+   const r=request.row;
+   const history=snapshot.moves.filter(m=>m.allocation&&m.site===r.site&&m.plot===r.plot&&key11(m.item)===key11(r.item)).map(m=>[m.id,m.rev]).sort();
+   const digest=await crypto.subtle.digest('SHA-256',json7(['allocation',d.workspaceId,r.ref,r.origin,r.revision,history]));
+   const id=prefix11+'m_'+Array.from(new Uint8Array(digest).slice(0,16),n=>n.toString(16).padStart(2,'0')).join('');
+   if(syncing())throw Error('تغيرت حالة المزامنة. حدث البيانات وأعد المحاولة.');
+   try{
+    const saved=await write11(d,{...move,id,token:uid7(),updated:at},0);
+    if(!d.alive)return;
+    x.records.set(id,saved);x.field14?.mark();notify11(d);x.field14?.publishIfDirty();
+   }catch(e){refresh11(d);throw Error(error7(e))}
+  }};
+}
+// Only listen while the corresponding dashboard section remains visible.
+function watchFarm11(ctx){
+ const {d,active,token}=ctx,x=d.stock11;
+ let wait=30000,timer;
+ const listen=()=>{if(active()&&d.storage.list)timer=setTimeout(poll,wait)};
+ async function poll(){
+  if(!active())return;
+  if(document.hidden||!navigator.onLine||x.reading||x.syncing||x.netError||!x.loaded||expire())return listen();
+  try{
+   const rows=(await Promise.all(['c_','m_','b_'].map(k=>d.storage.list('decisions',prefix11+k)))).flat();
+   const fresh=r=>!x.pending.has(r.id)&&(x.records.get(r.id)?.rev||0)<r.rev;
+   const changed=rows.filter(r=>(/^z_n11_[cmb]_/.test(r.id))&&fresh(r));
+   const incoming=await Promise.all(changed.map(r=>read11(d,r)));
+   if(!active())return;
+   for(const r of incoming)if(fresh(r))x.records.set(r.id,r);
+   if(incoming.length)notify11(d);
+   wait=incoming.length?30000:Math.min(90000,wait+15000);
+  }catch(e){
+   if(!active())return;
+   if(e?.code==='permission-denied'||e?.code==='unauthenticated'){lock(denied);return}
+   x.netError=true;notify11(d);
+  }
+  listen();
+ }
+ listen();
+ const cleanup=token.cleanup.bind(token);
+ token.cleanup=()=>{clearTimeout(timer);cleanup()};
+}
+async function bindFarm11(idx,v){
+ const d=desk,container=$('[data-farm-home]');if(!d||!container)return;
+ const previous=viewHandle;
+ const token={alive:true,cleanup(){if(previous){previous.alive=false;previous.cleanup?.()}container.querySelectorAll('dialog[open]').forEach(x=>x.close())}};
+ viewHandle=token;
+ const active=()=>token.alive&&d.alive&&container.isConnected,ctx={container,d,token,active};
+ const prior=d.refresh11;
+ try{
+  const [ui,mod]=await Promise.all([import(new URL('farm-overview.js?v=1',deskRoot).href),import(new URL('farm-plan.js?v=5',deskRoot).href),d.stock11.ready]);
+  if(!active())return;
+  const actions=farmActions11(ctx,idx===6?'inventory':'sites');
+  const card=document.createElement('div');container.replaceChildren(card);
+  d.refresh11=()=>{
+   prior?.();if(!active())return;
+   const s=farmState11(d),plan=mod.farmPlan(s.plan);
+   const scoped=idx===1&&!v.g.some(i=>mod.sameFarm(data.units[i].name,plan.profile.site));
+   const model=ui.summary(s,farmIO11());
+   container.hidden=scoped&&(v.g.length!==1||v.g[0]>=5||!model.book.some(r=>r.site===data.units[v.g[0]].name));
+   if(container.hidden)return;
+   if(scoped){
+    const i=v.g[0],n=model.book.filter(r=>r.site===data.units[i].name).length;
+    card.className='fs-card';
+    card.innerHTML='<div class="fs-top"><strong>'+esc7(data.units[i].name)+'</strong><button type="button">بنود أوراق الجرد · '+num(n)+' ←</button></div>';
+    card.onclick=()=>ui.showList(model,actions,'book','','site'+i);
+    return;
+   }
+   ui.showFarm(card,model,actions);
+   if(idx===6&&focusSheet<2){
+    d.bookStatus=new Map(model.book.map(r=>[r.ref,r.linked||r.site||'بانتظار تحديد المزرعة']));
+    const grid=$('#stockGrid');
+    for(const btn of grid.querySelectorAll('[data-farm-cell]'))btn.textContent=d.bookStatus.get(JSON.stringify([data.stock.sheets[focusSheet].name,btn.dataset.farmCell]))||'بانتظار تحديد المزرعة';
+    grid.onclick=e=>{
+     const btn=e.target.closest('[data-farm-cell]');if(!btn)return;
+     const row=model.book.find(r=>r.index===focusSheet&&r.cell===btn.dataset.farmCell);
+     if(row)ui.showList(model,actions,'book','','all',row.ref);
+    };
+   }
+  };
+  d.refresh11();watchFarm11(ctx);
+ }catch{if(active())container.textContent='تعذر عرض رصيد الأحواض. أعد فتح القسم عند الاتصال.'}
+}
 async function farmMap(ctx){
  const {container,d,active,token}=ctx,x=d.stock11;
  const [mod,library,farms]=await Promise.all([
-  import(new URL('farm-map.js?v=4',deskRoot).href),
-  import(new URL('plant-library.js?v=2',deskRoot).href).catch(()=>null),
+  import(new URL('farm-map.js?v=5',deskRoot).href),
+  import(new URL('plant-library.js?v=3',deskRoot).href).catch(()=>null),
   farmContext11(d),x.ready
  ]);
  if(!active())return;
  const doc=farmDoc11();
  const stored=()=>x.records.get(doc);
- const state=()=>({
-  plan:stored(),loaded:x.loaded,online:navigator.onLine&&!x.netError,
-  counts:entries11(d,'count'),moves:entries11(d,'move'),pending:x.pending,
-  sheets:data.stock.sheets,sites:data.units.map(u=>u.name),today:today11()
- });
+ const state=()=>farmState11(d),focusBed=d.focusBed;d.focusBed='';
  const map=mod.mount(container,{
+  actions:farmActions11(ctx,'map'),focusBed,
   suggestion:typeof pinSuggestion==='string'?pinSuggestion:'',
   clearSuggestion(){pinSuggestion=''},
   state,active,forms:()=>switchPage(11),key:key11,canonical:item11,spec:label11,plantTitle:n=>plants7().title(n),
@@ -2841,45 +2997,19 @@ async function farmMap(ctx){
    switchPage(11);
   }
  });
- // An approval in this tab changes x.records before the map opens. Across devices
- // read only count revisions while the map is visible, with a slower idle cadence.
- let timer,wait=30000,live=true;
- function update(){
+ d.refresh11=()=>{
   if(!active())return;
   map.update();
   if(x.loaded&&!x.netError&&d.storage.field?.list)syncFarmLinks11(d,farms).catch(()=>{});
- }
- const listen=()=>{if(live&&active()&&d.storage.list)timer=setTimeout(poll,wait)};
- async function poll(){
-  if(!live||!active())return;
-  if(document.hidden||!navigator.onLine||x.reading||x.syncing||x.netError||!x.loaded||expire())return listen();
-  try{
-   const rows=await d.storage.list('decisions',prefix11+'c_');
-   const changed=rows.filter(r=>r.id.startsWith(prefix11+'c_')&&!x.pending.has(r.id)&&(x.records.get(r.id)?.rev||0)<r.rev);
-   const incoming=await Promise.all(changed.map(r=>read11(d,r)));
-   if(!live||!active())return;
-   let redraw=false;
-   for(const r of incoming)if(r.kind==='count'&&!x.pending.has(r.id)&&(x.records.get(r.id)?.rev||0)<r.rev){
-    x.records.set(r.id,r);redraw=true;
-   }
-   if(redraw)map.update();
-   wait=redraw?30000:Math.min(90000,wait+15000);
-  }catch(e){
-   if(!live||!active())return;
-   if(e?.code==='permission-denied'||e?.code==='unauthenticated'){lock(denied);return}
-   x.netError=true;notify11(d);
-  }
-  listen();
- }
- d.refresh11=update;
+ };
  if(x.loaded&&d.storage.field?.list)syncFarmLinks11(d,farms).catch(()=>{});
- listen();
+ watchFarm11(ctx);
  const cleanup=token.cleanup.bind(token);
- token.cleanup=()=>{live=false;clearTimeout(timer);map.remove();cleanup()};
+ token.cleanup=()=>{map.remove();cleanup()};
 }
 const farmDoc11=()=>prefix11+'b_140cc32e29b948ed880809d46dadf138';
 async function farmContext11(d){
- const mod=await import(new URL('farm-plan.js?v=4',deskRoot).href);
+ const mod=await import(new URL('farm-plan.js?v=5',deskRoot).href);
  const plan=()=>mod.farmPlan(d.stock11.records.get(farmDoc11()));
  const getBeds=site=>mod.bedGuide(plan(),site);
  const match=(site,bed)=>mod.bedMatch(getBeds(site),bed);
@@ -2896,7 +3026,7 @@ async function syncFarmLinks11(d,farms){
  if(x.guideRevision===revision||x.syncingBeds)return;
  x.syncingBeds=true;
  try{
-  const {service}=await import(new URL('count-desk.js?v=23',deskRoot).href);
+  const {service}=await import(new URL('count-desk.js?v=24',deskRoot).href);
   const active=()=>d.alive&&d===desk&&!expire();
   if(!active())return;
   const {unsynced}=await service({...photoService7(d),...farms,active}).syncBeds();
@@ -2908,7 +3038,7 @@ async function syncFarmLinks11(d,farms){
 }
 
 const makeStore7=uid=>authClient.workspace(uid);
-const fileTypes7=['الكل','جرد','مالية','عمالة','سجلات ورخص','عقود','أخرى'];
+const fileTypes7=['الكل','جرد','مالية','عمالة','سجلات ورخص','عقود','خرائط','تشغيل','أخرى'];
 const choose7=items=>items.map(v=>'<option>'+esc7(v)+'</option>').join('');
 const formValue7=(form,name)=>form.elements.namedItem(name).value.trim();
 const class7=n=>['xlsx','xls','xlsm','csv','tsv'].includes(n)?'sheet':n==='pdf'?'pdf':n==='docx'?'word':['png','jpg','jpeg','gif','webp','avif'].includes(n)?'pic':'other';
@@ -2922,7 +3052,7 @@ const turf7=n=>U.isTurf(plants7().id(n));
 async function indexPlants7(d){
  const photos=entries11(d,'photo');
  if(!photos.length)return;
- const {plantIndex}=await import(new URL('plant-library.js?v=2',deskRoot).href);
+ const {plantIndex}=await import(new URL('plant-library.js?v=3',deskRoot).href);
  if(d.alive)d.stock11.directory=plantIndex(entries11(d,'photo'));
 }
 function photoService7(d){
@@ -2970,7 +3100,7 @@ function photoService7(d){
 }
 async function docs7(ctx){
  const {d,container,active}=ctx;
- container.innerHTML=`<div class="pl-tabs" role="group" aria-label="نوع الملفات">
+ container.innerHTML=`<div class="pl-tabs" role="group" aria-label="محتويات القسم">
   <button type="button" aria-controls="projectFiles" aria-pressed="true">${glyph('BookOpen')}مستندات المشروع</button>
   <button type="button" aria-controls="plantFiles" aria-pressed="false">${ic('sprout')}أسماء النباتات وصورها</button>
  </div><div id="projectFiles" class="d7"><p role="status">جار فتح المستندات…</p></div><div id="plantFiles" hidden></div>`;
@@ -2980,7 +3110,7 @@ async function docs7(ctx){
  const choose=async show=>{
   docs.setAttribute('aria-pressed',String(!show));plants.setAttribute('aria-pressed',String(show));
   el.hidden=show;library.hidden=!show;
-  const heading=document.querySelector('#main .pagehead h1'),title=show?'أسماء النباتات وصورها':'الملفات';
+  const heading=document.querySelector('#main .pagehead h1'),title=show?'أسماء النباتات وصورها':'المستندات والصور';
   if(heading)heading.textContent=title;
   document.title=title+' | مشاتل النسيم';
   const target=new URL(location.href);
@@ -2990,14 +3120,14 @@ async function docs7(ctx){
   if(!show||opened)return;
   opened=true;library.innerHTML='<p role="status">جار فتح صور النباتات…</p>';
   try{
-   const [mod]=await Promise.all([import(new URL('plant-library.js?v=2',deskRoot).href),d.stock11.ready]);
+   const [mod]=await Promise.all([import(new URL('plant-library.js?v=3',deskRoot).href),d.stock11.ready]);
    if(!active())return;
    const api=photoService7(d),x=d.stock11;
    const names=()=>[...data.stock.sheets.flatMap(w=>w.rows.map(r=>r.name)),
     ...entries11(d,'count').filter(r=>!r.void&&!x.pending.has(r.id)).flatMap(c=>c.rows.map(r=>r.name)),
     ...entries11(d,'move').filter(r=>!r.void&&!x.pending.has(r.id)).map(m=>m.item?.name)];
    const resync=async()=>{
-    const {service}=await import(new URL('count-desk.js?v=23',deskRoot).href);
+    const {service}=await import(new URL('count-desk.js?v=24',deskRoot).href);
     const manager=service({...api,...await farmContext11(d),active:()=>d.alive&&d===desk&&!expire(),groups:[{rows:catalogue11().items}]});
     return manager.syncPhotos();
    };
@@ -3023,54 +3153,50 @@ async function docs7(ctx){
  if(both[0].status==='fulfilled')d.seeds=both[0].value;
  if(both[1].status==='fulfilled')d.files=both[1].value;
  const privateError=both[1].status==='rejected',seedError=both[0].status==='rejected';
- el.innerHTML=`<section class="d7-tools panel">
- <div class="d7-header"><label class="d7-search">${glyph('SearchCheck')}<input id="docSearch" aria-label="بحث في المستندات" autocomplete="off" type="search" placeholder="اسم الملف أو وصفه أو نوعه"></label>
- <button class="d7-primary" id="attach7">${glyph('ArrowUpLeft')}رفع ملف</button></div>
- <div id="cats7" class="d7-chips" role="group" aria-label="التصنيف"></div>
- <div class="d7-line"><span id="total7" role="status"></span><button class="d7-text" id="reload7">${glyph('RotateCcw')}تحديث</button></div></section>
- <p class="d7-alert" role="status" id="note7" ${privateError||seedError?'':'hidden'}>${seedError?'تعذر جلب ملفات المشروع. ':''}${privateError?'تعذر تحديث ملفاتك السحابية. ':''}أعد المحاولة من «تحديث».</p>
- <div class="d7-list" id="docList"></div>`;
- let category='الكل',query='';
- const renderList=()=>{
-  const allFiles=[...d.files].sort((a,b)=>b.created.localeCompare(a.created)).concat(d.seeds);
-  const candidates=allFiles.filter(f=>{
-   const text=fold7([f.name,f.title,f.info,f.cat,f.expiry||''].join(' '));
-   return fold7(query).split(/\s+/).every(w=>text.includes(w));
-  });
-  const counts=k=>candidates.filter(f=>k==='الكل'||f.cat===k).length;
-  $('#cats7').innerHTML=fileTypes7.filter(k=>k==='الكل'||k===category||allFiles.some(f=>f.cat===k)).map(k=>`<button data-doc-cat="${k}" aria-pressed="${k===category}">${k} <bdi>${num(counts(k))}</bdi></button>`).join('');
-  const shown=candidates.filter(f=>category==='الكل'||f.cat===category);
-  $('#total7').textContent='الملفات '+num(shown.length)+' من '+num(allFiles.length);
-  $('#docList').innerHTML=shown.map((f,i)=>{
-   const type=suffix7(f.name),caption=[f.cat,bi(size7(f.size)),f.expiry?'ينتهي '+bi(esc7(f.expiry)):'',f.seed&&f.cat==='عمالة'?'نسخة محجوبة':''].filter(Boolean).join(' · ');
-   return `<article class="d7-file panel"><button class="d7-file-open" data-doc-open="${i}" aria-label="معاينة ${esc7(f.name)}">${format7(type)}<span class="d7-caption"><strong dir="auto">${esc7(f.title||f.name)}</strong><small>${caption}</small></span></button>
-   <div class="d7-actions"><button type="button" data-doc-open="${i}">${glyph('BookOpen')}معاينة</button>
-   <button type="button" data-doc-save="${i}" aria-label="تحميل ${esc7(f.name)}">${glyph('ArrowDown')}تحميل</button></div></article>`
-  }).join('')||'<p class="d7-empty">لا توجد ملفات مطابقة.</p>';
-  $('#docList').onclick=async e=>{
-   const b=e.target.closest('button');if(!b)return;
-   const x=b.dataset,f=shown[Number(x.docOpen??x.docSave)];
-   if(x.docOpen!=null){preview7(ctx,f);return}
-   b.disabled=true;const label=b.innerHTML;b.textContent='جار التحميل…';
-   try{const bytes=await bytes7(d,f);if(active())fileSave7(ctx,bytes,f.name)}
-   catch{if(active()){const n=$('#note7');n.hidden=false;n.textContent='تعذر تحميل الملف. أعد المحاولة.'}}
-   finally{b.disabled=false;b.innerHTML=label}
-  };
- };
- $('#reload7').onclick=()=>render();
- $('#cats7').onclick=e=>{const b=e.target.closest('[data-doc-cat]');if(!b)return;category=b.dataset.docCat;renderList()};
- $('#docSearch').oninput=e=>{query=e.target.value;renderList()};
- $('#attach7').onclick=()=>addFile7(ctx,()=>{
-  category='الكل';query='';$('#docSearch').value='';renderList();
-  $('#note7').hidden=false;$('#note7').textContent='حفظ الملف في مستندات المشروع.';
+ const [docsUI]=await Promise.all([import(new URL('documents.js?v=1',deskRoot).href),d.stock11.ready]);
+ const metaReady=active()&&navigator.onLine&&await readFarmMeta11(d);
+ if(!active())return;
+ const x=d.stock11;
+ const keyOf=f=>f.seed?'source:'+f.name:'upload:'+f.id;
+ const options=new Map(entries11(d,'documentMeta').map(r=>[r.fileKey,r]));
+ const source=[...d.files].sort((a,b)=>b.created.localeCompare(a.created)).concat(d.seeds);
+ const files=source.map(f=>{
+  const meta=options.get(keyOf(f));
+  return {...f,stockSource:!!f.seed&&f.cat==='جرد',cat:meta?.cat||f.cat,archived:!!meta?.archived};
  });
- renderList();
+ const stockFile=files.find(f=>f.stockSource);
+ const category=d.docCategory&&stockFile?(stockFile.archived?'الأرشيف':stockFile.cat):d.docCategory||'';d.docCategory='';
+ const stop=docsUI.mountDocuments({
+  el,files,categories:fileTypes7,icon:glyph,active,initialCategory:category,
+  warning:(metaReady?'':'تعذر تحديث التصنيف والأرشيف. ')+(seedError?'تعذر جلب مستندات المشروع. ':'')+(privateError?'تعذر جلب مستنداتك السحابية. ':''),
+  preview:f=>preview7(ctx,f),reload:()=>render(),openStock:openSheet11,sheets:data.stock.sheets,
+  upload:done=>addFile7(ctx,result=>done(result)),
+  async download(f){const bytes=await bytes7(d,f);if(active())fileSave7(ctx,bytes,f.name)},
+  async thumbnail(f){
+   const ext=suffix7(f.name);
+   if(!['jpg','jpeg','png','webp','gif','avif'].includes(ext)||f.size>5*1024*1024)return '';
+   const bytes=await bytes7(d,f);if(!active())return '';
+   const src=URL.createObjectURL(new Blob([bytes],{type:'image/'+(ext==='jpg'?'jpeg':ext)}));
+   ctx.token.urls.add(src);return src;
+  },
+  async saveMeta(f,{cat,archived}){
+   if(!metaReady||!active()||expire()||!x.loaded||!navigator.onLine||x.netError||!fileTypes7.slice(1).includes(cat))throw Error('offline');
+   const fileKey=keyOf(f),hash=await crypto.subtle.digest('SHA-256',json7(['doc-meta',d.workspaceId,fileKey]));
+   const id=prefix11+'b_'+Array.from(new Uint8Array(hash).slice(0,16),n=>n.toString(16).padStart(2,'0')).join('');
+   const base=options.get(fileKey)?.rev||0;
+   const saved=await write11(d,{id,kind:'documentMeta',fileKey,cat,archived:!!archived,token:uid7(),updated:new Date().toISOString()},base);
+   if(d.alive){x.records.set(id,saved);options.set(fileKey,saved)}
+  }
+ });
+ const cleanup=ctx.token.cleanup.bind(ctx.token);
+ ctx.token.cleanup=()=>{stop?.();cleanup()};
+
 }
 function addFile7(ctx,done){
  const {d,active}=ctx;
  const dlg=modal7(ctx,'رفع ملف',`<form class="d7-form" autocomplete="off">
  <label class="d7-upload">${glyph('FileSearch')}اختر من الجهاز<input type="file" required name="file"></label>
- <label>التصنيف<select name="category">${choose7(['أخرى','سجلات ورخص','عقود','جرد','مالية','عمالة'])}</select></label>
+ <label>التصنيف<select name="category">${choose7(['أخرى',...fileTypes7.slice(1,-1)])}</select></label>
  <label>وصف للبحث <small>اختياري</small><input name="info" maxlength="230" placeholder="مثل رخصة المشتل الرئيسي"></label>
  <label>تاريخ الانتهاء <small>اختياري</small><input type="date" name="expiry" dir="ltr"></label>
  <p class="sub">حتى 20 ميغابايت. يحفظ الملف كما ترفعه. احجب بيانات الهوية والجواز قبل الرفع.</p>
@@ -3085,7 +3211,7 @@ function addFile7(ctx,done){
   try{
    const meta={cat:formValue7(form,'category'),info:formValue7(form,'info'),expiry:formValue7(form,'expiry'),title:safeName7(file.name)};
    const result=await upload7(d,file,meta,n=>{message.textContent='جار الحفظ '+num(n*100)+'%'});
-   if(!active())return;d.files.unshift(result);dlg.close();done();
+   if(!active())return;d.files.unshift(result);dlg.close();done(result);
   }catch(err){message.textContent=error7(err);quit.disabled=submit.disabled=false}
  };
 }
@@ -3209,7 +3335,7 @@ async function forms9(ctx){
  const sign=[['counted','القائم بالجرد','Counted by',42],['checked','المراجع','Checked by',42]];
  const cols=[['name','الصنف','Plant',42],['barcode','الباركود','Barcode',32],['pot','الوعاء والمقاس','Container',34],['height','الارتفاع الكلي (سم)','Height (cm)',10],['diameter','قطر الساق (بوصة)','Caliper (in)',10],['qty','العدد','Count',10],['notes','ملاحظات','Notes',58]];
  const makeRow=(plot='')=>({...Object.fromEntries(cols.map(([k])=>[k,''])),stage:'',spec:'',override:'',...(plot?{plot}:{})});
- const blank=()=>({site:'',bed:'',mapPlot:'',date:'',counted:'',checked:'',english:'',source:'',group:null,rows:[makeRow()]});
+ const blank=()=>({site:'',bed:'',mapPlot:'',waiting:false,date:'',counted:'',checked:'',english:'',source:'',group:null,rows:[makeRow()]});
  const [,pc,farms]=await Promise.all([d.stock11.ready,import(new URL('paper-count.js?v=4',deskRoot).href).catch(()=>null),farmContext11(d)]);
  if(!active())return;
  if(!pc&&d.paper9){container.innerHTML='<p role="alert">تعذر فتح نموذج الورق. أعد تحميل الصفحة عند الاتصال.</p>';return}
@@ -3252,6 +3378,13 @@ async function forms9(ctx){
  };
  const nameKey=v=>plain(barDigits7(plants7().id(v))).replace(/\s+/g,' ').replace(/^ال/,'');
  const measureOf=r=>turf7(r.name)||potName(r.pot)==='م² / m²'?'area':grade(r.size)?(cm(r.height)?'both':'diameter'):cm(r.height)?'height':r.pot?'pot':'';
+ if(!p&&d.fromWorkbook){
+  const row=d.fromWorkbook,r=row.original;d.fromWorkbook=null;
+  const item={...makeRow(),name:String(r.name),barcode:String(r.barcode||''),pot:potName(r.pot),height:cm(r.height),diameter:grade(r.size),spec:measureOf(r),sourceCell:row.ref};
+  Object.assign(s,blank(),{site:row.site,waiting:!!farms.getBeds(row.site).length,source:row.book+' · '+row.cell,
+    date:today11(),rows:[item]});
+  model.last='';model.approved='';
+ }
  const catalogue=new Map(),historic=new Map(),byCode=new Map();
  data.stock.sheets.forEach((sheet,group)=>{
   for(const r of sheet.rows){
@@ -3505,7 +3638,7 @@ async function forms9(ctx){
     <div class="f9-actions">
      <button type="button" id="print9">${printIcon}${label('طباعة البيانات','Print / PDF')}</button>
      <button type="button" id="excel9">${glyph('ArrowDown')}${label('تحميل','Excel')}</button>
-     <button type="button" id="save9">${glyph('Check')}${label('حفظ في الملفات','Save to files')}</button>
+     <button type="button" id="save9">${glyph('Check')}${label('حفظ في المستندات','Save to files')}</button>
     </div>
    </div>
    ${p?'':pc?pc.bar(label,printIcon,glyph('ClipboardList')):'<p role="alert">أعد تحميل الصفحة عند الاتصال لتجهيز ورقة جرد مرقمة.</p>'}
@@ -3539,8 +3672,9 @@ async function forms9(ctx){
  const clean=()=>({
   ...Object.fromEntries([...meta,...sign].map(([k])=>[k,s[k].trim()])),
   source:s.source,english:s.english,...(p?{paperCode:p.code}:{}),
-  rows:s.rows.filter(rowHasInfo).map(cleanSize).map(r=>({...Object.fromEntries(cols.map(([k])=>[k,r[k].trim()])),spec:r.spec,stage:r.stage||'',...(p?{line:r.line,paperCode:p.code,vessel:pc.vessel(r)}:{}),...(r.plot?.trim()?{plot:r.plot.trim()}:{}),area:isArea(r)}))
+  rows:s.rows.filter(rowHasInfo).map(cleanSize).map(r=>({...Object.fromEntries(cols.map(([k])=>[k,r[k].trim()])),spec:r.spec,stage:r.stage||'',...(r.sourceCell?{sourceCell:r.sourceCell}:{}),...(p?{line:r.line,paperCode:p.code,vessel:pc.vessel(r)}:{}),...(r.plot?.trim()?{plot:r.plot.trim()}:{}),area:isArea(r)}))
  });
+ model.snapshot=()=>JSON.stringify(clean());
  const legalCount=(v,area=false)=>!v.trim()||(area?/^\d{1,10}(?:\.\d{1,4})?$/:/^\d{1,10}$/).test(v.trim());
  function summary(){
   const vals=s.rows.filter(r=>!isArea(r)).map(r=>r.qty.trim()).filter(Boolean);
@@ -3671,6 +3805,7 @@ async function forms9(ctx){
     syncFields(row,rec,+row.dataset.idx);
    }
   }else{
+   if(k==='site'||k==='bed')s.waiting=false;
    if((k==='site'||k==='bed')&&s.mapPlot&&rec[k]!==t.value)s.mapPlot='';
    rec[k]=k==='pot'&&U.productionCode(t.value)?U.productionCode(t.value):t.value;
    if(k==='site'||k==='bed')showFarmBeds();
@@ -3801,9 +3936,9 @@ async function forms9(ctx){
     return;
    }
    if(active()){
-    if(JSON.stringify(clean())===id)status('تم الحفظ في الملفات.','Saved to files.');
+    if(JSON.stringify(clean())===id)status('تم الحفظ في المستندات.','Saved to files.');
     else status('تم حفظ النسخة السابقة. التعديلات الأخيرة لم تحفظ.','Earlier version saved. Latest edits are unsaved.');
-    notice.insertAdjacentHTML('beforeend','<button class="d7-text" type="button">فتح الملفات · Open files</button>');
+    notice.insertAdjacentHTML('beforeend','<button class="d7-text" type="button">فتح المستندات · Open documents</button>');
     notice.querySelector('button').onclick=()=>switchPage(9);
    }
   }catch(error){if(active())status(error7(error),'Could not save. Download Excel to keep a copy.',true)}
@@ -4067,29 +4202,29 @@ async function forms9(ctx){
   if(p)return;
   if(s.rows.some(r=>r.plot)){mapBox.hidden=true;previousPicker='';return}
   const site=clean11(s.site),beds=farms.getBeds(site),selected=farms.match(site,s.bed);
-  const key=JSON.stringify([site,farms.mapSite,selected?.number,beds]);
+  const key=JSON.stringify([site,farms.mapSite,selected?.number,s.waiting,beds]);
   if(key===previousPicker)return;previousPicker=key;
   mapBox.hidden=!!site&&!beds.length;
   if(mapBox.hidden){mapBox.replaceChildren();return}
   if(!site){
-   mapBox.innerHTML=`<button type="button" data-pick-site class="d7-text">${ic('pin')} اختيار ${h(farms.mapSite)}</button>`;
+   mapBox.innerHTML=`<button type="button" data-pick-site class="d7-text">${ic('pin')} اختيار ${h(farms.mapSite)} · ${num(farms.getBeds(farms.mapSite).length)} حوضا</button>`;
    return;
   }
   const text=b=>['حوض '+b.number,b.name].filter(Boolean).join(' · ');
-  mapBox.innerHTML=`<details ${!selected?'open':''}><summary>${ic('pin')} ${selected?h(text(selected))+' · تغيير الحوض':'اختر الحوض من الخريطة أو القائمة'}</summary>
+  mapBox.innerHTML=`<details ${!selected&&!s.waiting?'open':''}><summary>${ic('pin')} ${num(beds.length)} حوضا · ${s.waiting?'ساحة الانتظار · تغيير':selected?h(text(selected))+' · تغيير الحوض':'اختر الحوض من الخريطة أو القائمة'}</summary>
    <div class="fc-body"><div class="fc-map">${farms.draw(beds,selected?.number||'')}</div>
-    <div class="fc-choices">${beds.map(b=>`<button type="button" data-bed-number="${h(b.number)}" aria-pressed="${b.number===selected?.number}">${h(text(b))}</button>`).join('')}</div>
+    <div class="fc-choices"><button type="button" data-waiting-bed aria-pressed="${!!s.waiting}">ساحة الانتظار · دون حوض</button>${beds.map(b=>`<button type="button" data-bed-number="${h(b.number)}" aria-pressed="${b.number===selected?.number}">${h(text(b))}</button>`).join('')}</div>
    </div></details>`;
  }
  mapBox.onclick=mapBox.onkeydown=e=>{
-  const b=e.target.closest('[data-pick-site],[data-bed-number]');
+  const b=e.target.closest('[data-pick-site],[data-bed-number],[data-waiting-bed]');
   if(!b||model.saving||e.type==='keydown'&&(!['Enter',' '].includes(e.key)||b.matches('button')))return;
   e.preventDefault();
   const n=b.dataset.bedNumber||'';
   if(n&&!farms.getBeds(s.site).some(row=>row.number===n))return;
   if((s.site||s.bed)&&s.bed!==n&&s.rows.some(r=>r.qty?.trim())&&!confirm('تغيير حوض الجرد لكل البنود المدخلة؟'))return;
   s.site=siteInput.value=farms.mapSite;
-  s.bed=bedInput.value=n;s.mapPlot='';
+  s.bed=bedInput.value=n;s.mapPlot='';s.waiting=b.hasAttribute('data-waiting-bed');
   showFarmBeds();dirty();
   if(n)mapBox.querySelector('summary')?.focus({preventScroll:true});
  };
@@ -4120,6 +4255,15 @@ async function forms9(ctx){
   if(!clean11(o.site))return problem11('حدد موقع الجرد.',form.querySelector('[data-input9=site]'));
   if(!day11(o.date)||o.date>today)return problem11('أدخل تاريخ الجرد حتى اليوم.',form.querySelector('[data-input9=date]'));
   const items=o.rows;
+  for(const r of items.filter(row=>row.sourceCell)){
+   const link=entries11(d,'workbookSite').find(t=>t.ref===r.sourceCell);
+   const sheet=sourceSheets.find(w=>w.rows.some(t=>JSON.stringify([w.name,t.qtyCell])===r.sourceCell));
+   const raw=sheet?.rows.find(t=>JSON.stringify([sheet.name,t.qtyCell])===r.sourceCell);
+   if(!raw||key11(r)!==key11({name:raw.name,pot:turf7(raw.name)?U.areaUnit:potName(raw.pot),diameter:grade(raw.size),height:cm(raw.height)}))
+    return problem11('تغير الصنف أو مقاسه عن بند المستند. استخدم صفا جديدا لجرد صنف مختلف.',rows.querySelector('[data-input9=name]'));
+   if((link?.site??raw.site)!==o.site)return problem11('راجع موقع البند في أوراق الجرد الحالية.',siteInput);
+   if(entries11(d,'count').some(c=>!c.void&&sourceRefs11(c).includes(r.sourceCell)&&(c.date!==o.date||c.site!==[o.site,o.bed].filter(Boolean).join(' / '))))return problem11('سبق اعتماد هذا البند. راجع الجرد المعتمد.',siteInput);
+  }
   for(const [i,r] of s.rows.entries()){
    if(!rowHasInfo(r))continue;
    if(!isPlant11(r)||!r.qty.trim()){
@@ -4129,10 +4273,11 @@ async function forms9(ctx){
   }
   const mapped=farms.getBeds(o.site).length>0&&!items.some(r=>r.plot);
   const chosen=mapped?farms.match(o.site,o.bed):null;
-  if(mapped&&!chosen&&!p){
+  if(mapped&&!chosen&&!p&&(!s.waiting||clean11(o.bed))){
    showFarmBeds();mapBox.querySelector('details')?.setAttribute('open','');
-   return problem11('اختر رقم الحوض من خريطة المزرعة أو القائمة.',bedInput);
+   return problem11('اختر الحوض أو حدد ساحة الانتظار للجرد دون حوض.',bedInput);
   }
+  if(mapped&&!o.bed)o.site=farms.mapSite;
   if(chosen){
    o.site=farms.mapSite;o.bed=chosen.number;
    s.site=siteInput.value=o.site;s.bed=bedInput.value=o.bed;
@@ -4141,7 +4286,7 @@ async function forms9(ctx){
   const x=d.stock11;
   const prior=entries11(d,'count').find(c=>match11(c.site)===match11(site)&&c.date===o.date);
   const included=new Set(items.map(plotKey11));
-  const other=prior&&!prior.void?prior.rows.filter(r=>!included.has(plotKey11(r))):[];
+  const other=prior&&!prior.void?prior.rows.filter(r=>!included.has(plotKey11(r))).map(r=>({...r,observedAt:r.observedAt||prior.updated})):[];
   const overwritten=prior&&!prior.void?prior.rows.length-other.length:0;
   const full=[...other,...items];
   const already=prior&&!prior.void;
@@ -4153,6 +4298,7 @@ async function forms9(ctx){
   });
   const dialog=modal7(ctx,'اعتماد الجرد',`<div class="mv11-confirm">
    <strong>${h(site)}${chosen?.name?' · '+h(chosen.name):''} · <bdi dir="ltr">${h(o.date)}</bdi></strong>
+   ${mapped&&!chosen?'<p>سيظهر هذا الجرد في ساحة الانتظار حتى تحديد الحوض.</p>':''}
    ${p?'<p>رقم النموذج <bdi dir="ltr">'+h(p.code)+'</bdi> · عدد الصفحات '+num(p.pages)+'</p>':''}
    ${emptyPages.length?'<p class="mv11-risk">تأكد أن هذه الصفحات خالية في الورقة أيضا · '+emptyPages.map(i=>i+1).join('، ')+'</p>':''}
    <div class="mv11-detail"><span>البنود <b>${num(items.length)}</b></span><span>${U.totalLabel(items)}</span></div>
@@ -4173,6 +4319,8 @@ async function forms9(ctx){
     if(!active())return;
     if(x.pending.has(id)||prior?.token!==x.records.get(id)?.token||(p&&approvedPaper(p.id)))throw Error('changed');
     const r={...o,...farms.stamp(o.site,o.bed,full),kind:'count',id,rev:prior?.rev||0,site,location:o.site,rows:full,source:already&&other.length&&prior.source!==o.source?'':o.source};
+    const refs=[...new Set([...sourceRefs11(prior),...sourceRefs11(r)])];
+    if(refs.length)r.sourceRefs=refs;
     if(paperIds.length)r.paperIds=paperIds;
     await queue11(d,r);
     if(!active())return;
@@ -4180,7 +4328,7 @@ async function forms9(ctx){
     dialog.close();
     status('سجل الجرد في حركة المخزون.','Count recorded.');
     notice.insertAdjacentHTML('beforeend','<button id="openMv11" type="button" class="d7-text" data-tab="12">حركة المخزون '+ic('arr')+'</button>');
-    if(chosen)notice.insertAdjacentHTML('beforeend','<button type="button" class="d7-text" data-tab="14">خريطة المزرعة '+ic('pin')+'</button>');
+    if(mapped)notice.insertAdjacentHTML('beforeend','<button type="button" class="d7-text" data-tab="14">خريطة المزرعة '+ic('pin')+'</button>');
     notice.scrollIntoView({block:'center'});
    }catch(e){
     dialog.querySelector('[role=alert]').textContent=e.message==='changed'?'انتظر مزامنة الجرد السابق وراجعه ثم أعد الاعتماد.':'تعذر حفظ الجرد على الجهاز. احتفظ بالصفحة مفتوحة وحمل Excel.';
@@ -4217,7 +4365,7 @@ async function forms9(ctx){
  loadPart('sheet-language.js?v=22').then(({mountSheet})=>{
   if(active())stopLanguage=mountSheet({container,active});
  }).catch(()=>{});
- if(!p)loadPart('count-desk.js?v=23').then(({mountDesk})=>{
+ if(!p)loadPart('count-desk.js?v=24').then(({mountDesk})=>{
   if(!active())return;
   const safeRows=list=>{
    const seen=new Set(),out=[];
@@ -4255,9 +4403,10 @@ async function forms9(ctx){
   const prepare=async(sub,{id,site,previous},other)=>{
    available(id);
    const base=previous?.rev||0,rev=base+1,key=await d.key;
-   const rows=[...other,...sub.rows.map(r=>({...r,notes:'',stage:'',area:U.area(r)}))];
+   const rows=[...other.map(r=>({...r,observedAt:r.observedAt||previous?.updated})),...sub.rows.map(r=>({...r,notes:'',stage:'',area:U.area(r)}))];
    const saved={kind:'count',...farms.stamp(sub.site,sub.bed,rows),id,site,location:sub.site,bed:sub.bed,date:sub.date,rows,counted:sub.worker,
     checked:'مدير المنصة',source:'',english:'',fieldSubmission:sub.id,rev,token:uid7(),updated:new Date().toISOString()};
+   if(sourceRefs11(previous).length)saved.sourceRefs=sourceRefs11(previous);
    if(previous?.paperIds&&!previous.void)saved.paperIds=previous.paperIds;
    let bytes=await zip11(json7(saved));const blocks=[];
    if(bytes.length>16384-28){
@@ -4653,7 +4802,7 @@ function start11(d){
   if(!d.alive||x.field14||x.loading14)return;
   x.loading14=true;
   try{
-   const mod=await import(new URL('move/desk.js?v=3',deskRoot).href);
+   const mod=await import(new URL('move/desk.js?v=4',deskRoot).href);
    if(!d.alive)return;
    flow14=mod;
    x.field14=mod.manager({
@@ -5161,7 +5310,7 @@ function showForm11(d,c,copy){
  const model=d.form9,current=model?.s||d.stock11.draft?.form;
  if(current?.rows.some(r=>r.qty||r.name||r.barcode)&&!confirm('فتح الورقة مكان النموذج الحالي؟ تأكد من حفظ ما تحتاجه.'))return;
  const {site,location,bed,counted,checked,date,rows,source,english}=c;
- const group=rows.map(r=>({...r,qty:copy?'':String(r.qty??''),stage:copy?'':r.stage||'',notes:copy?'':r.notes||'',folded:true}));
+ const group=rows.map(r=>({...r,...(copy?{sourceCell:undefined}:{}),qty:copy?'':String(r.qty??''),stage:copy?'':r.stage||'',notes:copy?'':r.notes||'',folded:true}));
  if(copy){
   for(const r of group){delete r.line;delete r.paperCode}
   const keys=new Set(group.map(key11));
@@ -5174,7 +5323,7 @@ function showForm11(d,c,copy){
    });
   }
  }
- const s={site:location||site||'',bed:bed||'',counted:copy?'':counted||'',checked:copy?'':checked||'',date:copy?today11():date||'',rows:group,source:source||'',english:english||''};
+ const s={site:location||site||'',bed:bed||'',waiting:!bed&&!copy,counted:copy?'':counted||'',checked:copy?'':checked||'',date:copy?today11():date||'',rows:group,source:source||'',english:english||''};
  d.paper9=null;d.form9={s,last:'',saving:false};
  draft11(d,s);switchPage(11);
 }
@@ -5189,7 +5338,15 @@ function confirmVoid11(ctx,r){
   if(ok.disabled)return;
   ok.disabled=true;
   try{
-   if(d.stock11.pending.has(r.id)||d.stock11.records.get(r.id)?.token!==r.token)throw Error();
+   if(r.allocation||r.kind==='count'&&entries11(d,'move').some(m=>m.sourceCount===r.id)){
+    if(!navigator.onLine||d.stock11.reading)throw Error();
+    await refresh11(d);
+    if(!ctx.active()||d.stock11.netError||[...d.stock11.pending.values()].some(x=>['count','move'].includes(x.kind)))throw Error();
+    const mod=await import(new URL('farm-plan.js?v=5',deskRoot).href);
+    const issue=mod.cancellationError(farmState11(d),farmIO11(),r);
+    if(issue){modal.querySelector('[role=alert]').textContent=issue;ok.disabled=false;return}
+   }
+   if(!ctx.active()||d.stock11.pending.has(r.id)||d.stock11.records.get(r.id)?.token!==r.token)throw Error();
    await queue11(d,{...r,void:true});modal.close();
   }catch{modal.querySelector('[role=alert]').textContent='تحقق من المزامنة ثم أعد المحاولة.';ok.disabled=false}
  };

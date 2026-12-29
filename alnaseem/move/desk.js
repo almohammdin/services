@@ -2,7 +2,7 @@ import {gallery,choosePhotos,safePhotos,photoAr} from './photos.js?v=2';
 export {choosePhotos,photoAr};
 import * as U from '../count/units.js?v=3.7.0';
 import {randomId,validId,taskKey,seal,unseal,line,returnAddress} from '../count/format.js?v=3.7.0';
-import {prefix,digits,esc as h,day,fold,openQty,receive,normalize,balances,legs,affects,after,spec} from './model.js?v=1';
+import {prefix,digits,esc as h,day,fold,openQty,receive,normalize,balances,legs,affects,after,spec} from './model.js?v=2';
 export {legs,affects,after};
 const fmt=U.fmt;
 const unit=(item,n)=>fmt(n)+(U.area(item)?' م²':'');
@@ -30,7 +30,7 @@ export function manager(io){
  function guide(site){
   const rows=current(site,day(),true);
   const book=io.catalog(),directory=book.directory||{rows:v=>v,hints:()=>({})};
-  const items=directory.rows(rows.map(r=>({...slim(r.item),plot:r.plot,balance:r.base?r.available:null}))).sort((a,b)=>Number(b.balance>0)-Number(a.balance>0)||a.name.localeCompare(b.name,'ar'));
+  const items=directory.rows(rows.map(r=>({...slim(r.item),plot:r.plot,balance:r.base||r.allocated&&!r.otherIn?r.available:null}))).sort((a,b)=>Number(b.balance>0)-Number(a.balance>0)||a.name.localeCompare(b.name,'ar'));
   const incoming=synced('move').filter(r=>r.receipts&&openQty(r)>0&&selected(r.toSite,site))
    .map(r=>({id:r.id,version:r.rev,site:r.site,date:r.date,item:slim(r.item),qty:openQty(r),toPlot:r.toPlot||''}));
   const known=new Set(items.map(key)),catalog=[];
@@ -388,7 +388,7 @@ export function insights(ctx,host,ship){
  const rows=service.current(site,to),plants=rows.filter(r=>!U.area(r.item)),areas=rows.filter(r=>U.area(r.item)),rates=priceMap(ctx);
  const priced=rows.filter(r=>r.qty>0&&rates.has(ctx.key(r.item)));
  const amount=total(priced,r=>r.qty*rates.get(ctx.key(r.item)).price);
- const partial=rows.filter(r=>!r.base&&r.qty!==0).length,bad=rows.filter(unknown).length;
+ const partial=rows.filter(r=>!r.base&&(!r.allocated||r.otherIn)&&r.qty!==0).length,bad=rows.filter(unknown).length;
  const events=ctx.entries('move').filter(m=>!m.void&&m.date>=from&&m.date<=to&&selected(m.site,site)&&!U.area(m.item));
  const sum=type=>total(events.filter(m=>m.type===type),r=>+r.qty);
  const prev=from?new Date(Date.parse(from)-86400000).toISOString().slice(0,10):'';
@@ -420,7 +420,7 @@ export function balanceList(ctx,find,limit,more){
  const count=rows.length;
  return (count?rows.slice(0,limit).map(r=>{
   const price=prices.get(ctx.key(r.item)),id=rowRef(r,ctx.key);
-  return '<details class="mv11-event"><summary><span><strong>'+h(r.item.name)+'</strong><small>'+h(r.site)+' · '+h(spec({...r.item,plot:r.plot}))+'</small><small>'+(r.base?'جرد '+h(r.base.date):'دون رصيد افتتاحي')+(stale(r)?' · بطيء الحركة':'')+'</small></span><span><bdi class="'+(unknown(r)?'diffMinus':'')+'">'+unit(r.item,r.qty)+'</bdi><small>المتاح '+unit(r.item,r.available)+'</small></span></summary><div class="mv11-balance">'+metric('الجرد',r.base?fmt(r.start):'—')+metric('وارد',fmt(r.in))+metric('صادر',fmt(r.out))+metric('محجوز',fmt(r.held))+metric('المتاح',fmt(r.available))+'</div><div class="mv11-detail">'+cmd('rate',price?'سعر الوحدة · '+fmt(price.price)+' ريال':'تحديد سعر الوحدة',id)+cmd('sale','بيع',id)+cmd('hold','حجز',id)+(r.held?cmd('release','فك الحجز',id):'')+'</div></details>';
+  return '<details class="mv11-event"><summary><span><strong>'+h(r.item.name)+'</strong><small>'+h(r.site)+' · '+h(spec({...r.item,plot:r.plot}))+'</small><small>'+(r.base?'جرد '+h(r.base.date):r.allocated&&!r.otherIn?'من ساحة الانتظار':'دون رصيد افتتاحي')+(stale(r)?' · بطيء الحركة':'')+'</small></span><span><bdi class="'+(unknown(r)?'diffMinus':'')+'">'+unit(r.item,r.qty)+'</bdi><small>المتاح '+unit(r.item,r.available)+'</small></span></summary><div class="mv11-balance">'+metric('الجرد',r.base?fmt(r.start):'—')+metric('وارد',fmt(r.in))+metric('صادر',fmt(r.out))+metric('محجوز',fmt(r.held))+metric('المتاح',fmt(r.available))+'</div><div class="mv11-detail">'+cmd('rate',price?'سعر الوحدة · '+fmt(price.price)+' ريال':'تحديد سعر الوحدة',id)+cmd('sale','بيع',id)+cmd('hold','حجز',id)+(r.held?cmd('release','فك الحجز',id):'')+'</div></details>';
  }).join('')+more(count):'<p class="mv11-empty">لا توجد أرصدة مطابقة.</p>');
 }
 export async function handle(ctx,a){
