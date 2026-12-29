@@ -1344,7 +1344,7 @@ function feedbackStore(db,guard,collection) {
         id:d.id,author:d.get('author'),at:d.get('at').toDate(),box:d.get('box').toUint8Array()
       })).sort((a,b)=>b.at-a.at);
     },
-    async post(id,box,authorUid,author){
+    async post(id,box,authorUid,author,blocks=[]){
       guard();
       const target=$e(feed,id);
       await Ec(db,async tx=>{
@@ -1353,6 +1353,10 @@ function feedbackStore(db,guard,collection) {
         if(exists.exists()){
           if(exists.get('authorUid')!==authorUid) throw Error('conflict');
           return;
+        }
+        // Commit encrypted attachments with their note, including on a retry.
+        for(const block of blocks){
+          tx.set($e(collection('blocks'),block.id),{box:Z.fromUint8Array(block.box),rev:1});
         }
         tx.set(target,{box:Z.fromUint8Array(box),authorUid,author,at:new Date()});
       });

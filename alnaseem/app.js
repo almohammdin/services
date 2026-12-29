@@ -395,7 +395,7 @@ async function prepare(){
  }
  preparing=true;
  try{
-  const adapter=await import(new URL('access.js?v=17-session',rootURL).href);
+  const adapter=await import(new URL('access.js?v=18-attachments',rootURL).href);
   authClient=await adapter.ready(uid=>{
    if(currentId&&currentId!==uid)lock('انتهت جلسة الدخول.');
   });
@@ -2187,8 +2187,8 @@ function usageGuide(grant,store,alive,opts){
   ...(grant.canImport?[
    ['أرسل رابط الجرد','من «النماذج» أنشئ رابطا للمزرعة الرئيسية. اترك الحوض للعامل ليختاره من الرسم أو القائمة، أو خصص له حوضا محددا. راجع الجرد ثم اعتمده ليظهر الرصيد على الخريطة.',11],
    ['راجع حركة المخزون','افتح «الحركة» وراجع النوع والكمية. يمكنك الاعتماد أو التعديل أو طلب صور.',12],
-   ['ملاحظات التطوير','اضغط «ملاحظات التطوير» أعلى اللوحة من أي قسم. اكتب اقتراحك واضغط «إضافة الملاحظة». يحفظ اسمك والقسم والتاريخ معه.',null],
-   ['راجع ملاحظات الفريق','تجد الملاحظات نفسها في «المراجعة» ضمن «ملاحظات التطوير». ابحث بنص الملاحظة أو باسم كاتبها واضغط «المزيد» لقراءة النص الكامل. يراها مديرو المنصة.',8],
+   ['ملاحظات التطوير','اكتب اقتراحك، وأرفق صورة أو ملفا عند الحاجة. يمكنك لصق لقطة شاشة في مربع الكتابة. اضغط «إضافة الملاحظة» لحفظها مع اسمك والقسم والتاريخ.',null],
+   ['راجع ملاحظات الفريق','تجد الملاحظات ومرفقاتها في «المراجعة» ضمن «ملاحظات التطوير». ابحث بالنص أو باسم الكاتب أو الملف. اضغط اسم المرفق لمعاينته أو تحميله. يراها مديرو المنصة.',8],
    ['أسماء النباتات وصورها','افتح «الملفات» في آخر القائمة للمستندات. من «أسماء النباتات وصورها» أضف نباتا، أو عدل اسمه وصورته. يمكنك استعادة ما حذفته من «المحذوفة». على الجوال افتح «المزيد» لبقية الأقسام.',9]
   ]:[])
  ];
@@ -2253,21 +2253,56 @@ function feedbackTable(){
  </div>`;
 }
 
+// Keep the whole post within a single transaction. The feed reads metadata only.
+const noteMaxFiles=5,noteMaxBytes=5*1024*1024;
+const paperclip='<svg class="i" aria-hidden="true" viewBox="0 0 24 24"><path d="m20.5 11.5-8.9 8.9a6 6 0 0 1-8.5-8.5l9.5-9.5a4 4 0 0 1 5.7 5.7l-9.5 9.5a2 2 0 1 1-2.8-2.8l8.5-8.5"/></svg>';
+function noteFiles(value){
+ if(!Array.isArray(value))return [];
+ const files=[];
+ let total=0;
+ for(const f of value.slice(0,noteMaxFiles)){
+  if(typeof f?.id!=='string'||!/^[a-f0-9]{32}$/.test(f.id)||typeof f.name!=='string')continue;
+  if(!Number.isSafeInteger(f.size)||f.size<=0||total+f.size>noteMaxBytes||f.parts!==Math.ceil(f.size/partSize))continue;
+  total+=f.size;
+  files.push({id:f.id,name:safeName7(f.name)||'مرفق',size:f.size,parts:f.parts,cat:'مرفق ملاحظة التطوير'});
+ }
+ return files;
+}
+async function packNoteFiles(files,key,live){
+ const attachments=[],blocks=[];
+ for(const file of files){
+  const id=uid7(),parts=Math.ceil(file.size/partSize);
+  attachments.push({id,name:safeName7(file.name)||'مرفق',size:file.size,parts});
+  for(let i=0;i<parts;i++){
+   if(!live())throw Error('lock');
+   blocks.push(await fileBlock7(key,id,file,i));
+  }
+ }
+ return {attachments,blocks};
+}
 function developmentNotes(grant,workspace,alive){
  const button=$('#feedbackBtn'),dialog=document.createElement('dialog');
  dialog.className='personal-dialog feedback';
  dialog.setAttribute('aria-labelledby','feedbackTitle');
  dialog.innerHTML='<div class="tour-top"><h2 id="feedbackTitle">ملاحظات التطوير</h2><button type="button" class="done">إغلاق</button></div>'+
   '<form><label for="suggestion"></label><textarea id="suggestion" required maxlength="1600" placeholder="ما الذي تقترح تحسينه؟"></textarea>'+
+  '<div class="note-upload"><input type="file" hidden multiple aria-label="اختيار المرفقات">'+
+  '<button type="button" class="note-add" aria-describedby="noteLimit">'+paperclip+'إرفاق صورة أو ملف</button>'+
+  '<small id="noteLimit">اختياري · حتى '+noteMaxFiles+' ملفات بإجمالي 5 ميغابايت</small></div>'+
+  '<div class="note-pending" aria-live="polite"></div><div class="note-error" role="alert"></div>'+
   '<div class="tour-end"><button type="submit" class="next" disabled>إضافة الملاحظة</button><span role="status"></span></div></form>'+
   '<div class="feedback-tools"><input type="search" autocomplete="off" aria-label="ابحث في ملاحظات التطوير" placeholder="بحث في الملاحظات"><button type="button" class="go-review">فتح المراجعة '+ic('arr')+'</button></div>'+feedbackTable();
  document.body.append(dialog);
  const el=q=>dialog.querySelector(q),field=el('textarea'),send=el('[type=submit]'),status=el('[role=status]');
  const api=workspace.storage.feedback;
+ const choose=el('.note-add'),picker=el('[type=file]'),pending=el('.note-pending'),problem=el('.note-error');
+ const draft=[],viewer=document.createElement('div');
+ viewer.className='d7 note-viewer';$('#app').append(viewer);
  const search=el('[type=search]');
  const date=new Intl.DateTimeFormat('en-GB',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:'Asia/Riyadh'});
  let section=0,entry='',posting=false,sequence=0,items=null;
  const live=()=>alive()&&workspace.alive;
+ const preview={container:viewer,active:live,d:workspace,token:{urls:new Set()}};
  const context=()=>{el('label').textContent=grant.name+' · '+tabs[section]};
  const views=()=>[dialog.open?dialog:null,$('#reviewFeedback')].filter(Boolean);
  function noteRow(item){
@@ -2290,6 +2325,16 @@ function developmentNotes(grant,workspace,alive){
    }
    show(false);more.onclick=()=>show(more.getAttribute('aria-expanded')!=='true');note.append(more);
   }else copy.textContent=compact;
+  for(const file of item.attachments){
+   const open=document.createElement('button');
+   open.type='button';open.className='note-attachment';
+   open.setAttribute('aria-haspopup','dialog');
+   open.title='معاينة أو تحميل '+file.name;
+   open.innerHTML=paperclip+'<bdi></bdi><small dir="ltr">'+size7(file.size)+'</small>';
+   open.querySelector('bdi').textContent=file.name;
+   open.onclick=()=>{if(live())preview7(preview,file)};
+   note.append(open);
+  }
   cell(item.zone);
   cell(item.author).dir='auto';
   const stamp=document.createElement('time');
@@ -2331,13 +2376,14 @@ function developmentNotes(grant,workspace,alive){
    const prior=new Map((items||[]).map(item=>[item.id,item]));
    const loaded=await Promise.all(rows.map(async row=>{
     if(prior.has(row.id))return prior.get(row.id);
-    const item={id:row.id,author:row.author,zone:'',date:date.format(row.at).replace(',',''),iso:new Date(row.at).toISOString()};
+    const item={id:row.id,author:row.author,zone:'',attachments:[],date:date.format(row.at).replace(',',''),iso:new Date(row.at).toISOString()};
     try{
      const note=data7(await open7(key,'feedback',row.id,row.box));
      item.zone=note.section===10?'ملاحظة سابقة':tabs[note.section]||'المنصة';
      item.text=String(note.text||'');
+     item.attachments=noteFiles(note.attachments);
     }catch{item.text='تعذر فتح هذه الملاحظة.'}
-    item.search=plain([item.author,item.date,item.zone,item.text].join(' '));
+    item.search=plain([item.author,item.date,item.zone,item.text,...item.attachments.map(f=>f.name)].join(' '));
     return item;
    }));
    if(!live()||ticket!==sequence)return;
@@ -2365,35 +2411,90 @@ function developmentNotes(grant,workspace,alive){
   panel.open=true;panel.querySelector('summary').focus({preventScroll:true});
   panel.scrollIntoView({block:'start'});
  };
- const hint='تحفظ في المراجعة وتظهر لمديري المنصة';
+ const hint='تظهر الملاحظة ومرفقاتها لمديري المنصة';
+ function clearFiles(){
+  for(const item of draft)if(item.url)URL.revokeObjectURL(item.url);
+  draft.length=0;picker.value='';pending.replaceChildren();problem.textContent='';
+ }
+ function addFiles(files){
+  if(!live()||posting||!files.length)return;
+  const selected=[...files];
+  if(draft.length+selected.length>noteMaxFiles){problem.textContent='يمكنك إرفاق 5 ملفات كحد أقصى.';return}
+  if(selected.some(f=>!f.size)){problem.textContent='اختر ملفات غير فارغة.';return}
+  const total=draft.reduce((n,d)=>n+d.file.size,0)+selected.reduce((n,f)=>n+f.size,0);
+  if(total>noteMaxBytes){problem.textContent='يتجاوز مجموع المرفقات 5 ميغابايت. اختر ملفات أصغر.';return}
+  problem.textContent='';entry='';status.textContent=hint;
+  for(const file of selected){
+   const item={file},name=safeName7(file.name)||'مرفق';
+   const tile=document.createElement('div');
+   tile.innerHTML=paperclip+'<bdi></bdi><small dir="ltr">'+size7(file.size)+'</small><button type="button">×</button>';
+   tile.querySelector('bdi').textContent=name;
+   if(class7(suffix7(name))==='pic'){
+    const thumb=document.createElement('img');thumb.alt='';
+    thumb.onerror=()=>thumb.remove();
+    thumb.src=item.url=URL.createObjectURL(file);
+    tile.querySelector('svg').replaceWith(thumb);
+   }
+   const remove=tile.querySelector('button');
+   remove.setAttribute('aria-label','إزالة '+name);remove.title='إزالة المرفق';
+   remove.onclick=()=>{
+    if(posting)return;
+    if(item.url)URL.revokeObjectURL(item.url);
+    draft.splice(draft.indexOf(item),1);tile.remove();entry='';
+    problem.textContent='';status.textContent=hint;choose.focus();
+   };
+   draft.push(item);pending.append(tile);
+  }
+ }
+ choose.onclick=()=>picker.click();
+ picker.onchange=()=>{addFiles(picker.files);picker.value=''};
+ field.onpaste=e=>{
+  if(e.clipboardData?.files.length){e.preventDefault();addFiles(e.clipboardData.files)}
+ };
+ const form=el('form');
+ form.ondragover=e=>{if(e.dataTransfer?.types.includes('Files'))e.preventDefault()};
+ form.ondrop=e=>{if(e.dataTransfer?.files.length){e.preventDefault();addFiles(e.dataTransfer.files)}};
  button.onclick=()=>{
-  if(!field.value.trim()&&!posting){section=state.tab;status.textContent=hint}
+  if(!field.value.trim()&&!draft.length&&!posting){section=state.tab;status.textContent=hint}
   context();search.value='';dialog.showModal();field.focus();refresh();
  };
  field.oninput=()=>{entry='';send.disabled=!field.value.trim();status.textContent=hint};
- el('form').onsubmit=async event=>{
+ form.onsubmit=async event=>{
   event.preventDefault();
   const text=field.value.trim();
   if(posting||!text||!live())return;
   if(!navigator.onLine){status.textContent='غير متصل. أعد الإرسال عند الاتصال.';return}
-  posting=field.readOnly=send.disabled=true;
-  status.textContent='جار الإضافة…';
+  posting=field.readOnly=send.disabled=choose.disabled=picker.disabled=true;
+  for(const b of pending.querySelectorAll('button'))b.disabled=true;
+  status.textContent=draft.length?'جار حفظ الملاحظة والمرفقات…':'جار الإضافة…';
   entry ||= uid7();
   try{
-   const box=await wrap7(await workspace.key,'feedback',entry,json7({section,text}));
+   const key=await workspace.key;
+   const {attachments,blocks}=await packNoteFiles(draft.map(d=>d.file),key,live);
+   const note={section,text};
+   if(attachments.length)note.attachments=attachments;
+   const box=await wrap7(key,'feedback',entry,json7(note));
    if(!live())return;
-   await api.post(entry,box,grant.uid,grant.name);
+   await api.post(entry,box,grant.uid,grant.name,blocks);
    if(!live())return;
-   entry=field.value='';section=state.tab;context();
-   status.textContent='حفظت في ملاحظات المراجعة';
+   clearFiles();entry=field.value='';section=state.tab;context();
+   status.textContent=attachments.length?'تم حفظ الملاحظة ومرفقاتها':'تم حفظ الملاحظة';
    const panel=$('#reviewFeedback');
    if(panel)panel.open=true;
    search.value='';refresh();
-  }catch{if(live())status.textContent='لم تتأكد الإضافة. أعد المحاولة.'}
-  finally{posting=field.readOnly=false;send.disabled=!field.value.trim()}
+  }catch(err){if(live())status.textContent=err.code?error7(err):'لم تتأكد الإضافة. أعد المحاولة.'}
+  finally{
+   posting=field.readOnly=choose.disabled=picker.disabled=false;send.disabled=!field.value.trim();
+   for(const b of pending.querySelectorAll('button'))b.disabled=false;
+  }
  };
  el('.done').onclick=()=>dialog.close();
- return {refresh,filter,remove(){sequence++;items=null;dialog.remove()}};
+ return {refresh,filter,remove(){
+  sequence++;items=null;clearFiles();
+  viewer.querySelectorAll('dialog[open]').forEach(d=>d.close());
+  for(const url of preview.token.urls)URL.revokeObjectURL(url);
+  preview.token.urls.clear();viewer.remove();dialog.remove();
+ }};
 }
 
 function navMarkup(idx){
@@ -2593,15 +2694,18 @@ async function bytes7(d,file){
  }
  return bytes;
 }
+async function fileBlock7(key,id,file,i){
+ const name=blockId(id,i);
+ const buf=await file.slice(i*partSize,(i+1)*partSize).arrayBuffer();
+ return {kind:'blocks',id:name,box:await wrap7(key,'blocks',name,buf)};
+}
 async function upload7(d,file,opts,progress){
  const key=await d.key,id=uid7(),parts=Math.ceil(file.size/partSize);
  const item={...opts,name:safeName7(file.name),size:file.size,parts,created:new Date().toISOString()};
  const rows=[];
  for(let i=0;i<parts;i++){
   if(!d.alive)throw Error('lock');
-  const name=blockId(id,i);
-  const buf=await file.slice(i*partSize,(i+1)*partSize).arrayBuffer();
-  rows.push({kind:'blocks',id:name,box:await wrap7(key,'blocks',name,buf)});
+  rows.push(await fileBlock7(key,id,file,i));
   if(rows.length===5&&i+1<parts){await d.storage.write(rows.splice(0));progress((i+1)/parts)}
  }
  if(!d.alive)throw Error('lock');

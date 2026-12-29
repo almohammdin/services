@@ -80,6 +80,35 @@
 .feedback .tour-end,.feedback-tools,.feedback .go-review,.review-feed-bar { display:flex; align-items:center; gap:8px }
 .feedback .tour-end { flex-wrap:wrap }
 .feedback textarea { min-height:74px }
+.feedback .note-upload,.feedback .note-add,.note-pending>div,.feedback-table button.note-attachment {
+  display:flex; align-items:center; gap:7px; min-width:0; max-width:100%
+}
+.feedback .note-upload { flex-wrap:wrap; gap:4px 10px; margin-top:8px }
+.feedback button.note-add {
+  min-height:38px; padding:5px 11px; color:var(--pine); border:1px solid #a4c9b0;
+  font-size:14px; font-weight:600; background:#f5faf6
+}
+.feedback .note-add .i { width:18px; height:18px }
+.note-upload small,.note-pending small,.feedback-table .note-attachment small {
+  color:#425e50; font-size:12px; font-weight:500; white-space:nowrap
+}
+.note-pending:not(:empty) { display:flex; flex-wrap:wrap; gap:6px; margin-top:7px }
+.note-pending>div { background:#eff6f0; padding:3px 7px 3px 3px; font-size:14px; border-radius:9px }
+.note-pending img { object-fit:cover; width:34px; height:34px; flex:none; border-radius:6px }
+.note-pending bdi,.note-attachment bdi { overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+.note-pending bdi { max-width:235px }
+.note-pending button { flex:none; line-height:1; font-size:21px; min-height:34px; width:34px; padding:0 }
+.note-error:not(:empty) { font-size:14px; margin-top:6px; color:#a43020 }
+.feedback-table button.note-attachment {
+  margin-top:4px; padding:4px 7px; color:#07543a; background:#f5fcf8;
+  border:1px solid #b7d6c4; border-radius:8px; min-height:34px; font-size:13px; font-weight:600
+}
+.feedback-table .note-attachment .i { width:16px; height:16px }
+.feedback-table button.note-attachment:hover { background:#d8eee1 }
+.feedback-table button.note-attachment:focus-visible,.feedback .note-add:focus-visible,.note-pending button:focus-visible {
+  outline:2px solid var(--green); outline-offset:1px
+}
+.note-viewer:empty { display:none }
 .feedback-tools { border-top:1px solid var(--line); padding-top:12px; margin-top:14px }
 .feedback-tools input {
   min-width:0; flex:1; font-size:16px; padding:5px 10px;
@@ -145,6 +174,9 @@
   .feedback .feed,#reviewFeedback .feed { scroll-padding-top:4px }
 }
 @media(max-width:420px) {
+  .feedback .note-upload small { flex-basis:100%; white-space:normal }
+  .note-pending>div { width:100% }
+  .note-pending button { margin-inline-start:auto }
   #reviewFeedback summary { font-size:14px; gap:5px }
   #reviewFeedback summary bdi { font-size:12px }
   .feedback .go-review { font-size:13px; padding-inline:6px }
