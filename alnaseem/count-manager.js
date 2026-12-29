@@ -139,7 +139,7 @@ export function mount({host,active,modal,sites,groups,mapSite='',getBeds=()=>[],
   const parts=[[mapSite],...history.map(r=>[r.site,r.bed]),...sites.map(s=>s.split(' / '))];
   const list=values=>Array.from(new Set(values.filter(Boolean)),v=>'<option value="'+esc(v)+'"></option>').join('');
   const dialog=show('إصدار رابط جرد',`<form class="cm-form" autocomplete="off">
-   ${mapSite?`<button type="button" class="cm-choose-map">اختيار ${safe(mapSite)} · ${number(bedsAt(mapSite).length)} حوضا</button>`:''}
+   ${mapSite?`<button type="button" class="cm-choose-map">اختيار ${safe(mapSite)} · ${number(bedsAt(mapSite).length)} حوض</button>`:''}
    <div class="cm-pair">
     <label>الموقع<input name="site" list="cm-sites" maxlength="42" value="${esc(current.site)}" placeholder="اختر الموقع أو اكتبه" required></label>
     <label>الحوض أو القسم (اختياري)<input name="bed" list="cm-beds" maxlength="34" value="${esc(current.bed)}"></label>
@@ -191,7 +191,7 @@ export function mount({host,active,modal,sites,groups,mapSite='',getBeds=()=>[],
     const value=norm(bed.value).replace(/^حوض\s*/,'').replace(/^0+(?=\d)/,'');
     const selected=farm.find(b=>b.number===value);
     mappedBed.value=bed.value=selected?.number||'';
-    mapHint.textContent=number(farm.length)+' حوضا · '+(selected?'هذا الرابط مخصص لجرد '+bedTitle(selected)+' فقط.':'يختار العامل الحوض من الخريطة أو القائمة عند كل جرد. يشمل الإرسال أصناف الحوض المختار فقط.');
+    mapHint.textContent=number(farm.length)+' حوض · '+(selected?'هذا الرابط مخصص لجرد '+bedTitle(selected)+' فقط.':'يختار العامل الحوض من الخريطة أو القائمة عند كل جرد. يشمل الإرسال أصناف الحوض المختار فقط.');
    }
    const mappedNumber=mapped?bed.value:null,bedChanged=previousMappedBed!==mappedNumber;
    previousMappedBed=mappedNumber;

@@ -1,7 +1,8 @@
-import {summary as farmSummary,showFarm,showList,rowMatches} from './farm-overview.js?v=4';
+export {sameFarm} from './farm-plan.js?v=6';
+import {summary as farmSummary,showFarm,showList,rowMatches} from './farm-overview.js?v=5';
 import {W,H,farmPlan,isBed,outline,paths,pointString,center,validShape,clean,english,label,layers,uses,usage,sources,analyze,stats,isLive} from './farm-plan.js?v=6';
-import {example} from './farm-example.js?v=6';
-import {planDistribution} from './farm-trial.js?v=1';
+import {example} from './farm-example.js?v=7';
+import {planDistribution} from './farm-trial.js?v=2';
 import {esc as h,fold} from './move/model.js?v=3';
 import {fmt} from './count/units.js?v=3.7.0';
 const layersAr={use:'الأحواض والمرافق',stock:'أماكن النباتات',space:'المساحات المتاحة',plan:'خطة التوزيع'};
@@ -167,13 +168,14 @@ export function mount(host,io){
   q('.fm-data').innerHTML=`<span>${demo?'<strong>بيانات افتراضية</strong> '+count+' حالة مستقلة عن الجرد الفعلي.':'يتحدث رصيد كل حوض بعد اعتماد الجرد ومزامنته.'}</span>${switchMode}`;
   q('.fm-line > [data-do=profile]').hidden=demo;
   q('.fm-picker [data-do=draw]').hidden=demo;
-  q('.fm-hint').textContent=demo?'اضغط على ساحة الانتظار لتوزيع الشتلات على حوض أو أكثر. تعود الكميات الأصلية عند إعادة تحميل الصفحة.':'الأرقام حسب التقسيم المرفق، والحدود تقريبية. اختر حوضا لعرض رصيده أو تعديل اسمه.';
+  q('.fm-hint').textContent=demo?'اضغط على ساحة الانتظار لتوزيع الشتلات على حوض أو أكثر. تعود الكميات الأصلية عند إعادة تحميل الصفحة.':'الأرقام حسب التقسيم المرفق، والحدود تقريبية. اختر الحوض لعرض رصيده أو تعديل اسمه.';
 
   const p=plan.profile;
+  io.siteReport?.(p.site,demo);
   q('#farmTitle').textContent=p.title||'المزرعة الرئيسية';
   const url=mapUrl(p.mapUrl)||pin;
   q('.fm-location').innerHTML=url?`<a href="${h(url)}" target="_blank" rel="noopener noreferrer">${icon('M20 10q0 5-8 12Q4 15 4 10a8 8 0 0 1 16 0M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0')} الموقع على خرائط Google</a>${!p.mapUrl?'<button class="fm-text" data-do="save-pin">حفظ موقع المزرعة</button>':''}`:'<button class="fm-text fm-add-pin" data-do="profile">+ ربط الموقع بخرائط Google</button>';
-  q('.fm-desc').textContent=demo?'تجربة الخريطة · '+count+' حوضا':[p.info,p.area?'المساحة الكلية '+area(p.area):'',p.entry?'الوصول من '+p.entry:''].filter(Boolean).join(' · ');
+  q('.fm-desc').textContent=demo?'تجربة الخريطة · '+count+' حوض':[p.info,p.area?'المساحة الكلية '+area(p.area):'',p.entry?'الوصول من '+p.entry:''].filter(Boolean).join(' · ');
   q('.fm-sync').hidden=demo;
   q('.fm-sync').textContent=!current.online?'دون اتصال · إعادة المحاولة':!current.loaded?'جار تحديث البيانات…':'تحديث البيانات ↻';
   if(demo&&!p.mapUrl&&!pin)q('.fm-location').replaceChildren();

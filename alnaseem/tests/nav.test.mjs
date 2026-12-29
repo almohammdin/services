@@ -12,17 +12,20 @@ const ids=html=>Array.from(html.matchAll(/data-tab="(\d+)"/g),m=>Number(m[1]));
 test('each role keeps its own pages, with the secondary tools collapsed at both widths',()=>{
  for(const desk of [true,false])for(const narrow of [true,false]){
   const render=runInNewContext(snippet+';navMarkup',{desk,ic:()=>''});
-  const main=desk?(narrow?[4,6,12,0]:[4,1,6,12,0]):(narrow?[4,6,1,0]:[4,1,6,0,7]);
-  const more=desk?[...(narrow?[1]:[]),14,11,7,9,2,5,3,8,13]:[...(narrow?[7]:[]),2,5,3,8];
+  const main=desk?(narrow?[4,14,6,12]:[4,14,6,12,0]):(narrow?[4,6,1,0]:[4,1,6,0,7]);
+  const more=desk?[...(narrow?[0]:[]),11,7,9,2,5,3,8,13]:[...(narrow?[7]:[]),2,5,3,8];
   assert.equal(main.length,narrow?4:5);
-  assert.deepEqual([...main,...more].sort((a,b)=>a-b),desk?[0,1,2,3,4,5,6,7,8,9,11,12,13,14]:[0,1,2,3,4,5,6,7,8]);
-  for(const idx of [...main,...more]){
+  if(desk)assert.equal(main[1],14,'map is next to the overview at both widths');
+  assert.deepEqual([...main,...more].sort((a,b)=>a-b),desk?[0,2,3,4,5,6,7,8,9,11,12,13,14]:[0,1,2,3,4,5,6,7,8]);
+  for(const idx of [...main,...more,...(desk?[1]:[])]){
    const html=render(idx,narrow),[visible,collapsed]=html.split('<div id="moreSections"');
    assert.deepEqual(ids(visible),main);
+   if(desk&&idx===14)assert.match(visible,/data-tab="14"[^>]*aria-current="page"/);
+   if(desk&&idx===1)assert.match(html,/data-tab="0"[^>]*aria-current="page"/);
    assert.deepEqual(ids(collapsed),more);
    assert.match(visible,/aria-expanded="false" aria-controls="moreSections"/);
    assert.match(collapsed,/^[^>]* hidden>/);
-   assert.equal(visible.includes('s6-more-nav selected'),more.includes(idx));
+   assert.equal(visible.includes('s6-more-nav selected'),more.includes(desk&&idx===1?0:idx));
    assert.equal(html.match(/aria-current="page"/g)?.length,1);
   }
  }
@@ -68,4 +71,49 @@ test('all dashboard entry points load shared assets before the dashboard',()=>{
    assert.ok(html.indexOf('"'+base+asset+'?')<html.indexOf('"'+base+'app.js?'));
   }
  }
+});
+test('financial tabs share a period and operational sites keep the map permission',()=>{
+ for(const desk of [true,false]){
+  const render=runInNewContext(section('function locationViews(','function locationChoices(')+';locationViews',{desk,state:{scope:'2'},ic:()=>''});
+  for(const id of [0,1]){
+   const html=render(id);
+   assert.deepEqual(ids(html),[0,1]);
+   assert.ok(html.includes('data-tab="'+id+'" aria-pressed="true" disabled'));
+   assert.equal(html.includes('nsBackToSite'),desk);
+  }
+  assert.equal(render(14).includes('nsSitePick'),desk);
+  assert.equal(render(6),'');
+ }
+});
+test('main farm aliases, other locations and unlinked stock stay distinct',()=>{
+ const choices=runInNewContext(section('function locationChoices(','function openStockSite(')+';locationChoices');
+ const rows=choices('Main farm',[{name:'Main'},{name:'Shop'}],['Shop','Other'],(a,b)=>a.split(' ')[0]===b.split(' ')[0]);
+ assert.deepEqual(Array.from(rows,r=>[r.name,r.unit]),[['Main farm',0],['Shop',1],['Other',-1]]);
+});
+test('operational plant rollup separates units and excludes trial and review quantities',()=>{
+ const summarize=runInNewContext(section('function sitePlantSummary(','function renderSitePlants(')+';sitePlantSummary',{U:{area:r=>!!r.area,round:v=>v},label11:r=>r.pot});
+ const plant=(qty,more={})=>({qty,item:{name:'Tree',pot:'M25'},confirmed:true,...more});
+ const v=summarize([plant(4,{plot:'1'}),plant(2,{held:1,plot:'2'}),plant(3.5,{item:{name:'Grass',area:true}}),plant(10,{trial:true}),plant(20,{confirmed:false})]);
+ assert.equal(v.plants,6);assert.equal(v.metres,3.5);assert.equal(v.names,2);assert.equal(v.review,1);assert.equal(v.beds,2);
+ assert.equal(v.list[0].held,1);assert.equal(summarize(null).plants,0);
+});
+test('the upcoming illustration has no selectable plots or inventory actions',()=>{
+ const html=runInNewContext(section('function upcomingSiteMap(','function showUnmappedLocation(')+';upcomingSiteMap()',{ic:()=>''});
+ assert.match(html,/قريبا/);assert.match(html,/رسم رمزي/);
+ assert.doesNotMatch(html,/<button|data-(do|plot|bed)|tabindex|href=/);
+});
+test('a site map replaces only its own illustration and never depends on list order',()=>{
+ const resolve=runInNewContext(section('function activeSiteMap(','function siteMapSlot(')+';activeSiteMap');
+ const first={siteMap:{version:1,site:'North'},created:'2026-12-01',id:'a',cat:'خرائط',name:'old.jpg'};
+ const next={...first,id:'b',name:'new.webp',created:'2026-12-02'};
+ const south={...first,id:'c',name:'south.png',siteMap:{version:1,site:'South'}};
+ const files=[next,south,first];
+ assert.equal(resolve('North',[],[]),undefined);
+ assert.equal(resolve('North',[first],[]),first);
+ assert.equal(resolve('North',files,[]),next);
+ assert.equal(resolve('South',files,[]),south);
+ assert.equal(resolve('East',files,[]),undefined);
+ assert.equal(resolve('North',files,[{fileKey:'upload:b',archived:true}]),first);
+ assert.equal(resolve('North',[{...first,name:'page.html'},south],[]),undefined);
+ assert.equal(resolve('North',files,[{fileKey:'upload:b',cat:'جرد'},{fileKey:'upload:a',archived:true}]),undefined);
 });

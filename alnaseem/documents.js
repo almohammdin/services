@@ -147,7 +147,7 @@ export function mountDocuments({el,files,categories,preview,download,upload,relo
    if(!canImport(item)||review)return;
    const ctrl=review=new AbortController();
    try{
-    const {openStockImport}=await import('./stock-import.js?v=1');
+    const {openStockImport}=await import('./stock-import.js?v=2');
     if(!live()||ctrl.signal.aborted)return;
     const batch=await openStockImport({...item.file,cat:item.cat},importStock,ctrl.signal);
     if(batch&&live())note(batch.stage?'حُفظت البنود للمتابعة دون تغيير الرصيد.':'نُقلت البنود إلى مسودة الجرد.');

@@ -202,12 +202,12 @@ export function makeBatch({file,version,sheet,io,selected,rows,site,bed,stage,mo
  if(site.length>42||bed.length>34||invalid(bed)||bed.includes('/')||isTrial({site,bed}))error('راجع اسم الموقع والحوض.');
  if(!site&&bed)error('حدّد الموقع قبل الحوض.');
  const beds=site?io.getBeds(site):[];
- if(beds.length&&bed&&!beds.some(b=>b.number===bed))error('اختر حوضًا على الخريطة أو ساحة الانتظار.');
+ if(beds.length&&bed&&!beds.some(b=>b.number===bed))error('اختر الحوض على الخريطة أو ساحة الانتظار.');
  if(!selected.size||selected.size>maxBatch)error('اختر بين بند واحد و100 بند للدفعة.');
  const subset=rows.filter(r=>selected.has(r.importRef));
  if(new Set(subset.map(r=>JSON.stringify([r.site,r.bed]))).size>1){
   const groups=groupsFor(subset,io);
-  if(groups.length>1)error('اختر موقعًا وحوضًا واحدًا للدفعة.');
+  if(groups.length>1)error('لكل دفعة موقع واحد وحوض واحد.');
  }
  const checked=reviewRows(subset,io,{site,bed,stage,mode});
  if(checked.length!==selected.size||checked.some(r=>r.blocked.length||importRef(version,sheet,r.number)!==r.importRef))error('تغيّرت البنود أو سبق نقلها. راجع الاختيار.');

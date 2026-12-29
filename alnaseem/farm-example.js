@@ -159,7 +159,7 @@ export function distributeExample(samples,key,parts){
  const source=samples.waiting.find(r=>r.key===key);
  if(!source||source.area||!Number.isSafeInteger(source.qty)||source.qty<1)
   throw Error('اختر صنفا له رصيد في ساحة الانتظار.');
- if(!Array.isArray(parts)||!parts.length)throw Error('اختر حوضا للتوزيع.');
+ if(!Array.isArray(parts)||!parts.length)throw Error('اختر الحوض للتوزيع.');
  const split=new Map();
  let remaining=source.qty;
  for(const part of parts){

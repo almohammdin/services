@@ -1,5 +1,5 @@
 // A local planner for the demonstration map. No workspace or movement APIs.
-import {exampleBlock,distributeExample} from './farm-example.js?v=6';
+import {exampleBlock,distributeExample} from './farm-example.js?v=7';
 import {english,label} from './farm-plan.js?v=5';
 import {esc as h} from './move/model.js?v=2';
 import {fmt} from './count/units.js?v=3.7.0';
@@ -23,7 +23,7 @@ export function planDistribution({samples,zones,preferred,modal,apply,undo}){
   <p class="fy-note">تجربة مؤقتة داخل الخريطة. لن يتغير الجرد الفعلي.</p>
   <div class="fy-plants" role="group" aria-label="اختر النبات">${samples.waiting.map(r=>
    `<button type="button" data-kind="${h(r.key)}" ${r.qty?'':'disabled'}><span><strong>${h(r.name)}</strong><small>${h(r.spec)}</small></span><b>${r.qty?fmt(r.qty)+' شتلة':'تم التوزيع'}</b></button>`).join('')}</div>
-  <div class="fy-head"><strong>اختر حوضا أو أكثر</strong><button type="button" data-equal>تقسيم بالتساوي</button></div>
+  <div class="fy-head"><strong>اختر حوض أو أكثر</strong><button type="button" data-equal>تقسيم بالتساوي</button></div>
   <div class="fy-grid" role="group" aria-label="أحواض التوزيع">${zones.map(z=>{
    const reason=exampleBlock(z),title=h(label(z)+(reason?' · '+reason:''));
    return `<button type="button" data-target="${h(z.number)}" aria-label="${title}" title="${title}" aria-pressed="false" ${reason?'disabled':''}>${h(z.number)}</button>`;

@@ -19,6 +19,7 @@
   const $=s=>document.querySelector(s),account=$('#account'),main=$('#main'),mast=$('#app .mast'),logout=$('#logout');
   const life=new AbortController(),opts={signal:life.signal};
   const pages=Array.from($('#tabs').querySelectorAll('[data-tab]'),b=>Number(b.dataset.tab));
+  if(admin&&pages.includes(14)&&!pages.includes(1))pages.splice(pages.indexOf(14)+1,0,1);
   const key='alnaseem.pins.v1.'+uid;
   let pins=[];
   try{const saved=JSON.parse(localStorage.getItem(key));if(Array.isArray(saved))pins=pages.filter(i=>saved.includes(i))}catch{}
@@ -28,6 +29,8 @@
   profile.className='ws-profile';
   profile.innerHTML='<summary aria-label="الحساب والإعدادات" title="الحساب والإعدادات">'+svg('user')+'<span class="ws-net"></span></summary><div class="ws-menu"></div>';
   const menu=profile.querySelector('.ws-menu');
+  const date=account.querySelector('.today-strip');
+  if(date)mast.append(date);
   menu.append(account);
   if(admin)menu.insertAdjacentHTML('beforeend',button('sync','مزامنة المخزون','<span>جار التحقق من المخزون…</span>'));
   menu.append(logout);
@@ -78,7 +81,7 @@
    const selected=panel.querySelector(':focus')?.closest('[data-open],[data-pin]');
    const prior=selected?.dataset.open,star=selected?.dataset.pin;
    const terms=q.split(/\s+/),match=row=>terms.every(t=>row.search.includes(t));
-   const siteRows=pages.map(id=>({title:tabs[id],id,search:fold(tabs[id]+' '+({11:'روابط الجرد',14:'المزرعة الرئيسية خريطة الأحواض',9:'ملفات مكتبة أسماء النباتات وصورها',8:'متابعة تنبيهات',0:'الإيرادات المبيعات المصروفات الفائض'}[id]||'')),open:()=>go(id)}));
+   const siteRows=pages.map(id=>({title:tabs[id],id,search:fold(tabs[id]+' '+({11:'روابط الجرد',14:'المزرعة الرئيسية خريطة الأحواض المواقع والخرائط',9:'ملفات مكتبة أسماء النباتات وصورها',8:'متابعة تنبيهات',0:'الإيرادات المبيعات المصروفات الفائض'}[id]||'')),open:()=>go(id)}));
    results=[];
    const group=(title,rows)=>{
     if(!rows.length)return '';
@@ -205,6 +208,7 @@
    life.abort();clearTimeout(savedTimer);clearTimeout(listTimer);
    if(panel.open)panel.close();
    document.body.classList.remove('ns-focus');
+   if(date)account.prepend(date);
    mast.classList.remove('ws-ready');mast.insertBefore(account,$('#tabs'));mast.append(logout);
    for(const el of [profile,tools,toast,panel,back])el.remove();
   }

@@ -83,8 +83,8 @@ export function showFarm(el,m,io){
  const open=book.filter(r=>!r.linked&&!r.site),staged=m.staged;
  const extra=[trial.length&&fmt(trial.length)+' بنود تجريبية',archive.length&&fmt(archive.length)+' من الجرد السابق'].filter(Boolean).join(' · ');
  const tone=a=>!loaded?'':a.stock==='live'?'live':a.stock==='check'?'review':a.stock==='zero'?'zero':'';
- const tools=[['map','الخريطة'],['inventory','الجرد'],['sites','المواقع'],['files','ملف الجرد']];
- const html=`<div class="fs-top"><strong>${h(plan.profile.site)} <span>· ${fmt(count)} حوضا</span></strong>
+ const tools=io.view==='inventory'?[['map','الخريطة'],['sites','أداء المواقع'],['files','ملف الجرد']]:[['inventory','الجرد'],['files','ملف الجرد']];
+ const html=`<div class="fs-top"><strong>${h(plan.profile.site)} <span>· ${fmt(count)} حوض</span></strong>
  <div>${tools.filter(([k])=>k!==io.view).map(([k,t])=>path(t,k)).join('')}</div></div>
  <div class="fs-main"><div class="fs-status">
  <div class="fs-line"><span>الرصيد المعتمد${value(rows,rows.length||ready)}</span>
