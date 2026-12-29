@@ -10,24 +10,53 @@ const ref=name=>U.isTurf(name)?U.turfPlant:lookupPlant(name);
 const url=src=>new URL(src,new URL('count/',import.meta.url)).href;
 const trusted=src=>typeof src==='string'&&/^data:image\/(webp|jpeg);base64,[a-zA-Z0-9+/]+={0,2}$/.test(src);
 const publicSrc=item=>item?.src?url(item.src):'';
-export function plantImage(name,photos=[]){
- const n=norm(name),p=photos.find(r=>r.name===n&&trusted(r.src));
- return p?.src||publicSrc(ref(n));
+// Record names are immutable stock keys. Only the label changes. Older labels
+// remain valid for matching submitted forms, offline drafts and stock history.
+export function plantIndex(photos){
+ const names=new Map(),hidden=new Set();
+ for(const r of photos){
+  for(const n of [r.name,r.label,...(r.aliases||[])])if(n)names.set(norm(n).toLowerCase(),r);
+  if(r.removed||r.label){
+   const id=ref(r.name)?.id;
+   if(id)hidden.add(id);
+  }
+ }
+ const find=n=>names.get(norm(n).toLowerCase());
+ const id=n=>find(n)?.name||norm(n);
+ const title=n=>find(n)?.label||id(n);
+ const active=n=>find(n)?.removed?'':title(n);
+ const rows=list=>list.flatMap(r=>{const name=active(r.name);return name?[name===r.name?r:{...r,name}]:[]});
+ // Only labels scoped to the invitation leave the manager workspace.
+ // Public fallback exclusions carry botanical IDs, never private names.
+ function hints(allowed){
+  const plantLabels=[];
+  for(const n of new Set(allowed)){
+   const r=find(n);
+   if(!r||!r.label&&!r.removed&&r.name===n)continue;
+   plantLabels.push([n,r.removed?'':title(n),ref(r.name)?.id||'']);
+  }
+  return {plantLabels,hiddenPlants:[...hidden]};
+ }
+ return {id,title,active,rows,hints,find};
 }
-const filters={all:'الكل',farm:'صور المزرعة',public:'صور الدليل',missing:'بلا صورة'};
+export function plantImage(name,photos=[]){
+ const p=plantIndex(photos).find(name);
+ return trusted(p?.src)?p.src:publicSrc(ref(p?.name||name));
+}
+const filters={all:'الكل',farm:'صور المزرعة',public:'صور الدليل',missing:'بلا صورة',removed:'المحذوفة'};
 function catalogue(names,photos){
- const mapped=new Map(photos.map(r=>[r.name,r]));
- const used=new Set([U.turf,...names.map(norm),...photos.filter(r=>r.src||r.listed).map(r=>r.name)].filter(Boolean));
+ const index=plantIndex(photos);
+ const used=new Set([U.turf,...names.map(index.id),...photos.filter(r=>r.src||r.listed||r.removed||r.label).map(r=>r.name)].filter(Boolean));
  const ids=new Set([...used].map(n=>ref(n)?.id).filter(Boolean));
  for(const name of referenceNames)if(!ids.has(ref(name)?.id))used.add(name);
- return [...used].sort((a,b)=>a.localeCompare(b,'ar')).map(name=>{
-  const plant=ref(name),record=mapped.get(name),own=trusted(record?.src),src=own?record.src:publicSrc(plant);
+ return [...used].map(original=>{
+  const name=index.title(original),plant=ref(original),record=index.find(original),own=trusted(record?.src),src=own?record.src:publicSrc(plant);
   const type=own?'farm':src?'public':'missing';
   const scientific=plant?.group!=='grass'&&plant?.aliases?.[3]||'';
   const other=plant?.name&&key(plant.name)!==key(name)?plant.name:'';
-  const searchable=key([name,...(plant?.aliases||[])].join(' '));
-  return {name,record,src,type,scientific,other,plant,searchable};
- });
+  const searchable=key([name,original,...(record?.aliases||[]),...(plant?.aliases||[])].join(' '));
+  return {original,name,record,src,type,scientific,other,plant,searchable,removed:!!record?.removed};
+ }).sort((a,b)=>a.name.localeCompare(b.name,'ar'));
 }
 function renderPhoto(image,turn,square,edge){
  const w=image.naturalWidth,h=image.naturalHeight,side=Math.min(w,h);
@@ -61,12 +90,12 @@ async function encode(image,turn,square){
 }
 export function mountLibrary({host,active,modal,glyph,download,read,names,records,ready,save,resync,refresh}){
  host.innerHTML=`<section class="panel d7-tools">
-  <div class="d7-header"><label class="d7-search">${glyph('SearchCheck')}<input type="search" placeholder="بحث بالاسم المحلي أو العلمي" aria-label="بحث في أسماء الشتلات" autocomplete="off"></label>
-  <button type="button" class="d7-primary" data-add>+ إضافة صنف</button></div>
+  <div class="d7-header"><label class="d7-search">${glyph('SearchCheck')}<input type="search" placeholder="بحث بالاسم المحلي أو العلمي" aria-label="بحث في أسماء النباتات" autocomplete="off"></label>
+  <button type="button" class="d7-primary" data-add>+ إضافة نبات</button></div>
   <div class="d7-chips" role="group" aria-label="مصدر الصورة"></div>
   <div class="d7-line"><span role="status"></span><button class="d7-text" data-reload>${glyph('RotateCcw')}تحديث</button></div>
  </section>
- <div class="pl-msg" role="status" hidden><span></span><button type="button" class="d7-text" hidden>مزامنة الصور</button></div>
+ <div class="pl-msg" role="status" hidden><span></span><button type="button" class="d7-text" hidden>مزامنة الدليل</button></div>
  <div class="pl-grid"></div><button class="d7-text pl-more" hidden>عرض المزيد</button>`;
  const q=s=>host.querySelector(s),grid=q('.pl-grid'),search=q('input'),chips=q('.d7-chips'),more=q('.pl-more');
  const message=q('.pl-msg'),retry=message.querySelector('button');
@@ -77,13 +106,13 @@ export function mountLibrary({host,active,modal,glyph,download,read,names,record
  }
  function paint(){
   const terms=key(search.value).split(' '),rows=all.filter(r=>terms.every(term=>r.searchable.includes(term)));
-  const matches=k=>rows.filter(r=>k==='all'||r.type===k);
+  const matches=k=>rows.filter(r=>r.removed?k==='removed':k==='all'||r.type===k);
   for(const button of chips.children){
    button.setAttribute('aria-pressed',String(button.dataset.f===filter));
    button.querySelector('bdi').textContent=U.fmt(matches(button.dataset.f).length);
   }
   shown=matches(filter);more.hidden=shown.length<=limit;
-  q('.d7-line [role=status]').textContent=U.fmt(shown.length)+' من '+U.fmt(all.length)+(ready()?'':' · بانتظار المزامنة');
+  q('.d7-line [role=status]').textContent=U.fmt(shown.length)+' من '+U.fmt(all.filter(r=>r.removed===(filter==='removed')).length)+(ready()?'':' · بانتظار المزامنة');
   q('[data-add]').disabled=!ready()||syncing;
   grid.innerHTML=shown.slice(0,limit).map((r,i)=>`<article class="pl-item">
    <button class="pl-preview" type="button" data-preview="${i}" aria-label="معاينة ${esc(r.name)}">
@@ -93,9 +122,9 @@ export function mountLibrary({host,active,modal,glyph,download,read,names,record
     ${r.other?'<span dir="auto">'+esc(r.other)+'</span>':''}
     ${r.scientific?'<i dir="ltr" lang="en">'+esc(r.scientific)+'</i>':''}</span>
    </button>
-   <div class="d7-actions"><button type="button" data-preview="${i}">${r.src?'تعديل الصورة':'رفع صورة'}</button>
+   <div class="d7-actions"><button type="button" data-preview="${i}">${r.removed?'استعادة':'تعديل'}</button>
     ${r.src?`<button type="button" data-download="${i}" aria-label="تحميل صورة ${esc(r.name)}">${glyph('ArrowDown')}تحميل</button>`:''}</div>
-  </article>`).join('')||'<p class="d7-empty">لا توجد شتلات مطابقة.</p>';
+  </article>`).join('')||'<p class="d7-empty">لا توجد نباتات مطابقة.</p>';
  }
  function rebuild(){if(active()){all=catalogue(names(),records());paint();checkDialog?.()}}
  chips.innerHTML=Object.entries(filters).map(([id,text])=>`<button type="button" data-f="${id}">${text}<bdi></bdi></button>`).join('');
@@ -130,7 +159,7 @@ export function mountLibrary({host,active,modal,glyph,download,read,names,record
   if(active()){notice(saved+'جار تحديث روابط الجرد…');q('[data-add]').disabled=true}
   try{
    if(!ready()||(await resync()).unsynced)throw Error('sync');
-   if(active())notice(saved+'تم تحديث صور روابط الجرد النشطة.');
+   if(active())notice(saved+'تم تحديث دليل الجرد.');
   }catch{if(active())notice(saved+'تعذر تحديث بعض روابط الجرد. أعد المزامنة عند الاتصال.',true,true)}
   finally{syncing=false;if(active()){q('[data-add]').disabled=!ready();checkDialog?.()}}
  }
@@ -144,36 +173,38 @@ export function mountLibrary({host,active,modal,glyph,download,read,names,record
  function editor(row){
   const newItem=!row,own=row?.type==='farm',hasRef=!!row?.plant?.src;
   const credit=row?.type==='public'&&row.plant.id!=='turf'?url('credits.html#'+encodeURIComponent(row.plant.id)):'';
-  const box=modal(row?.name||'إضافة صنف',`<form class="d7-form pl-form">
-   ${newItem?'<label>اسم الشتلة<input type="text" name="plant" maxlength="42" required autocomplete="off"></label>':''}
+  const box=modal(row?.name||'إضافة نبات',`<form class="d7-form pl-form">
+   <label>اسم النبات<input type="text" name="plant" maxlength="42" required dir="auto" autocomplete="off" value="${esc(row?.name)}" ${row?.removed?'readonly':''}></label>
    ${row?.scientific?'<i dir="ltr" lang="en">'+esc(row.scientific)+'</i>':''}
    <img class="pl-large" alt="معاينة الصورة" hidden>
    <div class="pl-tools">
     ${credit?'<a href="'+esc(credit)+'" target="_blank" rel="noopener noreferrer">المصدر والترخيص</a>':''}
     ${row?.src?'<button class="d7-text" type="button" data-get>تحميل الصورة</button>':''}
-    ${own?'<button type="button" data-clear class="d7-text">'+(hasRef?'استعادة صورة الدليل':'إزالة الصورة')+'</button>':''}
+    ${own&&!row.removed?'<button type="button" data-clear class="d7-text">'+(hasRef?'استعادة صورة الدليل':'إزالة الصورة')+'</button>':''}
    </div>
-   <label class="d7-upload">${row?.src?'استبدال الصورة':'رفع صورة'+(newItem?' (اختياري)':'')}<input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,image/avif"></label>
+   <label class="d7-upload" ${row?.removed?'hidden':''}>${row?.src?'استبدال الصورة':'رفع صورة'+(newItem?' (اختياري)':'')}<input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,image/avif"></label>
    <div class="pl-tools" data-edit hidden>
     <button type="button" data-turn>تدوير 90°</button>
     <button type="button" data-square aria-pressed="false">قص مربع</button>
     <button type="button" data-reset>تراجع</button>
    </div>
-   <p class="sub">تظهر الصورة المصغرة واسم الصنف في روابط الجرد النشطة التي تشمل الصنف، وفي نماذج الجرد الفارغة. تبقى النسخة الكبيرة في الملفات.</p>
+   <p class="sub">${row?.removed?'يمكنك استعادة النبات واسمه وصورته في قوائم الاختيار.':'يتحدث الاسم والصورة في دليل الجرد. تبقى السجلات السابقة محفوظة، وتظهر الصورة المصغرة في روابط الجرد التي تشمل النبات والنماذج الفارغة.'}</p>
    <p role="status"></p>
-   <button type="submit" class="d7-primary" disabled>${newItem?'حفظ الصنف':'حفظ الصورة'} وتحديث الجرد</button>
+   <div class="pl-save"><button type="submit" class="d7-primary" disabled>${row?.removed?'استعادة النبات':newItem?'حفظ النبات':'حفظ التعديلات'}</button>
+    ${!newItem&&!row.removed?'<button type="button" data-delete>حذف النبات</button>':''}</div>
   </form>`,'pl-dialog');
   const get=s=>box.querySelector(s),form=get('form'),file=get('[type=file]'),image=get('img'),status=get('[role=status]'),submit=get('[type=submit]');
   const live=()=>active()&&box.open;
+  const field=get('[name=plant]'),renamed=()=>clean(field.value)!==row?.name;
   let busy=false,pending=false,source=null,turn=0,square=false,loading=false,ticket=0,full='',replacement=false;
   box.oncancel=e=>{if(busy)e.preventDefault()};
   box.addEventListener('close',()=>{checkDialog=null;if(full)URL.revokeObjectURL(full)},{once:true});
   const show=src=>{image.hidden=!src;if(src)image.src=src;else image.removeAttribute('src')};
-  const offline='اتصل بالإنترنت وحدث الصور قبل الحفظ.',waiting='انتظر اكتمال تحديث صور الجرد.';
+  const offline='اتصل بالإنترنت وحدث الصور قبل الحفظ.',waiting='انتظر اكتمال تحديث الدليل.';
   const enabled=checkDialog=()=>{
    if([offline,waiting].includes(status.textContent))status.textContent='';
-   submit.disabled=busy||loading||!ready()||syncing||(!newItem&&!pending);
-   if(own)get('[data-clear]').disabled=busy||loading||!ready()||syncing;
+   submit.disabled=busy||loading||!ready()||syncing||(!newItem&&!row.removed&&!pending&&!renamed());
+   for(const b of box.querySelectorAll('[data-clear],[data-delete]'))b.disabled=busy||loading||!ready()||syncing;
    if(!ready())status.textContent=offline;
    else if(syncing)status.textContent=waiting;
   };
@@ -213,44 +244,52 @@ export function mountLibrary({host,active,modal,glyph,download,read,names,record
    }
   }
   show(row?.src);enabled();
-  if(own)prepare();
+  field.oninput=enabled;
+  if(own&&!row.removed)prepare();
   file.onchange=()=>{const chosen=file.files?.[0];file.value='';if(chosen)prepare(chosen)};
   get('[data-turn]').onclick=()=>{turn=(turn+1)%4;preview()};
   get('[data-square]').onclick=()=>{square=!square;preview()};
   get('[data-reset]').onclick=()=>{turn=0;square=false;replacement=false;source=null;status.textContent='';preview();if(own)prepare()};
   if(row?.src)get('[data-get]').onclick=async()=>{try{await getFile(row)}catch{status.textContent='تعذر تحميل الصورة. أعد المحاولة.'}};
   function lock(on){busy=on;box.querySelectorAll('button,input').forEach(b=>b.disabled=on);enabled()}
-  async function commit(remove){
+  async function commit(action){
    if(busy||loading)return;
    if(!ready()||syncing){enabled();return}
-   const name=row?.name||norm(form.elements.plant.value);
-   if(!name||/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/.test(name)){status.textContent='راجع اسم الشتلة.';return}
-   const match=ref(name);
-   if(newItem&&all.some(r=>key(r.name)===key(name)||r.plant?.id&&r.plant.id===match?.id)){
-    status.textContent='الصنف موجود في الملفات. ابحث عنه لتعديل صورته.';return
+   const remove=action==='delete',clear=action==='clear';
+   const name=remove||clear||row?.removed?row.name:clean(field.value);
+   if(!name||!key(name)||/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/.test(name)){status.textContent='راجع اسم النبات.';return}
+   const match=ref(name),previous=row?.record;
+   if(name!==row?.name&&all.some(r=>r.original!==row?.original&&(
+    [r.name,r.original,...(r.record?.aliases||[])].some(n=>key(n)===key(name))||
+    r.plant?.id&&r.plant.id===match?.id))){
+    status.textContent='الاسم مستخدم. راجع قائمة النباتات والمحذوفة.';return
    }
-   if(!remove&&!newItem&&!pending)return;
-   if(remove&&!confirm('إزالة صورة المزرعة لهذا الصنف من الملفات وروابط الجرد النشطة؟'))return;
+   if(remove&&!confirm('حذف «'+name+'» من قوائم الاختيار؟ تبقى الأعداد والحركات السابقة محفوظة ويمكن استعادته من المحذوفة.'))return;
+   if(clear&&!confirm('إزالة صورة المزرعة لهذا النبات من الملفات وروابط الجرد النشطة؟'))return;
+   if(!remove&&!clear&&!newItem&&!pending&&!renamed()&&!row.removed)return;
    lock(true);status.textContent='جار الحفظ…';
    try{
-    const photo=!remove&&pending?await encode(source,turn,square):null;
-    const previous=row?row.record:records().find(p=>p.name===name&&!p.src&&!p.listed);
+    const photo=clear?null:!remove&&pending?await encode(source,turn,square):undefined;
+    const original=row?.original||name;
+    const listed=newItem||!!previous?.listed||original!==name;
     if(!live())return;
-    await save(name,photo,previous?.rev||0,newItem||!!previous?.listed);
+    await save(original,photo,previous?.rev||0,listed,{label:name,removed:remove});
     if(live()){
      box.close();
-     if(newItem){search.value=name;filter='all';limit=32}
+     if(newItem||row.removed||name!==row.name){search.value=name;filter='all';limit=32}
+     if(remove){filter='all';search.value=''}
      rebuild();
     }
     await updateLinks('تم الحفظ. ');
    }catch(err){
     if(!live())return;
     lock(false);
-    status.textContent=err.message==='conflict'?'تغيرت الصورة على جهاز آخر. أغلق النافذة وحدث الملفات.':err.message==='image'?'تعذر تجهيز الصورة، جرب صورة أخرى.':'تعذر الحفظ. تحقق من الاتصال ثم أعد المحاولة.';
+    status.textContent=err.message==='conflict'?'تغيرت بيانات النبات على جهاز آخر. أغلق النافذة وحدث الملفات.':err.message==='image'?'تعذر تجهيز الصورة، جرب صورة أخرى.':'تعذر الحفظ. تحقق من الاتصال ثم أعد المحاولة.';
    }
   }
   form.onsubmit=e=>{e.preventDefault();commit(false)};
-  if(own)get('[data-clear]').onclick=()=>commit(true);
+  if(get('[data-clear]'))get('[data-clear]').onclick=()=>commit('clear');
+  if(get('[data-delete]'))get('[data-delete]').onclick=()=>commit('delete');
  }
  rebuild();
  return rebuild;

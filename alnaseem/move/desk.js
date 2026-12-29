@@ -29,16 +29,18 @@ export function manager(io){
  const url=r=>new URL('move/#'+r.id+'.'+r.secret,io.root).href;
  function guide(site){
   const rows=current(site,day(),true);
-  const items=rows.map(r=>({...slim(r.item),plot:r.plot,balance:r.base?r.available:null})).sort((a,b)=>Number(b.balance>0)-Number(a.balance>0)||a.name.localeCompare(b.name,'ar'));
+  const book=io.catalog(),directory=book.directory||{rows:v=>v,hints:()=>({})};
+  const items=directory.rows(rows.map(r=>({...slim(r.item),plot:r.plot,balance:r.base?r.available:null}))).sort((a,b)=>Number(b.balance>0)-Number(a.balance>0)||a.name.localeCompare(b.name,'ar'));
   const incoming=synced('move').filter(r=>r.receipts&&openQty(r)>0&&selected(r.toSite,site))
    .map(r=>({id:r.id,version:r.rev,site:r.site,date:r.date,item:slim(r.item),qty:openQty(r),toPlot:r.toPlot||''}));
-  const book=io.catalog(),known=new Set(items.map(key)),catalog=[];
+  const known=new Set(items.map(key)),catalog=[];
   for(const it of book.items){
    const k=key(it);if(known.has(k))continue;
    known.add(k);catalog.push(slim(it));
   }
   const sites=listSites().filter(s=>!selected(s,site)).sort();
-  const g={items,incoming,sites,pots:book.choices.pot,catalog,hasCount:rows.some(r=>r.base)};
+  const labels=directory.hints([...items,...catalog].map(r=>r.name));
+  const g={items,incoming,sites,pots:book.choices.pot,catalog,hasCount:rows.some(r=>r.base),...labels};
   if(!items.length)g.items=g.catalog.splice(0);
   if(new TextEncoder().encode(JSON.stringify(g)).length>680000)g.catalog=[];
   return g;

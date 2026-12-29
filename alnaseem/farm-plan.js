@@ -10,7 +10,9 @@ export const uses={
 };
 export const usage={'?':['غير مقيم','#dae2de'],full:['مستغل بالكامل','#69ab8b'],part:['متاح جزئيا','#f0c26e'],free:['فارغ','#9ecfea'],check:['يحتاج مراجعة','#e6a395']};
 export const stock={'?':['غير مربوط','#d8e5df'],live:['رصيد مسجل','#6db48e'],zero:['رصيد صفري','#b6cfed'],check:['يحتاج مراجعة','#e7aa99'],archive:['جرد سابق','#d5bde1']};
-export const layers={use:uses,space:usage,stock};
+export const planning={proposed:['استخدام مقترح','#8fc9c1'],opportunity:['مساحة متاحة بلا خطة','#f5ca71'],existing:['الاستخدام الحالي','#d7e3d9'],'?':['غير محدد','#e1e4e6']};
+Object.assign(stock,{sample:['نباتات افتراضية','#61b58d'],empty:['بدون نباتات','#e6ded0']});
+export const layers={use:uses,space:usage,stock,plan:planning};
 export const clean=s=>fold(s).replace(/[\u064B-\u065Fـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي');
 export const english=s=>String(s??'').replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)&15)).trim();
 // Each shape keeps its identifier, including after a rename or a boundary edit.
@@ -77,13 +79,13 @@ export function sources(s,io){
   const plot=String(r.plot||'').trim(),section=String(c?.bed||'').trim(),location=c?.location||r.site;
   if(!plot&&!section)continue;
   const g={id:id('live',r.site,plot),kind:'live',location,section,plot,title:[section,plot].filter(Boolean).join(' / ')};
-  add(g,{name:r.item.name,spec:io.spec(r.item),barcode:r.item.barcode,qty:r.qty,held:r.held,area:U.area(r.item),date:r.base?.date,last:r.last,unconfirmed:!r.base||r.qty<0||r.held>r.qty||r.held<0});
+  add(g,{name:io.plantTitle?.(r.item.name)||r.item.name,spec:io.spec(r.item),barcode:r.item.barcode,qty:r.qty,held:r.held,area:U.area(r.item),date:r.base?.date,last:r.last,unconfirmed:!r.base||r.qty<0||r.held>r.qty||r.held<0});
  }
  for(const sheet of s.sheets)for(const r of sheet.rows){
   if(r.hidden||!r.name||r.bed==null||!String(r.bed).trim()||!r.site)continue;
   const location=[r.site,r.siteNo].filter(v=>v!=null&&v!=='').join(' '),section=String(r.bed);
   const g={id:id('archive',sheet.name,location,section),kind:'archive',location,section,plot:'',title:section,book:sheet.name};
-  add(g,{name:r.name,barcode:r.barcode,spec:[r.pot,r.size,r.height].filter(Boolean).join(' · '),qty:r.kind==='exact'&&r.qty!=null?Number(r.qty):null,area:U.area(r)||(!r.pot&&U.isTurf(r.name))});
+  add(g,{name:io.plantTitle?.(r.name)||r.name,barcode:r.barcode,spec:[r.pot,r.size,r.height].filter(Boolean).join(' · '),qty:r.kind==='exact'&&r.qty!=null?Number(r.qty):null,area:U.area(r)||(!r.pot&&U.isTurf(r.name))});
  }
  return groups;
 }
@@ -91,12 +93,14 @@ export function analyze(plan,groups){
  return plan.zones.map(z=>{
   const g=groups.get(z.link),rows=g?.rows||[];
   const valid=rows.filter(r=>Number.isFinite(r.qty)&&r.qty>0);
-  const state=!g?(z.link?'check':'?'):!isLive(g)?'archive':rows.some(r=>r.unconfirmed)?'check':valid.length?'live':'zero';
+  const state=z.demo?(rows.length?'sample':'empty'):!g?(z.link?'check':'?'):!isLive(g)?'archive':rows.some(r=>r.unconfirmed)?'check':valid.length?'live':'zero';
   const use=uses[z.use]?z.use:'?',status=usage[z.space]?z.space:'?';
   const space=(status==='free'||use==='open')&&isLive(g)&&(valid.length||state==='check')?'check':status;
   const inventory=rows.map(r=>[r.name,r.spec,r.barcode].join(' ')).join(' ');
-  const terms=clean([z.number?label(z):[label(z),z.code].join(' '),z.content,z.next,uses[use][0],g?.title,inventory].join(' '));
-  return {z,g,rows,valid,use,space,stock:state,terms,total:U.totalLabel(valid),last:rows.flatMap(r=>[r.date,r.last]).filter(Boolean).sort().at(-1)};
+  const stockTerms=clean([z.number?label(z):[label(z),z.code].join(' '),g?.title,inventory].join(' '));
+  const terms=clean([stockTerms,z.content,z.next,uses[use][0]].join(' '));
+  const planningState=z.next?'proposed':['free','part'].includes(space)?'opportunity':use!=='?'?'existing':'?';
+  return {z,g,rows,valid,use,space,plan:planningState,stock:state,terms,stockTerms,total:U.totalLabel(valid.filter(r=>!r.unconfirmed)),last:rows.flatMap(r=>[r.date,r.last]).filter(Boolean).sort().at(-1)};
  });
 }
 export function stats(all){

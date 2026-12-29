@@ -1,5 +1,5 @@
 import {randomId,taskKey,seal,unseal,line,normalizeRow,cleanPayload,returnAddress,unpackTask} from './count/format.js?v=3.7.0';
-import {mount} from './count-manager.js?v=20';
+import {mount} from './count-manager.js?v=21';
 const invalid='تحقق من بيانات الجرد.';
 function assert(ok,msg=invalid){if(!ok)throw Error(msg)}
 function accessible(e){
@@ -9,7 +9,7 @@ function accessible(e){
  if(e?.code==='permission-denied')return Error('إدارة روابط الجرد متاحة لحساب المدير فقط.');
  return Error('تعذر الاتصال بالمنصة. تحقق من الإنترنت ثم حدث القائمة.');
 }
-export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,groups=[],getSales=()=>[],getPhotos=()=>[],guidePhotos=()=>[],listedNames=()=>[],photosReady=()=>true}){
+export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,groups=[],directory=()=>({id:n=>n,active:n=>n,rows:v=>v,hints:()=>({})}),getSales=()=>[],getPhotos=()=>[],guidePhotos=()=>[],listedNames=()=>[],photosReady=()=>true}){
  const inbox=new Map(),previews=new Map(),assignments=new Map();
  const check=()=>assert(active(),'أعد فتح قسم النماذج.');
  function guarded(fn){return async(...a)=>{
@@ -22,16 +22,21 @@ export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,gro
   const {site,bed,rows}=assignment,task={site,bed,rows};
   // Limit a prefilled assignment to its own names. An empty form gets
   // names only from the plant catalog, never history, balances or prices.
-  const source=task.rows.length?task.rows:groups.flatMap(g=>g.rows);
-  const photos=available.filter(p=>p.src);
+  const index=directory(),fixed=!!task.rows.length;
+  const source=fixed?task.rows:index.rows(groups.flatMap(g=>g.rows));
+  const photos=new Map(available.filter(p=>p.src&&index.active(p.name)).map(p=>[index.id(p.name),p.src]));
   task.plants=[...new Set(source.map(r=>line(r.name,96,true)))];
-  if(!task.rows.length)for(const name of [...photos.map(p=>p.name),...listedNames()])if(!task.plants.includes(name))task.plants.push(name);
+  if(!fixed)for(const value of [...photos.keys(),...listedNames()]){
+   const name=index.active(value);
+   if(name&&!task.plants.includes(name))task.plants.push(name);
+  }
   const allowed=new Set(task.plants);
-  const attached=photos.filter(p=>p.src&&allowed.has(p.name)).map(p=>[p.name,p.src]);
+  const attached=task.plants.filter(n=>photos.has(index.id(n))).map(n=>[n,photos.get(index.id(n))]);
   if(attached.length)task.photos=attached;
+  Object.assign(task,index.hints(allowed));
   // Only the order of permitted dimensions goes into the encrypted form.
   // No sale amounts, prices, quantities or transactions are shared.
-  const catalogue=groups.flatMap(g=>g.rows);
+  const catalogue=index.rows(groups.flatMap(g=>g.rows));
   const dimensions=new Map(),freq=new Map(),sold=new Map();
   const grade=v=>String(v??'').trim().replace(/\s*(?:إلى|الى|[-–])\s*/g,'–').split('–').map(t=>/^\d+(?:\.\d+)?$/.test(t)?String(Number(t)):t).join('–');
   const valid=v=>/^\d+(?:\.\d+)?(?:–\d+(?:\.\d+)?)?$/.test(v)&&v.split('–').every(t=>+t>0&&+t<=8);
@@ -54,12 +59,13 @@ export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,gro
   return hints(task);
  }
  function hints(t){
-  return {plants:t.plants||[],photos:t.photos||[],sizes:t.sizes||[],calipers:t.calipers||[]};
+  return {plants:t.plants||[],photos:t.photos||[],sizes:t.sizes||[],calipers:t.calipers||[],plantLabels:t.plantLabels||[],hiddenPlants:t.hiddenPlants||[]};
  }
  async function updateGuide(id,key,task,saved,photosOnly){
   // Keep historical private pictures within their original invitations.
   // Only photos saved with the live-links notice can extend that set.
-  const photos=new Map(task.photos||[]);
+  const index=directory();
+  const photos=new Map((task.photos||[]).map(([name,src])=>[index.id(name),src]));
   for(const {name,src} of guidePhotos()){
    if(src)photos.set(name,src);else photos.delete(name);
   }
@@ -67,7 +73,8 @@ export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,gro
   const prior=saved?await unseal(key,'guide/'+id,saved.box):hints(task);
   if(photosOnly){
    // A photo edit must never change the sale dimensions or their ordering.
-   guide.sizes=prior.sizes;guide.calipers=prior.calipers;
+   guide.sizes=task.rows.length?prior.sizes:(prior.sizes||[]).flatMap(([name,...v])=>index.active(name)?[[index.active(name),...v]]:[]);
+   guide.calipers=prior.calipers;
   }
   if(JSON.stringify(prior)===JSON.stringify(guide))return;
   const box=await seal(key,'guide/'+id,guide);
@@ -77,7 +84,9 @@ export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,gro
  const issue=guarded(async ({site,bed,label,rows})=>{
   assert(photosReady(),'انتظر تحديث بيانات الجرد أو أعد المحاولة عند الاتصال.');
   const id=randomId(),secret=randomId(),key=await taskKey(secret);
-  const task={site:line(site,42,true),bed:line(bed||'',34),rows:rows.map(r=>normalizeRow(r,true))};
+  const current=directory().rows(rows);
+  assert(current.length===rows.length,'تغيرت قائمة النباتات. افتح نموذج الرابط مجددا.');
+  const task={site:line(site,42,true),bed:line(bed||'',34),rows:current.map(r=>normalizeRow(r,true))};
   assert(task.rows.length<=1500,'اختر أصنافا أقل. الحد 1,500 بند لكل رابط.');
   Object.assign(task,guideFor(task,getPhotos()));
   let body=await seal(key,'task/'+id,task);
@@ -174,6 +183,7 @@ export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,gro
   revision.photos=suggestions.photos.filter(([name])=>names.has(name));
   revision.sizes=suggestions.sizes.filter(([name])=>names.has(name));
   revision.calipers=suggestions.calipers;
+  Object.assign(revision,directory().hints(names));
   const key=await taskKey(target.secret);
   let body=await seal(key,'task/'+target.id,revision);
   if(body.length>700000){

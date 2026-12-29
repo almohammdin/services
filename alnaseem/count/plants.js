@@ -135,7 +135,7 @@ const localized=plant=>Object.hasOwn(localNames,plant?.name)?localNames[plant.na
 export function plantCaption(name,lang){
  const box=make('span','plant-caption');
  const plant=lookup(name);
- const arabic=make('bdi','plant-ar',/[\u0600-\u06ff]/.test(name)?name:plant?.name||name);
+ const arabic=make('bdi','plant-ar',labelFor(name)||(/[\u0600-\u06ff]/.test(name)?name:plant?.name||name));
  arabic.dir='auto';arabic.lang='ar';box.append(arabic);
  const other=localized(plant)[['en','ur','bn','am'].indexOf(lang)];
  if(other){
@@ -205,16 +205,21 @@ export function plantBreakdown(names,lang){
 let context,opened,pressing=false;
 const searchTerms=value=>searchKey(value).split(' ').map(t=>t.replace(/^ال(?=[ء-ي]{3})/,''));
 function namesFor(name,plant){
- const aliases=[name,...(plant?.aliases||[]),...localized(plant)];
+ const aliases=[name,labelFor(name)||'',...(plant?.aliases||[]),...localized(plant)];
  if(aliases.includes('سدر بلدي'))aliases.push('سدر','السدر','sidr','sidra','سدر محلي');
  return aliases.map(searchKey).filter(Boolean);
 }
 const matchesQuery=(terms,q)=>searchTerms(q).every(t=>terms.some(term=>term.includes(t)));
 export function plantMatches(name,q){return matchesQuery(namesFor(name,lookup(name)),q)}
+const publicNames=new Map(referenceNames.map(n=>[lookupPlant(n)?.id,n]));
+const tagFor=name=>context?.getTask()?.plantLabels?.find(([n,,id])=>n===name||id==='turf'&&U.isTurf(name));
+const labelFor=name=>tagFor(name)?.[1];
 function lookup(name){
  if(!name)return null;
- const plant=lookupPlant(name,context.getTask());
- return U.isTurf(name)?(plant?.src?.startsWith('data:image/')?{...U.turfPlant,src:plant.src}:U.turfPlant):plant;
+ const task=context.getTask(),tag=tagFor(name),turf=tag?.[2]==='turf'||U.isTurf(name);
+ const base=turf?U.turfPlant:lookupPlant(publicNames.get(tag?.[2])||name);
+ const own=lookupPlant(tag?.[0]||name,task);
+ return own?.src?.startsWith('data:image/')?{...base,src:own.src,id:turf?'turf':null,reference:false}:base;
 }
 export function initPlants(opts){
  context=opts;
@@ -236,9 +241,12 @@ export function initPlants(opts){
   .observe(opts.sheet.querySelector('#rows'),{childList:true});
 }
 function choices(i){
- const task=context.getTask(),list=new Map(),presetCount=task?.rows?.length||0;
+ const task=context.getTask(),list=new Map(),presetCount=task?.rows?.length||0,hidden=new Set(task?.hiddenPlants||[]);
  function add(name,preset=false,times=0){
-  if(U.isTurf(name))name=U.turf;
+  const tag=tagFor(name);
+  if(tag?.[1]===''||(!tag&&hidden.has(U.isTurf(name)?'turf':lookupPlant(name)?.id)))return;
+  // Keep the square-metre unit key intact even if its displayed label changes.
+  if(U.isTurf(name)||tag?.[2]==='turf')name=U.turf;
   const k=key(name);
   if(!k)return;
   const old=list.get(k);
@@ -255,7 +263,7 @@ function choices(i){
  const assigned=new Set([...list.values()].map(v=>v.plant?.id||lookupPlant(v.name)?.id).filter(Boolean));
  for(const name of referenceNames){
   const p=lookup(name);
-  if(!assigned.has(p?.id))add(name);
+  if(!hidden.has(lookupPlant(name)?.id)&&!assigned.has(p?.id))add(name);
  }
  return [...list.values()].sort((a,b)=>b.preset-a.preset||b.times-a.times||Number(b.terms.includes('سدر بلدي'))-Number(a.terms.includes('سدر بلدي'))||Number(!!b.plant?.src)-Number(!!a.plant?.src));
 }

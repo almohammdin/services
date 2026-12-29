@@ -217,6 +217,9 @@ const state={tab:marketRoute()?2:routeTab(),scope:'all',yr:2026,range:'auto',cha
 const palette=['#02784b','#cd9d58','#51aa80','#498293','#a2b962','#7d6545','#b4cbbf'];
 let data=null,lastAction=Date.now(),isOpen=false;
 const raw=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+// Only a short Google Maps share ID can be passed privately to the profile
+// editor. It never changes the stored location without explicit confirmation.
+let pinSuggestion=routeTab()===14&&/^#pin-[A-Za-z0-9_-]{8,72}$/.test(location.hash)?'https://maps.app.goo.gl/'+location.hash.slice(5):'';
 let seedFragment13=routeTab()===13&&/^#proposal-[A-Za-z0-9_-]{43}$/.test(location.hash)?location.hash.slice(10):'';
 let oldFragment=/^#[A-Za-z0-9_-]{43}$/.test(location.hash)?location.hash.slice(1):'';
 function stripHash(){
@@ -225,6 +228,26 @@ function stripHash(){
 stripHash();
 let accountBar=null,authClient=null,epoch=0,currentId='',opening=false,controller=null,checking=false,lastCheck=0;
 const originalButton=go.innerHTML;
+const activityKey='alnaseem.activity.v1',idleLimit=15*60*1000;
+const idleMessage='أغلقت اللوحة بعد 15 دقيقة من عدم النشاط.';
+let preparing=false,retired=false,reconnecting=false,persistedAction=0;
+// Firebase owns its session. The dashboard remembers only when the user interacted.
+function rememberAction(){
+ lastAction=Date.now();
+ if(lastAction-persistedAction<1000)return;
+ try{sessionStorage.setItem(activityKey,String(lastAction));persistedAction=lastAction}catch{}
+}
+function forgetAction(){
+ persistedAction=0;
+ try{sessionStorage.removeItem(activityKey)}catch{}
+}
+function readAction(){
+ try{return Number(sessionStorage.getItem(activityKey))||0}catch{return 0}
+}
+function expired(at){
+ const elapsed=Date.now()-at;
+ return !Number.isFinite(at)||at<=0||elapsed<0||elapsed>=idleLimit;
+}
 function agreementGate13(){
  const old=$('#agreementGate13');
  if(state.tab!==13){
@@ -242,10 +265,14 @@ agreementGate13();
 const waiting=busy=>{
  go.disabled=busy||!authClient;
  go.setAttribute('aria-busy',busy?'true':'false');
- if(busy)go.textContent='جار التحقق من الحساب…';else go.innerHTML=originalButton;
+ if(busy)go.textContent='جار التحقق من الحساب…';
+ else if(reconnecting)go.textContent='إعادة المحاولة';
+ else go.innerHTML=originalButton;
 };
-function lock(reason=''){
+function lock(reason='',signOut=true){
+ if(signOut){reconnecting=false;forgetAction()}
  accountBar?.close();accountBar=null;
+ if(isOpen)pinSuggestion='';
  if(isOpen)seedFragment13='';
  endDesk();
  ++epoch;
@@ -259,7 +286,8 @@ function lock(reason=''){
  message.textContent=reason;
  window.scrollTo(0,0);
  waiting(false);
- authClient?.logout().catch(()=>{});
+ if(signOut)authClient?.logout().catch(()=>{});
+ else authClient?.suspend?.();
 }
 const denied='هذا الحساب غير مصرح له بفتح اللوحة. اختر حسابا آخر.';
 const transient='تعذر التحقق من صلاحية الدخول. تحقق من الاتصال وأعد المحاولة.';
@@ -273,9 +301,14 @@ function explain(e){
 }
 $('#logout').onclick=()=>lock('تم تسجيل الخروج.');
 window.addEventListener('hashchange',stripHash);
-window.addEventListener('pagehide',()=>{oldFragment='';lock()});
+window.addEventListener('pagehide',()=>{
+ // Drop the decrypted view, but leave this tab's Firebase session intact on reload.
+ retired=true;reconnecting=false;oldFragment='';seedFragment13='';
+ if(isOpen)try{sessionStorage.setItem(activityKey,String(lastAction))}catch{}
+ lock('',false);
+});
 function expire(){
- if(isOpen&&Date.now()-lastAction>=900000){lock('أغلقت اللوحة بعد 15 دقيقة من عدم النشاط.');return true}
+ if((isOpen||reconnecting)&&expired(lastAction)){lock(idleMessage);return true}
  return false;
 }
 async function verify(){
@@ -288,26 +321,42 @@ async function verify(){
  }catch(error){if(epoch===current){if(retry11(error)||!navigator.onLine){accountBar?.connected(false);if(desk){desk.stock11.netError=true;status11(desk)}}else lock(explain(error))}}
  finally{if(epoch===current)checking=false}
 }
-for(const event of ['pointerdown','keydown','scroll'])document.addEventListener(event,()=>{
- if(isOpen&&!expire())lastAction=Date.now();
+// Programmatic scrolling while rendering a restored view is not user activity.
+for(const event of ['pointerdown','keydown','wheel','touchstart'])document.addEventListener(event,()=>{
+ if(isOpen&&!expire())rememberAction();
 },{passive:true,capture:true});
 setInterval(verify,15000);
 document.addEventListener('visibilitychange',verify);
-window.addEventListener('pageshow',verify);
-window.addEventListener('online',verify);
-$('#login').onsubmit=async e=>{
- e.preventDefault();
- if(!authClient||opening||isOpen)return;
+window.addEventListener('pageshow',event=>{
+ // A page recovered from history may belong to a different account now.
+ if(event.persisted&&retired){location.reload();return}
+ verify();
+});
+window.addEventListener('online',()=>{
+ if(!authClient)prepare();
+ else if(reconnecting)openDashboard();
+ else verify();
+});
+$('#login').onsubmit=e=>{e.preventDefault();openDashboard()};
+async function openDashboard(){
+ if(!authClient||opening||isOpen||retired)return;
+ const restoring=authClient.hasSession();
+ if(restoring){
+  lastAction=readAction();
+  if(expired(lastAction)){lock(idleMessage);return}
+ }
+ reconnecting=false;
  const current=++epoch,still=()=>current===epoch;
  opening=true;waiting(true);message.textContent='';
  controller=new AbortController();
  try{
-  const grant=await authClient.login();
-  if(!still()){await authClient.logout();return}
+  const grant=await (restoring?authClient.resume():authClient.login());
+  if(!still())return;
   if(!grant?.uid||!grant.active||!grant.key||!grant.noteSecret)throw {code:'permission-denied'};
+  if(!restoring)rememberAction();
   currentId=grant.uid;
   const response=await fetch(new URL('vault.json?v=5',rootURL).href,{cache:'no-store',referrerPolicy:'no-referrer',signal:controller.signal});
-  if(!response.ok)throw Error('fetch');
+  if(!response.ok)throw Object.assign(Error('fetch'),{code:'unavailable'});
   const v=await response.json();
   if(v.format!==5||!still())throw Error('format');
   const key=await crypto.subtle.importKey('raw',raw(grant.key),'AES-GCM',false,['decrypt']);
@@ -322,26 +371,39 @@ $('#login').onsubmit=async e=>{
   if(!still())return;
   await readNotes(master,grant.uid,grant.canImport===true,still);
   if(!still())return;
+  if(expired(lastAction)){lock(idleMessage);return}
   oldFragment='';
   data=parsed;for(const s of data.stock.sheets)for(const r of s.rows)r.barcode=String(r.barcode??'');startDesk(grant);
-  isOpen=true;opening=false;lastAction=lastCheck=Date.now();$('#gate').hidden=true;$('#app').hidden=false;
+  isOpen=true;opening=false;lastCheck=Date.now();$('#gate').hidden=true;$('#app').hidden=false;
   render(true);
   accountBar=installAccount(grant);
  }catch(err){
-  if(still())lock(explain(err));
+  if(!still())return;
+  if(authClient.hasSession()&&!expired(lastAction)&&(retry11(err)||(!navigator.onLine&&!err?.code))){
+   reconnecting=true;
+   lock(transient,false);
+   const exit=document.createElement('button');
+   exit.type='button';exit.textContent='تسجيل الخروج';exit.className='action';exit.onclick=$('#logout').onclick;
+   message.append(exit);
+  }else lock(explain(err));
  }finally{if(still()){waiting(false);opening=false}}
-};
+}
 async function prepare(){
+ if(preparing||retired||authClient)return;
  if(!window.crypto?.subtle||!window.DecompressionStream){
   message.textContent='افتح اللوحة في متصفح محدث عبر اتصال آمن.';return;
  }
+ preparing=true;
  try{
-  const adapter=await import(new URL('access.js?v=16-workspace',rootURL).href);
+  const adapter=await import(new URL('access.js?v=17-session',rootURL).href);
   authClient=await adapter.ready(uid=>{
    if(currentId&&currentId!==uid)lock('انتهت جلسة الدخول.');
   });
-  waiting(false);
+  if(retired)return;
+  if(authClient.hasSession())await openDashboard();
+  else{forgetAction();waiting(false)}
  }catch{message.textContent='تعذر تجهيز تسجيل الدخول. تحقق من الاتصال ثم حدث الصفحة.'}
+ finally{preparing=false}
 }
 prepare();
 const num=(n,d=0)=>n==null?'—':(n===0?0:n).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}).replace('-','−');
@@ -1030,11 +1092,11 @@ function render(reset=false){
  $('#tabs').innerHTML=navMarkup(idx);
  const period=`${v.title}${v.p.ids.length?' · مقارنة بنفس الفترة من '+(v.y-1):''}`;
  const subtitle=filtered||idx===4?period:'';
- const title=tabs[idx];
+ const title=idx===14?'المزرعة الرئيسية':tabs[idx];
  document.title=title+' | مشاتل النسيم';
  const print=`<button id="getPdf" class="pdf-button" title="تقرير الاجتماع" aria-label="تصدير تقرير الاجتماع بصيغة PDF">${ic('doc')} تقرير PDF</button>`;
  const homeTools=idx===4&&desk?`<div class="home-actions13"><button class="pdf-button" type="button" data-tab="13">${ic('steps')} اتفاق الإدارة والتطوير</button>${print}</div>`:print;
- const top=`<div class="row pagehead${idx===4||idx===5?' with-pdf':''}"><div><h1>${title}</h1>${subtitle?`<p>${subtitle}</p>`:''}</div>${filtered?filters(v):idx===4||idx===5?homeTools:''}</div>`;
+ const top=idx===14&&desk?'':`<div class="row pagehead${idx===4||idx===5?' with-pdf':''}"><div><h1>${title}</h1>${subtitle?`<p>${subtitle}</p>`:''}</div>${filtered?filters(v):idx===4||idx===5?homeTools:''}</div>`;
  let html;
  if(idx===4)html=summaryPage();
  if(idx===0)html=detailedFinance(v);
@@ -2119,7 +2181,7 @@ function usageGuide(grant,store,alive,opts){
  const steps=[
   ['ابدأ بالملخص','راجع المبيعات والمصروفات والفائض. اختر المزارع أو منافذ البيع لمقارنة المواقع.',4],
   ...(grant.canImport?[
-   ['خرائط المزارع','افتح «خرائط المزارع» بعد «الملخص». اختر حوضا لمعرفة محتواه ومدى استغلال مساحته ومراجعة الجرد المرتبط به. ابحث باسم الشتلة لتحديد موقعها.',14]
+   ['خرائط المزارع','من «الخرائط» افتح موقع المزرعة أو ابحث عن نبات لتظهر أحواضه. راجع المساحات المتاحة وخطة التوزيع. اختر «بيانات المزرعة» لحفظ رابط الموقع. انتقل إلى «البيانات الفعلية» لتعديل الأحواض. لا يدخل المثال في الجرد.',14]
   ]:[]),
   ['قارن النتائج','افتح «المالية» واختر الموقع والسنة والفترة. من «المراجعة» يمكنك الرجوع إلى مصدر الرقم.',0],
   ...(grant.canImport?[
@@ -2127,7 +2189,7 @@ function usageGuide(grant,store,alive,opts){
    ['راجع حركة المخزون','افتح «الحركة» وراجع النوع والكمية. يمكنك الاعتماد أو التعديل أو طلب صور.',12],
    ['ملاحظات التطوير','اضغط «ملاحظات التطوير» أعلى اللوحة من أي قسم. اكتب اقتراحك واضغط «إضافة الملاحظة». يحفظ اسمك والقسم والتاريخ معه.',null],
    ['راجع ملاحظات الفريق','تجد الملاحظات نفسها في «المراجعة» ضمن «ملاحظات التطوير». ابحث بنص الملاحظة أو باسم كاتبها واضغط «المزيد» لقراءة النص الكامل. يراها مديرو المنصة.',8],
-   ['الملفات وصور الشتلات','افتح «الملفات» في آخر القائمة للمستندات. من «أسماء الشتلات وصورها» ابحث عن الصنف لتغيير صورته أو تنزيلها. على الجوال افتح «المزيد» لبقية الأقسام.',9]
+   ['الملفات وصور النباتات','افتح «الملفات» في آخر القائمة للمستندات. من «أسماء النباتات وصورها» أضف نباتا، أو عدل اسمه وصورته. يمكنك استعادة ما حذفته من «المحذوفة». على الجوال افتح «المزيد» لبقية الأقسام.',9]
   ]:[])
  ];
  guide.className='personal-dialog tour';
@@ -2631,8 +2693,8 @@ function fileSave7(ctx,bin,name){
 async function farmMap(ctx){
  const {container,d,active,token}=ctx,x=d.stock11;
  const [mod,library]=await Promise.all([
-  import(new URL('farm-map.js?v=1',deskRoot).href),
-  import(new URL('plant-library.js?v=1',deskRoot).href).catch(()=>null),
+  import(new URL('farm-map.js?v=2',deskRoot).href),
+  import(new URL('plant-library.js?v=2',deskRoot).href).catch(()=>null),
   x.ready
  ]);
  if(!active())return;
@@ -2644,10 +2706,13 @@ async function farmMap(ctx){
   sheets:data.stock.sheets,sites:data.units.map(u=>u.name),today:today11()
  });
  const map=mod.mount(container,{
-  state,active,key:key11,canonical:item11,spec:label11,
+  suggestion:typeof pinSuggestion==='string'?pinSuggestion:'',
+  clearSuggestion(){pinSuggestion=''},
+  state,active,key:key11,canonical:item11,spec:label11,plantTitle:n=>plants7().title(n),
   modal:(title,ui)=>modal7(ctx,title,ui,'farm-editor'),
-  refresh:()=>refresh11(d),photo:name=>library?.plantImage?.(name,entries11(d,'photo'))||'',
+  refresh:()=>refresh11(d),photo:(name,example)=>library?.plantImage?.(name,example?[]:entries11(d,'photo'))||'',
   async save(plan,base){
+   if(plan.demo||plan.zones.some(z=>z.demo||z.link?.startsWith('demo:')))throw Error('example');
    if(!active()||expire()||!x.loaded||!navigator.onLine||x.netError)throw Error('offline');
    if((stored()?.rev||0)!==base)throw Error('conflict');
    const record={id:doc,kind:'farmMap',...plan,updated:new Date().toISOString(),token:uid7()};
@@ -2685,6 +2750,15 @@ const format7=n=>'<span class="d7-type t-'+class7(n)+'">'+glyph(({sheet:'Layers3
 const fold7=s=>plain(s.normalize('NFKC').replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)&15)).replace(/[\u200e\u200f\u2066-\u2069]/g,''));
 // One manager-only library. The same encrypted photo records supply the
 // dashboard, farm map and the small per-invitation field guides.
+const unedited7={id:n=>n,title:n=>n,active:n=>n,rows:list=>list,hints:()=>({}),find:()=>null};
+const plants7=()=>desk?.stock11?.directory||unedited7;
+const turf7=n=>U.isTurf(plants7().id(n));
+async function indexPlants7(d){
+ const photos=entries11(d,'photo');
+ if(!photos.length)return;
+ const {plantIndex}=await import(new URL('plant-library.js?v=2',deskRoot).href);
+ if(d.alive)d.stock11.directory=plantIndex(entries11(d,'photo'));
+}
 function photoService7(d){
  const x=d.stock11;
  const ready=()=>d.alive&&d===desk&&!expire()&&x.loaded&&!x.netError&&navigator.onLine;
@@ -2692,10 +2766,11 @@ function photoService7(d){
   storage:d.storage.field,ownerKey:d.key,baseURL:deskRoot,
   getSales:()=>entries11(d,'move').filter(m=>m.type==='sale'&&!m.void&&!x.pending.has(m.id)&&m.date<=today11()),
   photosReady:()=>x.loaded&&!x.netError,
-  getPhotos:()=>entries11(d,'photo').filter(p=>p.src),
+  directory:plants7,
+  getPhotos:()=>entries11(d,'photo').filter(p=>p.src&&p.liveGuide&&!p.removed),
   guidePhotos:()=>entries11(d,'photo').filter(p=>p.liveGuide),
-  listedNames:()=>entries11(d,'photo').filter(p=>p.listed).map(p=>p.name),
-  async savePhoto(name,photo,rev,listed){
+  listedNames:()=>entries11(d,'photo').filter(p=>p.listed&&!p.removed).map(p=>p.label||p.name),
+  async savePhoto(name,photo,rev,listed,{label=name,removed=false}={}){
    const hash=await crypto.subtle.digest('SHA-256',json7(['photo',d.workspaceId,name]));
    const id=prefix11+'p_'+Array.from(new Uint8Array(hash).slice(0,20),n=>n.toString(16).padStart(2,'0')).join('');
    const check=()=>{
@@ -2703,7 +2778,8 @@ function photoService7(d){
     if(x.pending.has(id)||(x.records.get(id)?.rev||0)!==rev)throw Error('conflict');
    };
    check();
-   let large;
+   const previous=x.records.get(id);
+   let large=photo===undefined?previous?.large:undefined;
    if(photo?.jpeg){
     const batch=uid7(),key=blockId(batch,0),bytes=photo.jpeg;
     if(!bytes.length||bytes.length>partSize)throw Error('size');
@@ -2713,9 +2789,16 @@ function photoService7(d){
     large={id:batch,parts:1,size:bytes.length};
    }
    check();
-   const record={id,kind:'photo',name,src:photo?.thumb||'',large,listed,liveGuide:true,updated:new Date().toISOString(),token:uid7()};
+   const src=photo===undefined?previous?.src||'':photo?.thumb||'';
+   const aliases=[...new Set([...(previous?.aliases||[]),previous?.label].filter(n=>n&&n!==name&&n!==label))];
+   const record={id,kind:'photo',name,label:label===name?'':label,aliases,removed,src,large,listed,
+    liveGuide:photo!==undefined||!!previous?.liveGuide,updated:new Date().toISOString(),token:uid7()};
    const saved=await write11(d,record,rev);
-   if(d.alive&&(x.records.get(id)?.rev||0)<=saved.rev)x.records.set(id,saved);
+   if(d.alive&&(x.records.get(id)?.rev||0)<=saved.rev){
+    x.records.set(id,saved);
+    await indexPlants7(d);
+    x.field14?.sync(true);
+   }
   }
  };
 }
@@ -2723,7 +2806,7 @@ async function docs7(ctx){
  const {d,container,active}=ctx;
  container.innerHTML=`<div class="pl-tabs" role="group" aria-label="نوع الملفات">
   <button type="button" aria-controls="projectFiles" aria-pressed="true">${glyph('BookOpen')}مستندات المشروع</button>
-  <button type="button" aria-controls="plantFiles" aria-pressed="false">${ic('sprout')}أسماء الشتلات وصورها</button>
+  <button type="button" aria-controls="plantFiles" aria-pressed="false">${ic('sprout')}أسماء النباتات وصورها</button>
  </div><div id="projectFiles" class="d7"><p role="status">جار فتح المستندات…</p></div><div id="plantFiles" hidden></div>`;
  const el=container.querySelector('#projectFiles'),library=container.querySelector('#plantFiles');
  const [docs,plants]=container.querySelectorAll('.pl-tabs button');
@@ -2732,16 +2815,16 @@ async function docs7(ctx){
   docs.setAttribute('aria-pressed',String(!show));plants.setAttribute('aria-pressed',String(show));
   el.hidden=show;library.hidden=!show;
   if(!show||opened)return;
-  opened=true;library.innerHTML='<p role="status">جار فتح صور الشتلات…</p>';
+  opened=true;library.innerHTML='<p role="status">جار فتح صور النباتات…</p>';
   try{
-   const [mod]=await Promise.all([import(new URL('plant-library.js?v=1',deskRoot).href),d.stock11.ready]);
+   const [mod]=await Promise.all([import(new URL('plant-library.js?v=2',deskRoot).href),d.stock11.ready]);
    if(!active())return;
    const api=photoService7(d),x=d.stock11;
-   const names=()=>[...catalogue11().items.map(r=>r.name),
+   const names=()=>[...data.stock.sheets.flatMap(w=>w.rows.map(r=>r.name)),
     ...entries11(d,'count').filter(r=>!r.void&&!x.pending.has(r.id)).flatMap(c=>c.rows.map(r=>r.name)),
     ...entries11(d,'move').filter(r=>!r.void&&!x.pending.has(r.id)).map(m=>m.item?.name)];
    const resync=async()=>{
-    const {service}=await import(new URL('count-desk.js?v=21',deskRoot).href);
+    const {service}=await import(new URL('count-desk.js?v=22',deskRoot).href);
     const manager=service({...api,active:()=>d.alive&&d===desk&&!expire(),groups:[{rows:catalogue11().items}]});
     return manager.syncPhotos();
    };
@@ -2752,7 +2835,7 @@ async function docs7(ctx){
   }catch{
    if(active()){
     opened=false;
-    library.innerHTML='<p class="d7-alert" role="alert">تعذر فتح صور الشتلات. <button class="d7-text">إعادة المحاولة</button></p>';
+    library.innerHTML='<p class="d7-alert" role="alert">تعذر فتح صور النباتات. <button class="d7-text">إعادة المحاولة</button></p>';
     library.querySelector('button').onclick=()=>choose(true);
    }
   }
@@ -2963,7 +3046,8 @@ async function forms9(ctx){
  const s=model.s,p=s.paper;
  const label=(ar,en)=>`<span class="f9-label"><span>${ar}</span><span dir="ltr" lang="en">${en}</span></span>`;
  const printIcon='<svg aria-hidden="true" class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8V3h12v5m0 9h3V8H3v9h3"/><path d="M6 14h12v7H6zM17 11h1"/></svg>';
- const names=[...new Set([U.turf,...photoService7(d).listedNames(),...data.stock.sheets.flatMap(w=>w.rows.map(r=>String(r.name??'').trim()).filter(Boolean))])];
+ const suggestions7=()=>[...new Set([U.turf,...photoService7(d).listedNames(),...data.stock.sheets.flatMap(w=>w.rows.map(r=>String(r.name??'').trim()))].map(plants7().active).filter(Boolean))];
+ const names=suggestions7();
 
  const sourceSheets=data.stock.sheets.slice(0,2);
  const allStock=data.stock.sheets.flatMap(w=>w.rows);
@@ -2994,8 +3078,8 @@ async function forms9(ctx){
   diameter:['الوعاء وقطر الساق','Container + caliper'],height:['الوعاء والطول','Container + height'],
   pot:['الوعاء فقط','Container only'],area:['المساحة (م²)','Area (m²)'],both:['الوعاء والقطر والطول','Container + both']
  };
- const nameKey=v=>plain(barDigits7(v)).replace(/\s+/g,' ').replace(/^ال/,'');
- const measureOf=r=>U.isTurf(r.name)||potName(r.pot)==='م² / m²'?'area':grade(r.size)?(cm(r.height)?'both':'diameter'):cm(r.height)?'height':r.pot?'pot':'';
+ const nameKey=v=>plain(barDigits7(plants7().id(v))).replace(/\s+/g,' ').replace(/^ال/,'');
+ const measureOf=r=>turf7(r.name)||potName(r.pot)==='م² / m²'?'area':grade(r.size)?(cm(r.height)?'both':'diameter'):cm(r.height)?'height':r.pot?'pot':'';
  const catalogue=new Map(),historic=new Map(),byCode=new Map();
  data.stock.sheets.forEach((sheet,group)=>{
   for(const r of sheet.rows){
@@ -3023,7 +3107,7 @@ async function forms9(ctx){
  }
  const applicable=(spec,k)=>spec===k||spec==='both';
  function infer(r){
-  if(U.isTurf(r.name))return 'area';
+  if(turf7(r.name))return 'area';
   if(U.productionCode(r.pot))return 'pot';
   const list=saleRows(r.name);
   const exact=list.filter(x=>x.pot===r.pot),local=list.filter(x=>x.group===s.group);
@@ -3039,7 +3123,7 @@ async function forms9(ctx){
   for(const k of [...cols.map(c=>c[0]),'stage'])r[k]=String(r[k]??'');
   if(!Object.hasOwn(basis,r.override))r.override='';
   if(U.productionCode(r.pot))r.pot=U.productionCode(r.pot);
-  if(U.isTurf(r.name)&&(!r.pot||U.area(r))){r.name=U.turf;r.spec='area';r.area=true;r.override=''}
+  if(turf7(r.name)&&(!r.pot||U.area(r))){r.name=plants7().title(U.turf);r.spec='area';r.area=true;r.override=''}
   if(!Object.hasOwn(basis,r.spec)){
    r.spec=r.pot==='م² / m²'||r.area?'area':legacy&&r.diameter&&r.height?'both':
     legacy&&r.diameter?'diameter':legacy&&r.height?'height':r.override||infer(r)||(r.pot?'pot':'');
@@ -3057,7 +3141,7 @@ async function forms9(ctx){
   return true;
  }
  function modePicker(r,i){
-  if(U.isTurf(r.name)&&isArea(r))return '';
+  if(turf7(r.name)&&isArea(r))return '';
   const options=Object.entries(basis).map(([k,[ar,en]])=>opt(k,ar+' · '+en,r.override===k)).join('');
   return '<label class="f9-cell f9-basis">'+label('مواصفة البيع','Sale specification')+
    '<select data-basis aria-label="مواصفة البيع · Sale specification '+(i+1)+'">'+
@@ -3381,10 +3465,10 @@ async function forms9(ctx){
     field.setAttribute('list',v.type==='P'?'pcProduction':'pcSizes');
     dirty();return;
    }
-   if(k==='name'&&U.isTurf(t.value)!==isArea(rec)&&(U.isTurf(t.value)||U.isTurf(rec.name))){
-    const next=U.isTurf(t.value)?'area':'pot';
+   if(k==='name'&&turf7(t.value)!==isArea(rec)&&(turf7(t.value)||turf7(rec.name))){
+    const next=turf7(t.value)?'area':'pot';
     if(!changeSpec(rec,next)){t.value=rec.name;return}
-    rec.name=t.value=next==='area'?U.turf:t.value;
+    rec.name=t.value=next==='area'?plants7().title(U.turf):t.value;
     rec.diameter=rec.height=rec.barcode='';delete rec.vessel;
     const updated=document.createElement('div');
     updated.innerHTML=pc.rowHTML(rec,+row.dataset.idx,label);
@@ -3408,7 +3492,7 @@ async function forms9(ctx){
     const next=infer({...rec,pot:''});
     if(!changeSpec(rec,next)){t.value=rec.name=previous;return}
     if(next!=='area')rec.pot='';
-    else if(U.isTurf(rec.name))rec.name=t.value=U.turf;
+    else if(turf7(rec.name))rec.name=t.value=plants7().title(U.turf);
     rec.barcode='';const oldBar=row.querySelector('[data-input9=barcode]');if(oldBar)oldBar.value='';
     rec.override='';rec.diameter='';rec.height='';
     syncFields(row,rec,+row.dataset.idx);
@@ -3422,8 +3506,8 @@ async function forms9(ctx){
    }
    if(k==='barcode'&&!rec.name.trim()&&byCode.has(rec.barcode.trim())){
     const hit=byCode.get(rec.barcode.trim());
-    if(hit&&changeSpec(rec,measureOf(hit))){
-     Object.assign(rec,{name:String(hit.name),pot:potName(hit.pot),height:cm(hit.height),diameter:grade(hit.size),override:''});
+    if(hit&&plants7().active(hit.name)&&changeSpec(rec,measureOf(hit))){
+     Object.assign(rec,{name:plants7().active(hit.name),pot:potName(hit.pot),height:cm(hit.height),diameter:grade(hit.size),override:''});
      Object.assign(rec,cleanSize(rec));
      row.querySelector('[data-input9="name"]').value=rec.name;
      syncFields(row,rec,+row.dataset.idx);
@@ -3558,7 +3642,7 @@ async function forms9(ctx){
 
  const sourceTitles=[['الشجيرات والغطاء الأرضي والصباريات','Shrubs, ground cover & cacti'],['شتلات جميع المزارع','All farms · Trees and plants']];
  const stamp=w=>w.update.replace(/^آخر (?:تحديث|تعديل)\s*/,'').replace(/\s+-\s+/,' ').replace('اغسطس','أغسطس').replace('اكتوبر','أكتوبر');
- const sizes=w=>w.rows.map(r=>{
+ const sizes=w=>plants7().rows(w.rows).map(r=>{
   // Only transfer identification and measurement fields, never old counts, prices or notes.
   const row=cleanSize({...makeRow(),name:String(r.name??''),pot:potName(r.pot),height:cm(r.height),diameter:grade(r.size),spec:measureOf(r),folded:true});
   return {...row,area:isArea(row)};
@@ -3687,7 +3771,7 @@ async function forms9(ctx){
     const key=match11(c.site);
     if(c.void||d.stock11.pending.has(c.id)||seen.has(key)||!c.rows?.length)continue;
     seen.add(key);
-    addChoice(c.id,'آخر جرد معتمد · '+c.site+' · '+c.date,c.rows.map(fromCount),{site:c.location||c.site,bed:c.bed||''});
+    addChoice(c.id,'آخر جرد معتمد · '+c.site+' · '+c.date,plants7().rows(c.rows).map(fromCount),{site:c.location||c.site,bed:c.bed||''});
    }
    sourceSheets.forEach((w,i)=>addChoice('group'+i,sourceTitles[i][0]+' · '+stamp(w),sizes(w),{group:i,english:sourceTitles[i][1]}));
   }
@@ -3811,9 +3895,7 @@ async function forms9(ctx){
  siteChoices();d.refresh11=()=>{
   siteChoices();
   const suggestions=container.querySelector('#plants9');
-  if(suggestions)for(const n of photoService7(d).listedNames()){
-   if(!names.includes(n)){names.push(n);const option=document.createElement('option');option.value=n;suggestions.append(option)}
-  }
+  if(suggestions)suggestions.innerHTML=suggestions7().map(n=>`<option value="${h(n)}"></option>`).join('');
  };
  function recordApproval(){
   if(model.saving||!isValid(true,true))return;
@@ -3915,11 +3997,11 @@ async function forms9(ctx){
  loadPart('sheet-language.js?v=22').then(({mountSheet})=>{
   if(active())stopLanguage=mountSheet({container,active});
  }).catch(()=>{});
- if(!p)loadPart('count-desk.js?v=21').then(({mountDesk})=>{
+ if(!p)loadPart('count-desk.js?v=22').then(({mountDesk})=>{
   if(!active())return;
   const safeRows=list=>{
    const seen=new Set(),out=[];
-   for(const r of list){
+   for(const r of plants7().rows(list)){
     if(!isPlant11(r))continue;
     const item=item11(r),k=key11(item);
     if(seen.has(k))continue;
@@ -3975,7 +4057,7 @@ async function forms9(ctx){
    }};
   };
   stopLinks=mountDesk({host:linksHost,active,modal:(...args)=>modal7(ctx,...args),sites:sites11(d),get recent(){return recent()},refreshRecent:recent,
-   groups:sourceSheets.map((w,i)=>({title:sourceTitles[i][0],rows:safeRows(sizes(w))})),
+   groups:sourceSheets.map((w,i)=>({title:sourceTitles[i][0],get rows(){return safeRows(sizes(w))}})),
    sheet:()=>({site:s.site,bed:s.bed,rows:safeRows(s.rows)}),...photoService7(d),
    stock,prepare,keyOf:plotKey11});
  }).catch(()=>{if(active())linksHost.textContent='تعذر تحميل روابط الجرد. حدث الصفحة عند الاتصال.'});
@@ -4122,7 +4204,7 @@ const item11=r=>U.area(r)?
  {name:U.isTurf(r.name)?U.turf:clean11(r.name),pot:U.areaUnit,diameter:'',height:'',barcode:clean11(r.barcode),area:true,spec:'area'}:
  {name:clean11(r.name),pot:U.productionCode(r.pot)||clean11(r.pot),diameter:measure11(r.diameter),height:measure11(r.height),barcode:clean11(r.barcode)};
 const key11=r=>{
- const v=item11(r);return JSON.stringify([v.name,v.pot,v.diameter,v.height].map(match11));
+ const v=item11(r);return JSON.stringify([plants7().id(v.name),v.pot,v.diameter,v.height].map(match11));
 };
 const plotKey11=r=>JSON.stringify([key11(r),match11(r.plot||'')]);
 const label11=r=>U.area(r)?'م²':[U.productionCode(r.pot)?'كيس إنتاج '+U.productionCode(r.pot):r.pot,r.diameter?r.diameter+'″':'',r.height?r.height+' سم':''].filter(Boolean).join(' · ');
@@ -4145,7 +4227,7 @@ function valid11(m,today){
  if(['growth','repot'].includes(m.type)){
   const a=item11(m.item),b=m.toItem&&item11(m.toItem);
   if(U.area(b))return 'لا يمكن تحويل الشتلات إلى مساحة.';
-  if(!isPlant11(b)||match11(a.name)!==match11(b.name))return 'اختر المقاس الجديد للصنف نفسه.';
+  if(!isPlant11(b)||match11(plants7().id(a.name))!==match11(plants7().id(b.name)))return 'اختر المقاس الجديد للصنف نفسه.';
   if(m.type==='repot'){
    if(!a.pot||!b.pot||match11(a.pot)===match11(b.pot))return 'اختر وعاء مختلفا.';
    if(a.diameter!==b.diameter||a.height!==b.height)return 'تغيير الوعاء يحافظ على مقاس النبتة.';
@@ -4351,7 +4433,7 @@ function start11(d){
   if(!d.alive||x.field14||x.loading14)return;
   x.loading14=true;
   try{
-   const mod=await import(new URL('move/desk.js?v=2',deskRoot).href);
+   const mod=await import(new URL('move/desk.js?v=3',deskRoot).href);
    if(!d.alive)return;
    flow14=mod;
    x.field14=mod.manager({
@@ -4409,6 +4491,8 @@ async function refresh11(d){
    const old=x.records.get(r.id);
    if(!x.pending.has(r.id)&&(!old||old.rev<=r.rev))x.records.set(r.id,r);
   }
+  await indexPlants7(d);
+  if(!d.alive)return;
   x.loaded=true;x.netError=false;
  }catch(e){
   if(!d.alive)return;
@@ -4581,7 +4665,7 @@ function entry11(ctx,opt){
   save.hidden=!on;
  };
  const text=v=>clean11(v),norm=v=>text(v).toLowerCase().replace(/[أآإٱ]/g,'ا').replace(/[ًٌٍَُِّْـ]/g,'').replace(/\s+/g,' ');
- const allowed=r=>r&&r.name&&(!change||(!U.area(r)&&!U.isTurf(r.name)));
+ const allowed=r=>r&&r.name&&(!change||(!U.area(r)&&!turf7(r.name)));
  function setMeasure(surface){
   const el=f('qty');
   if(el.inputMode!==(surface?'decimal':'numeric'))el.value='';
@@ -4595,7 +4679,7 @@ function entry11(ctx,opt){
  let name='',item=null,toItem=null,grades=[],destGrades=[],locked=false,matches=[],count=8;
  const byGrade=list=>[...new Map([...list].reverse().map(r=>[key11(r),r])).values()].reverse();
  const prompt=(msg,el)=>{alert.textContent=msg;if(el)el.focus()};
- const customName=()=>!U.isTurf(search.value)&&text(search.value).length<=42&&text(search.value)&&!names.some(n=>norm(n)===norm(search.value));
+ const customName=()=>!turf7(search.value)&&text(search.value).length<=42&&text(search.value)&&!names.some(n=>norm(n)===norm(search.value));
  function found(){
   showFields(false);
   const term=norm(search.value),code=text(search.value);
@@ -4603,10 +4687,10 @@ function entry11(ctx,opt){
   const codes=code?items.filter(r=>r.barcode&&text(r.barcode)===code):[];
   const exact=byGrade(codes);
   if(exact.length===1&&!items.some(r=>r.barcode&&text(r.barcode)!==code&&text(r.barcode).startsWith(code))&&!names.some(n=>norm(n).startsWith(term))){select(exact[0].name,exact[0]);return}
-  matches=names.filter(n=>!term||norm(n).includes(term)||(U.isTurf(n)&&U.turfPlant.aliases.some(a=>norm(a).includes(term)))||codes.some(r=>r.name===n));
+  matches=names.filter(n=>!term||norm(n).includes(term)||(turf7(n)&&U.turfPlant.aliases.some(a=>norm(a).includes(term)))||codes.some(r=>r.name===n));
   if(term)matches.sort((a,b)=>Number(norm(b)===term)-Number(norm(a)===term)||Number(norm(b).startsWith(term))-Number(norm(a).startsWith(term)));
   suggest.hidden=false;
-  suggest.innerHTML=matches.slice(0,count).map((n,i)=>`<button type="button" data-en-name="${i}">${U.isTurf(n)?U.icon(U.areaUnit):''}${h(n)}</button>`).join('')+
+  suggest.innerHTML=matches.slice(0,count).map((n,i)=>`<button type="button" data-en-name="${i}">${turf7(n)?U.icon(U.areaUnit):''}${h(n)}</button>`).join('')+
    (matches.length>count?'<button type="button" class="en11-other" data-en-more>المزيد</button>':'')+
    (customName()?`<button type="button" class="en11-other" data-en-add>+ إضافة «${h(text(search.value))}»</button>`:'')+
    (!matches.length&&!customName()?'<span class="en11-muted">تحقق من الاسم أو الباركود.</span>':'');
@@ -4831,7 +4915,11 @@ function catalogue11(){
 
  const items=primary.map(r=>item11({name:r.name,pot:U.isTurf(r.name)?U.areaUnit:potName(r.pot),diameter:grade(r.size),height:cm(r.height),barcode:r.barcode})).filter(isPlant11);
  if(!items.some(r=>U.isTurf(r.name)))items.push(item11({name:U.turf,pot:U.areaUnit}));
- return {items,choices:{...choices,pot:choices.pot.filter(v=>v!=='م² / m²')}};
+ const directory=plants7(),visible=directory.rows(items);
+ if(desk)for(const name of photoService7(desk).listedNames()){
+  if(!visible.some(r=>r.name===name))visible.push(item11({name,pot:turf7(name)?U.areaUnit:''}));
+ }
+ return {items:visible,directory,choices:{...choices,pot:choices.pot.filter(v=>v!=='م² / m²')}};
 }
 async function barCatalogue11(d){
  const out=[];
@@ -4999,7 +5087,7 @@ async function movement11(ctx){
   const catalog=catalogue11();
   const recents=entries11(d,'move').filter(m=>!m.void);
   const all=[...recents.flatMap(m=>[m.item,m.toItem]),...entries11(d,'count').filter(c=>!c.void).flatMap(c=>c.rows),...catalog.items].filter(isPlant11);
-  const items=Array.from(new Map(all.map(r=>item11(r)).map(r=>[key11(r)+'|'+r.barcode,r])).values());
+  const items=Array.from(new Map(plants7().rows(all).map(r=>item11(r)).map(r=>[key11(r)+'|'+r.barcode,r])).values());
   const init={title:types11[type],type,choices:catalog.choices,items,plot:prior?.plot,sites:x.field14?.sites()||sites11(d),site:prior?.site||selected||x.lastSite||recents[0]?.site||entries11(d,'count').find(c=>!c.void)?.site||'',item:prior?.item,today:today11()};
   const id=prefix11+'m_'+uid7();
   entry11(ctx,{...init,save:async m=>{

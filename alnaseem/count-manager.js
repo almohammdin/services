@@ -142,7 +142,7 @@ export function mount({host,active,modal,sites,groups,recent=[],refreshRecent,sh
    <button type="button" class="cm-latest" hidden></button>
    <label hidden>تحديد صنف (اختياري)<select name="plant"></select></label>
    <p class="cm-note" role="status"></p>
-   <p>لإضافة صور الجرد أو تحديثها افتح <a href="${esc(new URL('./?section=documents&library=plants',import.meta.url).href)}" target="_blank" rel="noopener noreferrer">الملفات ← أسماء الشتلات وصورها</a>.</p>
+   <p>لإضافة نبات أو تعديل اسمه وصورته افتح <a href="${esc(new URL('./?section=documents&library=plants',import.meta.url).href)}" target="_blank" rel="noopener noreferrer">الملفات ← أسماء النباتات وصورها</a>.</p>
    <label>اسم الرابط للإدارة فقط (اختياري)<input name="label" maxlength="42" placeholder="فريق الصباح"></label>
    <p>كل من يملك الرابط يستطيع إرسال الجرد لهذا الموقع. لا تتغير الأرصدة حتى تعتمد الطلب.</p>
    ${alertBox}<button type="submit" class="d7-primary">إصدار الرابط</button></form>`);

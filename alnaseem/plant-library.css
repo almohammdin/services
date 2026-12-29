@@ -46,3 +46,9 @@
  .pl-form .d7-upload input{white-space:nowrap}
 }
 @media(max-width:359px){.pl-item .d7-actions{flex-wrap:wrap}.pl-item .d7-actions button{flex-basis:100%}}
+
+.pl-save{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.pl-save .d7-primary{flex:1 1 140px}
+.pl-save [data-delete]{color:var(--red);font-size:14px;border:1px solid #efdbd7;border-radius:11px;min-height:44px;padding:8px 12px}
+.pl-save [data-delete]:hover{background:#fdf1ef}
+.pl-form [readonly]{background:#f4f8f5}

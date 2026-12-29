@@ -159,7 +159,7 @@ function button(cls,text,fn){
 const draftKey=linkKey('draft');
 const fresh=()=>({...initial(),photos:[],note:'',target:{pot:'',name:''}});
 const context={sheet,getRows:()=>rows,getLang:()=>codes[lang],go,dirty,draw,
- getTask:()=>({rows:[],plants:[...new Set([...(guide?.items||[]),...(guide?.catalog||[])].map(a=>a.name))]})};
+ getTask:()=>({rows:[],hiddenPlants:guide?.hiddenPlants,plantLabels:guide?.plantLabels,plants:[...new Set([...(guide?.items||[]),...(guide?.catalog||[])].map(a=>a.name))]})};
 initPlants(context);setupSmart(context);
 function dirty(){
  if(!kind||sending)return;

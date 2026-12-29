@@ -130,3 +130,71 @@
  .fm-work{display:block}
  .fm,.fm *{print-color-adjust:exact}
 }
+
+/* Farm identity, data source and view-specific controls */
+.fm {gap:11px}
+.fm .fm-title{border:none;background:linear-gradient(110deg,#123e34,#075742);color:white;position:relative;isolation:isolate;overflow:hidden;border-radius:18px;padding:15px 20px}
+.fm .fm-title:before{content:"";position:absolute;inset:0;z-index:-1;background:repeating-radial-gradient(ellipse 17% 83% at 76% -21%,transparent 0 13px,#dcffea0b 14px 15px,transparent 16px 23px)}
+.fm-identity>span{color:#b1e3ca;font-size:12.5px;font-weight:600}
+.fm .fm-title h1{font-size:25px;font-weight:700;color:#fff;line-height:1.35;overflow-wrap:anywhere;margin:2px 0}
+.fm .fm-title p{color:#e3f6eb;max-width:46em}
+.fm .fm-title .fm-text,.fm .fm-title .fm-sync,.fm-location a{display:inline-flex;gap:6px;align-items:center;background:#ffffff10;color:white;font-size:13px;font-weight:600;line-height:1.4;min-height:37px;padding:7px 10px;border-radius:10px;border:1px solid #ffffff30;text-decoration:none}
+.fm .fm-title button:hover{background:#ffffff24}
+.fm .fm-title .fm-add-pin,.fm-location a{background:#f3fbf6;color:#064937}
+.fm .fm-title .fm-add-pin:hover,.fm-location a:hover{background:#dcf6df}
+.fm .fm-title [data-do=save-pin]{background:#fbe8b8;color:#5d4014}
+.fm .fm-title [data-do=save-pin]:hover{background:#f8d998}
+.fm-location,.fm .fm-title .fm-line{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.fm-data{border:1px solid #d5e4d9;display:flex;justify-content:space-between;align-items:center;gap:6px 12px;padding:6px 14px;border-radius:13px;background:#eff7ee;color:#23543a;font-size:13.5px;flex-wrap:wrap}
+.fm-data strong{font-weight:700;margin-inline-end:6px}
+.fm .fm-data button{background:#fff;color:inherit;border:1px solid #37644225;min-height:32px;padding:4px 11px}
+.fm.fm-demo .fm-data{background:#fff6df;border-color:#f0dfb7;color:#704b12}
+.fm .fm-data button:hover{background:#ffffff7a}
+.fm .fm-modes{grid-template-columns:repeat(4,minmax(0,1fr))}
+.fm .fm-modes button{display:flex;align-items:center;justify-content:center;gap:4px;font-size:14px;padding:9px 3px;line-height:1.35}
+.fm .fm-modes button svg{flex-shrink:0}
+.fm .fm-frame{container:plot / size}
+.fm-captions{font-family:Hatta,Arial,sans-serif}
+.fm.is-drawing .fm-captions,.fm-svg.is-zoom .fm-captions{display:none}
+@container plot (aspect-ratio < 1/1){.fm-captions>g:nth-child(2){display:none}}
+@container plot (aspect-ratio < 93/100){.fm-captions{display:none}}
+.fm-zone.dim{opacity:.18}
+.fm-quick,.fm-index{display:grid;min-width:0;gap:2px}
+.fm-index{max-height:356px;overflow:auto}
+.fm .fm-quick button,.fm .fm-index button{font-size:14px;display:flex;align-items:center;gap:8px;text-align:start;color:#194132;min-height:39px;overflow-wrap:anywhere;padding:6px 9px}
+.fm .fm-quick button:nth-child(odd),.fm .fm-index button:nth-child(odd){background:#f2f7f3}
+.fm .fm-quick button:hover,.fm .fm-index button:is(:hover,[aria-pressed=true]){background:#dfefe5}
+.fm .fm-quick bdi{font-size:12px;color:#50705e}
+.fm-index .fm-slot bdi{max-width:57%;color:#466453;font-weight:500;text-align:end}
+.fm-bar{height:9px;border-radius:9px;overflow:hidden;display:flex;background:#ecddaf}
+.fm-bar>div{background:#2a906d;border-radius:9px}
+.fm .fm-list small{max-width:50%}
+@media(max-width:1120px){
+ .fm .fm-modes button{flex-direction:column;font-size:13px}
+ .fm .fm-title .fm-line,.fm-location{gap:5px}
+}
+@media(max-width:850px){
+ .fm .fm-title{padding:10px 13px;gap:9px}
+ .fm .fm-title h1{font-size:21px}
+ .fm .fm-title .fm-text,.fm .fm-title .fm-sync,.fm-location a{padding:6px 7px;font-size:12.5px}
+ .fm-data{font-size:13px;padding:7px 10px}
+ .fm-quick{grid-template-columns:repeat(auto-fit,minmax(155px,1fr))}
+ .fm .fm-quick button{font-size:13px}
+}
+@media(max-width:530px){
+ .fm .fm-modes button{font-size:12.5px;padding:5px 2px}
+ .fm .fm-modes button span{max-width:5.6em}
+ .fm .fm-title .fm-line{flex-grow:1}
+ .fm .fm-title .fm-sync{margin-inline-start:auto}
+ .fm .fm-location{width:100%}
+ .fm-data span{flex:1 1 150px}
+ .fm .fm-data button{min-height:37px;padding:5px 8px}
+ .fm .fm-data strong{display:block}
+ .fm-quick{grid-template-columns:1fr}
+ .fm .fm-modes{gap:2px;padding:3px}
+ .fm .fm-list small{font-size:12px}
+}
+@media print{
+ .fm .fm-title .fm-line,.fm-data button{display:none}
+ .fm-index{max-height:none}
+}

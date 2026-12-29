@@ -75,7 +75,7 @@ async function getTemplate(){
  try{data=unpackTask(await unseal(key,'task/'+id,box))}catch{throw Error(invalid)}
  if(!offline)await local(s=>s.put(box,slot('template')));
  const guide=await hints;
- for(const k of ['plants','photos','sizes','calipers'])if(Array.isArray(guide?.[k]))data[k]=guide[k];
+ for(const k of ['plants','photos','sizes','calipers','plantLabels','hiddenPlants'])if(Array.isArray(guide?.[k]))data[k]=guide[k];
  return {...data,id,offline};
 }
 async function received(rid){
@@ -215,7 +215,7 @@ async function refresh(){
  try{
   const fresh=await getTemplate();
   if(task!==current||task.pending||task.sent||fresh.offline)return;
-  const keys=['plants','photos','sizes','calipers'];
+  const keys=['plants','photos','sizes','calipers','plantLabels','hiddenPlants'];
   const changed=task.offline||keys.some(k=>JSON.stringify(task[k])!==JSON.stringify(fresh[k]));
   if(changed){
    for(const k of keys)task[k]=fresh[k];
