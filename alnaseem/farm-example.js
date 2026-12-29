@@ -1,5 +1,5 @@
 // Illustrative data only. Never read or write a workspace, count, or movement here.
-import {initial} from './farm-plan.js?v=5';
+import {initial,isBed} from './farm-plan.js?v=5';
 
 function cases(){
  return [
@@ -46,7 +46,7 @@ function cases(){
   {
    name:'تجميع الأشجار',use:'grow',area:620,percent:95,
    rows:[{name:'نيم',qty:285,spec:'مركن 40'}],
-   scenario:{tag:'sample',title:'استلام من الحوض 6',detail:'أضيفت الشتلات المنقولة إلى 245 شتلة نيم هنا، وبقي مجموع الحوضين 415 شتلة.',
+   scenario:{tag:'sample',title:'استلام من الحوض 6',detail:'أضيفت الشتلات المنقولة إلى 245 شتلة نيم هنا، وبلغ مجموع الحوضين وقت النقل 415 شتلة.',
     facts:[['قبل النقل','245'],['المستلم','40'],['الرصيد','285']]}
   },
   {
@@ -109,8 +109,76 @@ export function example(){
   return {...zone,...details,demo:true,content,next,link,space};
  });
  const waiting=[
-  {name:'سدر بلدي',spec:'مركن 40',qty:20},
-  {name:'جاكرندا',spec:'كيس زراعة',qty:10}
+  {key:'sidr-pot40',name:'سدر بلدي',spec:'مركن 40',qty:20},
+  {key:'jacaranda-bag',name:'جاكرندا',spec:'كيس زراعة',qty:10}
  ];
  return {plan,groups,waiting};
+}
+
+export function exampleBlock(zone){
+ if(zone?.use==='water')return 'محطة الري مخصصة للمعدات.';
+ if(zone?.use==='service'&&zone.space==='full')return 'منطقة التحميل مشغولة بالكامل.';
+ return '';
+}
+
+function receiveExample(groups,zone,plant,qty){
+ if(!zone.link){
+  zone.link='demo:'+zone.id;
+  groups.set(zone.link,{kind:'example',id:zone.link,rows:[]});
+ }
+ const {rows}=groups.get(zone.link);
+ const {name,spec}=plant;
+ const match=rows.find(r=>!r.area&&!r.unconfirmed&&Number.isSafeInteger(r.qty)&&r.name===name&&r.spec===spec);
+ if(match)match.qty+=qty;
+ else rows.push({name,spec,qty});
+
+ // A plant count alone cannot establish the occupied square metres.
+ if(zone.use==='open'){
+  zone.use='plants';zone.space='?';zone.percent=null;
+ }
+ zone.content=zone.next='';
+ const prior=zone.scenario;
+ const distributed=(prior.distributed||0)+qty;
+ const total=rows.reduce((sum,r)=>r.area||r.unconfirmed||r.qty==null?sum:sum+r.qty,0);
+ const held=rows.reduce((sum,r)=>sum+(r.held||0),0);
+ const pending=prior.tag==='review'||prior.tag==='waiting';
+ const facts=[['من الساحة',String(distributed)],['رصيد الشتلات',String(total)]];
+ if(held)facts.push(['المحجوز',String(held)]);
+ zone.scenario={
+  tag:pending?prior.tag:held?'reserved':'sample',distributed,
+  title:pending?prior.title:'توزيع من ساحة الانتظار',
+  detail:pending?prior.detail:'استلم الحوض '+qty+' من '+name+' · '+spec+' في آخر دفعة.',
+  facts
+ };
+}
+
+// A complete split is a single reversible operation on the in-memory example.
+export function distributeExample(samples,key,parts){
+ if(samples?.plan?.demo!==true||!(samples.groups instanceof Map)||!Array.isArray(samples.waiting))
+  throw Error('التوزيع متاح في المثال فقط.');
+ const source=samples.waiting.find(r=>r.key===key);
+ if(!source||source.area||!Number.isSafeInteger(source.qty)||source.qty<1)
+  throw Error('اختر صنفا له رصيد في ساحة الانتظار.');
+ if(!Array.isArray(parts)||!parts.length)throw Error('اختر حوضا للتوزيع.');
+ const split=new Map();
+ let remaining=source.qty;
+ for(const part of parts){
+  const {number,qty}=part||{};
+  const zone=samples.plan.zones.find(z=>z.demo&&isBed(z)&&z.number===number);
+  if(!zone)throw Error('اختر رقم حوض من الخريطة.');
+  const reason=exampleBlock(zone);
+  if(reason)throw Error(reason);
+  if(split.has(number))throw Error('تكرر الحوض '+number+' في التوزيع.');
+  if(!Number.isSafeInteger(qty)||qty<1)throw Error('أدخل عددا صحيحا أكبر من صفر لكل حوض.');
+  if(qty>remaining)throw Error('مجموع الكميات يتجاوز الرصيد المتاح في الساحة.');
+  remaining-=qty;
+  split.set(number,qty);
+ }
+ const next=structuredClone(samples);
+ const plant=next.waiting.find(r=>r.key===key);
+ plant.qty=remaining;
+ for(const zone of next.plan.zones){
+  if(split.has(zone.number))receiveExample(next.groups,zone,plant,split.get(zone.number));
+ }
+ return next;
 }

@@ -2956,7 +2956,7 @@ async function bindFarm11(idx,v){
 async function farmMap(ctx){
  const {container,d,active,token}=ctx,x=d.stock11;
  const [mod,library,farms]=await Promise.all([
-  import(new URL('farm-map.js?v=8',deskRoot).href),
+  import(new URL('farm-map.js?v=9',deskRoot).href),
   import(new URL('plant-library.js?v=3',deskRoot).href).catch(()=>null),
   farmContext11(d),x.ready
  ]);
@@ -2965,7 +2965,7 @@ async function farmMap(ctx){
  const stored=()=>x.records.get(doc);
  const state=()=>farmState11(d),focusBed=d.focusBed;d.focusBed='';
  const map=mod.mount(container,{
-  actions:farmActions11(ctx,'map'),focusBed,
+  actions:farmActions11(ctx,'map'),focusBed,sampleHistory:d.mapTrials??=[],
   suggestion:typeof pinSuggestion==='string'?pinSuggestion:'',
   clearSuggestion(){pinSuggestion=''},
   state,active,forms:()=>switchPage(11),key:key11,canonical:item11,spec:label11,plantTitle:n=>plants7().title(n),

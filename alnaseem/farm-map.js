@@ -1,6 +1,7 @@
 import {summary as farmSummary,showFarm,showList,rowMatches} from './farm-overview.js?v=3';
 import {W,H,farmPlan,isBed,outline,paths,pointString,center,validShape,clean,english,label,layers,uses,usage,sources,analyze,stats,isLive} from './farm-plan.js?v=5';
-import {example} from './farm-example.js?v=5';
+import {example} from './farm-example.js?v=6';
+import {planDistribution} from './farm-trial.js?v=1';
 import {esc as h,fold} from './move/model.js?v=2';
 import {fmt} from './count/units.js?v=3.7.0';
 const layersAr={use:'الأحواض والمرافق',stock:'أماكن النباتات',space:'المساحات المتاحة',plan:'خطة التوزيع'};
@@ -86,6 +87,7 @@ export function mount(host,io){
      <label class="fm-search">${glass}<input type="search" placeholder="رقم الحوض، اسمه، المحتوى أو الصنف" aria-label="بحث في الخريطة"></label>
      <select aria-label="تصفية المساحات" class="fm-filter"></select>
     </div>
+    <div class="fm-receipt" hidden aria-live="polite"></div>
    </div>
    <div class="fm-frame">
     ${planSvg}
@@ -111,7 +113,8 @@ export function mount(host,io){
  const q=s=>el.querySelector(s),svg=q('.fm-svg'),world=q('.fm-world'),shapes=q('.fm-shapes'),handles=q('.fm-handles'),detail=q('.fm-detail'),report=q('.fm-report');
  const filter=q('.fm-filter'),search=q('input'),notice=q('.fm-message'),drawing=q('.fm-drawing');
  let current,plan,groups,all,model,shown=[],layer='use',selected='',draft=null,timer,removed=false;
- const samples=example();
+ const trials=io.sampleHistory||[];
+ let samples=trials.at(-1)?.after||example(),planner;
  let demo=new URL(location.href).searchParams.get('sample')==='1',focusPlant='',pin=mapUrl(io.suggestion),removing=false;
  function modeUrl(){
   if(typeof history==='undefined'||!active())return;
@@ -141,7 +144,8 @@ export function mount(host,io){
   if(!active())return;
   current=io.state();
   plan=farmPlan(current.plan);
-  if(plan.exampleRemoved&&demo){demo=false;reset();selected='';transform(1,0,0);modeUrl()}
+  if(plan.exampleRemoved&&trials.length){trials.length=0;samples=example()}
+  if(plan.exampleRemoved&&demo){planner?.close();demo=false;reset();selected='';transform(1,0,0);modeUrl()}
   // Examples use only the drawing, private bed labels and local fixtures.
   // Real counts, movements, photos and capacities are never passed to the example.
   if(demo){
@@ -163,7 +167,7 @@ export function mount(host,io){
   q('.fm-data').innerHTML=`<span>${demo?'<strong>بيانات افتراضية</strong> '+count+' حالة مستقلة عن الجرد الفعلي.':'يتحدث رصيد كل حوض بعد اعتماد الجرد ومزامنته.'}</span>${switchMode}`;
   q('.fm-line > [data-do=profile]').hidden=demo;
   q('.fm-picker [data-do=draw]').hidden=demo;
-  q('.fm-hint').textContent=demo?'الكميات والمساحات والحركات افتراضية. يظهر اسم الحوض المسجل إن وجد.':'الأرقام حسب التقسيم المرفق، والحدود تقريبية. اختر حوضا لعرض رصيده أو تعديل اسمه.';
+  q('.fm-hint').textContent=demo?'اضغط على ساحة الانتظار لتوزيع الشتلات على حوض أو أكثر. تعود الكميات الأصلية عند إعادة تحميل الصفحة.':'الأرقام حسب التقسيم المرفق، والحدود تقريبية. اختر حوضا لعرض رصيده أو تعديل اسمه.';
 
   const p=plan.profile;
   q('#farmTitle').textContent=p.title||'المزرعة الرئيسية';
@@ -177,19 +181,41 @@ export function mount(host,io){
   if(!draft)render();
  }
  function yardItems(query){
-  const rows=demo?samples.waiting:[...model.waiting,...model.staged];
+  const rows=demo?samples.waiting.filter(r=>r.qty>0):[...model.waiting,...model.staged];
   const words=clean(query).split(/\s+/);
   return rows.filter(r=>rowMatches(r,words));
  }
  function openYard(query=''){
   if(draft){status('أكمل رسم المساحة أو ألغ الرسم لفتح ساحة الانتظار.');return}
   if(!demo)return showList(model,io.actions,'waiting',query);
-  const items=yardItems(query);
-  io.actions.modal('ساحة الانتظار · بيانات افتراضية',`
-   <div class="fs-list"><p>أمثلة لنباتات في المزرعة الرئيسية بانتظار تحديد الحوض. هذه البنود خارج الجرد الفعلي.</p>
-   <div class="fs-items">${items.map(r=>`<div class="fs-item"><div><strong>${h(r.name)}</strong><small>${h(r.spec)} · دون حوض</small></div><bdi>${fmt(r.qty)} شتلة</bdi></div>`).join('')}</div></div>`,'fs-dialog');
+  if(planner?.open)return;
+  planner=planDistribution({samples,zones:all.map(a=>a.z),preferred:yardItems(query)[0]?.key,modal:io.actions.modal,
+   apply(entry){if(active()&&demo){trials.push(entry);replayTrial()}},undo:()=>undoTrial(false)});
+ }
+ function replayTrial(){
+  samples=trials.at(-1)?.after||example();
+  reset();selected='';layer=trials.length?'stock':'use';transform(1,0,0);update();
+  q('.fm-board').scrollIntoView({block:'nearest'});
+ }
+ function undoTrial(restart){
+  if(!active()||!demo||!trials.length)return;
+  if(restart)trials.length=0;else trials.pop();
+  replayTrial();
+  status(restart?'عادت الشتلات الافتراضية إلى ساحة الانتظار.':'تراجعت عن آخر توزيع تجريبي.');
+ }
+ function receipt(){
+  const panel=q('.fm-receipt'),last=demo&&trials.at(-1);
+  panel.hidden=!last;
+  if(!last){panel.replaceChildren();return}
+  const left=samples.waiting.find(r=>r.key===last.key).qty;
+  panel.innerHTML=`<div><strong>تم توزيع ${fmt(last.qty)} شتلة · ${h(last.name)}</strong><span>المتبقي من الصنف في الساحة ${fmt(left)}</span></div>
+   <div>${last.parts.map(p=>`<button type="button" data-jump="main-${p.number}">حوض ${p.number} <bdi>+${fmt(p.qty)}</bdi></button>`).join('')}</div>
+   <div><button type="button" data-do="trial-more">العودة للساحة</button>
+   <button type="button" data-do="trial-undo">تراجع عن آخر توزيع</button>
+   ${trials.length>1?'<button type="button" data-do="trial-reset">إعادة التجربة</button>':''}</div>`;
  }
  function render(){
+  receipt();
   shown=all.filter(matches);
   search.placeholder=layer==='stock'?'اسم النبات أو رقم الحوض':layer==='plan'?'الاستخدام المقترح أو الحوض':'رقم الحوض، اسمه أو محتواه';
   if(!shown.some(r=>r.z.id===selected))selected='';
@@ -204,7 +230,7 @@ export function mount(host,io){
   const pending=!draft&&clean(search.value)?yardItems(search.value):[];
   const yard=q('.fm-yard');
   yard.classList.toggle('has-hit',!!pending.length);
-  yard.title=pending.length?'بنود مطابقة في ساحة الانتظار · '+fmt(pending.length):demo?'ساحة الانتظار · بيانات افتراضية':'عرض نباتات المزرعة التي لم يحدد لها حوض';
+  yard.title=pending.length?'بنود مطابقة في ساحة الانتظار · '+fmt(pending.length):demo?'توزيع الشتلات الافتراضية على الأحواض':'عرض نباتات المزرعة التي لم يحدد لها حوض';
   if(pending.length)detail.insertAdjacentHTML('afterbegin','<button class="fm-text" data-do="waiting">في ساحة الانتظار · '+fmt(pending.length)+' بند ←</button>');
   q('.fm-stamp').textContent=filtered()?'النتائج '+shown.length+' / '+all.length:'مخطط تقريبي';
  }
@@ -243,9 +269,10 @@ export function mount(host,io){
   const tiles=order.map(a=>{
    const z=a.z,k=a[layer],color=layers[layer][k][1],on=selected===z.id,hit=shown.includes(a),[x,y]=center(z.points);
    const code=z.number||z.code,unverified=!z.number,wide=Math.min(86,Math.max(41,code.length*15+10));
-   const desc=h(label(z)+' · '+layers[layer][k][0]);
+   const received=demo&&trials.at(-1)?.parts.find(p=>p.number===z.number);
+   const desc=h(label(z)+' · '+layers[layer][k][0]+(received?' · من الساحة '+received.qty+' شتلة':''));
    const points=pointString(z.points);
-   return `<g data-zone="${h(z.id)}" role="button" tabindex="${hit&&!draft?'0':'-1'}" aria-label="${desc}" aria-pressed="${on}" class="fm-zone${hit?'':' dim'}">
+   return `<g data-zone="${h(z.id)}" role="button" tabindex="${hit&&!draft?'0':'-1'}" aria-label="${desc}" aria-pressed="${on}" class="fm-zone${hit?'':' dim'}${received&&hit&&layer==='stock'?' fm-received':''}">
     <title>${desc}</title>
     <polygon points="${points}" fill="${color}" class="fm-shape"></polygon>
     <polygon points="${points}" fill="url(#${a.use==='water'?'fmWater':a.use==='shade'?'fmGlass':a.use==='grow'||a.use==='prop'?'fmDot':'fmRow'})" stroke="none"></polygon>
@@ -620,6 +647,9 @@ export function mount(host,io){
   if(d.filter){filter.value=filter.value===d.filter?'':d.filter;render();transform(1,0,0);return}
   if(d.pick)return pick(d.pick,true,true);
   switch(d.do){
+   case 'trial-more':if(demo)openYard();break;
+   case 'trial-undo':undoTrial(false);break;
+   case 'trial-reset':undoTrial(true);break;
    case 'yard':openYard(b.classList.contains('has-hit')?search.value:'');break;
    case 'waiting':openYard(search.value);break;
    case 'refresh':io.refresh();break;
