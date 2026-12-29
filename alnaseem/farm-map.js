@@ -1,6 +1,6 @@
-import {summary as farmSummary,showFarm,showList} from './farm-overview.js?v=2';
+import {summary as farmSummary,showFarm,showList,rowMatches} from './farm-overview.js?v=3';
 import {W,H,farmPlan,isBed,outline,paths,pointString,center,validShape,clean,english,label,layers,uses,usage,sources,analyze,stats,isLive} from './farm-plan.js?v=5';
-import {example} from './farm-example.js?v=4';
+import {example} from './farm-example.js?v=5';
 import {esc as h,fold} from './move/model.js?v=2';
 import {fmt} from './count/units.js?v=3.7.0';
 const layersAr={use:'الأحواض والمرافق',stock:'أماكن النباتات',space:'المساحات المتاحة',plan:'خطة التوزيع'};
@@ -36,6 +36,23 @@ const icon=(p)=>`<svg viewBox="0 0 24 24" width="19" height="19" fill="none" str
 const glass=icon('M17 17l5 5 M19 11a8 8 0 1 1-16 0 8 8 0 1 1 16 0');
 const edit=icon('M15 5l4 4 M4 16L17 3q1-1 2 0l2 2q1 1 0 2L8 20l-5 1z');
 const fit=icon('M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5');
+// The yard is a staging list, outside the surveyed beds and their numbering.
+const yardMark=`<button type="button" class="fm-yard" data-do="yard" aria-haspopup="dialog">
+ <svg viewBox="0 0 112 45" aria-hidden="true">
+  <path d="M2 34 34 23H99L83 42H16Z" fill="#edc677" opacity=".62"/>
+  <g stroke="#925719" stroke-linejoin="round">
+   ${[15,38,61].map((x,i)=>`<g transform="translate(${x} ${i===1?0:4})">
+    <path d="M0 22h17l-3 12H3z" fill="#d88348"/><rect x="-1" y="20" width="19" height="4" rx="1.5" fill="#f1b376"/>
+    <path d="M8 20V9" stroke="#37654a" stroke-width="2"/>
+    <path d="M8 17Q-2 18-3 7Q7 7 8 17" fill="#639655" stroke="#426c37"/>
+    <path d="M8 13Q7 2 19 2Q19 12 8 13" fill="#31845f" stroke="#286341"/>
+   </g>`).join('')}
+  </g>
+  <circle cx="94" cy="22" r="15" fill="#fffcf0" stroke="#a36616" stroke-width="2.5"/>
+  <path d="M94 13v9l6 4" fill="none" stroke="#8b5007" stroke-width="3" stroke-linecap="round"/>
+ </svg>
+ <span>ساحة الانتظار</span>
+</button>`;
 const planSvg=`<svg class="fm-svg" viewBox="0 0 ${W} ${H}" dir="ltr" role="group" aria-label="مخطط المزرعة التفاعلي" xmlns="http://www.w3.org/2000/svg">
  <defs>
   <pattern id="fmRow" patternUnits="userSpaceOnUse" width="10" height="10" patternTransform="rotate(-21)"><path d="M0 3h10" stroke="#356e57" stroke-opacity=".14" stroke-width="1.35"/></pattern>
@@ -72,6 +89,7 @@ export function mount(host,io){
    </div>
    <div class="fm-frame">
     ${planSvg}
+    ${yardMark}
     <div class="fm-zoom"><button data-do="in" aria-label="تكبير">+</button><button data-do="out" aria-label="تصغير">−</button><button data-do="fit" aria-label="عرض المخطط كاملا">${fit}</button></div>
     <span class="fm-stamp">مخطط تقريبي</span>
     <div class="fm-drawing" hidden></div>
@@ -158,6 +176,19 @@ export function mount(host,io){
   if(demo&&q('[data-do=save-pin]'))q('[data-do=save-pin]').hidden=true;
   if(!draft)render();
  }
+ function yardItems(query){
+  const rows=demo?samples.waiting:[...model.waiting,...model.staged];
+  const words=clean(query).split(/\s+/);
+  return rows.filter(r=>rowMatches(r,words));
+ }
+ function openYard(query=''){
+  if(draft){status('أكمل رسم المساحة أو ألغ الرسم لفتح ساحة الانتظار.');return}
+  if(!demo)return showList(model,io.actions,'waiting',query);
+  const items=yardItems(query);
+  io.actions.modal('ساحة الانتظار · بيانات افتراضية',`
+   <div class="fs-list"><p>أمثلة لنباتات في المزرعة الرئيسية بانتظار تحديد الحوض. هذه البنود خارج الجرد الفعلي.</p>
+   <div class="fs-items">${items.map(r=>`<div class="fs-item"><div><strong>${h(r.name)}</strong><small>${h(r.spec)} · دون حوض</small></div><bdi>${fmt(r.qty)} شتلة</bdi></div>`).join('')}</div></div>`,'fs-dialog');
+ }
  function render(){
   shown=all.filter(matches);
   search.placeholder=layer==='stock'?'اسم النبات أو رقم الحوض':layer==='plan'?'الاستخدام المقترح أو الحوض':'رقم الحوض، اسمه أو محتواه';
@@ -170,7 +201,10 @@ export function mount(host,io){
   drawShapes();paintDetails();paintStats();
   q('#farmMatches').textContent=shown.length+(filtered()?' / '+all.length:'');
   q('.fm-list').innerHTML=shown.map(a=>`<button data-pick="${h(a.z.id)}" aria-pressed="${selected===a.z.id}">${dot(set[a[layer]][1])}<strong>${h(label(a.z))}</strong><small>${h(summary(a))}</small></button>`).join('')||'<p>لا توجد مساحة مطابقة. <button data-do="clear" class="fm-text">مسح البحث</button></p>';
-  const pending=model&&!draft&&clean(search.value)?model.waiting.filter(r=>clean([r.name,r.spec,r.barcode].join(' ')).includes(clean(search.value))):[];
+  const pending=!draft&&clean(search.value)?yardItems(search.value):[];
+  const yard=q('.fm-yard');
+  yard.classList.toggle('has-hit',!!pending.length);
+  yard.title=pending.length?'بنود مطابقة في ساحة الانتظار · '+fmt(pending.length):demo?'ساحة الانتظار · بيانات افتراضية':'عرض نباتات المزرعة التي لم يحدد لها حوض';
   if(pending.length)detail.insertAdjacentHTML('afterbegin','<button class="fm-text" data-do="waiting">في ساحة الانتظار · '+fmt(pending.length)+' بند ←</button>');
   q('.fm-stamp').textContent=filtered()?'النتائج '+shown.length+' / '+all.length:'مخطط تقريبي';
  }
@@ -586,7 +620,8 @@ export function mount(host,io){
   if(d.filter){filter.value=filter.value===d.filter?'':d.filter;render();transform(1,0,0);return}
   if(d.pick)return pick(d.pick,true,true);
   switch(d.do){
-   case 'waiting':if(model&&!demo)showList(model,io.actions,'waiting',search.value);break;
+   case 'yard':openYard(b.classList.contains('has-hit')?search.value:'');break;
+   case 'waiting':openYard(search.value);break;
    case 'refresh':io.refresh();break;
    case 'profile':editProfile();break;
    case 'edit':case 'link':editArea(d.do==='link');break;
@@ -603,5 +638,5 @@ export function mount(host,io){
  };
  update();
  if(io.focusBed&&!demo&&all.some(a=>a.z.id===io.focusBed)){layer='stock';pick(io.focusBed,true,true)}
- return {update,remove(){removed=true;clearTimeout(timer);pointers.clear()}};
+ return {update,openYard,remove(){removed=true;clearTimeout(timer);pointers.clear()}};
 }

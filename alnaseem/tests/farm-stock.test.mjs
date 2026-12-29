@@ -171,3 +171,29 @@ test('manual legacy links cannot promote a trial to confirmed inventory',()=>{
  assert.equal(a.trial.length,1);
  assert.equal(a.assigned.length,0);
 });
+
+import {example} from '../farm-example.js';
+import {rowMatches} from '../farm-overview.js';
+test('no placeholder balance, confirmed zero remains explicit',()=>{
+ const s=state(),el={classList:{add(){}},innerHTML:''};
+ s.counts=[];
+ for(const loaded of [false,true]){
+  showFarm(el,summary({...s,loaded},io),{view:'sites'});
+  assert.ok(el.innerHTML.includes('الرصيد المعتمد</span>'));
+  assert.doesNotMatch(el.innerHTML,/—/);
+ }
+ s.counts=[count('zero',0,'4')];
+ showFarm(el,summary(s,io),{view:'map'});
+ assert.ok(el.innerHTML.includes('الرصيد المعتمد<b>0</b>'));
+});
+test('example yard stays separate from map numbers and real inventory',()=>{
+ const demo=example();
+ assert.equal(demo.plan.zones.length,14);
+ assert.ok(demo.waiting.length);
+ assert.ok(demo.waiting.every(row=>!row.number&&!row.id));
+ assert.equal(demo.waiting.filter(row=>rowMatches(row,['سدر','40'])).length,1);
+ const s=state();s.counts=[];
+ const m=summary(s,io);
+ assert.equal(m.waiting.length+m.staged.length,0);
+ assert.equal(m.beds.length,14);
+});

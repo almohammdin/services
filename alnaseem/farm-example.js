@@ -108,5 +108,9 @@ export function example(){
   const p=details.percent,space=p==null?'?':p===0?'free':p===100?'full':'part';
   return {...zone,...details,demo:true,content,next,link,space};
  });
- return {plan,groups};
+ const waiting=[
+  {name:'سدر بلدي',spec:'مركن 40',qty:20},
+  {name:'جاكرندا',spec:'كيس زراعة',qty:10}
+ ];
+ return {plan,groups,waiting};
 }

@@ -29,7 +29,8 @@ export function showFarm(el,m,io){
  const {plan,beds,assigned,waiting,loaded,book,archive,trial=[]}=m;
  const count=beds.length,rows=[...assigned,...waiting],problems=rows.filter(r=>r.unconfirmed).length;
  const ready=beds.filter(a=>a.automatic&&a.stock!=='check').length;
- const caption=list=>!loaded?'—':list.some(valid)?total(list):list.length?'للمراجعة':'0';
+ const caption=list=>!loaded?'':list.some(valid)?total(list):list.some(r=>r.unconfirmed)?'للمراجعة':'0';
+ const value=(list,known)=>loaded&&known?'<b>'+caption(list)+'</b>':'';
  const open=book.filter(r=>!r.linked&&!r.site),staged=m.staged;
  const extra=[trial.length&&fmt(trial.length)+' بنود تجريبية',archive.length&&fmt(archive.length)+' من الجرد السابق'].filter(Boolean).join(' · ');
  const tone=a=>!loaded?'':a.stock==='live'?'live':a.stock==='check'?'review':a.stock==='zero'?'zero':'';
@@ -37,16 +38,16 @@ export function showFarm(el,m,io){
  const html=`<div class="fs-top"><strong>${h(plan.profile.site)} <span>· ${fmt(count)} حوضا</span></strong>
  <div>${tools.filter(([k])=>k!==io.view).map(([k,t])=>path(t,k)).join('')}</div></div>
  <div class="fs-main"><div class="fs-status">
- <div class="fs-line"><span>الرصيد المعتمد <b>${loaded&&(rows.length||ready)?caption(rows):'—'}</b></span>
+ <div class="fs-line"><span>الرصيد المعتمد${value(rows,rows.length||ready)}</span>
  <small>${loaded?'أحواض بجرد أو توزيع معتمد · '+fmt(ready)+' من '+fmt(count):m.offline?'لا يتوفر رصيد متزامن':'جار تحميل الأرصدة…'}</small></div>
  <div class="fs-beds" aria-label="الانتقال إلى حوض">${beds.map(a=>{
  const tip=h(label(a.z)+' · '+(!loaded?'جار التحديث':a.stock==='live'?a.total:stock[a.stock][0]));
  return `<button type="button" data-fs-bed="${h(a.z.id)}" class="${tone(a)}" aria-label="${tip}" title="${tip}">${h(a.z.number)}</button>`;
  }).join('')}</div>
- <div class="fs-legend"><span>داخل الأحواض <b>${ready||assigned.length?caption(assigned):'—'}</b></span><span>أخضر · رصيد</span><span>رمادي · بلا جرد</span>${problems?'<span>للمراجعة · '+fmt(problems)+'</span>':''}</div></div>
- ${path(`<span>${waitingIcon} ساحة الانتظار <span>←</span></span><b>${caption(waiting)}</b><small>${loaded?(waiting.length||staged.length?fmt(waiting.length+staged.length)+' بند دون حوض'+(staged.length?' · '+fmt(staged.length)+' بانتظار العد':''):'لا توجد بنود معلقة'):'بانتظار المزامنة'}${extra?' · '+extra+' خارج الرصيد':''}</small>`,'waiting','fs-wait')}
+ <div class="fs-legend"><span>داخل الأحواض${value(assigned,ready||assigned.length)}</span><span>أخضر · رصيد</span><span>رمادي · بلا جرد</span>${problems?'<span>للمراجعة · '+fmt(problems)+'</span>':''}</div></div>
+ ${path(`<span>${waitingIcon} ساحة الانتظار <span>←</span></span>${value(waiting,waiting.length)}<small>${loaded?(waiting.length||staged.length?fmt(waiting.length+staged.length)+' بند دون حوض'+(staged.length?' · '+fmt(staged.length)+' بانتظار العد':''):'لا توجد بنود معلقة'):'بانتظار المزامنة'}${extra?' · '+extra+' خارج الرصيد':''}</small>`,'waiting','fs-wait')}
  </div>
- <div class="fs-source fs-workbook">${path('بانتظار تحديد المزرعة · '+(loaded?fmt(open.length):'—'),'book')}<span>أوراق الجرد الحالية · جميع المزارع</span>${path('كل البنود · '+fmt(book.length)+' ←','all')}</div>
+ <div class="fs-source fs-workbook">${path('بانتظار تحديد المزرعة'+(loaded?' · '+fmt(open.length):''),'book')}<span>أوراق الجرد الحالية · جميع المزارع</span>${path('كل البنود · '+fmt(book.length)+' ←','all')}</div>
  ${m.pending||m.offline?'<small class="fs-warning">تظهر آخر أرصدة متزامنة. تحديث التوزيع متاح عند اكتمال المزامنة.</small>':''}`;
  if(el.innerHTML!==html)el.innerHTML=html;
  el.classList.add('fs-card');
@@ -60,8 +61,13 @@ export function showFarm(el,m,io){
  };
 }
 
+export function rowMatches(r,words){
+ const data=clean([r.name,r.spec,r.barcode,r.cell,r.site,r.section,r.plot,r.linked,r.book].join(' '));
+ return words.every(w=>data.includes(w));
+}
 export function showList(m,io,mode,query='',initial='',exactRef=''){
  const paper=mode==='book',matches=paper?m.book:[...m.waiting,...m.staged];
+ const unplaced=m.book.filter(r=>!r.linked&&!r.site).length;
  const box=io.modal(paper?'أوراق الجرد الحالية':'ساحة الانتظار · '+m.plan.profile.site,`
   <div class="fs-list">
    <p>${paper?'جرد الربع الرابع 2026 · اختر المزرعة للبند، ثم تحقق من العدد في الموقع. الرمز ∞ يعني كمية غير محددة، وعلامة + تعني حدا أدنى.':'التوزيع يحافظ على إجمالي رصيد المزرعة. بنود المستندات بانتظار العد لا تدخل في الرصيد حتى اعتماد الجرد.'}</p>
@@ -80,8 +86,7 @@ export function showList(m,io,mode,query='',initial='',exactRef=''){
   const base=paper||k==='waiting'?matches:m[k];
   const include=r=>!paper||k==='all'||(k==='linked'?!!r.linked:k==='open'?!r.linked&&!r.site:
    k==='placed'?!!r.site&&!r.linked:k.startsWith('site')?r.site===m.sites[+k.slice(4)]:r.kind===k);
-  shown=base.filter(r=>(!exactRef||r.ref===exactRef)&&include(r)&&
-   words.every(w=>clean([r.name,r.spec,r.barcode,r.cell,r.site,r.section,r.plot,r.linked,r.book].join(' ')).includes(w)));
+  shown=base.filter(r=>(!exactRef||r.ref===exactRef)&&include(r)&&rowMatches(r,words));
   const live=shown.filter(r=>!r.original);
   const note=k==='trial'||k==='archive'?' · خارج الرصيد المعتمد':!paper&&live.some(valid)?' · '+total(live):'';
   q('.fs-count').textContent=fmt(shown.length)+' بند'+note;
@@ -92,8 +97,8 @@ export function showList(m,io,mode,query='',initial='',exactRef=''){
    return `<div class="fs-item"><div><strong>${h(r.name)}</strong> <small>${h(r.spec||'')}</small>
     <small>${h(from.filter(Boolean).join(' · '))}</small></div><bdi>${h(amount(r))}</bdi>
     ${r.original&&!r.linked?path(r.site?'تغيير الموقع':'تحديد المزرعة','loc'+i):''}${act?path(act,'row'+i):''}</div>`;
-  }).join('')||'<p>'+(!m.loaded?'بانتظار تحميل الأرصدة.':search.value?'لا توجد بنود مطابقة.':paper?'لا توجد بنود بهذه الحالة.':'لا توجد بنود في هذه القائمة.')+'</p>';
-  q('.fs-pager').innerHTML=(shown.length>limit?path('عرض المزيد','more'):'')+(paper?path('فتح مستند الجرد','files'):path('أوراق الجرد الحالية','book'));
+  }).join('')||'<p>'+(!m.loaded?'بانتظار تحميل الأرصدة.':search.value?'لا توجد بنود مطابقة.':k==='waiting'?'الساحة فارغة. تظهر هنا نباتات المزرعة الرئيسية التي لم يحدد لها حوض.':'لا توجد بنود بهذه الحالة.')+'</p>';
+  q('.fs-pager').innerHTML=(shown.length>limit?path('عرض المزيد','more'):'')+(paper?path('فتح مستند الجرد','files'):path(m.loaded&&unplaced?'بانتظار تحديد المزرعة · '+fmt(unplaced):'أوراق الجرد الحالية','book'));
  }
  search.oninput=filter.onchange=()=>{limit=25;exactRef='';draw()};
  q('.fs-list').onclick=e=>{
