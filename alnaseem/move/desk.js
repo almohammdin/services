@@ -2,7 +2,12 @@ import {gallery,choosePhotos,safePhotos,photoAr} from './photos.js?v=2';
 export {choosePhotos,photoAr};
 import * as U from '../count/units.js?v=3.7.0';
 import {randomId,validId,taskKey,seal,unseal,line,returnAddress} from '../count/format.js?v=3.7.0';
-import {prefix,digits,esc as h,day,fold,openQty,receive,normalize,balances,legs,affects,after,spec} from './model.js?v=2';
+import {prefix,digits,esc as h,day,fold,openQty,receive,normalize,balances,legs,affects,after,spec,isTrial,placeOf,inScope} from './model.js?v=3';
+import {showTrace,totals} from './audit.js?v=1';
+export {totals,guard,trace,showTrace} from './audit.js?v=1';
+export {reconcile} from './reconcile.js?v=1';
+export {isTrial,placeOf,balances,inScope};
+export {farmPlan} from '../farm-plan.js?v=6';
 export {legs,affects,after};
 const fmt=U.fmt;
 const unit=(item,n)=>fmt(n)+(U.area(item)?' م²':'');
@@ -15,22 +20,24 @@ const printItem=r=>[r.item.name,spec({...r.item,plot:''}),r.plot?'حوض '+r.plo
 function slim({name,pot,diameter,height,barcode}){
  return {name,pot,diameter,height,barcode};
 }
-const base=(a,items)=>JSON.stringify([fold(a.site),items(a.item),fold(a.plot)]);
 export function manager(io){
  const {storage,active,key,canonical,entries,stock,types,valid,siteNames,owner,changed}=io;
  let links=new Map(),review=[],error='',flight,dirty=false,full=false,view=null,unprepared=0;
  const good=()=>active()&&navigator.onLine;
- const synced=k=>entries(k).filter(r=>!r.void&&!stock.pending.has(r.id));
- const listSites=()=>[...new Set([...siteNames(),...[...links.values()].filter(r=>r.active).map(r=>r.site)])].filter(s=>s&&s.length<=80);
- const current=(site='',to=day(),onlySaved=false)=>{
-  const get=onlySaved?synced:entries;
-  return balances({site,to,moves:get('move'),counts:get('count'),key,canonical});
+ const synced=k=>io.saved(k).filter(r=>!r.void&&!isTrial(r));
+ const listSites=()=>[...new Set([...siteNames(),...[...links.values()].filter(r=>r.active).map(r=>r.site)])].filter(s=>s&&s.length<=80&&!isTrial(s));
+ const current=(site='',to=day(),onlySaved=false,trial=false)=>{
+  const plan=io.plan();
+  const rows=balances({site,to,moves:io.saved('move'),counts:io.saved('count'),key,canonical,plan,trial});
+  if(!onlySaved)return rows;
+  // A worker link is narrower than a supervisor's parent farm filter.
+  return rows.filter(r=>!r.ambiguous&&r.key===placeOf(site,r.plot,plan).key);
  };
  const url=r=>new URL('move/#'+r.id+'.'+r.secret,io.root).href;
  function guide(site){
   const rows=current(site,day(),true);
   const book=io.catalog(),directory=book.directory||{rows:v=>v,hints:()=>({})};
-  const items=directory.rows(rows.map(r=>({...slim(r.item),plot:r.plot,balance:r.base||r.allocated&&!r.otherIn?r.available:null}))).sort((a,b)=>Number(b.balance>0)-Number(a.balance>0)||a.name.localeCompare(b.name,'ar'));
+  const items=directory.rows(rows.map(r=>({...slim(r.item),plot:r.plot,balance:r.confirmed?r.available:null}))).sort((a,b)=>Number(b.balance>0)-Number(a.balance>0)||a.name.localeCompare(b.name,'ar'));
   const incoming=synced('move').filter(r=>r.receipts&&openQty(r)>0&&selected(r.toSite,site))
    .map(r=>({id:r.id,version:r.rev,site:r.site,date:r.date,item:slim(r.item),qty:openQty(r),toPlot:r.toPlot||''}));
   const known=new Set(items.map(key)),catalog=[];
@@ -47,6 +54,7 @@ export function manager(io){
  }
  async function issue(site,worker){
   site=line(site,80,true);worker=line(worker,42,true);
+  assert(!isTrial(site)&&site!=='__yard__','اختر موقعا فعليا.');
   const id=prefix+randomId().slice(prefix.length),secret=randomId(),k=await taskKey(secret);
   const task={kind:role,worker,site,created:new Date().toISOString(),rows:[],bed:'',initial:guide(site)};
   const body=await seal(k,'task/'+id,task);
@@ -129,7 +137,7 @@ export function manager(io){
      continue;
     }
     const m=normalize(link,p);
-    const source=m.type==='receive'?stock.records.get(m.transfer):null;
+    const source=m.type==='receive'?io.get(m.transfer):null;
     const item=source?.item||m.item;
     const req=requestList(link).find(r=>r.id===row.id);
     next.push({row,link,m,source,item,version:p.version,req,photos:[...photos],photoIds:photos.length?[row.id]:[],answers:[]});
@@ -170,13 +178,18 @@ export function manager(io){
    ...(edited?{original:m}:{})};
   let record;
   if(m.type==='receive'){
-   const source=stock.records.get(m.transfer);
+   const source=io.get(m.transfer);
    assert(source&&!stock.pending.has(m.transfer)&&source.rev===entry.version,'تغيرت الكمية المتبقية. راجع سجل النقل.');
    record=receive(source,values,row.id);
+   assert(!isTrial(record)&&!placeOf(record.toSite,record.receipts.at(-1).plot,io.plan()).ambiguous,'راجع وجهة النقل وحوض الاستلام.');
    Object.assign(record.receipts.at(-1),reviewInfo);
   }else{
    if(m.type==='transfer')assert(listSites().some(s=>selected(s,values.toSite))||selected(values.site,values.toSite));
-   const problem=valid(values,day());assert(!problem,problem);
+   if(values.type==='transfer'&&values.receipts){
+    const plan=io.plan(),src=placeOf(values.site,values.plot,plan),dest=placeOf(values.toSite,values.toPlot,plan);
+    if(src.location===plan.profile.site&&dest.location===src.location)delete values.receipts;
+   }
+   const problem=valid(values,day())||io.guard(values);assert(!problem,problem);
    record={...values,...reviewInfo,kind:'move',rev:0,id:'z_n11_m_'+io.uid(),fieldSubmission:row.id};
   }
   await decide(row,link,record);
@@ -371,29 +384,29 @@ export {openQty,when as clock};
 const metric=(k,n)=>'<div><small>'+k+'</small><bdi dir="ltr">'+n+'</bdi></div>';
 const cmd=(k,label,id='')=>'<button type="button" class="d7-text" data-flow14="'+k+'" data-id="'+h(id)+'">'+label+'</button>';
 const priceMap=ctx=>new Map(ctx.prices.map(p=>[ctx.key(p.item),p]));
-const rowRef=(r,key)=>encodeURIComponent(base(r,key));
-const unknown=r=>r.qty<0||r.available<0||r.held<0;
+const rowRef=(r,key)=>encodeURIComponent(JSON.stringify([r.key,key(r.item)]));
+const unknown=r=>r.unconfirmed;
 const stale=r=>r.qty>0&&r.age>=90;
 function transit(ctx){
- return ctx.entries('move').filter(r=>r.receipts&&!r.void&&openQty(r)>0&&(selected(r.site,ctx.site)||selected(r.toSite,ctx.site)));
+ return ctx.entries('move').filter(r=>r.receipts&&!r.void&&r.date<=ctx.to&&(inScope(r.site,ctx.site,r.plot,ctx.plan)||inScope(r.toSite,ctx.site,r.toPlot,ctx.plan))).map(r=>({...r,receipts:r.receipts.filter(v=>v.date<=ctx.to)})).filter(r=>openQty(r)>0);
 }
 function total(rows,value){return U.round(rows.reduce((a,r)=>a+value(r),0))}
 export function insights(ctx,host,ship){
  const {stock,site,to,from,service}=ctx;
  const moving=transit(ctx),waiting=moving.filter(m=>!service.review.some(v=>v.m?.transfer===m.id));
- ship.hidden=!waiting.length;
+ ship.hidden=!waiting.length||ctx.trial||to!==day();
  ship.innerHTML=!waiting.length?'':'<h2>نقل بانتظار الاستلام · '+fmt(waiting.length)+'</h2>'+waiting.map(m=>
  '<div class="mv11-detail"><span><b>'+printItem(m)+'</b><small>'+h(m.site)+' ← '+h(m.toSite)+' · '+h(m.worker)+' · '+h(m.date)+'</small><small>أرسل '+unit(m.item,m.qty)+' · استلم '+unit(m.item,U.round(m.qty-openQty(m)))+' · المتبقي '+unit(m.item,openQty(m))+'</small></span>'+(stock.pending.has(m.id)?'<small>بانتظار الرفع</small>':cmd('accept','تسجيل استلام',m.id))+'</div>').join('');
  if(!stock.loaded){host.innerHTML='<p class="mv11-note">بانتظار تحميل الأرصدة المعتمدة.</p>';return}
- const rows=service.current(site,to),plants=rows.filter(r=>!U.area(r.item)),areas=rows.filter(r=>U.area(r.item)),rates=priceMap(ctx);
+ const all=service.current(site,to,false,ctx.trial),sums=totals(all),rows=all.filter(r=>r.confirmed),plants=rows.filter(r=>!U.area(r.item)),areas=rows.filter(r=>U.area(r.item)),rates=priceMap(ctx);
  const priced=rows.filter(r=>r.qty>0&&rates.has(ctx.key(r.item)));
  const amount=total(priced,r=>r.qty*rates.get(ctx.key(r.item)).price);
- const partial=rows.filter(r=>!r.base&&(!r.allocated||r.otherIn)&&r.qty!==0).length,bad=rows.filter(unknown).length;
- const events=ctx.entries('move').filter(m=>!m.void&&m.date>=from&&m.date<=to&&selected(m.site,site)&&!U.area(m.item));
+ const review=sums.review;
+ const events=ctx.entries('move').filter(m=>!m.void&&m.date>=from&&m.date<=to&&inScope(m.site,site,m.plot,ctx.plan)&&!U.area(m.item));
  const sum=type=>total(events.filter(m=>m.type===type),r=>+r.qty);
  const prev=from?new Date(Date.parse(from)-86400000).toISOString().slice(0,10):'';
- const opening=prev?service.current(site,prev).filter(r=>!U.area(r.item)):[];
- const divisor=opening.some(r=>!r.base||unknown(r))?0:total(opening,r=>r.qty);
+ const opening=prev?service.current(site,prev,false,ctx.trial).filter(r=>!U.area(r.item)):[];
+ const divisor=opening.some(unknown)?0:total(opening,r=>r.qty);
  const ratio=k=>divisor>0?(sum(k)/divisor*100).toLocaleString('en-US',{maximumFractionDigits:2})+'%':'—';
  const breakdown=new Map();
  for(const m of events.filter(r=>r.type==='loss')){
@@ -404,10 +417,11 @@ export function insights(ctx,host,ship){
  const inTransit=total(moving.filter(m=>!U.area(m.item)),openQty);
  const noPrice=rows.filter(r=>r.qty>0).length-priced.length;
  const open=host.querySelector('details')?.open;
- host.innerHTML='<div class="mv11-line"><h3>الرصيد في المواقع · <bdi>'+h(to)+'</bdi></h3></div>'+
-  (rows.length?'<div class="m14-k">'+metric('الشتلات',fmt(total(plants,r=>r.qty)))+metric('المحجوز',fmt(total(plants,r=>r.held)))+metric('المتاح',fmt(total(plants,r=>r.available)))+metric('المساحة م²',fmt(total(areas,r=>r.qty)))+'</div>':'<p class="mv11-note">اعتمد جرد الموقع لبدء احتساب رصيده.</p>')+
-  (moving.length?'<p class="mv11-note">قيد النقل حاليا · '+fmt(inTransit)+' شتلة.</p>':'')+
-  (partial||bad?'<div class="mv11-risk">الرصيد جزئي · '+fmt(partial)+' بند دون رصيد افتتاحي · '+fmt(bad)+' بند برصيد سالب يحتاج مراجعة</div>':'')+
+ host.innerHTML='<div class="mv11-line"><h3>'+(ctx.trial?'تجريبي سابق':'الرصيد المعتمد')+' · '+h(site==='__yard__'?'ساحة الانتظار':site||'كل المواقع')+' · <bdi>'+h(to)+'</bdi></h3></div>'+
+  (rows.length?'<div class="m14-k">'+metric('الموجود',fmt(sums.qty))+metric('المحجوز',fmt(sums.held))+metric('المتاح',fmt(sums.available))+metric('المساحة م²',fmt(sums.area))+'</div>':'<p class="mv11-note">لا يوجد رصيد مؤكد في هذا النطاق.</p>')+
+  (sums.area!=null?'<p class="mv11-note">المساحة المحجوزة '+fmt(sums.areaHeld)+' م² · المتاحة '+fmt(sums.areaFree)+' م²</p>':'')+
+  (moving.length?'<p class="mv11-note">قيد النقل · '+fmt(inTransit)+' شتلة.</p>':'')+
+  (review.length?'<div class="mv11-risk">للمراجعة · '+fmt(review.length)+' بند خارج الإجمالي المعتمد '+review.slice(0,3).map(r=>cmd('trace',h(r.item.name)+' <bdi dir="ltr">'+unit(r.item,r.qty)+'</bdi>',rowRef(r,ctx.key))).join(' ')+'</div>':'')+
   '<details class="m14-admin" '+(open?'open':'')+'><summary>الإنتاج والتالف والقيمة التقديرية</summary><div class="m14-k">'+metric('إنتاج الفترة',fmt(sum('production')))+metric('مشتريات',fmt(sum('purchase')))+metric('انتقال لمقاس أكبر',ratio('growth'))+metric('نسبة التالف',ratio('loss'))+'</div>'+
   '<p class="mv11-note">النسب من رصيد أول الفترة.</p>'+
   '<div class="mv11-detail"><span>القيمة التقديرية بالريال</span><bdi dir="ltr">'+(priced.length?amount.toLocaleString('en-US',{maximumFractionDigits:2})+' SAR':'—')+'</bdi></div><p class="mv11-note">'+fmt(noPrice)+' بند موجب دون سعر لم يدخل في التقدير.</p>'+
@@ -416,16 +430,18 @@ export function insights(ctx,host,ship){
 }
 export function balanceList(ctx,find,limit,more){
  const prices=priceMap(ctx);
- const rows=ctx.service.current(ctx.site,ctx.to).filter(r=>ctx.match(r.site,r.item.name,r.item.barcode,r.plot,spec(r.item))).sort((a,b)=>Number(unknown(b))-Number(unknown(a))||a.item.name.localeCompare(b.item.name,'ar'));
+ const rows=ctx.service.current(ctx.site,ctx.to,false,ctx.trial).filter(r=>ctx.match(r.site,r.item.name,r.item.barcode,r.plot,spec(r.item))).sort((a,b)=>Number(unknown(b))-Number(unknown(a))||a.item.name.localeCompare(b.item.name,'ar'));
  const count=rows.length;
  return (count?rows.slice(0,limit).map(r=>{
   const price=prices.get(ctx.key(r.item)),id=rowRef(r,ctx.key);
-  return '<details class="mv11-event"><summary><span><strong>'+h(r.item.name)+'</strong><small>'+h(r.site)+' · '+h(spec({...r.item,plot:r.plot}))+'</small><small>'+(r.base?'جرد '+h(r.base.date):r.allocated&&!r.otherIn?'من ساحة الانتظار':'دون رصيد افتتاحي')+(stale(r)?' · بطيء الحركة':'')+'</small></span><span><bdi class="'+(unknown(r)?'diffMinus':'')+'">'+unit(r.item,r.qty)+'</bdi><small>المتاح '+unit(r.item,r.available)+'</small></span></summary><div class="mv11-balance">'+metric('الجرد',r.base?fmt(r.start):'—')+metric('وارد',fmt(r.in))+metric('صادر',fmt(r.out))+metric('محجوز',fmt(r.held))+metric('المتاح',fmt(r.available))+'</div><div class="mv11-detail">'+cmd('rate',price?'سعر الوحدة · '+fmt(price.price)+' ريال':'تحديد سعر الوحدة',id)+cmd('sale','بيع',id)+cmd('hold','حجز',id)+(r.held?cmd('release','فك الحجز',id):'')+'</div></details>';
+  const controls=ctx.trial||r.unconfirmed?'':cmd('rate',price?'سعر الوحدة · '+fmt(price.price)+' ريال':'تحديد سعر الوحدة',id)+cmd('sale','بيع',id)+cmd('hold','حجز',id)+(r.held?cmd('release','فك الحجز',id):'');
+  const why=r.ambiguous?'موقع يحتاج مطابقة':r.base?'جرد '+h(r.base.date):r.derived?'رصيد منقول':'دون رصيد افتتاحي';
+  return '<div class="ns-row"><details class="mv11-event"><summary><span><strong>'+h(r.item.name)+'</strong><small>'+h(r.site)+' · '+h(spec({...r.item,plot:r.plot}))+'</small><small>'+why+(stale(r)?' · بطيء الحركة':'')+'</small></span><span><bdi dir="ltr" class="'+(unknown(r)?'diffMinus':'')+'">'+unit(r.item,r.qty)+'</bdi><small>'+(unknown(r)?'للمراجعة · خارج الإجمالي':'المتاح '+unit(r.item,r.available))+'</small></span></summary><div class="mv11-balance">'+metric('الجرد',r.base?fmt(r.start):'—')+metric('وارد',fmt(r.in))+metric('صادر',fmt(r.out))+metric('محجوز',fmt(r.held))+metric('المتاح',r.confirmed?fmt(r.available):'—')+'</div><div class="mv11-detail">'+controls+'</div></details>'+cmd('trace','من أين جاء الرقم؟',id)+'</div>';
  }).join('')+more(count):'<p class="mv11-empty">لا توجد أرصدة مطابقة.</p>');
 }
 export async function handle(ctx,a){
  if(a.flow14==='photos'){
-  const m=ctx.stock.records.get(a.id);
+  const m=ctx.get(a.id);
   if(!m)return;
   const box=ctx.modal('صور الحركة','<div class="mv11-confirm">جار التحميل…</div>'),host=box.querySelector('.mv11-confirm');
   try{
@@ -437,8 +453,10 @@ export async function handle(ctx,a){
  }
  const {flow14:kind,id}=a;
  const receipt=kind==='accept';
- const record=receipt?ctx.stock.records.get(id):ctx.service.current(ctx.site,ctx.to).find(r=>rowRef(r,ctx.key)===id);
+ const record=receipt?ctx.get(id):ctx.service.current(ctx.site,ctx.to,false,ctx.trial).find(r=>rowRef(r,ctx.key)===id);
  if(!record)return;
+ if(kind==='trace')return showTrace(ctx,record);
+ if(ctx.trial||record.unconfirmed||isTrial(record))return;
  if(!receipt&&kind!=='rate'){ctx.openEntry(kind,record);return}
  const price=priceMap(ctx).get(ctx.key(record.item));
  const box=ctx.modal(receipt?'تسجيل استلام النقل':'تقدير سعر الوحدة','<form class="mv11-confirm m14-form"><strong>'+printItem(record)+'</strong>'+
@@ -454,9 +472,10 @@ export async function handle(ctx,a){
    const n=Number(form.elements.amount.value);
    assert(Number.isFinite(n)&&n>0);
    if(receipt){
-    assert(ctx.stock.records.get(id)?.token===record.token&&!ctx.stock.pending.has(id));
+    assert(ctx.get(id)?.token===record.token&&!ctx.stock.pending.has(id));
     const r=receive(record,{transfer:id,qty:n,worker:line(form.elements.worker.value,42,true),plot:line(form.elements.plot.value,34),at:new Date().toISOString(),date:day(),site:record.toSite,note:''},randomId());
-    r.receipts.at(-1).photos=photos;await ctx.queue(r);
+    r.receipts.at(-1).photos=photos;assert(!isTrial(r)&&!placeOf(r.toSite,r.receipts.at(-1).plot,ctx.plan).ambiguous,'راجع وجهة النقل وحوض الاستلام.');
+    await ctx.queue(r);
    }else{
     const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(ctx.key(record.item)));
     const pid='z_n11_v_'+Array.from(new Uint8Array(hash).slice(0,16),n=>n.toString(16).padStart(2,'0')).join('');

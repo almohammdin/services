@@ -9,13 +9,13 @@ const size=n=>n>=1048576?(n/1048576).toFixed(2)+' MB':n>=1024?Math.ceil(n/1024)+
 const types={sheet:'جداول',pdf:'PDF',word:'Word',pic:'صور',other:'أخرى'};
 const kind=ext=>['xlsx','xls','xlsm','csv','tsv'].includes(ext)?'sheet':ext==='pdf'?'pdf':
  ['png','jpg','jpeg','gif','webp','avif'].includes(ext)?'pic':['docx','doc'].includes(ext)?'word':'other';
-const colors={'الكل':'all','جرد':'stock','مالية':'cash','عمالة':'staff','سجلات ورخص':'permit','عقود':'contract'};
+const colors={'الكل':'all','جرد':'stock','مالية':'cash','عمالة':'staff','سجلات ورخص':'permit','عقود':'contract','خرائط':'map','تشغيل':'work'};
 const color=cat=>Object.hasOwn(colors,cat)?colors[cat]:'other';
 const day=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Riyadh'});
 const archiveIcon='<svg viewBox="0 0 24 24" class="i" aria-hidden="true"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11q0 1 1 1h12q1 0 1-1V8M10 12h4"/></svg>';
 const option=(key,value,selected)=>`<option value="${h(key)}"${key===selected?' selected':''}>${h(value)}</option>`;
 
-export function mountDocuments({el,files,categories,preview,download,upload,reload,active,warning,icon,thumbnail,saveMeta,openStock,sheets=[],initialCategory}){
+export function mountDocuments({el,files,categories,preview,download,upload,reload,active,warning,icon,thumbnail,saveMeta,openStock,sheets=[],initialCategory,importStock}){
  const cats=[...new Set(['الكل',...categories,...files.map(f=>f.cat).filter(Boolean)])];
  function entry(f,index){
   const ext=(/\.([A-Za-z0-9]{1,9})$/.exec(f.name)||[])[1]?.toLowerCase()||'';
@@ -26,6 +26,8 @@ export function mountDocuments({el,files,categories,preview,download,upload,relo
     stock?sheets.map(s=>[s.name,s.title,s.update].join(' ')).join(' '):''].join(' '))};
  }
  const items=files.map(entry);
+ const canImport=item=>!!importStock&&item.type==='sheet'&&!item.archived&&!item.stock;
+ let review;
  const q=selector=>el.querySelector(selector);
  let archive=initialCategory==='الأرشيف',category=cats.includes(initialCategory)?initialCategory:'الكل',expanded=null,editing=null,stopped=false;
  const live=()=>!stopped&&active();
@@ -81,6 +83,7 @@ export function mountDocuments({el,files,categories,preview,download,upload,relo
       <span class="nd-caption"><strong dir="auto">${h(title)}</strong><small><bdi class="nd-inline-size" dir="ltr">${size(f.size)}</bdi>${meta}</small></span>
      </button>
      ${stock&&sheets.length?`<div class="nd-links"><button type="button" data-nd-sheet="0">${icon('Sprout')}عرض في الجرد</button><button type="button" class="nd-stock" data-nd-act="sheets" aria-expanded="${expanded===item}">${icon('Layers3')}الأوراق ${num(sheets.length)} ${icon('ChevronLeft')}</button></div>`:''}
+     ${canImport(item)?`<div class="nd-links"><button type="button" data-nd-act="import" aria-label="مراجعة استيراد الجرد من ${name}">${icon('Sprout')}مراجعة استيراد الجرد</button></div>`:''}
     </div>
     <button type="button" class="nd-cat" data-nd-act="edit" aria-label="تغيير تصنيف ${name}، ${h(cat)}" aria-expanded="${editing===item}" title="تغيير التصنيف"${disabled}>${icon('Tag')}${h(cat)}</button>
     <bdi class="nd-size" dir="ltr">${size(f.size)}</bdi>
@@ -135,7 +138,9 @@ export function mountDocuments({el,files,categories,preview,download,upload,relo
  q('#reload7').onclick=()=>reload();
  q('#attach7').onclick=()=>upload(file=>{
   if(!live()||!file)return;
-  items.push(entry(file,items.length));archive=false;sort.value='new';reset();render();note('حفظ الملف في مستندات المشروع.');
+  const item=entry(file,items.length);
+  items.push(item);archive=false;sort.value='new';reset();render();
+  note(canImport(item)?'حُفظ المستند دون تغيير الرصيد. اختر «مراجعة استيراد الجرد» من صف الملف لنقل البنود.':'حُفظ الملف في مستندات المشروع.');
  });
  list.onclick=async e=>{
   const button=e.target.closest('button');if(!button||button.disabled)return;
@@ -153,6 +158,17 @@ export function mountDocuments({el,files,categories,preview,download,upload,relo
    editing=action==='edit'&&editing!==item?item:null;expanded=null;render();focus(editing?'select':'[data-nd-act=edit]');return;
   }
   if(action==='preview'){await preview({...item.file,cat:item.cat});return}
+  if(action==='import'&&canImport(item)&&!review){
+   const ctrl=review=new AbortController();
+   try{
+    const {openStockImport}=await import('./stock-import.js?v=1');
+    if(!live()||ctrl.signal.aborted)return;
+    const batch=await openStockImport({...item.file,cat:item.cat},importStock,ctrl.signal);
+    if(batch&&live())note(batch.stage?'حُفظت البنود للمتابعة دون تغيير الرصيد.':'نُقلت البنود إلى مسودة الجرد.');
+   }catch{if(live())note('تعذر فتح مراجعة الجرد. حدّث المستندات وحاول مجددًا.',true)}
+   finally{review=null}
+   return;
+  }
   if(action==='download'){
    button.disabled=true;
    try{await download(item.file)}catch{if(live())note('تعذر تحميل الملف. تحقق من الاتصال وحاول مجددا.',true)}
@@ -180,5 +196,5 @@ export function mountDocuments({el,files,categories,preview,download,upload,relo
   }
  };
  render();
- return ()=>{stopped=true;observer?.disconnect()};
+ return ()=>{stopped=true;observer?.disconnect();review?.abort()};
 }

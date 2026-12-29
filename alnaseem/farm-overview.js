@@ -1,11 +1,12 @@
-import {clean,english,label,stock,sameFarm,farmPlan,farmStock,sources,workbookRows} from './farm-plan.js?v=5';
-import {esc as h} from './move/model.js?v=2';
-import {fmt,totalLabel} from './count/units.js?v=3.7.0';
+import {clean,english,label,stock,sameFarm,farmPlan,farmStock,sources,workbookRows,bedMatch} from './farm-plan.js?v=6';
+import {esc as h,isTrial,placeOf} from './move/model.js?v=3';
+import {fmt,totalLabel,area as isArea} from './count/units.js?v=3.7.0';
 
 const valid=r=>r.qty>0&&!r.unconfirmed;
 const total=rows=>totalLabel(rows.filter(valid));
 const unit=(v,area)=>fmt(v)+(area?' م²':' شتلة');
 function amount(r){
+ if(r.kind==='unknown')return 'غير محدد';
  if(r.kind==='infinite')return '∞ غير محدد';
  if(r.kind==='plus'){
   const n=Number(english(r.qty).replace(/[,+٬]/g,''));
@@ -16,19 +17,67 @@ function amount(r){
 const path=(t,k,cls='')=>`<button type="button" class="${cls}" data-fs="${k}">${t}</button>`;
 const waitingIcon='<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>';
 const title=r=>[r.section,r.plot].filter(Boolean).join(' / ')||'دون حوض';
+// A reference points to one source row. It is never itself a stock entry.
+function sourceBook(s,io,plan,sites){
+ const counts=s.counts.filter(c=>!c.void&&!isTrial(c)&&!s.pending.has(c.id)&&c.date<=s.today);
+ const book=workbookRows(s.sheets,counts,s.pending,s.today,s.placements);
+ const placements=new Map((s.placements||[]).map(p=>[p.ref,p]));
+ const imported=new Map();
+ for(const batch of s.imports||[]){
+  if(batch.void||s.pending.has(batch.id))continue;
+  for(const row of batch.rows){
+   const ref=row.importRef;
+   if(!ref||!row.name||imported.has(ref))continue;
+   const placement=placements.get(ref),site=placement?.site??batch.site??'';
+   const bed=sameFarm(site,batch.site)?batch.bed||'':'';
+   const {fileName,sheet}=batch;
+   imported.set(ref,{imported:true,fileName,sheet,book:[fileName,sheet].filter(Boolean).join(' · '),
+    original:row,ref,importRef:ref,cell:row.cell,name:row.name,barcode:row.barcode,
+    spec:io.spec(row),kind:row.kind,qty:row.qty,area:isArea(row),site,bed,rev:placement?.rev||0,linked:''});
+  }
+ }
+ const rank=r=>r.site?sites.findIndex(site=>sameFarm(site,r.site))+1:0;
+ book.push(...[...imported.values()].sort((a,b)=>rank(a)-rank(b)));
+ const byRef=new Map(book.map(r=>[r.ref,r]));
+ const seen=new Map();
+ for(const c of counts){
+  const direct=new Map();
+  for(const row of c.rows){
+   if(isTrial(row))continue;
+   for(const ref of [row.sourceCell,row.importRef])if(ref)direct.set(ref,row);
+  }
+  for(const ref of new Set([...(c.sourceRefs||[]),...direct.keys()])){
+   const r=byRef.get(ref);
+   if(!r)continue;
+   const prior=seen.get(ref);
+   if(prior&&(prior.date>c.date||prior.date===c.date&&prior.updated>=c.updated))continue;
+   seen.set(ref,c);
+   // Same-day merges may retain only sourceRefs. Never infer the grade
+   // from the plant name alone when several sizes share that name.
+   const item=direct.get(ref)||c.rows.find(row=>!isTrial(row)&&io.key(row)===io.key(r.original));
+   const pos=placeOf(c.site,item?.plot,plan,c);
+   r.linked=pos.site||c.site;r.date=c.date;r.item=item;
+   r.traceSite=sameFarm(pos.location,plan.profile.site)&&(pos.ambiguous||!pos.section&&!pos.plot)?'__yard__':pos.site;
+  }
+ }
+ return book;
+}
 export function summary(s,io,groups=sources(s,io)){
  const plan=farmPlan(s.plan);
  const model=farmStock(plan,groups);
- const book=workbookRows(s.sheets,s.counts,s.pending,s.today,s.placements);
- const staged=book.filter(r=>!r.linked&&sameFarm(r.site,plan.profile.site));
- return {...model,plan,book,staged,sites:s.sites.slice(0,5),loaded:s.loaded,
-  offline:!s.online,pending:[...s.pending.values()].some(r=>['count','move'].includes(r.kind))};
+ const sites=s.sites.slice(0,5),book=sourceBook(s,io,plan,sites);
+ const zones=model.beds.map(a=>a.z);
+ const staged=book.filter(r=>!r.linked&&sameFarm(r.site,plan.profile.site)&&!bedMatch(zones,r.bed));
+ return {...model,plan,book,staged,sites,loaded:s.loaded,
+  offline:!s.online,pending:!!s.syncingStock||[...s.pending.values()].some(r=>['count','move'].includes(r.kind))};
 }
 
 export function showFarm(el,m,io){
  const {plan,beds,assigned,waiting,loaded,book,archive,trial=[]}=m;
  const count=beds.length,rows=[...assigned,...waiting],problems=rows.filter(r=>r.unconfirmed).length;
  const ready=beds.filter(a=>a.automatic&&a.stock!=='check').length;
+ const confirmed=rows.filter(valid);
+ const subtotal=field=>confirmed.length?totalLabel(confirmed.map(r=>({area:r.area,qty:r[field]}))):'0';
  const caption=list=>!loaded?'':list.some(valid)?total(list):list.some(r=>r.unconfirmed)?'للمراجعة':'0';
  const value=(list,known)=>loaded&&known?'<b>'+caption(list)+'</b>':'';
  const open=book.filter(r=>!r.linked&&!r.site),staged=m.staged;
@@ -40,6 +89,7 @@ export function showFarm(el,m,io){
  <div class="fs-main"><div class="fs-status">
  <div class="fs-line"><span>الرصيد المعتمد${value(rows,rows.length||ready)}</span>
  <small>${loaded?'أحواض بجرد أو توزيع معتمد · '+fmt(ready)+' من '+fmt(count):m.offline?'لا يتوفر رصيد متزامن':'جار تحميل الأرصدة…'}</small></div>
+ ${loaded&&(confirmed.length||ready)?'<div class="fs-line"><span>المحجوز <strong>'+subtotal('held')+'</strong></span><span>المتاح <strong>'+subtotal('available')+'</strong></span></div>':''}
  <div class="fs-beds" aria-label="الانتقال إلى حوض">${beds.map(a=>{
  const tip=h(label(a.z)+' · '+(!loaded?'جار التحديث':a.stock==='live'?a.total:stock[a.stock][0]));
  return `<button type="button" data-fs-bed="${h(a.z.id)}" class="${tone(a)}" aria-label="${tip}" title="${tip}">${h(a.z.number)}</button>`;
@@ -62,20 +112,21 @@ export function showFarm(el,m,io){
 }
 
 export function rowMatches(r,words){
- const data=clean([r.name,r.spec,r.barcode,r.cell,r.site,r.section,r.plot,r.linked,r.book].join(' '));
+ const data=clean([r.name,r.spec,r.barcode,r.cell,r.site,r.section,r.bed,r.plot,r.linked,r.book].join(' '));
  return words.every(w=>data.includes(w));
 }
 export function showList(m,io,mode,query='',initial='',exactRef=''){
  const paper=mode==='book',matches=paper?m.book:[...m.waiting,...m.staged];
  const unplaced=m.book.filter(r=>!r.linked&&!r.site).length;
+ const originals=paper?[...new Set(m.book.filter(r=>!r.imported&&Number.isInteger(r.index)).map(r=>r.index))]:[];
  const box=io.modal(paper?'أوراق الجرد الحالية':'ساحة الانتظار · '+m.plan.profile.site,`
   <div class="fs-list">
-   <p>${paper?'جرد الربع الرابع 2026 · اختر المزرعة للبند، ثم تحقق من العدد في الموقع. الرمز ∞ يعني كمية غير محددة، وعلامة + تعني حدا أدنى.':'التوزيع يحافظ على إجمالي رصيد المزرعة. بنود المستندات بانتظار العد لا تدخل في الرصيد حتى اعتماد الجرد.'}</p>
+   <p>${paper?'اختر المزرعة للبند ثم تحقق من الكمية في الموقع. الرمز ∞ يعني كمية غير محددة، وعلامة + تعني حدا أدنى. تدخل الكمية في الرصيد بعد اعتماد الجرد.':'التوزيع يحافظ على إجمالي رصيد المزرعة. بنود المستندات بانتظار العد لا تدخل في الرصيد حتى اعتماد الجرد.'}</p>
    <div class="fs-tools"><input type="search" aria-label="بحث في البنود" placeholder="الصنف، المقاس أو الباركود" value="${h(query)}"><select aria-label="تصفية البنود">
-   ${paper?'<option value="open">بانتظار تحديد المزرعة</option><option value="placed">بانتظار العد</option><option value="exact">كمية محددة</option><option value="plus">كمية بعلامة +</option><option value="infinite">كمية غير محددة ∞</option><option value="linked">مرتبط بجرد معتمد</option><option value="all">كل البنود</option>'+m.sites.map((site,i)=>'<option value="site'+i+'">'+h(site)+'</option>').join(''):
+   ${paper?'<option value="open">بانتظار تحديد المزرعة</option><option value="placed">بانتظار العد</option><option value="exact">كمية محددة</option><option value="plus">كمية بعلامة +</option><option value="infinite">كمية غير محددة ∞</option><option value="unknown">كمية تحتاج تحقق</option><option value="linked">مرتبط بجرد معتمد</option><option value="all">كل البنود</option>'+m.sites.map((site,i)=>'<option value="site'+i+'">'+h(site)+'</option>').join(''):
     '<option value="waiting">دون حوض ('+fmt(matches.length)+')</option><option value="staged">بانتظار العد ('+fmt(m.staged.length)+')</option>'+(m.trial.length?'<option value="trial">سجلات تجريبية ('+fmt(m.trial.length)+')</option>':'')+(m.archive.length?'<option value="archive">جرد سابق ('+fmt(m.archive.length)+')</option>':'')}
    </select></div>
-   ${paper?'<div class="fs-source">'+[...new Set(m.book.map(r=>r.index))].map(i=>path((i?'الشتلات':'الشجيرات')+' · '+h(m.book.find(r=>r.index===i).stamp),'sheet'+i)).join('')+'</div>':''}
+   ${originals.length?'<div class="fs-source">'+originals.map(i=>path((i?'الشتلات':'الشجيرات')+' · '+h(m.book.find(r=>r.index===i).stamp),'sheet'+i)).join('')+'</div>':''}
    <div class="fs-count" role="status"></div><div class="fs-items"></div><div class="fs-pager"></div>
   </div>`,'fs-dialog');
  const q=s=>box.querySelector(s),search=q('input'),filter=q('select'),items=q('.fs-items');
@@ -85,17 +136,20 @@ export function showList(m,io,mode,query='',initial='',exactRef=''){
   const k=filter.value,words=clean(search.value).split(/\s+/);
   const base=paper||k==='waiting'?matches:m[k];
   const include=r=>!paper||k==='all'||(k==='linked'?!!r.linked:k==='open'?!r.linked&&!r.site:
-   k==='placed'?!!r.site&&!r.linked:k.startsWith('site')?r.site===m.sites[+k.slice(4)]:r.kind===k);
+   k==='placed'?!!r.site&&!r.linked:k.startsWith('site')?sameFarm(r.site,m.sites[+k.slice(4)]):r.kind===k);
   shown=base.filter(r=>(!exactRef||r.ref===exactRef)&&include(r)&&rowMatches(r,words));
   const live=shown.filter(r=>!r.original);
   const note=k==='trial'||k==='archive'?' · خارج الرصيد المعتمد':!paper&&live.some(valid)?' · '+total(live):'';
   q('.fs-count').textContent=fmt(shown.length)+' بند'+note;
   items.innerHTML=shown.slice(0,limit).map((r,i)=>{
-   const from=r.original?[r.book,r.cell,r.linked?'معتمد · '+r.linked:r.site?r.site+' · بانتظار العد':'دون موقع محدد']:k==='archive'?[r.book,title(r)]:[title(r),r.date||r.last,r.held?'محجوز '+fmt(r.held):'',r.unconfirmed?'يحتاج مراجعة الرصيد':''];
+   const location=[r.site,r.bed].filter(Boolean).join(' / ');
+   const from=r.original?[r.book,r.cell,r.linked?'معتمد · '+r.linked:r.site?location+' · بانتظار العد':'دون موقع محدد']:k==='archive'?[r.book,title(r)]:[title(r),r.date||r.last,r.held&&!r.unconfirmed?'محجوز '+unit(r.held,r.area):'',r.unconfirmed?'يحتاج مراجعة الرصيد':''];
    const ok=k==='waiting'&&!r.unconfirmed&&r.available>0&&m.loaded&&!m.pending&&!m.offline;
-   const act=r.original?(r.linked?'عرض الجرد':r.site?'جرد البند':''):ok?'توزيع':k==='waiting'?'الحركة':'';
+   const trace=!!(io.balance&&io.key&&r.item&&(!r.original||r.linked));
+   const act=r.original?(r.linked?'عرض الجرد':r.site?'جرد البند':''):ok?'توزيع':!trace&&k==='waiting'?'الحركة':'';
    return `<div class="fs-item"><div><strong>${h(r.name)}</strong> <small>${h(r.spec||'')}</small>
     <small>${h(from.filter(Boolean).join(' · '))}</small></div><bdi>${h(amount(r))}</bdi>
+    ${trace?path('من أين جاء الرقم؟','src'+i):''}
     ${r.original&&!r.linked?path(r.site?'تغيير الموقع':'تحديد المزرعة','loc'+i):''}${act?path(act,'row'+i):''}</div>`;
   }).join('')||'<p>'+(!m.loaded?'بانتظار تحميل الأرصدة.':search.value?'لا توجد بنود مطابقة.':k==='waiting'?'الساحة فارغة. تظهر هنا نباتات المزرعة الرئيسية التي لم يحدد لها حوض.':'لا توجد بنود بهذه الحالة.')+'</p>';
   q('.fs-pager').innerHTML=(shown.length>limit?path('عرض المزيد','more'):'')+(paper?path('فتح مستند الجرد','files'):path(m.loaded&&unplaced?'بانتظار تحديد المزرعة · '+fmt(unplaced):'أوراق الجرد الحالية','book'));
@@ -109,12 +163,20 @@ export function showList(m,io,mode,query='',initial='',exactRef=''){
   if(k.startsWith('sheet')){box.close();return io.sheet(+k.slice(5))}
   const r=shown[+k.slice(3)];if(!r)return;
   if(k.startsWith('loc'))return place(m,io,r,box);
+  if(k.startsWith('src')&&r.item){
+   const site=filter.value==='waiting'?'__yard__':r.traceSite||r.site||m.plan.profile.site;
+   box.close();return io.balance(site,r.item.name||r.name,io.key(r.item),!!r.trial);
+  }
   if(r.original){
    if(r.linked){
     const preview=io.modal('الجرد المعتمد',`<div class="fs-pick"><strong>${h(r.name)} · ${h(r.spec)}</strong>
      <span>${h(r.linked)} · ${h(r.date)}</span><small>المصدر · ${h(r.book)} · ${h(r.cell)}</small>
      ${path('عرض حركة المخزون','movement')}</div>`,'fs-dialog');
-    preview.querySelector('[data-fs="movement"]').onclick=()=>{preview.close();box.close();io.go('movement')};
+    preview.querySelector('[data-fs="movement"]').onclick=()=>{
+     preview.close();box.close();
+     if(io.balance)return io.balance(r.traceSite||r.site||m.plan.profile.site,r.item?.name||r.name,r.item?io.key(r.item):'');
+     io.go('movement');
+    };
    }
    else if(io.prepare(r))box.close();
   }else if(!r.unconfirmed&&r.available>0&&!m.offline&&m.loaded&&!m.pending){

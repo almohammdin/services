@@ -239,14 +239,15 @@ export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,gro
   const sub=pending(id);assert(!sub.invalid);
   const context=await stock(sub);check();
   const old=context.previous&&!context.previous.void?context.previous.rows:[];
-  const incoming=new Set(sub.rows.map(keyOf)),counts=new Map();
-  for(const row of old)counts.set(keyOf(row),(counts.get(keyOf(row))||0)+Number(row.qty));
-  const other=old.filter(r=>!incoming.has(keyOf(r)));
+  const grade=r=>keyOf(r,sub);
+  const incoming=new Set(sub.rows.map(grade)),counts=new Map();
+  for(const row of old)counts.set(grade(row),(counts.get(grade(row))||0)+Number(row.qty));
+  const other=old.filter(r=>!incoming.has(grade(r)));
   const confirmToken=randomId();
   previews.set(id,{confirmToken,context,other});
   // Show a prior subtotal once, even for repeated entries in the same bed.
   const previous=sub.rows.map(r=>{
-   const k=keyOf(r),n=counts.get(k)??null;counts.delete(k);return n;
+   const k=grade(r),n=counts.get(k)??null;counts.delete(k);return n;
   });
   return {previous,remaining:other.length,confirmToken};
  });

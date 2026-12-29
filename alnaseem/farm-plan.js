@@ -3,7 +3,8 @@
 import {W,H,mainBeds} from './count/beds.js?v=1';
 export {W,H,outline,paths,workerSvg} from './count/beds.js?v=1';
 import * as U from './count/units.js?v=3.7.0';
-import {balances,fold} from './move/model.js?v=2';
+import {balances,fold,clean,mainSite,isBed,numberKey,sameFarm,bedMatch,isTrial,placeOf,legs,affects} from './move/model.js?v=3';
+export {clean,mainSite,isBed,sameFarm,bedMatch};
 export const uses={
  '?':['غير محدد','#d8e5df'],plants:['نباتات مسجلة','#77bda8'],grow:['زراعة وإنتاج','#6bb594'],prop:['إكثار','#b3cf73'],
  shade:['بيوت محمية','#8dc9cb'],show:['عرض وبيع','#ebbe85'],store:['تخزين وتجهيز','#c8b7d7'],
@@ -15,7 +16,6 @@ export const stock={'?':['بانتظار الجرد','#d8e5df'],live:['رصيد 
 export const planning={proposed:['استخدام مقترح','#8fc9c1'],opportunity:['مساحة متاحة بلا خطة','#f5ca71'],existing:['الاستخدام الحالي','#d7e3d9'],'?':['غير محدد','#e1e4e6']};
 Object.assign(stock,{sample:['رصيد افتراضي','#61b58d'],reserved:['محجوز للعملاء','#b5a3dc'],review:['فرق جرد','#efa998'],waiting:['بانتظار الاعتماد','#efc36a'],facility:['مرفق','#a3cce1'],empty:['بدون نباتات','#e6ded0']});
 export const layers={use:uses,space:usage,stock,plan:planning};
-export const clean=s=>fold(s).replace(/[\u064B-\u065Fـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي');
 export const english=s=>String(s??'').replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)&15)).trim();
 // Each shape keeps its identifier, including after a rename or a boundary edit.
 export const pointString=p=>p.map(a=>a.join(',')).join(' ');
@@ -24,11 +24,7 @@ export function center(p){
  p.forEach(([a,b],i)=>{const [c,d]=p[(i+1)%p.length],w=a*d-b*c;k+=w;x+=(a+c)*w;y+=(b+d)*w});
  return k?[x/(3*k),y/(3*k)]:p[0];
 }
-export const mainSite='المزرعة الرئيسية';
 export const initial=()=>({version:2,profile:{title:mainSite,site:mainSite},zones:mainBeds()});
-const mappedIds=new Set(mainBeds().map(b=>b.id));
-export const isBed=z=>!!z&&mappedIds.has(z.id)&&z.id==='main-'+z.number;
-const numberKey=s=>clean(s).replace(/^(?:الحوض|حوض|bed)\s*[-#]?\s*/,'').replace(/^0+(?=\d)/,'');
 // Match the confirmed NUMBER rather than a polygon index in the former 26-zone sketch.
 // The prior layout and unmatched metadata remain encrypted and can be reviewed separately.
 export function farmPlan(saved){
@@ -46,20 +42,9 @@ export function farmPlan(saved){
  });
  return plan;
 }
-// Only explicit aliases for the main farm, never a prefix match on a similar site.
-const siteKey=s=>['الرئيسيه','المزرعه الرئيسيه','المزرعه الرئيسه'].includes(clean(s))?clean(mainSite):clean(s);
-export const sameFarm=(a,b)=>!!a&&!!b&&siteKey(a)===siteKey(b);
 export function bedGuide(plan,site){
  if(!sameFarm(site,plan.profile.site))return [];
  return plan.zones.filter(isBed).map(({number,name,points})=>({number,name:name||'',points}));
-}
-export function bedMatch(beds,value){
- const key=numberKey(value);
- if(!key)return;
- const num=beds.find(b=>b.number===key);
- if(num)return num;
- const named=beds.filter(b=>b.name&&[clean(b.name),numberKey(b.name),clean(b.number+' · '+b.name),clean(b.number+' '+b.name),clean(b.number+' - '+b.name)].includes(key));
- return named.length===1?named[0]:undefined;
 }
 export const display=z=>z.number?'حوض '+z.number:(z.name||'مساحة '+z.code);
 export const label=z=>[display(z),z.number&&z.name].filter(Boolean).join(' · ');
@@ -91,18 +76,14 @@ export function sources(s,io){
   if(!groups.has(group.id))groups.set(group.id,{...group,rows:[]});
   groups.get(group.id).rows.push(row);
  };
- const saved=r=>!r.void&&!s.pending.has(r.id)&&r.date<=s.today;
- const counts=s.counts.filter(saved),moves=s.moves.filter(saved);
- for(const r of balances({counts,moves,key:io.key,canonical:io.canonical,to:s.today})){
-  const c=r.base,parts=r.site.split(/\s*\/\s*/);
-  const location=String(c?.location||parts[0]).trim(),section=String(c?.bed||parts.slice(1).join(' / ')).trim();
-  const plot=String(r.plot||'').trim();
-  const g={id:id('live',r.site,plot),kind:'live',location,section,plot,title:[section,plot].filter(Boolean).join(' / ')||'ساحة الانتظار'};
-  const unconfirmed=(!c&&(!r.allocated||r.otherIn===true))||r.qty<0||r.held>r.qty||r.held<0;
+ const ledger={counts:s.counts,moves:s.moves,key:io.key,canonical:io.canonical,to:s.today,pending:s.pending,plan:farmPlan(s.plan)};
+ for(const trial of [false,true])for(const r of balances({...ledger,trial})){
+  const {base:c,location,section,plot,unconfirmed,ambiguous}=r;
+  const g={id:id(trial?'trial':'live',r.site,plot),kind:'live',trial,location,section,plot,title:[section,plot].filter(Boolean).join(' / ')||'ساحة الانتظار'};
   add(g,{name:io.plantTitle?.(r.item.name)||r.item.name,spec:io.spec(r.item),barcode:r.item.barcode,
-   qty:r.qty,held:r.held,area:U.area(r.item),date:c?.date,last:r.last,unconfirmed,
+   qty:r.qty,held:r.held,area:U.area(r.item),date:c?.date,last:r.last,confirmed:r.confirmed,unconfirmed,ambiguous,trial,readOnly:trial,
    site:r.site,plot,section,location,bedId:c?.farmBedId,item:r.item,available:r.available,
-   ref:id(r.site,plot,io.key(r.item)),origin:c?.id,revision:c?.rev});
+   ref:id(r.site,plot,io.key(r.item)),origin:c?.id,revision:c?.rev,baseRow:r.baseRow,baseRows:r.baseRows});
  }
  for(const sheet of s.sheets||[])for(const r of sheet.rows){
   if(r.hidden||!r.name||!r.site)continue;
@@ -131,12 +112,13 @@ function partition(plan,groups){
    if(g.kind==='archive'&&!manual.has(g.id)&&!bedMatch(beds,g.section))archive.push(...g.rows);
    continue;
   }
-  if(/^نموذج تجريبي(?: |$)/.test(clean(g.section))){
+  if(g.trial){
    taken.add(g.id);trial.push(...g.rows.filter(r=>r.qty||r.held));continue;
   }
   for(const r of g.rows){
-   const bed=resolveBed(beds,r)||manual.get(g.id);
+   const bed=!r.ambiguous&&(resolveBed(beds,r)||manual.get(g.id));
    if(!bed){
+    if(r.ambiguous)taken.add(g.id);
     if(r.qty>0||r.qty<0||r.held)waiting.push(r);
     continue;
    }
@@ -231,20 +213,35 @@ export function workbookRows(sheets,counts,pending,today,placements=[]){
  }));
 }
 
-// Voiding after a recount can undo only one side of a transfer. Verify both
-// ledger deltas and retained holds before offering a reversal.
+// A recount may already have absorbed one side of a movement. Check each
+// affected balance, including split receipts and changes of grade.
 export function cancellationError(snapshot,io,record){
- const live=snapshot.moves.filter(m=>m.allocation&&!m.void);
- if(record.kind==='count'&&live.some(m=>m.sourceCount===record.id))
+ const count=record.kind==='count',trial=isTrial(record),plan=farmPlan(snapshot.plan);
+ if(trial||count&&record.rows.some(isTrial))return 'السجلات التجريبية السابقة متاحة للعرض فقط.';
+ const {counts,moves,today:to}=snapshot;
+ if(count&&record.id&&moves.some(m=>!m.void&&m.sourceCount===record.id&&isTrial(m)===trial))
   return 'يتضمن الجرد رصيدا موزعا. راجع حركات التوزيع المرتبطة قبل إلغائه.';
- if(!record.allocation)return '';
- const stock=moves=>balances({counts:snapshot.counts,moves,key:io.key,canonical:io.canonical,to:snapshot.today});
- const before=stock(snapshot.moves),after=stock(snapshot.moves.filter(m=>m.id!==record.id));
- const find=(list,site,plot)=>list.find(r=>fold(r.site)===fold(site)&&fold(r.plot)===fold(plot)&&io.key(r.item)===io.key(record.item));
- for(const [site,plot,delta] of [[record.site,record.plot,record.qty],[record.toSite,record.toPlot,-record.qty]]){
-  const old=find(before,site,plot),next=find(after,site,plot);
-  if(!old||U.round((next?.qty||0)-old.qty)!==delta||next?.available<0)
-   return 'يوجد جرد أحدث أو حركة تعتمد على هذا التوزيع. راجع رصيد الحوض وساحة الانتظار.';
+ const problem='يوجد جرد أحدث أو حركة تعتمد على هذا السجل. راجع الأرصدة والحجوزات قبل الإلغاء.';
+ const ref=(place,item)=>JSON.stringify([place.key,io.key(item)]);
+ const stock=(counts,moves)=>new Map(balances({counts,moves,key:io.key,canonical:io.canonical,plan,to,trial})
+  .map(r=>[ref(r,r.item),r]));
+ const keep=r=>r!==record&&(!record.id||r.id!==record.id);
+ const before=stock(counts,moves),after=stock(count?counts.filter(keep):counts,count?moves:moves.filter(keep));
+ // A later movement can depend on a transferred grade even if its balance has
+ // since been depleted. Removing its source must not create unverified stock.
+ for(const [k,r] of after){
+  const old=before.get(k);
+  if(r.unconfirmed&&(!old?.unconfirmed||r.available<old.available||r.held<0&&r.held<old.held))return problem;
+ }
+ if(!count&&['transfer','growth','repot'].includes(record.type)){
+  const changed=new Map();
+  for(const m of legs([record]))for(const a of affects(m)){
+   const k=ref(placeOf(a.site,a.plot,plan),a.item);
+   changed.set(k,U.round((changed.get(k)||0)+a.delta));
+  }
+  for(const [k,delta] of changed){
+   if(U.round((before.get(k)?.qty||0)-(after.get(k)?.qty||0))!==delta)return problem;
+  }
  }
  return '';
 }

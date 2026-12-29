@@ -133,3 +133,86 @@
 #app #tabs button[data-tab="9"] span{max-width:100%;text-wrap:balance;white-space:normal;line-height:1.15}
 @media(max-width:1420px){#app #tabs button[data-tab="9"]{gap:2px;font-size:12px}#app #tabs button[data-tab="9"]>.i{height:17px}}
 @media(max-width:930px){#app #tabs button[data-tab="9"]{font-size:10px}}
+
+.nd [data-tone=map]{--nd-ink:#21666c;--nd-bg:#e1f4f5}
+.nd [data-tone=work]{--nd-ink:#525795;--nd-bg:#ebeefa}
+/* One workbook, sheet and physical destination per review. */
+dialog.ni{width:min(960px,96vw);max-width:none;max-height:93vh;max-height:93dvh;margin:auto;border:0;border-radius:20px;overflow:hidden;padding:0;color:var(--ink);background:white;font:inherit;font-size:14px;line-height:1.5;box-shadow:0 20px 65px #00291935}
+.ni[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+.ni::backdrop{background:#112c24a1}
+.ni :is(button,input,select){min-height:36px;border:1px solid #ccdacf;border-radius:9px;min-width:0;padding:5px 10px;font-size:14px;background:#fff}
+.ni button{font-weight:600;color:var(--pine)}
+.ni button:enabled:hover,.ni summary:hover{background:#e7f5ec}
+.ni button:disabled{opacity:.5;cursor:default}
+.ni input[type=checkbox]{accent-color:var(--pine);padding:0;min-height:0;width:18px;height:18px;flex:none;cursor:pointer;margin:0}
+.ni :is(input,select,summary,button):focus-visible{outline:2px solid #2b855a;outline-offset:1px}
+.ni>header,.ni .ni-submit,.ni .ni-tools,.ni .ni-pages{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.ni>header{padding:12px 18px;position:static;box-shadow:none}
+.ni>header>div{min-width:0;display:grid;gap:2px}
+.ni>header strong{font-size:18px}
+.ni>header small{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;text-align:right;color:#466456}
+.ni .ni-close{flex:none}
+.ni .ni-body{overflow:auto;overscroll-behavior:contain;padding:14px 18px 8px}
+.ni p{font-size:13px;color:#466456}
+.ni .ni-settings,.ni .ni-maps{display:grid;grid-template-columns:minmax(0,2fr) minmax(110px,1fr) minmax(130px,1fr);gap:10px;align-items:end}
+.ni .ni-settings label{display:grid;gap:4px;color:#305444;font-size:13px;min-width:0}
+.ni .ni-settings :is(input,select){width:100%;color:var(--ink)}
+.ni summary{color:var(--pine);font-weight:600;border-radius:9px;padding:7px 10px;background:#edf6ef}
+.ni details[open]{grid-column:1/-1;padding:6px;border-radius:10px;background:#f4f8f5}
+.ni details[open] summary{background:transparent}
+.ni .ni-settings:has(details[open]){grid-template-columns:minmax(0,2fr) minmax(110px,1fr)}
+.ni .ni-maps{grid-template-columns:repeat(4,minmax(0,1fr));padding:5px 4px 10px}
+.ni .ni-info,.ni .ni-hint{margin-top:7px}
+.ni .ni-place{border-top:1px solid var(--line);padding-top:8px;margin-top:9px;grid-template-columns:1.2fr 1fr 1fr}
+.ni .ni-method{margin-top:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.ni .ni-problem:not(:empty),.ni .ni-error:not(:empty){padding:8px 11px;border-radius:9px;color:#8c3125;background:#fff0ec;margin-block:9px;font-size:14px}
+.ni .ni-summary{display:flex;flex-wrap:wrap;background:#edf5ef;padding:8px 11px;gap:4px 18px;color:#144b32;margin-top:12px;border-radius:10px;font-size:13px}
+.ni .ni-summary bdi{font-weight:bold;margin-inline-start:4px}
+.ni .ni-tools{justify-content:flex-start;flex-wrap:wrap;padding-block:9px}
+.ni .ni-tools :is(button,select),.ni .ni-pages button{font-size:13px;min-height:32px;padding:4px 7px}
+.ni .ni-tools label,.ni .ni-submit label{display:flex;align-items:center;gap:7px;cursor:pointer}
+.ni .ni-tools label:last-child{margin-inline-start:auto}
+.ni .ni-line{display:grid;grid-template-columns:75px minmax(0,2fr) repeat(3,minmax(0,1fr)) minmax(0,1.5fr);align-items:center;gap:7px;border-bottom:1px solid var(--line);padding:9px 8px;overflow-wrap:anywhere}
+.ni .ni-head{background:#f2f6f2;font-size:13px;color:#3b5d4a;border-radius:7px 7px 0 0}
+.ni label.ni-line span:first-child{display:flex;align-items:center;gap:6px;font-size:12px}
+.ni label.ni-line span:last-child{font-size:13px;color:#12603b}
+.ni .ni-line small{display:block;color:#4f675b;font-size:12px;text-align:right;white-space:pre-wrap}
+.ni .ni-line span:not(:nth-child(2)) small{display:none}
+.ni .ni-line[data-state=warn] span:last-child{color:#8b5502}
+.ni .ni-line[data-state=off]{background:#fbf9f5}
+.ni .ni-line[data-state=off] span:last-child{color:#963b26}
+.ni .ni-line:has(input:checked){background:#ecf8ef}
+.ni .ni-line:has(input:enabled){cursor:pointer}
+.ni .ni-pages,.ni .ni-empty{padding:10px 0;font-size:13px;color:#496555}
+.ni>footer{display:block;margin:0;padding:9px 18px 11px;box-shadow:0 -3px 10px #203d2909;color:#27493a;overflow-wrap:anywhere}
+.ni>footer:has(.ni-submit[hidden]):has(.ni-error:empty){display:none}
+.ni .ni-submit{font-size:14px}
+.ni #ni-submit{background:#065b3d;color:white;padding:8px 14px;min-height:40px;flex:none}
+.ni #ni-submit:enabled:hover{background:#073f2b}
+@media(max-width:690px){
+ dialog.ni{width:98vw;max-height:97vh;max-height:97dvh;border-radius:14px}
+ .ni>header,.ni>footer,.ni .ni-body{padding:9px 11px}
+ .ni .ni-settings,.ni .ni-maps{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .ni .ni-settings:first-child label:first-child,.ni .ni-place label:first-child{grid-column:1/-1}
+ .ni .ni-settings:has(details[open]){grid-template-columns:repeat(2,minmax(0,1fr))}
+ .ni .ni-settings:has(details[open]) label:nth-child(2){grid-column:1/-1}
+ .ni .ni-settings :is(input,select){padding-inline:5px;font-size:16px}
+ .ni .ni-summary{gap:5px 10px}
+ .ni .ni-tools{gap:6px;font-size:13px}
+ .ni .ni-tools label:first-child{width:100%}
+ .ni .ni-head{display:none}
+ .ni .ni-line{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding-inline:7px;border-top:1px solid var(--line);border-bottom:0}
+ .ni .ni-line span:nth-child(2){grid-column:2/-1}
+ .ni .ni-line span:not(:nth-child(2)) small{display:block}
+ .ni .ni-line span:last-child{grid-column:1/-1}
+ .ni .ni-submit{font-size:13px}
+ .ni #ni-submit{padding-inline:8px}
+}
+@media(max-width:450px){
+ .ni .ni-submit{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+ .ni>footer{padding-bottom:max(env(safe-area-inset-bottom),8px)}
+}
+@media(max-height:430px){
+ .ni>header,.ni>footer{padding-block:4px}
+ .ni>header small{display:none}
+}

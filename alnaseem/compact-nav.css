@@ -1,0 +1,47 @@
+/* Only the visible top-level buttons take space in the sticky header. */
+@media screen {
+ #app header #tabs:has(>.s6-more-nav){
+  position:relative;display:grid;grid-auto-flow:column;grid-template-columns:none;
+  grid-auto-columns:minmax(0,1fr);gap:3px
+ }
+ #app header #tabs button.s6-more-nav{display:flex;order:0}
+ #app header #tabs button.s6-more-nav[aria-expanded=true]{background:var(--pale);color:var(--pine)}
+ #app header #tabs button.s6-more-nav[aria-expanded=true]>.i{transform:rotate(180deg)}
+ #app header #tabs button:focus-visible{outline:2px solid var(--green);outline-offset:-2px}
+ #app #tabs #moreSections{
+  position:absolute;inset-inline-end:0;top:calc(100% + 5px);z-index:2;
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;
+  width:min(360px,100%);max-height:calc(100dvh - 168px);overflow:auto;overscroll-behavior:contain;
+  padding:8px;border:1px solid var(--line);border-radius:16px;
+  background:white;box-shadow:0 12px 30px #103f3024
+ }
+ #app #tabs #moreSections[hidden]{display:none}
+ #app #tabs #moreSections button{
+  flex-direction:row;justify-content:flex-start;min-height:45px;height:auto;
+  text-align:start;white-space:normal;font-size:14px;gap:8px;padding:7px 10px;border-radius:10px
+ }
+ #app #tabs #moreSections button>.i{width:19px;height:19px;color:var(--green)}
+ #app #tabs #moreSections button span{line-height:1.45}
+}
+@media screen and (min-width:721px) {
+ /* Allow the longer documents label its own track, also on the market route. */
+ #app header #tabs:has(>[data-tab="9"]){
+  grid-template-columns:repeat(9,minmax(0,1fr)) minmax(0,1.65fr) minmax(0,1fr)
+ }
+ #app header #tabs>button{font-size:clamp(12px,1.2vw,14px)}
+ #app header #tabs>button[data-tab="9"]{font-size:clamp(12px,1.15vw,14px)}
+}
+@media screen and (max-width:720px) {
+ #app header #tabs:has(>.s6-more-nav){gap:1px}
+ #app header #tabs>button{font-size:clamp(10px,2.95vw,12px)}
+ #app #tabs #moreSections button{font-size:13px;gap:6px;padding-inline:7px}
+}
+.personal-dialog.tour{overflow:auto}
+.tour-research{border-block-start:1px solid var(--line);margin-top:14px;font-size:14px;color:#334a40}
+.tour-research summary{color:var(--pine);font-weight:600;padding-block:10px;line-height:1.65}
+.tour-research h3{font-size:15px;color:var(--pine);margin:8px 0 4px}
+.tour-research ul{margin:0 0 14px;padding-inline-start:18px}
+.tour-research li{line-height:1.75;margin-block:6px}
+.tour-research li::marker{color:var(--green)}
+.tour-research a{font-weight:700;color:#056146}
+.tour-research+.tour-end{margin-top:6px;flex-wrap:wrap}

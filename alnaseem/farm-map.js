@@ -1,8 +1,8 @@
-import {summary as farmSummary,showFarm,showList,rowMatches} from './farm-overview.js?v=3';
-import {W,H,farmPlan,isBed,outline,paths,pointString,center,validShape,clean,english,label,layers,uses,usage,sources,analyze,stats,isLive} from './farm-plan.js?v=5';
+import {summary as farmSummary,showFarm,showList,rowMatches} from './farm-overview.js?v=4';
+import {W,H,farmPlan,isBed,outline,paths,pointString,center,validShape,clean,english,label,layers,uses,usage,sources,analyze,stats,isLive} from './farm-plan.js?v=6';
 import {example} from './farm-example.js?v=6';
 import {planDistribution} from './farm-trial.js?v=1';
-import {esc as h,fold} from './move/model.js?v=2';
+import {esc as h,fold} from './move/model.js?v=3';
 import {fmt} from './count/units.js?v=3.7.0';
 const layersAr={use:'الأحواض والمرافق',stock:'أماكن النباتات',space:'المساحات المتاحة',plan:'خطة التوزيع'};
 const hints={
@@ -313,9 +313,10 @@ export function mount(host,io){
   ${a.automatic?'<small class="fm-linked">متصل بالجرد المعتمد وحركة المخزون</small>':''}
   ${a.last?'<small>آخر سجل في '+h(a.last)+'</small>':''}
   ${a.stock==='check'&&g?'<p class="fm-alert">توجد حركة بلا جرد أساس أو فروقات تحتاج إلى مراجعة.</p>':''}
-  ${rows.length?`<div class="fm-stockrows">${rows.map(r=>{
+  ${rows.length?`<div class="fm-stockrows">${rows.map((r,i)=>{
    const src=io.photo(r.name,demo);
-   return `<div>${src?'<img alt="" loading="lazy" src="'+h(src)+'">':''}<span>${h(r.name)}<small>${h(r.spec)}${r.held?' · محجوز '+fmt(r.held):''}</small></span><bdi>${r.unconfirmed?'للمراجعة':r.qty==null?a.stock==='waiting'?'بانتظار الاعتماد':'غير محدد':r.area?area(r.qty):fmt(r.qty)}</bdi></div>`;
+   const trace=!demo&&isLive(g)&&r.item&&io.actions.balance?`<button type="button" class="fm-text" data-do="balance" data-row="${i}" aria-label="من أين جاء الرقم؟ · ${h(r.name)} · ${h(r.spec)}">من أين جاء الرقم؟</button>`:'';
+   return `<div>${src?'<img alt="" loading="lazy" src="'+h(src)+'">':''}<span>${h(r.name)}<small>${h(r.spec)}${r.held&&!r.unconfirmed?' · محجوز '+fmt(r.held):''}</small>${trace}</span><bdi>${r.unconfirmed?'للمراجعة':r.qty==null?a.stock==='waiting'?'بانتظار الاعتماد':'غير محدد':r.area?area(r.qty):fmt(r.qty)}</bdi></div>`;
   }).join('')}</div>`:''}
   ${canCount?'<button class="fm-text" data-do="count">فتح نموذج جرد للحوض ←</button>':''}
   ${z.changed?'<small>آخر تعديل للمساحة · '+h(z.changed)+'</small>':''}`;
@@ -327,7 +328,7 @@ export function mount(host,io){
   const proposals=all.filter(a=>a.plan==='proposed'),noPlan=available.filter(a=>a.plan==='opportunity');
   const row=(a,desc)=>`<button class="fm-use fm-slot" data-pick="${h(a.z.id)}">${dot(layers[layer][a[layer]][1])}<span>${h(label(a.z))}</span><bdi>${h(desc)}</bdi></button>`;
   const heading=text=>`<div class="fm-head"><h3>${text}</h3></div>`;
-  const linked=demo?'<small>أرقام افتراضية لتجربة الخريطة</small>':`<small>${links} من ${all.filter(a=>isBed(a.z)).length} من الأحواض مرتبطة بالجرد${current.pending.size?' · بانتظار المزامنة، تظهر الأرصدة المعتمدة فقط':''}</small>`;
+  const linked=demo?'<small>أرقام افتراضية لتجربة الخريطة</small>':`<small>${links} من ${all.filter(a=>isBed(a.z)).length} من الأحواض مرتبطة بالجرد${model.pending?' · بانتظار المزامنة، تظهر الأرصدة المعتمدة فقط':''}</small>`;
   if(layer==='plan'){
    report.innerHTML=heading('الاستخدامات المقترحة · '+proposals.length)+`<div class="fm-index">${proposals.map(a=>row(a,a.z.next)).join('')||'<p>لتسجيل خطة، اختر المساحة ثم أدخل الاستخدام المقترح في بياناتها.</p>'}</div>`+
     (noPlan.length?heading('متاحة بلا خطة · '+noPlan.length)+noPlan.map(a=>row(a,summarySpace(a))).join(''):'');
@@ -652,6 +653,11 @@ export function mount(host,io){
    case 'trial-reset':undoTrial(true);break;
    case 'yard':openYard(b.classList.contains('has-hit')?search.value:'');break;
    case 'waiting':openYard(search.value);break;
+   case 'balance':{
+    const a=get(),r=a?.rows[Number(d.row)];
+    if(!demo&&isLive(a?.g)&&r?.item)io.actions.balance(r.site||plan.profile.site,r.item.name||r.name,io.key(r.item),!!r.trial);
+    break;
+   }
    case 'refresh':io.refresh();break;
    case 'profile':editProfile();break;
    case 'edit':case 'link':editArea(d.do==='link');break;

@@ -1,0 +1,46 @@
+.d7-modal.sb-modal{width:min(655px,95vw)}
+.sb-modal .sb{color:var(--ink);font-size:14px;line-height:1.55;overflow-wrap:anywhere}
+.sb .sb-main,.sb .sb-confirm{display:grid;gap:13px;padding:15px 18px}
+.sb :where(h3,strong){font-weight:700}
+.sb h3{font-size:16px;margin:0;color:var(--pine)}
+.sb p,.sb small{font-size:13px;color:#50665a;margin:3px 0 0}
+.sb small{display:block}
+.sb :is(button,input){min-height:36px;font:inherit;font-weight:600;padding:5px 12px;line-height:1.5;border:1px solid #d0ded4;background:white;color:#095136;border-radius:9px}
+.sb button:enabled:hover{background:#e5f3e9}
+.sb button.sb-primary{background:#095437;color:white;border-color:#095437}
+.sb button.sb-primary:enabled:hover{background:#013724}
+.sb button.sb-alert{color:#953725;border-color:#e6c4b8}
+.sb button.sb-alert:enabled:hover{background:#fff0eb}
+.sb button:disabled{opacity:.5;cursor:default}
+.sb :is(button,input,summary):focus-visible{outline:2px solid #188355;outline-offset:2px}
+.sb :is(.sb-intro,.sb-heading,.sb-entry,.sb-actions,.sb-export){display:flex;align-items:center;gap:8px;justify-content:space-between;min-width:0}
+.sb .sb-actions,.sb .sb-export{justify-content:flex-start;flex-wrap:wrap}
+.sb .sb-intro{border-radius:13px;padding:13px;background:#edf6ef;color:var(--pine)}
+.sb .sb-intro button{flex:none}
+.sb .sb-heading{margin-bottom:6px}
+.sb .sb-count{font-size:14px;margin-inline-start:5px}
+.sb .sb-list{max-height:min(290px,37vh);overflow:auto;overscroll-behavior:contain}
+.sb .sb-entry{padding:8px 6px;border-top:1px solid var(--line)}
+.sb .sb-entry:nth-child(even){background:#f8faf7}
+.sb .sb-entry small{margin:0}
+.sb .sb-export{margin-top:8px}
+.sb .sb-export strong{min-width:69px}
+.sb .sb-export button{min-width:83px}
+.sb .sb-reset{border-top:1px solid var(--line);padding-top:10px}
+.sb .sb-reset summary{font-weight:600;color:#8c3727;padding-block:6px}
+.sb .sb-reset .sb-actions{margin-top:9px}
+.sb .sb-confirm label{display:block}
+.sb .sb-confirm input{display:block;width:100%;text-align:start;font-weight:400;font-size:16px;margin-top:6px}
+.sb .sb-confirm p{font-size:14px;margin:0}
+.sb .sb-msg:not(:empty){margin:12px 17px 0;padding:9px 12px;color:#155335;background:#eaf6ed;border-radius:9px}
+.sb .sb-msg.sb-error{background:#fff0ec;color:#913a29}
+@media(max-width:520px){
+ .sb .sb-main,.sb .sb-confirm{padding:12px;gap:12px}
+ .sb .sb-intro{display:grid;padding:10px}
+ .sb button{padding-inline:8px;font-size:13px}
+ .sb .sb-entry{flex-wrap:wrap;padding-inline:3px}
+ .sb .sb-entry .sb-actions{gap:5px}
+ .sb .sb-export{gap:5px}
+ .sb .sb-export strong{min-width:57px}
+ .sb .sb-export button{min-width:0}
+}
