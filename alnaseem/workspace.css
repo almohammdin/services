@@ -63,11 +63,11 @@
  #app header .ws-ready #tabs>button:is(.on,.selected,:hover,[aria-expanded=true]){background:#e6f3eb;color:#07563f}
  #app header .ws-ready #tabs>button:is(.on,.selected){font-weight:700}
  #app header .ws-ready #tabs>button>.i{width:18px;height:18px;flex:none}
- #app header .ws-ready #moreSections{width:min(390px,94vw);top:calc(100% + 12px);z-index:50;box-shadow:0 12px 34px #133a2e24}
- #app header .ws-ready #moreSections button{min-height:44px;height:auto;font-size:14px}
- #app header .ws-ready #moreSections [data-tab="5"]{grid-column:1}
- #app header .ws-ready #moreSections :is([data-tab="5"],[data-tab="3"]){border-top:1px solid #d9e5dc}
- #app header .ws-ready #moreSections [data-tab="9"]{white-space:normal}
+ #app header .ws-ready #tabs #moreSections{width:min(390px,94vw);top:calc(100% + 12px);z-index:50;box-shadow:0 12px 34px #133a2e24}
+ #app header .ws-ready #tabs #moreSections button{min-height:44px;height:auto;font-size:14px}
+ #app header .ws-ready #tabs #moreSections [data-tab="5"]{grid-column:1}
+ #app header .ws-ready #tabs #moreSections :is([data-tab="5"],[data-tab="3"]){border-top:1px solid #d9e5dc}
+ #app header .ws-ready #tabs #moreSections [data-tab="9"]{white-space:normal}
  #app #main{padding-top:16px;padding-bottom:calc(35px + var(--ws-bottom));min-width:0}
  #app #main .layout>*{min-width:0}
  #app #main .panel{border-radius:14px;border-color:var(--line);box-shadow:none}
@@ -132,7 +132,7 @@
  #app header .ws-ready #tabs>button>.i{height:20px;width:20px}
  #app header .ws-ready #tabs>button.s6-more-nav:not([aria-expanded=true])>.i{transform:rotate(180deg)}
  #app header .ws-ready #tabs>button.s6-more-nav[aria-expanded=true]>.i{transform:none}
- #app header .ws-ready #moreSections{inset:auto auto calc(100% + 6px) 3vw;max-height:calc(100dvh - 142px);width:min(390px,94vw)}
+ #app header .ws-ready #tabs #moreSections{inset:auto auto calc(100% + 6px) 3vw;max-height:calc(100dvh - 142px);width:min(390px,94vw)}
  .ws-tools{gap:0}
  .ws-tool,.ws-profile>summary{min-width:44px;min-height:44px}
  .ws-tools [data-ws=search]{background:none;border:0}.ws-tools [data-ws=search] span{display:none}
