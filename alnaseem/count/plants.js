@@ -1,6 +1,6 @@
 import * as U from './units.js?v=3.7.0';
 import {lookupPlant,referenceNames} from './plant-data.js?v=3';
-import {sizeIcon} from './smart.js?v=4.0.0';
+import {sizeIcon} from './smart.js?v=4.0.1';
 
 // Display and search names only. Submission keys always keep the original name.
 const localNames={
@@ -240,13 +240,14 @@ export function initPlants(opts){
  new MutationObserver(()=>{if(opened&&!opened.el.isConnected)opened=null})
   .observe(opts.sheet.querySelector('#rows'),{childList:true});
 }
-function choices(i){
+function choices(i,plantsOnly=false){
  const task=context.getTask(),list=new Map(),presetCount=task?.rows?.length||0,hidden=new Set(task?.hiddenPlants||[]);
  function add(name,preset=false,times=0){
   const tag=tagFor(name);
   if(tag?.[1]===''||(!tag&&hidden.has(U.isTurf(name)?'turf':lookupPlant(name)?.id)))return;
   // Keep the square-metre unit key intact even if its displayed label changes.
   if(U.isTurf(name)||tag?.[2]==='turf')name=U.turf;
+  if(plantsOnly&&name===U.turf)return;
   const k=key(name);
   if(!k)return;
   const old=list.get(k);
@@ -323,7 +324,7 @@ export function guideResults(query,lang,pick){
  for(const o of matches)box.append(tile(o,lang,()=>pick(o.name),'plant-option'));
  return box;
 }
-export function plantPicker({r,i,lang,t,field,displayPot=v=>v}){
+export function plantPicker({r,i,lang,t,field,displayPot=v=>v,plantsOnly=false}){
  const msg=k=>tr(lang,k),id='plant-'+i;
  const el=make('div','plant-picker'),label=field(r,i,'name',42),input=label.querySelector('input');
  const row=make('div','plant-search'),panel=make('div','plant-panel');
@@ -360,7 +361,7 @@ export function plantPicker({r,i,lang,t,field,displayPot=v=>v}){
   el.classList.toggle('selected-plant',!!name&&panel.hidden);
   starters.hidden=!!name||!panel.hidden;
   if(!starters.hidden){
-   const initial=choices(i).filter(o=>o.plant?.src).slice(0,2);
+   const initial=choices(i,plantsOnly).filter(o=>o.plant?.src).slice(0,2);
    starters.replaceChildren(...initial.map(o=>tile(o,lang,()=>choose(o.name),'plant-option plant-start')));
    starters.hidden=!initial.length;
   }else starters.replaceChildren();
@@ -459,7 +460,7 @@ export function plantPicker({r,i,lang,t,field,displayPot=v=>v}){
   if(opened!==self)opened?.close(true);
   if(panel.hidden){
    opened=self;el.classList.remove('selected-plant');panel.hidden=false;starters.hidden=true;starters.replaceChildren();selected.hidden=true;sizes.hidden=true;original=r.name;
-   all=choices(i);
+   all=choices(i,plantsOnly);
    const used=groups.filter(k=>all.some(o=>o.plant?.group===k));
    group.replaceChildren();
    for(const k of ['all',...used]){

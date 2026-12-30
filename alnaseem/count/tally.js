@@ -1,8 +1,8 @@
 import * as U from './units.js?v=3.7.0';
-import {words} from './tally-words.js?v=4.0.0';
-import {amounts,replaceBatch,shiftRows} from './batches.js?v=4.0.0';
-import {plantPicker,plantCaption} from './plants.js?v=4.0.0';
-import {canonical,containerPicker,diameterPicker} from './smart.js?v=4.0.0';
+import {words} from './tally-words.js?v=4.0.1';
+import {amounts,replaceBatch,shiftRows} from './batches.js?v=4.0.1';
+import {plantPicker,plantCaption} from './plants.js?v=4.0.1';
+import {canonical,containerPicker,diameterPicker} from './smart.js?v=4.0.1';
 
 const copy=x=>structuredClone(x);
 const integer=v=>/^\d{1,10}$/.test(String(v));
@@ -200,7 +200,9 @@ export function createTally({state,commit,dirty,displayPot,t,clean,measure,digit
    verify.hidden=!grid||!!bad||b.parts[0].qty===0;
    checked.checked=!!b.verified;
    back.disabled=!undo.length;marker.disabled=b.progress>=(grid?Number(b.lines)||0:99999);
-   marker.textContent=(b.progress%2?'← ':'→ ')+msg('rowDone')+' · '+b.progress+(grid&&b.lines?' / '+b.lines:'');
+   const progress=make('bdi','',String(b.progress)+(grid&&b.lines?' / '+b.lines:''));
+   progress.dir='ltr';
+   marker.replaceChildren((b.progress%2?'← ':'→ ')+msg('rowDone')+' · ',progress);
    return !issue;
   }
   function editNumber(owner,key,value){
@@ -247,8 +249,11 @@ export function createTally({state,commit,dirty,displayPot,t,clean,measure,digit
   const line=make('div','bt-between');
   const apply=btn('primary bt-apply',msg(editing?'save':'apply'),()=>{
    if(!update(true)){
-    if(!verify.hidden&&!checked.checked)checked.focus();
-    error.scrollIntoView({block:'nearest'});return;
+    if(!verify.hidden&&!checked.checked){
+     checked.focus({preventScroll:true});
+     verify.scrollIntoView({block:'center'});
+    }else error.scrollIntoView({block:'nearest'});
+    return;
    }
    const {mode,progress}=b;
    save(b.position,{mode,lines:Number(b.lines),slots:Number(b.slots),gaps:Number(b.gaps),progress,
@@ -306,7 +311,7 @@ export function createTally({state,commit,dirty,displayPot,t,clean,measure,digit
     outer.append(input);return outer;
    };
    const opts={r:item,i:-1,rows,lang,t,field,displayPot,dirty,sizes:task.sizes,assigned:task.rows,calipers:task.calipers};
-   const plant=plantPicker(opts),pot=containerPicker({...opts,onPick(){dia.refresh()}});
+   const plant=plantPicker({...opts,plantsOnly:true}),pot=containerPicker({...opts,onPick(){dia.refresh()}});
    const dia=diameterPicker(opts),extra=make('details');
    extra.append(make('summary','',t('dimensions')),field(item,-1,'height',10),field(item,-1,'barcode',32));
    article.append(plant,pot,dia,extra);
