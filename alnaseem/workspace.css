@@ -4,12 +4,13 @@
 .ws-profile>summary,.ws-secondary>summary{list-style:none}
 .ws-profile>summary::-webkit-details-marker,.ws-secondary>summary::-webkit-details-marker{display:none}
 .ws-identity{display:flex;align-items:center;justify-self:end;gap:6px;min-width:0;max-width:100%}
-.ws-identity #openGuide{display:inline-flex;align-items:center;justify-content:center;flex:none;width:44px;height:44px;border-radius:12px;color:#08614b;background:#f2f8f4;border:1px solid #d6e8dc}
-.ws-identity #openGuide:hover{background:#dff1e6;color:#064a38}
+.ws-identity #openGuide{display:inline-flex;align-items:center;justify-content:center;flex:none;width:44px;height:44px;border-radius:12px;color:#614300;background:#fff4bc;border:1px solid #e6c85e}
+.ws-identity #openGuide:hover{background:#ffe98d;color:#483508}
+.ws-identity #openGuide:focus-visible{outline:3px solid #946600;outline-offset:-2px}
 .ws-identity #openGuide .ws-icon{width:23px;height:23px}
 .ws-identity #openGuide span{display:none}
 .ws-profile>summary{max-width:100%;min-height:44px;padding-inline:9px;color:#09523f;background:#e7f4ec}
-.ws-name{min-width:0;max-width:135px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.ws-name{min-width:0;max-width:135px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.4;overflow:hidden;overflow-wrap:anywhere;white-space:normal}
 .ws-avatar{position:relative;display:inline-flex;flex:none}
 .ws-net{position:absolute;left:-3px;bottom:-2px;width:10px;height:10px;border-radius:50%;background:#158450;border:1px solid white}
 .ws-profile[data-tone=wait] .ws-net,.ws-profile:has(.connection[data-online=false]) .ws-net{background:#bb7316}
@@ -276,6 +277,7 @@
  .ws-tools [data-ws=search] span{display:none}
  .ws-tools [data-ws=search]{padding-inline:8px}
  .ws-name{max-width:110px}
+ #app header .ws-ready #tabs>button{font-size:14px;gap:4px;padding-inline:4px}
 }
 /* Put the date beside the logo and keep every touch target in a single second row. */
 @media screen and (max-width:559px){
@@ -291,4 +293,11 @@
  #app header .mast.ws-ready>.today-strip{display:grid;grid-template-columns:auto minmax(0,1fr);font-size:12px;text-align:center;line-height:1.45;white-space:normal}
  #app .mast.ws-ready>.today-strip>*{padding:1px 4px;min-width:0}
  #app .mast.ws-ready>.today-strip strong{grid-row:1/3;display:flex;align-items:center;justify-content:center}
+}
+
+@media screen and (max-width:359px){
+ #app header .mast.ws-ready{width:calc(100% - 12px);column-gap:2px}
+ .ws-identity{gap:3px}
+ .ws-profile>summary{gap:4px;padding-inline:5px}
+ .ws-name{font-size:13px}
 }

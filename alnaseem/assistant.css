@@ -1,17 +1,17 @@
-/* Help uses the same palette, type and touch targets as the nursery workspace. */
+/* Yellow identifies help and walkthroughs. Green stays reserved for primary actions. */
 .na-panel,.na-tip{font:500 15px/1.65 Hatta,Tahoma,Arial,sans-serif;color:#163c31;text-align:start;font-variant-numeric:tabular-nums}
 .na-panel{width:min(490px,94vw);max-width:100vw;max-height:min(86dvh,760px);padding:0;background:#fff;border:1px solid #dbe7df;border-radius:21px;box-shadow:0 20px 70px #06251e33;margin:auto;overflow:hidden}
 .na-panel[open]{display:flex;flex-direction:column}
 .na-panel::backdrop{background:#09221d81;backdrop-filter:blur(3px)}
 .na-panel button,.na-tip button{font:inherit;color:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;border-radius:10px}
 .na-panel button:disabled{opacity:.52;cursor:default}
-.na-panel button:focus-visible,.na-panel summary:focus-visible,.na-tip button:focus-visible{outline:3px solid #b37d22;outline-offset:-2px}
+.na-panel button:focus-visible,.na-panel summary:focus-visible,.na-tip button:focus-visible{outline:3px solid #946600;outline-offset:-2px}
 .na-panel svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .na-head,.na-search,.na-foot,.na-actions,.na-bed,.na-tip{display:flex;align-items:center;gap:10px}
-.na-head{padding:13px 18px 9px 12px}
-.na-head>span{width:39px;height:39px;display:grid;place-items:center;border-radius:13px;color:#075b3f;background:#e6f4eb}
+.na-head{padding:10px 18px 10px 12px;margin-bottom:12px;background:#fff9dc;color:#614300}
+.na-head>span{width:39px;height:39px;display:grid;place-items:center;border-radius:13px;color:#614300;background:#fff4bc;border:1px solid #e6c85e}
 .na-head>span svg{width:23px;height:23px}
-.na-panel .na-head h2{font:700 21px/1.4 Hatta,Tahoma,sans-serif;color:#114433;margin:0}
+.na-panel .na-head h2{font:700 21px/1.4 Hatta,Tahoma,sans-serif;color:#483508;margin:0}
 .na-head button,.na-tip button{margin-inline-start:auto;font:400 25px/1 Arial,sans-serif;min-width:44px}
 .na-search{margin:0 17px 7px;padding:4px 10px 4px 4px;border:1px solid #c8ddd0;border-radius:14px;background:#f6faf7}
 .na-search:focus-within{border-color:#167953;box-shadow:0 0 0 3px #e5f3eb}
@@ -30,7 +30,7 @@
 .na-panel details[open]>summary:after{transform:rotate(135deg)}
 .na-panel summary bdi{margin-inline-start:auto;color:#638075;font-size:13px}
 .na-panel details .na-row{padding-inline-start:20px;font-weight:500}
-.na-panel .na-row:hover,.na-panel summary:hover,.na-foot button:hover,.na-head button:hover{background:#eef7f1;color:#07583e}
+.na-panel .na-row:hover,.na-panel summary:hover,.na-foot button:hover{background:#eef7f1;color:#07583e}
 .na-content .na-answer h3{font-size:18px;color:#114433;outline:0}
 .na-panel p,.na-panel ol{margin:5px 0 11px;line-height:1.8}
 .na-panel ol{padding-inline-start:20px}
@@ -39,6 +39,8 @@
 .na-bed select{font:inherit;font-size:16px;color:#124532;background:#fff;border:1px solid #cdded4;border-radius:11px;min-width:0;padding:6px;min-height:44px;flex:1}
 .na-actions{flex-wrap:wrap;gap:7px;margin:5px 0}
 .na-actions button,.na-empty .na-menu{padding:8px 12px;background:#edf5f0;color:#10593e;font-weight:600;font-size:14px;flex:1 1 auto}
+.na-actions [data-help="guide"]{background:#fff4bc;color:#614300;border:1px solid #e6c85e}
+.na-actions [data-help="guide"]:enabled:hover,.na-head button:hover,.na-tip button:hover{background:#ffe98d;color:#483508}
 .na-panel .na-steps summary{font-size:14px;color:#3a6253}
 .na-panel .na-warn{background:#fff6de;color:#78460e;font-size:14px;padding:6px 11px;border-radius:10px}
 .na-panel small{display:block;color:#537064;font-size:13px;font-weight:500}
@@ -46,10 +48,10 @@
 .na-foot{border-top:1px solid #dce9e1;background:#f7faf8;padding:4px 12px;justify-content:space-between;gap:4px;flex-wrap:wrap}
 .na-foot button,.na-content .na-back{padding:5px 8px;font-size:14px;color:#166045;font-weight:600}
 .na-panel [hidden]{display:none!important}
-.na-target{outline:3px solid #d69925!important;outline-offset:2px;box-shadow:0 0 0 6px #ffd9815c!important;scroll-margin-block:80px}
-.na-tip{position:fixed;z-index:10002;inset:auto 0 max(24px,env(safe-area-inset-bottom)) 0;margin:auto;width:min(94vw,530px);border-radius:15px;background:#0a4938;color:#fff;padding:8px 12px 8px 7px;box-shadow:0 6px 27px #06251e33}
-.na-tip bdi{flex:none;direction:ltr;font:700 13px/1.4 Arial,sans-serif;color:#f8df9b}
-.na-tip button{background:#ffffff1a;color:#fff}
+.na-target{outline:3px solid #946600!important;outline-offset:2px;box-shadow:0 0 0 7px #fff4bc!important;scroll-margin-block:80px}
+.na-tip{position:fixed;z-index:10002;inset:auto 0 max(24px,env(safe-area-inset-bottom)) 0;margin:auto;width:min(94vw,530px);border-radius:15px;background:#fff4bc;color:#483508;border:1px solid #e6c85e;padding:8px 12px 8px 7px;box-shadow:0 6px 27px #06251e33}
+.na-tip bdi{flex:none;direction:ltr;font:700 13px/1.4 Arial,sans-serif;color:#614300}
+.na-tip button{background:transparent;color:#614300;flex-shrink:0}
 .na-tip.na-top{inset:110px 0 auto}
 .na-tip.na-inside{width:auto;position:relative;inset:auto;margin:9px;box-shadow:none;border-radius:10px;font-size:14px}
 @media(max-width:720px){
@@ -64,7 +66,7 @@
 }
 @media(max-height:480px){
  .na-panel{max-height:97dvh}
- .na-head{padding-block:1px}
+ .na-head{padding-block:1px;margin-bottom:5px}
  .na-head>span{display:none}
  .na-foot{padding-block:0}
  .na-tip{font-size:13px}
