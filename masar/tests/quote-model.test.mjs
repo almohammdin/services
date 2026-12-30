@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {formatQuoteNumber,isIssued,fingerprint,preserveIssuedContent,renameClientQuotes,buildMigrationPlan} from '../quote-model.js';
+import {showsAlsanaa,formatQuoteNumber,isIssued,fingerprint,preserveIssuedContent,renameClientQuotes,buildMigrationPlan} from '../quote-model.js';
 const sent={id:'quote-a',seriesId:'series-a',version:1,client:'Old name',clientId:'client-a',status:'تم إرسال العرض',sentAt:'2026-11-01',scope:'Original scope',amount:45000};
 const draft={...sent,id:'quote-b',status:'لم يقدم بعد',sentAt:''};
 assert.equal(formatQuoteNumber('Q-001',1,true),'Q-001');
@@ -13,6 +13,15 @@ assert.equal(formatQuoteNumber('Q-001',13,true),'Q-001-13');
 assert.equal(preserveIssuedContent({...sent,compactVersion:false},sent).compactVersion,false);
 assert.equal(preserveIssuedContent(sent,{...sent,compactVersion:true}).compactVersion,undefined);
 assert.equal(preserveIssuedContent(draft,{...draft,compactVersion:true}).compactVersion,true);
+// Old quotes opt out. Only hybrid quotes may display the company attribution.
+assert.equal(showsAlsanaa('hybrid',true),true);
+for(const value of [undefined,null,false,0,'false'])assert.equal(showsAlsanaa('hybrid',value),false);
+for(const mode of ['naif','hatta','custom',undefined])assert.equal(showsAlsanaa(mode,true),false);
+const hybridSent={...sent,brandMode:'hybrid',showAlsanaa:true};
+assert.equal(preserveIssuedContent(hybridSent,{...sent,showAlsanaa:false}).showAlsanaa,true);
+assert.equal(preserveIssuedContent({...sent,brandMode:'hybrid'},hybridSent).showAlsanaa,undefined);
+assert.equal(preserveIssuedContent(draft,{...draft,brandMode:'hybrid',showAlsanaa:true}).showAlsanaa,true);
+assert.notEqual(fingerprint(hybridSent),fingerprint({...hybridSent,showAlsanaa:false}));
 const renamed=renameClientQuotes([sent,draft],'client-a','Old name','New name');
 assert.equal(renamed[0].client,'Old name');
 assert.equal(renamed[1].client,'New name');
