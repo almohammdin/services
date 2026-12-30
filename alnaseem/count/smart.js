@@ -358,7 +358,7 @@ export function containerPicker({r,i,rows,lang,t,displayPot,dirty,onPick,sizes})
 const plainCalipers=['1','1.5','2','2.5','3','4','5','6','7','8'];
 const allCalipers=new Set([...plainCalipers,'1.5–2','6–7']);
 const caliperValue=s=>dim(digits(s).replace(/[,،]/g,'.'));
-export function diameterPicker({r,i,rows,lang,t,field,sizes,calipers}){
+export function diameterPicker({r,i,rows,lang,t,field,sizes,calipers,assigned=[]}){
  const outer=node('div','diameter'),id='caliper-'+i;
  const label=field(r,i,'diameter',10),input=label.querySelector('input');
  label.className='diameter-label';label.htmlFor=id;
@@ -391,7 +391,14 @@ export function diameterPicker({r,i,rows,lang,t,field,sizes,calipers}){
   const name=norm(r.name),vessel=pot(r.pot);
   const hints=plantSizes(sizes,r.name);
   const matched=o=>o.diameter&&(!vessel||pot(o.pot)===vessel);
+  // A manager can specify grades beyond the common sizes, scoped to a
+  // variety and container. A worker's free-text measurements stay private.
+  const validGrade=v=>/^\d+(?:\.\d+)?(?:–\d+(?:\.\d+)?)?$/.test(v)&&v.length<=10&&
+    v.split('–').every((x,n,a)=>+x>0&&(!n||+x>+a[0]));
+  const fixed=assigned.filter(o=>name&&norm(o.name)===name&&matched(o));
   const fromLink=hints.filter(matched);
+  const defined=[...new Set((fixed.length?fixed:fromLink).map(o=>caliperValue(o.diameter)).filter(validGrade))];
+  if(defined.length)return {specific:true,known:true,list:defined};
   // A diameter from a different pot is not a match for the selected one.
   const source=fromLink.length?fromLink:
     rows.filter((o,j)=>j!==i&&name&&norm(o.name)===name&&matched(o));

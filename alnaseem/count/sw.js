@@ -1,9 +1,9 @@
 // Exclusively the standalone guest form. No Firebase response, link or
 // authenticated dashboard document belongs in this offline cache.
-const release='3.9.0',version='alnaseem-field-v'+release,gallery='alnaseem-count-photos';
+const release='4.0.0',version='alnaseem-field-v'+release,gallery='alnaseem-count-photos';
 const root=new URL('./',self.location.href),shell=new URL('./?v='+release,root),index=new URL('./index.html',root);
-const names=['field.css','field.js','transport.js','format.js','plants.css'];
-const pinned={'smart.js':'3.7.0','plants.js':'3.7.0','units.js':'3.7.0','plant-data.js':'3','beds.js':'1'};
+const names=['field.css','field.js','transport.js','format.js','plants.css','smart.js','plants.js','tally.js','tally-words.js','batches.js'];
+const pinned={'units.js':'3.7.0','plant-data.js':'3','beds.js':'1'};
 const file=(name,v)=>'./'+name+'?v='+v;
 const bundle=v=>names.map(name=>new URL(file(name,pinned[name]||v),root).href);
 const common=[...Object.entries(pinned).map(([name,v])=>file(name,v)),'./grow-bags.webp','./turf.webp','./credits.html','../mark.png','../../assets/hatta/fonts/sans-bold.woff2'];
@@ -20,7 +20,7 @@ function htmlVersion(html){
 }
 const requests=(paths,signal)=>paths.map(path=>new Request(path,{cache:'reload',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',signal}));
 async function verify(cache,v){
- const deps={'field.js':['plants.js','smart.js','transport.js','units.js','beds.js'],'plants.js':['smart.js','plant-data.js'],'transport.js':['format.js'],'format.js':['units.js'],'smart.js':['units.js']};
+ const deps={'field.js':['plants.js','smart.js','transport.js','units.js','beds.js','tally.js'],'tally.js':['tally-words.js','batches.js','smart.js','plants.js','units.js'],'plants.js':['smart.js','plant-data.js'],'transport.js':['format.js'],'format.js':['units.js','batches.js'],'smart.js':['units.js']};
  await Promise.all(Object.entries(deps).map(async([name,imports])=>{
   const response=await cache.match(new URL(file(name,pinned[name]||v),root).href);
   const js=await response.text();

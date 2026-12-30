@@ -3608,7 +3608,7 @@ async function syncFarmLinks11(d,farms){
  if(x.guideRevision===revision||x.syncingBeds)return;
  x.syncingBeds=true;
  try{
-  const {service}=await import(new URL('count-desk.js?v=26',deskRoot).href);
+  const {service}=await import(new URL('count-desk.js?v=27',deskRoot).href);
   const active=()=>d.alive&&d===desk&&!expire();
   if(!active())return;
   const {unsynced}=await service({...photoService7(d),...farms,active}).syncBeds();
@@ -3710,7 +3710,7 @@ async function docs7(ctx){
     ...actual11(d,'count').flatMap(c=>c.rows.map(r=>r.name)),
     ...actual11(d,'move').map(m=>m.item?.name)];
    const resync=async()=>{
-    const {service}=await import(new URL('count-desk.js?v=26',deskRoot).href);
+    const {service}=await import(new URL('count-desk.js?v=27',deskRoot).href);
     const manager=service({...api,...await farmContext11(d),active:()=>d.alive&&d===desk&&!expire(),groups:[{rows:catalogue11().items}]});
     return manager.syncPhotos();
    };
@@ -5030,7 +5030,7 @@ async function forms9(ctx){
  loadPart('sheet-language.js?v=22').then(({mountSheet})=>{
   if(active())stopLanguage=mountSheet({container,active});
  }).catch(()=>{});
- if(!p)loadPart('count-desk.js?v=26').then(({mountDesk})=>{
+ if(!p)loadPart('count-desk.js?v=27').then(({mountDesk})=>{
   if(!active())return;
   const safeRows=list=>{
    const seen=new Set(),out=[];

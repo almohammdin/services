@@ -38,6 +38,136 @@ function rowSize(r){
  const prev=r.originalDiameter?r.originalDiameter+' بوصة':'غير محدد';
  return [pot,revised?'القطر المرسل '+current+' (الأصلي '+prev+')':r.diameter?'قطر '+current:'',r.height?'ارتفاع '+r.height+' سم':'',r.barcode?'باركود '+r.barcode:''].filter(Boolean).join(' · ');
 }
+function diameterNumbers(r){
+ if(!r.diameter||U.area(r))return [];
+ const value=norm(r.diameter).replace(/[٫,،]/g,'.').replace(/\s*(?:إلى|الى|[-–])\s*/g,'–').replace(/\s*(?:بوصة|″)$/,'');
+ return /^\d+(?:\.\d+)?(?:–\d+(?:\.\d+)?)?$/.test(value)?value.split('–').map(Number):[];
+}
+// A point grade at a range's upper endpoint belongs to the next grade.
+// Do not reject a legacy catalogue or change any measurement in the sheet.
+function gradeHint(rows){
+ const groups=new Map();
+ for(const r of rows){
+  const values=diameterNumbers(r);
+  if(!values.length)continue;
+  const [lo,hi]=values,value=values.join('–');
+  const label=[r.name,r.pot].filter(Boolean).join(' · ');
+  if(lo<=0||hi!=null&&hi<=lo)return 'راجع حدود قطر الساق في '+label+' ('+value+' بوصة).';
+  const key=JSON.stringify([norm(r.name),norm(r.pot)]);
+  if(!groups.has(key))groups.set(key,new Map());
+  groups.get(key).set([lo,hi].join('/'),{lo,hi,label,value});
+ }
+ for(const grades of groups.values()){
+  const ordered=[...grades.values()].sort((a,b)=>a.lo-b.lo||(b.hi||0)-(a.hi||0));
+  for(let i=1;i<ordered.length;i++){
+   const a=ordered[i-1],b=ordered[i];
+   if(a.hi!=null&&b.lo<a.hi)return 'يتداخل قطر '+a.value+' مع '+b.value+' بوصة في '+a.label+'. راجع الفئات في ورقة الجرد.';
+  }
+ }
+ return '';
+}
+// A continuous cutting outline, with the slots open on the right. One SVG
+// unit is one physical mm. Keep a complete slot together on the same sheet.
+function gaugeSheets(rows){
+ const values=new Set();
+ for(const r of rows){
+  const [lo,hi]=diameterNumbers(r);
+  if(!(lo>0)||hi!=null&&hi<=lo)continue;
+  values.add(lo);if(hi!=null)values.add(hi);
+ }
+ const pages=[],oversize=[];
+ let y=0;
+ for(const inches of [...values].sort((a,b)=>a-b)){
+  const mm=Number((inches*25.4).toFixed(9));
+  if(mm>214){oversize.push(inches);continue}
+  if(!pages.length||y+mm+8>233){pages.push([]);y=11}
+  pages.at(-1).push({inches,mm,y});
+  y+=mm+10;
+ }
+ return {pages,oversize};
+}
+function gaugePage(slots,index,count){
+ let outline='M 4 3 H 182',labels='';
+ for(const {inches,mm,y} of slots){
+  const x=182-Math.max(32,mm/2+10),mid=y+mm/2;
+  outline+=' V '+y+' H '+x+' V '+(y+mm)+' H 182';
+  labels+='<text x="32" y="'+(mid-0.4)+'" font-weight="bold" font-size="4.4">'+inches+'″</text>'+
+   '<text x="32" y="'+(mid+3.3)+'" font-size="3.1">'+mm+' mm</text>';
+ }
+ const last=slots.at(-1);
+ outline+=' V '+(last.y+last.mm+8)+' H 4 Z';
+ return `<section>
+   <header><strong>مشاتل النسيم · قالب قياس قطر الساق بالبوصة</strong><bdi dir="ltr">${index+1} / ${count}</bdi></header>
+   <p>اطبع على <bdi>A4</bdi> بنسبة <bdi>100%</bdi> دون تحجيم أو ملاءمة. تحقق بالمسطرة من طول خط المعايرة.</p>
+   <p>انقل القالب إلى لوح صلب، وقص على منتصف الخط المتصل. تحقق من عرض كل فتحة قبل القياس.</p>
+   <div>خط المعايرة · 5 سم <svg width="54mm" height="6mm" viewBox="0 0 54 6" aria-label="خط معايرة بطول 5 سم"><path d="M2 1V5 M2 3H52 M52 1V5"/></svg></div>
+   <svg dir="ltr" width="186mm" height="236mm" viewBox="0 0 186 236" aria-label="قالب فتحات قياس الساق">
+    <path d="${outline}"/><g text-anchor="middle">${labels}</g>
+   </svg>
+  </section>`;
+}
+function printGauge(pages){
+ const win=window.open('','_blank');
+ if(!win)return false;
+ win.opener=null;
+ const doc=win.document;
+ doc.documentElement.lang='ar';doc.documentElement.dir='rtl';
+ // Nothing from the private assignment is printed except numeric diameters.
+ doc.head.innerHTML=`<title>قالب قياس قطر الساق | مشاتل النسيم</title><style>
+  @page{size:A4 portrait;margin:10mm}
+  body{margin:0;font:3.5mm/1.6 Tahoma,Arial,sans-serif;color:#132d24}
+  section{width:186mm;margin:auto;break-inside:avoid}
+  section+section{break-before:page}
+  header,div{display:flex;align-items:center;gap:4mm}
+  header{font-size:4.6mm;justify-content:space-between}
+  p{margin:1mm 0}
+  svg{display:block}path{fill:none;stroke:#111;stroke-width:.22}
+  button{font:inherit;padding:2mm 5mm}
+  @media print{button{display:none}}
+  @media screen{body{padding:4mm}section{margin-block:4mm;border-bottom:1px solid #bbb}}
+ </style>`;
+ doc.body.innerHTML='<button type="button">طباعة القالب</button>'+pages.map((page,i)=>gaugePage(page,i,pages.length)).join('');
+ doc.querySelector('button').onclick=()=>win.print();
+ win.focus();win.print();
+ return true;
+}
+// Never reorder the submitted rows. Their original indices are used both by
+// returned requests and by the previous-quantity comparison.
+function groupedReview(rows,merge){
+ const entries=new Map();
+ rows.forEach((row,index)=>{
+  const key=merge?JSON.stringify([row.name,row.pot,row.diameter,row.height,row.plot,row.barcode].map(norm)
+   .concat([Object.hasOwn(row,'originalDiameter')?row.originalDiameter:null])):index;
+  if(!entries.has(key))entries.set(key,{row,indices:[],total:0});
+  const entry=entries.get(key);
+  entry.indices.push(index);
+  entry.total+=Number(row.qty);
+ });
+ return [...entries.values()];
+}
+function breakdown(rows,batches){
+ const remaining=rows.map(r=>Number(r.qty));
+ function line(index,n,label=''){
+  const r=rows[index];
+  const description=[r.name,r.plot,rowSize(r)].filter(Boolean).join(' · ');
+  return `<div class="cm-meta">${label}${safe(description)} · <strong>${iso(number(n))} ${U.area(r)?'م²':'شتلة'}</strong></div>`;
+ }
+ const html=batches.map((b,i)=>{
+  const grid=b.mode==='grid';
+  const total=b.parts.reduce((sum,p)=>sum+p.qty,0);
+  const progress=b.progress?'آخر صف مسجل '+number(b.progress):'';
+  const stats=[grid?'عدد الصفوف '+number(b.lines):'',grid?'الأماكن في الصف '+number(b.slots):'',
+   grid?'الفراغات '+number(b.gaps):'',progress].filter(Boolean).join(' · ');
+  const parts=b.parts.map(({index,qty},j)=>{
+   remaining[index]-=qty;
+   return line(index,qty,grid&&b.parts.length>1?(j?'المختلف · ':'الأساسي · '):'');
+  }).join('');
+  const title='رصة '+number(i+1)+' · '+(grid?'صفوف منتظمة':'عد مباشر')+' · '+number(total)+' شتلة';
+  return `<section class="cm-card"><strong>${title}</strong>${stats?'<div class="cm-meta">'+stats+'</div>':''}${parts}</section>`;
+ }).join('');
+ const extra=remaining.flatMap((n,i)=>n>0?[{...rows[i],index:i,qty:n}]:[]);
+ return html+(extra.length?`<section class="cm-card"><strong>خارج الرصات · ${U.totalLabel(extra)}</strong>${extra.map(r=>line(r.index,r.qty)).join('')}</section>`:'');
+}
 // Show pending collisions separately from the recorded quantities returned by review().
 function pendingOverlap(current,all){
  const key=row=>JSON.stringify([row.name,row.pot,row.diameter,row.height,row.plot].map(norm));
@@ -152,6 +282,14 @@ export function mount({host,active,modal,sites,groups,mapSite='',getBeds=()=>[],
    <button type="button" class="cm-latest" hidden></button>
    <label hidden>تحديد صنف (اختياري)<select name="plant"></select></label>
    <p class="cm-note" role="status"></p>
+   <p class="cm-warn cm-grade-hint" role="status" hidden></p>
+   <details>
+    <summary class="cm-note">تجهيز الحوض وتحديد فئات القطر</summary>
+    <p>اجمع الشتلات المتشابهة عند الرص وافصل بين المقاسات. حدد قطر الساق لكل صنف ووعاء في ورقة الجرد، ثم اختر «أصناف ومقاسات الورقة الحالية». إذا كان القطر على الحد بين فئتين، سجله في الفئة الأعلى.</p>
+    <p>استخدم مقياس فتحات مطابقا للفئات، وحدد موضع القياس نفسه لكل صنف. مر على الصفوف بالتناوب ذهابا وعودة، وضع علامة عند آخر صف مكتمل إذا توقفت.</p>
+    <button type="button" class="cm-gauge">طباعة قالب مقياس القطر</button>
+    <p class="cm-meta cm-gauge-info" role="status"></p>
+   </details>
    <p>لإضافة نبات أو تعديل اسمه وصورته افتح <a href="${esc(new URL('./?section=documents&library=plants',import.meta.url).href)}" target="_blank" rel="noopener noreferrer">المستندات والصور ← أسماء النباتات وصورها</a>.</p>
    <label>اسم الرابط للإدارة فقط (اختياري)<input name="label" maxlength="42" placeholder="فريق الصباح"></label>
    <p>كل من يملك الرابط يستطيع إرسال الجرد لهذا الموقع. لا تتغير الأرصدة حتى تعتمد الطلب.</p>
@@ -160,8 +298,19 @@ export function mount({host,active,modal,sites,groups,mapSite='',getBeds=()=>[],
   const pick=form.querySelector('.cm-choose-map'),mapHint=form.querySelector('#cm-map-hint');
   const submit=form.querySelector('button[type=submit]'),latest=form.querySelector('.cm-latest'),beds=form.querySelector('.cm-beds');
   const rows=()=>sources[+source.value].rows.filter(r=>!plant.value||r.name===plant.value);
+  const gauge=form.querySelector('.cm-gauge'),gaugeInfo=form.querySelector('.cm-gauge-info');
+  gauge.onclick=()=>{
+   const {pages}=gaugeSheets(rows());
+   if(pages.length&&!printGauge(pages))gaugeInfo.textContent='اسمح بفتح نافذة الطباعة ثم أعد المحاولة.';
+  };
   function summary(){
-   const n=rows().length;
+   const selected=rows(),n=selected.length;
+   const {pages,oversize}=gaugeSheets(selected);
+   gauge.disabled=!pages.length;
+   gaugeInfo.textContent=oversize.length?'لا تتسع ورقة A4 للفتحات التالية بالبوصة، ولن تطبع ('+oversize.join('، ')+').':
+    pages.length?'عدد الصفحات '+number(pages.length)+' · اطبع على A4 بنسبة 100% وتحقق من خط المعايرة بالمسطرة.':'اختر نموذجا يحتوي على أقطار الساق لطباعة القالب.';
+   const warning=form.querySelector('.cm-grade-hint');
+   warning.textContent=gradeHint(selected);warning.hidden=!warning.textContent;
    submit.disabled=n>1500;
    form.querySelector('.cm-note').textContent=n>1500?'اختر صنفا لتقليل البنود إلى 1,500 أو أقل.':n?'عدد البنود '+number(n)+' · تظهر الأصناف والمقاسات دون الكميات والأسعار.':'يضيف القائم بالجرد الأصناف والمقاسات أثناء العد.';
   }
@@ -368,23 +517,34 @@ export function mount({host,active,modal,sites,groups,mapSite='',getBeds=()=>[],
   const canReturn=canReview&&links.some(l=>l.id===r.link&&l.active);
   const feedback=r.returned||r.reply;
   const rows=r.invalid?[]:r.rows;
+  const hasBatches=!!(!r.invalid&&r.batches?.length);
+  const groups=groupedReview(rows,hasBatches);
   const total=U.totalLabel(rows);
   const qty=(item,n)=>iso(number(n))+(U.area(item)&&n!=null?' م²':'');
   const box=show(pending(r)?'مراجعة طلب الجرد':'تفاصيل طلب الجرد',`<div class="cm-summary">${info(r)}</div>
    ${r.invalid?'<p class="cm-warn">تعذر التحقق من بيانات الطلب. لا يمكن اعتماده.</p>':
-    '<p class="cm-note">البنود '+number(rows.length)+' · '+total+'</p>'}
+    '<p class="cm-note">البنود '+number(groups.length)+' · '+total+'</p>'}
+   ${hasBatches?'<details class="cm-batches"><summary class="cm-note">تفاصيل الرصات ('+number(r.batches.length)+')</summary><div class="cm-list"></div></details>':''}
    ${feedback?'<div class="cm-warn"><strong>ملاحظة المدير '+(feedback.kind==='edit'?'للتعديل':'للتأكيد')+'</strong><p>'+safe(feedback.note)+'</p></div>':''}
    ${r.returned?.url?'<button type="button" class="cm-copy-return">'+icons.copy+'نسخ رابط المراجعة الخاص بالمرسل</button><div class="cm-status" role="status"></div>':''}
    <div class="cm-impact" role="status"></div>
    <div class="cm-rows"></div>${alertBox}
    ${pending(r)?'<div class="cm-foot cm-actions">'+(canReview?'<button type="button" class="d7-primary cm-approve" disabled>اعتماد الجرد</button>':'')+(canReturn?'<button type="button" class="cm-return">إرجاع للمرسل</button>':'')+'<button type="button" class="cm-danger cm-reject">رفض الطلب</button></div>':''}`,true);
   if(r.returned?.url)box.querySelector('.cm-copy-return').onclick=()=>copyUrl(r.returned.url,box.querySelector('.cm-status'));
+  if(hasBatches){
+   const details=box.querySelector('.cm-batches'),list=details.querySelector('.cm-list');
+   details.ontoggle=()=>{if(details.open&&!list.hasChildNodes())list.innerHTML=breakdown(rows,r.batches)};
+  }
   if(canReturn)box.querySelector('.cm-return').onclick=()=>returnForm(r,box);
   const impact=box.querySelector('.cm-impact');
   function table(previous){
    if(!rows.length)return;
    box.querySelector('.cm-rows').innerHTML=`<table><thead><tr><th scope="col">البند والحوض والمقاس</th>${previous?'<th scope="col">المعتمد لنفس اليوم</th>':''}<th scope="col">الكمية المرسلة</th></tr></thead>
-    <tbody>${rows.map((item,i)=>`<tr${previous?.[i]!=null?' class="cm-overlap"':''}><th scope="row">${iso(i+1)} · ${safe(item.name)}${item.plot?'<span><strong>'+safe(item.plot)+'</strong></span>':''}<span>${U.icon(item.pot)}${safe(rowSize(item))}</span></th>${previous?'<td>'+qty(item,previous[i])+'</td>':''}<td>${qty(item,item.qty)}</td></tr>`).join('')}</tbody></table>`;
+    <tbody>${groups.map(({row:item,indices,total})=>{
+     const prior=indices.map(index=>previous?.[index]).find(n=>n!=null);
+     const merged=indices.length>1?'<span>مجموع البنود '+iso(indices.map(index=>index+1).join(', '))+'</span>':'';
+     return `<tr${prior!=null?' class="cm-overlap"':''}><th scope="row">${iso(indices[0]+1)} · ${safe(item.name)}${item.plot?'<span><strong>'+safe(item.plot)+'</strong></span>':''}<span>${U.icon(item.pot)}${safe(rowSize(item))}</span>${merged}</th>${previous?'<td>'+qty(item,prior)+'</td>':''}<td>${qty(item,U.area(item)?U.round(total):total)}</td></tr>`;
+    }).join('')}</tbody></table>`;
   }
   table(null);
   if(!pending(r))return;

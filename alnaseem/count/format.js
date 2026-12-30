@@ -1,3 +1,4 @@
+import {checkedBatches} from './batches.js?v=4.0.0';
 import * as U from './units.js?v=3.7.0';
 // Shared, versioned envelope. The URL fragment holds the task secret, never the
 // manager's workspace key. Only ciphertext and opaque identifiers go to storage.
@@ -121,5 +122,6 @@ export function cleanPayload(task,p){
   if(mapped)ensure(!plot);
   return {...row,...(plot?{plot}:{}),qty:String(Number(r.qty))};
  });
- return {worker,site:task.site,bed,date,rows};
+ const batches=checkedBatches(p.batches,rows);
+ return {worker,site:task.site,bed,date,rows,...(batches.length?{batches}:{})};
 }

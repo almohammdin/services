@@ -1,16 +1,21 @@
 import * as U from './units.js?v=3.7.0';
-import {setupSmart,containerPicker,diameterPicker,sizeIcon,canonical} from './smart.js?v=3.7.0';
-import {plantPicker,plantThumb,plantCaption,initPlants,plantMatches,guideResults,plantBreakdown} from './plants.js?v=3.7.0';
-import {openTask,loadDraft,saveDraft,clearDraft,sendCount,newCount,findReturn} from './transport.js?v=3.9.0';
-import {workerSvg} from './beds.js?v=1';
+import {setupSmart,containerPicker,diameterPicker,sizeIcon,canonical} from './smart.js?v=4.0.0';
+import {plantPicker,plantThumb,plantCaption,initPlants,plantMatches,guideResults,plantBreakdown} from './plants.js?v=4.0.0';
+import {openTask,loadDraft,saveDraft,clearDraft,sendCount,newCount,findReturn} from './transport.js?v=4.0.0';
+import {createTally} from './tally.js?v=4.0.0';
+import {workerSvg,mainBeds} from './beds.js?v=1';
 
 const byId=id=>document.getElementById(id);
 const sheet=byId('sheet'), list=byId('rows'), modal=byId('confirm');
 const date=byId('date'),worker=byId('worker'),bed=byId('bed'),search=byId('search');
 const PAGE=35,MAX=1500;
+// Public practice mode never opens a worker link, reads storage or sends data.
+const practice=!location.hash&&new URLSearchParams(location.search).get('sample')==='1';
 let task,rows=[],page=0,visible=[],saving=Promise.resolve(),timer,busy=false,version=0,payload;
 const langs=['ar','en','ur','bn','am'];
 const words={
+ practice:['تجربة محلية بلا حفظ أو إرسال','Practice only · Not saved or sent','مشق، نہ محفوظ ہو گی نہ بھیجی جائے گی','অনুশীলন, সংরক্ষণ বা পাঠানো হবে না','ልምምድ ብቻ፣ አይቀመጥም አይላክም'],
+ preview:['مراجعة تجريبية','Preview count','جائزہ','পর্যালোচনা','ቆጠራ ይመልከቱ'],
  hideDetails:['طي التفاصيل','Hide details','تفصیل چھپائیں','বিবরণ লুকান','ዝርዝሩን ደብቅ'],
  showDetails:['عرض التفاصيل','Show details','تفصیل دکھائیں','বিবরণ দেখুন','ዝርዝሩን አሳይ'],
  removed:['تم حذف البند {0}','Row {0} removed','قطار {0} ہٹا دی گئی','সারি {0} মুছে ফেলা হয়েছে','ረድፍ {0} ተሰርዟል'],
@@ -216,6 +221,12 @@ byId('bedMap').onclick=byId('bedMap').onkeydown=pickFromMap;
 let lastMessage=['loading','','…'],draftKey='',lastError=[],returnOffer,checkingReturn=false;
 const requestHeading=f=>t(f.kind==='confirm'?'confirmRequest':'editRequest');
 function reviewLabels(){
+  if(practice){
+   sheet.querySelector('.send span').textContent=t('preview');
+   byId('title').textContent=t('preview');
+   byId('submit').hidden=true;
+   modal.querySelector('[data-t=confirmBody]').textContent=t('practice');
+  }
   const f=task?.followUp;
   byId('managerReview').hidden=!f?.data;
   if(!f?.data)return;
@@ -270,6 +281,8 @@ function network(){
 function draftStatus(key,warning=false){
   draftKey=key;byId('memory').dataset.state=key;byId('memory').textContent=t(key);
   byId('memory').classList.toggle('alert',warning);
+  const notice=document.querySelector('#tally .bt-issue');
+  if(notice){notice.hidden=!warning;notice.textContent=warning?t(key):''}
 }
 function showError(){
   const [key,row]=lastError;
@@ -289,7 +302,7 @@ byId('undoRow').onclick=()=>{
   if(!removedRow||busy||sheet.hidden||removedRow.bed!==bed.value||rows.length>=MAX)return;
   const {index,row}=removedRow;
   if(index<task.rows.length||index>rows.length)return;
-  rows.splice(index,0,row);activeRow=index;search.value='';page=Math.floor(index/PAGE);
+  tally.shift(index,1);rows.splice(index,0,row);activeRow=index;search.value='';page=Math.floor(index/PAGE);
   clearUndo();draw();dirty();
   const item=list.querySelector('[data-row="'+index+'"]');
   item.tabIndex=-1;item.focus({preventScroll:true});item.scrollIntoView({block:'center'});
@@ -351,10 +364,32 @@ function canonicalPot(v){
   return v;
 }
 let activeRow=0;
+const tally=createTally({
+ state:()=>({rows,task,lang:langs[locale],locale,bed:chosenBed()?bedText(chosenBed()):clean(bed.value)}),
+ commit(next,i){
+  clearUndo();rows=next.length?next:[initial()];activeRow=Math.max(0,Math.min(i,rows.length-1));
+  page=Math.floor(activeRow/PAGE);search.value='';draw();dirty();
+  const target=list.querySelector('[data-row="'+activeRow+'"]');
+  target?.scrollIntoView({block:'nearest'});
+ },
+ eligible(i){
+  if(choices.length&&!chosenBed()){fail('chooseBed',byId('bedChoices').querySelector('button'));return false}
+  const r=rows[i];
+  if(!r||U.area(r))return false;
+  if(!clean(r.name)){fail('enterName',go(i,'name'),i+1);return false}
+  if(i>=task.rows.length&&(!clean(r.pot)||U.invalidProduction(r.pot))){fail('enterPot',go(i,'pot'),i+1);return false}
+  if(!validDiameter(r,i)){fail('enterSize',go(i,'diameter'),i+1);return false}
+  if(i>=task.rows.length&&!validMeasure(r.height)){fail('enterSize',go(i,'height'),i+1);return false}
+  if(r.qty!==''&&!counted(r)){fail('enterQty',go(i,'qty'),i+1);return false}
+  activeRow=i;return true;
+ },
+ displayPot,t,clean,measure,digits,validMeasure,initial,dirty
+});
 function store(){
   clearTimeout(timer);timer=null;
+  if(practice){draftStatus("practice");return saving}
   const v=version;
-  const data={worker:worker.value,bed:bed.value,date:date.value,rows:rows.map(r=>({...r})),page,activeRow,
+  const data={...tally.snapshot(),worker:worker.value,bed:bed.value,date:date.value,rows:rows.map(r=>({...r})),page,activeRow,
     extraOpen:!!list.querySelector('[data-row="'+activeRow+'"] details[open]')};
   saving=saving.then(()=>saveDraft(task,data)).then(()=>{
     if(v===version)draftStatus('saved');
@@ -367,7 +402,7 @@ function dirty(){
   version++;
   // Coalesce handlers from a single tap, not the whole typing session.
   if(!timer)timer=setTimeout(store,0);
-  draftStatus('saving');byId('error').hidden=true;summary();
+  draftStatus(practice?'practice':'saving');byId('error').hidden=true;summary();
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden && timer)store()});
 window.addEventListener('pagehide',()=>{if(timer)store()});
@@ -455,13 +490,13 @@ function card(i){
   item.setAttribute('aria-label',t('rowNo',i+1));
   const split=node('div','split'),size=button('size',t('size'),()=>add(i));
   size.setAttribute('aria-label',t('size')+' · '+(i+1));
-  const opts={r,i,rows,sizes:task.sizes,calipers:task.calipers,lang:langs[locale],t,field,displayPot,dirty};
+  const opts={r,i,rows,assigned:task.rows,sizes:task.sizes,calipers:task.calipers,lang:langs[locale],t,field,displayPot,dirty};
   const head=node('div','heading'),status=node('span','row-state',t('working'));
   head.append(n,status);item.append(head);
-  if(!fixed&&rows.length>1)head.append(button('remove',t('remove'),()=>{
+  if(!fixed&&!tally.active(i)&&rows.length>1)head.append(button('remove',t('remove'),()=>{
     if(Object.values(r).some(Boolean)&&!window.confirm(t('deleteQuestion')))return;
     removedRow={index:i,row:{...r},bed:bed.value};
-    rows.splice(i,1);activeRow=Math.max(0,Math.min(rows.length-1,i));draw();dirty();
+    rows.splice(i,1);tally.shift(i+1,-1);activeRow=Math.max(0,Math.min(rows.length-1,i));draw();dirty();
     const undo=byId('undoRow');
     undo.focus({preventScroll:true});undo.scrollIntoView({block:'nearest'});
   }));
@@ -513,7 +548,7 @@ function card(i){
     item.addEventListener('picked',item.refreshSteps);
     item.refreshSteps();
   }
-  split.classList.add('measure-count');split.append(diameterPicker(opts),qty);
+  split.classList.add('measure-count');split.append(diameterPicker(opts),qty,tally.methods(i));
   extra.append(size);item.append(fields,split,extra);
   function syncUnit(){
     const area=U.area(r),label=t(area?'areaQty':'qty'),input=qty.querySelector('input');
@@ -543,12 +578,17 @@ function card(i){
     plot.querySelector('input').addEventListener('focus',()=>suggestPlots(item,i));
     plot.querySelector('input').addEventListener('input',()=>suggestPlots(item,i));
   }
-  const compact=button('row-compact','',()=>go(i));
+  const compact=button('row-compact','',()=>tally.active(i)?tally.history(i):go(i));
   const repeat=button('repeat-bed',t('repeatBed'),()=>anotherBed(i));
   repeat.setAttribute('aria-label',t('repeatBed')+' · '+t('rowNo',i+1));
   repeat.insertAdjacentHTML('afterbegin','<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M5 16H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v1m-1 6v7m-3.5-3.5h7"/></svg>');
   compact.hidden=repeat.hidden=true;
   item.prepend(compact,repeat);
+  if(tally.active(i)){
+    item.classList.add('batch-row');
+    // The details view edits each contribution, never a second copy of the total.
+    for(const e of item.querySelectorAll('input,button,select'))if(e!==compact&&e!==repeat)e.disabled=true;
+  }
   if(complete(r,i))fold(item,true);
   return item;
 }
@@ -658,7 +698,7 @@ list.addEventListener('focusout',()=>setTimeout(()=>{
   if(!pressingRow&&document.hasFocus()&&document.activeElement===document.body)foldOthers(null);
 },150));
 function draw(){
-  updateUndo();
+  updateUndo();tally.draw();
   const query=norm(search.value);
   visible=rows.map((r,i)=>i).filter(i=>{
     const r=rows[i];
@@ -742,15 +782,17 @@ function start(draft){
   }
   if(draft&&Array.isArray(draft.rows)){
     for(let i=0;i<rows.length;i++){rows[i].qty=String(draft.rows[i]?.qty??'');rows[i].plot=clean(draft.rows[i]?.plot);
+      if(draft.rows[i]?.manualZero===true)rows[i].manualZero=true;
       if(typeof draft.rows[i]?.diameter==='string')rows[i].diameter=draft.rows[i].diameter}
     rows.push(...draft.rows.slice(rows.length,MAX).map(r=>({...initial(),...r})));
   }
   if(!rows.length)rows.push(initial());
-  renderBeds();
+  tally.reset(draft);renderBeds();
   byId('hint').hidden=!task.rows.length;
   activeRow=Number.isInteger(draft?.activeRow)?Math.min(Math.max(draft.activeRow,0),rows.length-1):0;
   search.value='';page=Math.floor(activeRow/PAGE);byId('status').hidden=true;sheet.hidden=false;byId('error').hidden=true;
   draftStatus(restored?'restored':'');draw();
+  tally.resume();
   const resume=list.querySelector('[data-row="'+activeRow+'"]');
   if(resume&&draft?.extraOpen){const d=resume.querySelector('details');if(d)d.open=true}
   if(resume&&activeRow>1&&!complete(rows[activeRow],activeRow))resume.scrollIntoView({block:'start'});
@@ -792,11 +834,13 @@ function review(e){
   if(choices.length)for(const item of items)delete item.plot;
   payload={worker:clean(worker.value),date:date.value,site:task.site,bed:task.bed||chosenBed()?.number||clean(bed.value),rows:items};
   const quantity=summary();
+  const {batches}=tally.snapshot();if(batches.length)payload.batches=batches;
+  tally.review();
   byId('review').textContent=[payload.site,chosenBed()?bedText(chosenBed()):payload.bed].filter(Boolean).join(' · ')+'\n'+payload.worker+' · '+payload.date+'\n'+t('total')+' '+byId('total').textContent+'\n'+byId('plantTypes').textContent+'\n'+t('review',number(items.length),number(quantity));
   modal.showModal();
 }
 async function submit(){
-  if(busy||!payload)return;
+  if(practice||busy||!payload)return;
   busy=true;byId('submit').disabled=byId('cancel').disabled=true;byId('submit').textContent=t('sending');
   try{
     await store();
@@ -854,6 +898,12 @@ document.addEventListener('focusout',()=>{if(guideWaiting||updateWaiting)setTime
 window.addEventListener('count-sync',e=>{if(task&&sheet.hidden)syncState(e.detail)});
 async function open(){
   try{
+    if(practice){
+      task={site:'المزرعة الرئيسية · تجربة',bed:'',plants:['فيكس','جاكرندا'],rows:[{...initial('فيكس'),pot:'مركن 20',diameter:'1',spec:'diameter'}],
+       sizes:[['فيكس','مركن 20','1'],['فيكس','مركن 20','1.5'],['فيكس','مركن 20','2']],
+       farmBeds:mainBeds()};
+      start();worker.value='تجربة';bed.value='2';renderBeds();detailsOpen(false);draftStatus('practice');return;
+    }
     task=await openTask();network();
     if(navigator.serviceWorker?.ready&&navigator.onLine){
       navigator.serviceWorker.ready.then(reg=>reg.active?.postMessage('cache-plant-photos')).catch(()=>{});

@@ -9,9 +9,9 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; worker-src 'self'; connect-src 'self' https://firestore.googleapis.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>جرد النباتات | مشاتل النسيم</title>
 <link rel="icon" href="../mark.png">
-<link rel="stylesheet" href="./field.css?v=3.9.0">
-<link rel="stylesheet" href="./plants.css?v=3.9.0">
-<script src="./field.js?v=3.9.0" type="module"></script>
+<link rel="stylesheet" href="./field.css?v=4.0.0">
+<link rel="stylesheet" href="./plants.css?v=4.0.0">
+<script src="./field.js?v=4.0.0" type="module"></script>
 </head>
 <body>
 <main>
@@ -76,6 +76,7 @@
     </div>
     <p class="hint" id="hint" data-t="hint">اكتب 0 إذا لم تجد الصنف، واترك العدد فارغا حتى تعده.</p>
     <label id="finder" hidden><span data-t="search">بحث</span><input id="search" data-ph="searchHint" dir="auto" type="search" placeholder="اسم الشتلة أو المقاس أو الباركود"></label>
+    <div id="batchBar" hidden></div>
     <section id="rows" data-aria="items" aria-label="بنود الجرد"></section>
     <div id="guideMatches" hidden></div>
     <p id="empty" data-t="noResults" hidden>لا توجد نتائج لهذا البحث.</p>
@@ -93,9 +94,11 @@
       <p id="plantTypes" aria-live="polite"></p>
     </footer>
   </form>
+  <dialog id="tally" aria-labelledby="tallyTitle"></dialog>
   <dialog id="confirm" aria-labelledby="title">
     <h2 id="title" data-t="confirmQuestion">إرسال الجرد للمراجعة؟</h2>
     <p id="review" dir="auto"></p>
+    <details id="batchReview" hidden></details>
     <p data-t="confirmBody">ستصل نسخة إلى المدير بانتظار اعتماده.</p>
     <div class="actions">
       <button type="button" id="submit" data-t="confirm" class="primary">تأكيد الإرسال</button>

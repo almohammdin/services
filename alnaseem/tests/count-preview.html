@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تجربة جرد مشاتل النسيم</title>
+<style>
+*{box-sizing:border-box}body{font:16px/1.5 Tahoma,Arial,sans-serif;color:#15372c;background:#e2eae3;margin:0}
+main{display:flex;align-items:center;flex-direction:column;height:100vh;height:100dvh}
+nav{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px;padding:6px}
+label{display:grid;place-items:center;min-width:44px;min-height:44px;border-radius:10px;cursor:pointer;background:white;padding:3px 9px}
+input{position:absolute;opacity:0}
+label:has(:checked){background:#075b44;color:white}label:focus-within{outline:2px solid #005c83}
+iframe{width:100%;flex:auto;min-height:0;border:0;border-radius:12px 12px 0 0;background:#f4f7f3}
+nav:has(#mobile:checked)+iframe{max-width:390px}nav:has(#small:checked)+iframe{max-width:320px}
+</style>
+<main>
+<nav aria-label="عرض النموذج">
+<label><input type="radio" name="size" id="mobile" checked>جوال 390</label>
+<label><input type="radio" name="size" id="small">جوال 320</label>
+<label><input type="radio" name="size" id="full">كمبيوتر</label>
+</nav>
+<iframe title="جرد تجريبي بلا إرسال" src="../count/?sample=1"></iframe>
+</main>
+</html>

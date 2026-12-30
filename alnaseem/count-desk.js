@@ -1,5 +1,5 @@
-import {randomId,taskKey,seal,unseal,line,normalizeRow,cleanPayload,returnAddress,unpackTask,normalizeBeds} from './count/format.js?v=3.8.0';
-import {mount} from './count-manager.js?v=24';
+import {randomId,taskKey,seal,unseal,line,normalizeRow,cleanPayload,returnAddress,unpackTask,normalizeBeds} from './count/format.js?v=4.0.0';
+import {mount} from './count-manager.js?v=25';
 const invalid='تحقق من بيانات الجرد.';
 function assert(ok,msg=invalid){if(!ok)throw Error(msg)}
 function accessible(e){
@@ -51,10 +51,21 @@ export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,gro
   const dimensions=new Map(),freq=new Map(),sold=new Map();
   const grade=v=>String(v??'').trim().replace(/\s*(?:إلى|الى|[-–])\s*/g,'–').split('–').map(t=>/^\d+(?:\.\d+)?$/.test(t)?String(Number(t)):t).join('–');
   const valid=v=>/^\d+(?:\.\d+)?(?:–\d+(?:\.\d+)?)?$/.test(v)&&v.split('–').every(t=>+t>0&&+t<=8);
+  // Prefer the manager's chosen grades for this plant and vessel only.
+  // Keep all other vessels and size hints from the existing catalogue.
+  const selected=new Set(),pair=r=>JSON.stringify([r.name,r.pot]);
+  for(const plant of rows){
+   const g=grade(plant.diameter);
+   if(!plant.pot||!valid(g))continue;
+   selected.add(pair(plant));
+   const hint=[plant.name,plant.pot,g];
+   dimensions.set(JSON.stringify(hint),hint);
+   if(!freq.has(g))freq.set(g,0);
+  }
   for(const plant of catalogue){
    const g=grade(plant.diameter);
    if(valid(g))freq.set(g,(freq.get(g)||0)+1);
-   if(!allowed.has(plant.name))continue;
+   if(!allowed.has(plant.name)||selected.has(pair(plant)))continue;
    const hint=[plant.name,String(plant.pot||''),valid(g)?g:''];
    if(hint[1]||hint[2])dimensions.set(JSON.stringify(hint),hint);
   }

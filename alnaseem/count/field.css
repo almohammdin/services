@@ -373,3 +373,76 @@ header h1{font-size:1.21rem}
  @keyframes field-wait{to{background-position:-220% 0}}
  #status[aria-busy=true] #symbol{background:linear-gradient(100deg,var(--soft) 25%,#fff 50%,var(--soft) 75%) 120% 0/200% 100%;animation:field-wait 1.7s ease 3}
 }
+
+/* Batch actions are part of the existing quantity step. A square metre
+   quantity always retains its decimal field and has no plant counters. */
+.bt-methods,#batchBar,.bt-shape{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#rows .measure-count .bt-methods{margin-bottom:10px}
+#rows .surface .bt-methods{display:none}
+#batchBar{margin-bottom:9px}
+.bt-methods button,#batchBar button,#tally .bt-add{border:1px solid #b5d2c0;background:#eef8f0;display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:5px 6px;font-size:.97rem;border-radius:10px}
+.bt-methods button span{font:700 1.4rem/1 Arial;flex-shrink:0}
+#batchBar .bt-new{background:var(--green);color:#fff}
+#tally{width:min(480px,calc(100vw - 16px));max-width:none;max-height:min(94vh,94dvh);padding:0;overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere;border:0;border-radius:18px}
+body:has(#tally[open]){overflow:hidden}
+#tally button{flex:none;min-height:44px}
+.bt-title,.bt-between,.bt-part{display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap}
+.bt-title{padding:10px 15px;border-bottom:1px solid var(--edge);flex-wrap:nowrap}
+.bt-title>div,.bt-name{min-width:0}
+.bt-title small,.bt-log small,.bt-name bdi{display:block;color:var(--sub);font:.92rem/1.55 Tahoma,Arial,sans-serif;overflow-wrap:anywhere}
+#tally .bt-close{padding:0;background:var(--paper);border:0;font:1.6rem/1 Arial}
+.bt-body{padding:12px 15px;display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+.bt-hint,.bt-help{color:var(--sub);font-size:.95rem}
+.bt-help summary{padding:6px 0;min-height:44px;line-height:2}
+.bt-help[open] div{padding:4px 0}
+.bt-name{flex:1 1 6rem;text-align:start;font-weight:700;overflow-wrap:anywhere}
+.bt-item .bt-name bdi,.bt-choose .bt-name bdi{font-weight:500}
+.bt-foot{position:sticky;bottom:0;padding:10px 14px max(10px,var(--safe));background:#f0f8f1;border-top:1px solid #c8dece;z-index:2}
+.bt-total,.bt-rest{font-size:1.06rem;color:var(--green);font-weight:700;font-variant-numeric:tabular-nums}
+#tally .bt-apply{border-radius:10px;padding:8px 13px;font-size:1.04rem}
+#tally .bt-input{margin:0;min-height:46px;padding:6px 2px;font:700 1.18rem/1.25 Arial;text-align:center;border:1px solid #8ca89a;border-radius:10px}
+#tally .bt-between>.bt-input{max-width:5rem}
+#tally .bt-shape label{display:flex;flex-direction:column;justify-content:space-between;font-size:.95rem;gap:4px}
+.bt-counter{display:grid;grid-template-columns:48px minmax(48px,70px) 44px;gap:5px;align-items:center;max-width:100%}
+#tally .bt-counter button{padding:0;font:700 1.6rem/1 Arial;border:0;border-radius:10px}
+#tally .bt-plus{background:var(--green);color:white;min-height:50px}
+#tally .bt-plus:active{background:#123b31;transform:scale(.96)}
+.bt-minus{background:var(--paper)}
+.bt-counters:empty{display:none}
+.bt-part{border-block-start:1px solid var(--edge);padding-block:8px}
+#tally .bt-item{flex:1 1 6rem;text-align:start;background:transparent;border:0;padding:2px 0}
+#tally .bt-item .bt-name>span:first-child{text-decoration:underline;text-underline-offset:4px}
+#tally .bt-add{width:100%;border-style:dashed}
+.bt-verify{display:flex;align-items:center;min-height:46px;gap:9px;font-size:.97rem;cursor:pointer}
+#tally .bt-verify input{width:24px;height:24px;margin:0;min-height:24px;flex:none;accent-color:var(--green)}
+#tally .bt-step,#tally .bt-undo,.bt-edit,.bt-delete{padding:6px 9px;border:1px solid var(--edge);font-size:.94rem}
+#tally .bt-step{flex:1 1 8rem}
+.bt-delete,.bt-error{color:var(--red)}
+.bt-error{padding:7px 0;font-weight:700}
+.bt-list,.bt-choices{display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
+.bt-log{display:grid;gap:7px;padding-block:9px;border-block-end:1px solid var(--edge)}
+.bt-log strong{color:var(--green)}
+.bt-choices{max-height:48dvh;overflow:auto}
+.bt-choose{padding:7px 10px;border:1px solid var(--edge);text-align:start}
+#tally .bt-picker{margin:0;border:none;padding:0;box-shadow:none}
+#tally .pot-picker:not(.sizing)>:is(.pot-search,.pot-panel,.pot-quick,.vessel-size),
+#tally .pot-picker.picked>:not(.pot-change),
+#tally .selected-plant>:is(label,.plant-search),
+#tally .bt-picker:has(.plant-panel:not([hidden]))>:not(.plant-picker){display:none!important}
+#tally .pot-kinds{grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:5px}
+#tally .kind-button{min-width:0;padding:4px 2px;gap:3px;font-size:.94rem}
+#tally .grow-pair{width:54px;max-width:100%;height:auto}
+#tally .pot-change{width:100%;display:flex;align-items:center;justify-content:center;gap:8px}
+#tally .diameter-option,#rows .diameter-option{min-width:44px;min-height:44px}
+#tally .diameter-option.range,#rows .diameter-option.range{width:auto;min-width:56px;border-radius:17px;padding:4px}
+@media(max-width:370px){
+ .bt-body,.bt-title,.bt-foot{padding-inline:10px}
+ .bt-counter{grid-template-columns:44px 54px 44px;gap:4px}
+ #tally .bt-apply{padding-inline:9px}
+ .bt-methods button{font-size:.91rem;gap:3px}
+}
+@media(max-height:480px){.bt-foot{position:static}}
+.bt-grades{display:flex;flex-wrap:wrap;gap:6px}
+.bt-grades button{background:var(--soft);border:1px solid var(--edge)}
+#tally .bt-body>.bt-item{flex:auto}
+#tally .bt-title .bt-close{flex-shrink:0}
