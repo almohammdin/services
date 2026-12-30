@@ -1,8 +1,8 @@
 import * as U from './units.js?v=3.7.0';
-import {words} from './tally-words.js?v=4.0.1';
-import {amounts,replaceBatch,shiftRows} from './batches.js?v=4.0.1';
-import {plantPicker,plantCaption} from './plants.js?v=4.0.1';
-import {canonical,containerPicker,diameterPicker} from './smart.js?v=4.0.1';
+import {words} from './tally-words.js?v=4.0.2';
+import {amounts,replaceBatch,shiftRows} from './batches.js?v=4.0.2';
+import {plantPicker,plantCaption} from './plants.js?v=4.0.2';
+import {canonical,containerPicker,diameterPicker} from './smart.js?v=4.0.2';
 
 const copy=x=>structuredClone(x);
 const integer=v=>/^\d{1,10}$/.test(String(v));

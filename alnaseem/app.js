@@ -2513,7 +2513,7 @@ function installWorkspace(grant){
  }
  const panel=window.NaseemWorkspace({
   uid:grant.uid,tabs,admin:!!d,safe,view:()=>state.tab,go:switchPage,
-  docs:fileTitles,
+  docs:fileTitles,help:query=>accountBar?.suggest(query)||[],
   items(){
    const rows=[];
    data.units.forEach((unit,i)=>rows.push({title:site(i),type:'موقع',hint:nice(i),open:()=>d?openStockSite(unit.name):switchPage(1,()=>{state.scope=String(i);state.yr=2026;state.range='auto'})}));
@@ -2600,6 +2600,30 @@ function installAccount(grant) {
  const clock=setInterval(today,60000);
  const notes=desk?developmentNotes(grant,desk,alive):null;
  const guide=usageGuide(grant,store,alive,opts);
+ let assistant;
+ const team=desk;
+ // The existing tour stays usable if the extra module cannot be loaded.
+ import(new URL('assistant.js?v=1',rootURL).href).then(({mountAssistant})=>{
+  if(!alive())return;
+  assistant=mountAssistant({
+   trigger:$('#openGuide'),tour:guide.start,admin:!!team,tab:()=>state.tab,
+   alive:()=>alive()&&team===desk&&!expire(),
+   site:()=>team?.alive&&plan11(team)?.profile?.site||'',
+   beds(){
+    const plan=team?.alive&&plan11(team);
+    return plan?.zones?.filter(z=>z.id==='main-'+z.number&&!z.demo&&!z.readOnly)
+     .map(z=>({id:z.id,number:z.number,name:z.name||''}))||[];
+   },
+   journal:assistantJournal(grant,alive),
+   go(id){
+    if(!alive()||expire()||team!==desk)return;
+    if(![0,4,7,8].includes(id)&&!(team&&[6,9,12,14].includes(id)))return;
+    if(id===14)switchPage(id,()=>{team.selectedSite='';team.focusBed=''});
+    else switchPage(id);
+   }
+  });
+ }).catch(()=>{});
+
  function connected(ok){
   if(!alive())return;
   const online=ok&&navigator.onLine;
@@ -2613,8 +2637,8 @@ function installAccount(grant) {
   net.textContent='جار الاتصال';
   lastCheck=0;verify();
  },opts);
- return {connected,loadFeedback:notes?.refresh,filterFeedback:notes?.filter,close(){
-  events.abort();clearInterval(clock);guide.remove();notes?.remove();area.replaceChildren();
+ return {connected,suggest:q=>assistant?.suggest(q)||[],loadFeedback:notes?.refresh,filterFeedback:notes?.filter,close(){
+  events.abort();clearInterval(clock);assistant?.remove();guide.remove();notes?.remove();area.replaceChildren();
  }};
 }
 function guideReferences(){
@@ -2642,7 +2666,7 @@ function guideReferences(){
 function usageGuide(grant,store,alive,opts){
  const trigger=$('#openGuide'),guide=document.createElement('dialog');
  const steps=[
-  ['البحث والتنقل','ابحث عن نبات أو موقع أو مستند من العدسة، أو اضغط Ctrl + K. ثبّت أقسامك بالنجمة. يعرض الجرس ما يحتاج متابعة، ويخفي وضع التركيز أدوات التنقل مؤقتا.',4],
+  ['البحث والتنقل','اضغط أيقونة السؤال بجوار اسمك واسأل «مساعد النسيم» عن أي خطوة. ابحث عن نبات أو موقع أو مستند من العدسة، أو اضغط Ctrl + K. ثبّت أقسامك بالنجمة. يعرض الجرس ما يحتاج متابعة، ويخفي وضع التركيز أدوات التنقل مؤقتا.',4],
   ['ابدأ بالملخص','راجع المبيعات والمصروفات والفائض. اختر المزارع أو منافذ البيع لمقارنة المواقع.',4],
   ...(grant.canImport?[
    ['موقع النباتات','افتح «بانتظار تحديد المزرعة» لاختيار موقع بند من أوراق الجرد الحالية. إذا اخترت المزرعة الرئيسية ينتقل البند إلى ساحة الانتظار. تأكد من العدد واعتمد الجرد ثم وزع المتاح على الأحواض. يبقى الرصيد السابق منفصلا.',6],
@@ -2699,7 +2723,8 @@ function usageGuide(grant,store,alive,opts){
  prev.onclick=()=>step(index-1);
  el('.skip').onclick=close;
  guide.onclose=()=>{ring.hidden=true};
- trigger.onclick=()=>{manual=true;step(0)};
+ const start=()=>{manual=true;step(0)};
+ trigger.onclick=start;
  window.addEventListener('resize',position,opts);
  function show(first){
   if(!alive())return;
@@ -2712,7 +2737,31 @@ function usageGuide(grant,store,alive,opts){
  let seen=false;
  try{seen=localStorage.getItem(remember)==='1'}catch{}
  if(!seen)store.firstVisit(grant.uid).then(show).catch(()=>show(true));
- return {remove(){ring.remove();guide.remove()}};
+ return {start,remove(){ring.remove();guide.remove()}};
+}
+
+// Unmatched questions are kept only when the user chooses Save. No search
+// history is sent to the service or included in dashboard backup/export.
+function assistantJournal(grant,alive){
+ const slot='alnaseem.questions.1.'+grant.uid;
+ let material;
+ const key=()=>material??=deskKey(grant.noteSecret);
+ const read=async()=>{
+  const text=localStorage.getItem(slot);
+  if(!text||!alive())return [];
+  const items=data7(await open7(await key(),'questions',grant.uid,raw(text)));
+  if(!alive()||!Array.isArray(items))return [];
+  return items.filter(v=>typeof v==='string'&&v.length<=180).slice(0,10);
+ };
+ return {read,async save(value){
+  if(!alive())return [];
+  if(!value){localStorage.removeItem(slot);return []}
+  const items=[value,...(await read()).filter(v=>v!==value)].slice(0,10);
+  const box=await wrap7(await key(),'questions',grant.uid,json7(items));
+  if(!alive())return [];
+  localStorage.setItem(slot,btoa(String.fromCharCode(...box)));
+  return items;
+ }};
 }
 
 function feedbackTable(){
@@ -3655,7 +3704,7 @@ async function bindFarm11(idx,v){
 async function farmMap(ctx){
  const {container,d,active,token}=ctx,x=d.stock11;
  const [mod,library,farms]=await Promise.all([
-  import(new URL('farm-map.js?v=12',deskRoot).href),
+  import(new URL('farm-map.js?v=13',deskRoot).href),
   import(new URL('plant-library.js?v=3',deskRoot).href).catch(()=>null),
   farmContext11(d),x.ready
  ]);

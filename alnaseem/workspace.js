@@ -5,6 +5,7 @@
   search:'<circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/>',
   follow:'<path d="M18 9a6 6 0 1 0-12 0c0 6-3 6-3 8h18c0-2-3-2-3-8M10 21h4"/>',
   focus:'<path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5"/>',
+  help:'<path d="M8 19 3 22l1.2-5A8.5 8.5 0 0 1 3 12.5v-2A8.5 8.5 0 0 1 11.5 2h1A8.5 8.5 0 0 1 21 10.5v1A7.5 7.5 0 0 1 13.5 19Z"/><path d="M9.6 8.5A2.45 2.45 0 1 1 13.4 11c-1 .6-1.4 1-1.4 1.7M12 15.5h.01"/>',
   close:'<path d="m6 6 12 12M6 18 18 6"/>',
   star:'<path d="m12 2 3 6.4 7 1-5 5 1.2 7-6.2-3.3-6.2 3.3 1.2-7-5-5 7-1Z"/>',
   back:'<path d="m9 5-6 6 6 6M3 11h12a5 5 0 0 1 5 5v3"/>',
@@ -15,7 +16,7 @@
  const fold=t=>String(t??'').normalize('NFKC').toLowerCase().replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي')
   .replace(/[\u064b-\u065f\u200e\u200f\u2066-\u2069ـ]/g,'').replace(/[٠-٩۰-۹]/g,n=>String(n.charCodeAt(0)&15)).trim();
  const button=(k,title,text='')=>'<button class="ws-tool" type="button" data-ws="'+k+'" title="'+title+'" aria-label="'+title+'">'+svg(k)+text+'</button>';
- window.NaseemWorkspace=function({uid,tabs,admin,safe,view,go,items,docs,file,follow,refresh}){
+ window.NaseemWorkspace=function({uid,tabs,admin,safe,view,go,items,docs,file,follow,refresh,help=()=>[]}){
   const $=s=>document.querySelector(s),account=$('#account'),main=$('#main'),mast=$('#app .mast'),logout=$('#logout');
   const life=new AbortController(),opts={signal:life.signal};
   const pages=Array.from($('#tabs').querySelectorAll('[data-tab]'),b=>Number(b.dataset.tab));
@@ -27,7 +28,7 @@
   tools.className='ws-tools';
   tools.innerHTML=button('search','البحث في النسيم (Ctrl + K)','<span>بحث</span>')+button('follow','مركز المتابعة')+button('focus','وضع التركيز');
   profile.className='ws-profile';
-  profile.innerHTML='<summary aria-label="الحساب والإعدادات" title="الحساب والإعدادات">'+svg('user')+'<span class="ws-net"></span></summary><div class="ws-menu"></div>';
+  profile.innerHTML='<summary aria-label="الحساب والإعدادات" title="الحساب والإعدادات"><span class="ws-avatar">'+svg('user')+'<span class="ws-net"></span></span><bdi class="ws-name"></bdi></summary><div class="ws-menu"></div>';
   const menu=profile.querySelector('.ws-menu');
   const date=account.querySelector('.today-strip');
   if(date)mast.append(date);
@@ -35,8 +36,28 @@
   if(admin)menu.insertAdjacentHTML('beforeend',button('sync','مزامنة المخزون','<span>جار التحقق من المخزون…</span>'));
   menu.append(logout);
   const user=account.querySelector('.who bdi');
-  if(user)profile.querySelector('summary').setAttribute('aria-label','الحساب والإعدادات · '+user.textContent);
-  mast.append(tools,profile);
+  const name=profile.querySelector('.ws-name');
+  name.title=name.textContent=user?.textContent.trim()||'حسابي';
+  profile.querySelector('summary').setAttribute('aria-label','الحساب والإعدادات · '+name.textContent);
+  const identity=document.createElement('div'),guide=account.querySelector('#openGuide');
+  identity.className='ws-identity';
+  let restoreGuide;
+  if(guide){
+   // Move the actual trigger so its dialog handlers and focus return stay intact.
+   const slot=document.createComment('openGuide'),content=Array.from(guide.childNodes);
+   const labels=['title','aria-label'].map(key=>[key,guide.getAttribute(key)]);
+   guide.replaceWith(slot);
+   for(const [key] of labels)guide.setAttribute(key,'مساعد النسيم');
+   guide.innerHTML=svg('help')+'<span>مساعد النسيم</span>';
+   identity.append(guide);
+   restoreGuide=()=>{
+    for(const [key,value] of labels)value==null?guide.removeAttribute(key):guide.setAttribute(key,value);
+    guide.replaceChildren(...content);
+    slot.replaceWith(guide);
+   };
+  }
+  identity.append(profile);
+  mast.append(tools,identity);
   mast.classList.add('ws-ready');
   const back=document.createElement('button');
   back.type='button';back.id='wsExit';back.innerHTML=svg('focus')+'إنهاء التركيز';
@@ -97,6 +118,8 @@
    const matchPages=siteRows.filter(match);
    let html=group('المفضلة',matchPages.filter(r=>pins.includes(r.id)))+group('الأقسام',matchPages.filter(r=>!pins.includes(r.id)));
    if(q){
+    const suggestions=q.length>1?help(input.value.trim()):[];
+    if(suggestions.length)html+=group('مساعد النسيم',suggestions);
     if(!index)index=items().map(r=>({...r,search:fold(r.title+' '+r.hint)}));
     for(const type of ['موقع','الرصيد الفعلي','ورقة جرد']){
      const matches=index.filter(r=>r.type===type&&match(r));
@@ -208,9 +231,10 @@
    life.abort();clearTimeout(savedTimer);clearTimeout(listTimer);
    if(panel.open)panel.close();
    document.body.classList.remove('ns-focus');
+   restoreGuide?.();
    if(date)account.prepend(date);
    mast.classList.remove('ws-ready');mast.insertBefore(account,$('#tabs'));mast.append(logout);
-   for(const el of [profile,tools,toast,panel,back])el.remove();
+   for(const el of [identity,tools,toast,panel,back])el.remove();
   }
   return {page,close,sync,saved};
  };

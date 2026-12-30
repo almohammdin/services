@@ -316,7 +316,7 @@ export function mount(host,io){
   const {z,g,rows}=a;
   const bed=isBed(z),countable=canCount(a),editable=!demo&&!readOnly()&&!z.readOnly;
   preview.textContent=label(z)+' · '+(a.valid.length&&layer==='use'&&a.stock!=='check'?a.total:summary(a))+' ‹';
-  detail.innerHTML=`<div class="fm-head"><h3>${h(label(z))}</h3><button data-do="close" aria-label="إغلاق التفاصيل" class="fm-close">×</button></div>
+  detail.innerHTML=`<div class="fm-head"><h3>${h(label(z))}</h3>${bed&&editable?'<button type="button" data-do="edit" class="fm-text fm-rename" title="تعديل البيانات" aria-label="تعديل البيانات">'+edit+'</button>':''}<button data-do="close" aria-label="إغلاق التفاصيل" class="fm-close">×</button></div>
   ${bed&&countable?`<button type="button" class="fm-start-count" data-do="count" aria-haspopup="dialog" aria-label="بدء جرد الحوض ${h(z.number)}">${icon('M8 5H5v16h14V5h-3M9 3h6v4H9zM8 13l3 3 5-5')} بدء جرد الحوض</button>`:''}
   <div class="fm-tags"><span>${dot(uses[a.use][1])}${uses[a.use][0]}</span><span>${dot(usage[a.space][1])}${usage[a.space][0]}${a.space==='part'&&z.percent?' · '+h(z.percent)+'%':''}</span>${z.area?'<span>'+area(z.area)+'</span>':''}</div>
   ${demo&&z.scenario?`<section class="fm-scenario"><strong>${h(z.scenario.title)}</strong><p>${h(z.scenario.detail)}</p><div>${z.scenario.facts.map(([text,value])=>`<span>${h(text)}<bdi>${h(value)}</bdi></span>`).join('')}</div></section>`:''}
@@ -336,7 +336,7 @@ export function mount(host,io){
    return `<div>${src?'<img alt="" loading="lazy" src="'+h(src)+'">':''}<span>${h(r.name)}<small>${h(r.spec)}${r.held&&!r.unconfirmed?' · محجوز '+fmt(r.held):''}</small>${trace}</span><bdi>${r.unconfirmed?'للمراجعة':r.qty==null?a.stock==='waiting'?'بانتظار الاعتماد':'غير محدد':r.area?area(r.qty):fmt(r.qty)}</bdi></div>`;
   }).join('')}</div>`:''}
   ${!bed&&countable?'<button type="button" class="fm-text" data-do="count">فتح نموذج الجرد ←</button>':''}
-  ${editable?`<div class="fm-actions"><button type="button" data-do="edit" class="${bed&&countable?'':'fm-green'}">${edit} ${z.changed||bed?'تعديل البيانات':'تعريف المساحة'}</button><button type="button" data-do="shape">تعديل الحدود</button></div>`:''}
+  ${editable?`<div class="fm-actions">${bed?'':'<button type="button" data-do="edit" class="fm-green">'+edit+(z.changed?' تعديل البيانات':' تعريف المساحة')+'</button>'}<button type="button" data-do="shape">تعديل الحدود</button></div>`:''}
   ${z.changed?'<small>آخر تعديل للمساحة · '+h(z.changed)+'</small>':''}`;
  }
  function paintStats(){
@@ -466,7 +466,7 @@ export function mount(host,io){
   const hasOther=!!plan.profile.site;
   editor('بيانات المساحة · '+label(z),`<div class="fm-pair">
    ${field('رقم الحوض','number',z.number,isBed(z)?'readonly':'maxlength="8" dir="auto" placeholder="الرقم الفعلي"')}
-   ${field('الاسم الخاص','name',z.name,'maxlength="46" placeholder="اختياري"')}
+   ${field(isBed(z)?'اسم الحوض':'الاسم الخاص','name',z.name,'maxlength="46" placeholder="اختياري"')}
   </div>
   <label>الاستخدام الحالي<select name="use">${options(uses,z.use||'?')}</select></label>
   ${field('ماذا يوجد هنا؟','content',z.content,'maxlength="185" placeholder="مثل شتلات السدر أو معدات الري"')}

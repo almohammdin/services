@@ -1,8 +1,9 @@
 import * as U from './units.js?v=3.7.0';
-import {setupSmart,containerPicker,diameterPicker,sizeIcon,canonical} from './smart.js?v=4.0.1';
-import {plantPicker,plantThumb,plantCaption,initPlants,plantMatches,guideResults,plantBreakdown} from './plants.js?v=4.0.1';
-import {openTask,loadDraft,saveDraft,clearDraft,sendCount,newCount,findReturn} from './transport.js?v=4.0.1';
-import {createTally} from './tally.js?v=4.0.1';
+import {setupSmart,containerPicker,diameterPicker,sizeIcon,canonical} from './smart.js?v=4.0.2';
+import {plantPicker,plantThumb,plantCaption,initPlants,plantMatches,guideResults,plantBreakdown} from './plants.js?v=4.0.2';
+import {openTask,loadDraft,saveDraft,clearDraft,sendCount,newCount,findReturn} from './transport.js?v=4.0.2';
+import {createTally} from './tally.js?v=4.0.2';
+import {words as tallyWords} from './tally-words.js?v=4.0.2';
 import {workerSvg,mainBeds} from './beds.js?v=1';
 
 const byId=id=>document.getElementById(id);
@@ -14,6 +15,16 @@ const practice=!location.hash&&new URLSearchParams(location.search).get('sample'
 let task,rows=[],page=0,visible=[],saving=Promise.resolve(),timer,busy=false,version=0,payload;
 const langs=['ar','en','ur','bn','am'];
 const words={
+ help:['مساعد النسيم','Al Naseem help','النسیم رہنما','আল নাসিম সহায়তা','የአል ነሲም እገዛ'],
+ showHere:['أرني مكانه','Show me where','جگہ دکھائیں','কোথায় দেখান','ቦታውን አሳየኝ'],
+ bedHelp:['اختر رقم الحوض من الخريطة أو القائمة. تغيير الحوض ينقل كل البنود إليه.','Pick the bed number on the map or list. Changing beds moves the whole count.','نقشے یا فہرست سے کیاری کا نمبر چنیں۔ کیاری بدلنے پر پوری گنتی منتقل ہو گی۔','মানচিত্র বা তালিকায় বেডের নম্বর বাছুন। বেড বদলালে সব হিসাব নতুন বেডে যাবে।','ከካርታው ወይም ከዝርዝሩ የመደቡን ቁጥር ይምረጡ። መደቡን ሲቀይሩ ቆጠራው በሙሉ ይዛወራል።'],
+ bedLocked:['هذا الرابط مخصص للحوض المعروض. لحوض آخر اطلب رابطا آخر.','This link is for the bed shown. Ask for a new link for a different bed.','یہ لنک صرف دکھائی گئی کیاری کے لیے ہے۔ دوسری کیاری کے لیے الگ لنک مانگیں۔','এই লিংক শুধু দেখানো বেডের জন্য। অন্য বেডের জন্য আলাদা লিংক চান।','ይህ አገናኝ ለተመለከተው መደብ ብቻ ነው። ለሌላ መደብ ሌላ አገናኝ ይጠይቁ።'],
+ bedFree:['افتح تفاصيل الموقع واكتب اسم الحوض أو رقمه للقسم كله، أو حدده لكل بند.','Open the site details. Enter the bed name or number for the whole count or for each item.','تفصیل کھول کر پوری گنتی یا ہر اندراج کے لیے کیاری کا نام یا نمبر لکھیں۔','বিবরণ খুলে পুরো গণনার জন্য বা প্রতিটি আইটেমে বেডের নাম বা নম্বর লিখুন।','ዝርዝሩን ይክፈቱ። የመደቡን ስም ወይም ቁጥር ለጠቅላላ ቆጠራው ወይም ለእያንዳንዱ ረድፍ ያስገቡ።'],
+ gridHelp:['للصفوف المتساوية، اختر الصنف والوعاء. أدخل عدد الصفوف والأماكن في الصف. سجل الفراغات والمختلف ثم تحقق من الباقي. مثال 6 × 10 وفيها فراغان تعطي 58 شتلة.','For even rows, select the plant and container. Enter rows and spaces per row. Record gaps and other sizes or plants, then check the remainder. 6 × 10 with 2 gaps gives 58 plants.','برابر قطاروں کے لیے پودا اور برتن چنیں۔ قطاریں اور فی قطار جگہیں لکھیں۔ خالی جگہیں اور مختلف پودے درج کر کے باقی چیک کریں۔ 6 × 10 میں 2 جگہیں خالی ہوں تو 58 پودے ہیں۔','সমান সারিতে গাছ ও পাত্র বাছুন। সারির সংখ্যা আর প্রতি সারির স্থান লিখুন। ফাঁকা স্থান ও ভিন্ন চারা লিখে বাকি গাছ মিলিয়ে নিন। 6 × 10 এ 2টি ফাঁকা হলে 58টি চারা।','ለእኩል ረድፎች ችግኙንና መያዣውን ይምረጡ። የረድፎቹን ብዛትና በየረድፉ ያሉ ቦታዎችን ያስገቡ። ባዶ ቦታዎችንና የተለዩ ችግኞችን መዝግበው ቀሪውን ያረጋግጡ። ከ6 × 10 ውስጥ 2 ባዶ ከሆኑ 58 ችግኞች ናቸው።'],
+ directHelp:['للشتلات المختلطة افتح عدادا لكل صنف ومقاس. اضغط + أو اكتب العدد. أضف الرصة للجرد ثم اختر طريقة أخرى للرصة التالية في الحوض نفسه.','For mixed plants, use a counter for each plant and size. Tap + or type a number. Add the batch, then choose either method for the next batch in this bed.','ملے جلے پودوں میں ہر قسم اور سائز کا الگ کاؤنٹر رکھیں۔ + دبائیں یا تعداد لکھیں۔ گروپ شامل کریں، پھر اسی کیاری کے اگلے گروپ کے لیے طریقہ چنیں۔','মিশ্র চারার প্রতিটি জাত ও মাপের জন্য আলাদা কাউন্টার নিন। + চাপুন বা সংখ্যা লিখুন। দল যোগ করে একই বেডের পরের দলে যেকোনো পদ্ধতি বেছে নিন।','ለተቀላቀሉ ችግኞች በዓይነትና በመጠን ቆጣሪ ይጨምሩ። + ይጫኑ ወይም ብዛቱን ይጻፉ። ቡድኑን ከጨመሩ በኋላ በዚያው መደብ ለሚቀጥለው ቡድን ዘዴ ይምረጡ።'],
+ gradeHelp:['اختر قطر الساق بالبوصة أو اكتبه. إذا اختلف السمك فأضف مقاسا آخر للصنف نفسه. لتصحيح رصة مسجلة، افتح الرصات ثم اختر تعديل.','Select or type the stem diameter in inches. Add a separate size for thicker or thinner stems. For a saved batch, open Batches and choose Edit.','تنے کا قطر انچ میں چنیں یا لکھیں۔ موٹائی مختلف ہو تو اسی قسم کا دوسرا سائز شامل کریں۔ محفوظ گروپ بدلنے کے لیے گروپ کھول کر ترمیم چنیں۔','কাণ্ডের ব্যাস ইঞ্চিতে বাছুন বা লিখুন। পুরুত্ব আলাদা হলে একই জাতের আরেকটি মাপ যোগ করুন। আগের দল বদলাতে দলগুলো খুলে সম্পাদনা বাছুন।','የግንዱን ዲያሜትር በኢንች ይምረጡ ወይም ይጻፉ። ውፍረቱ ከተለየ ለዚያው ዓይነት ሌላ መጠን ይጨምሩ። የተቀመጠ ቡድን ለማስተካከል ቡድኖችን ከፍተው አርትዕ ይምረጡ።'],
+ draftHelp:['انتظر ظهور رسالة حفظ المسودة. للمتابعة افتح الرابط نفسه على الجهاز والمتصفح نفسيهما. إذا تعذر الحفظ أبق الصفحة مفتوحة.','Wait for the draft saved message. Resume with the same link, device and browser. Keep this page open if saving fails.','مسودہ محفوظ ہونے کا پیغام دیکھیں۔ اسی ڈیوائس اور براؤزر میں وہی لنک کھولیں۔ محفوظ نہ ہو تو صفحہ کھلا رکھیں۔','খসড়া সেভ হওয়ার বার্তা দেখুন। একই ডিভাইস ও ব্রাউজারে একই লিংক খুলুন। সেভ না হলে পাতা খোলা রাখুন।','ረቂቁ መቀመጡን የሚያሳይ መልዕክት ይጠብቁ። በዚያው መሣሪያና አሳሽ ተመሳሳዩን አገናኝ ይክፈቱ። ካልተቀመጠ ገጹን ክፍት ይተዉ።'],
+ sendHelp:['أكمل اسمك والأعداد. اضغط زر الإرسال، وراجع الحوض والإجمالي ثم أكد الإرسال. انتظر رسالة نجاح الإرسال.','Enter your name and counts. Tap send, check the bed and total, then confirm. Wait for the sent message.','نام اور تعداد درج کریں۔ بھیجنے کا بٹن دبائیں، کیاری اور کل تعداد چیک کر کے تصدیق کریں۔ ارسال کے پیغام کا انتظار کریں۔','নাম ও সংখ্যা লিখুন। পাঠানোর বোতাম চাপুন। বেড ও মোট সংখ্যা মিলিয়ে নিশ্চিত করুন। পাঠানোর বার্তার জন্য অপেক্ষা করুন।','ስምዎንና ብዛቱን ያስገቡ። ላክን ይጫኑ። መደቡንና ድምሩን አይተው ያረጋግጡ። የመላኪያውን ማረጋገጫ ይጠብቁ።'],
  practice:['تجربة محلية بلا حفظ أو إرسال','Practice only · Not saved or sent','مشق، نہ محفوظ ہو گی نہ بھیجی جائے گی','অনুশীলন, সংরক্ষণ বা পাঠানো হবে না','ልምምድ ብቻ፣ አይቀመጥም አይላክም'],
  preview:['مراجعة تجريبية','Preview count','جائزہ','পর্যালোচনা','ቆጠራ ይመልከቱ'],
  hideDetails:['طي التفاصيل','Hide details','تفصیل چھپائیں','বিবরণ লুকান','ዝርዝሩን ደብቅ'],
@@ -348,6 +359,56 @@ function language(code){
 languageSelect.onchange=e=>language(e.target.value);
 // Start every invitation in Arabic regardless of device or past sessions.
 language('ar');
+
+// The guide only points to existing controls. It never opens an editor,
+// changes a draft, or clicks an action on the worker's behalf.
+const guide=byId('fieldGuide');
+byId('guideClose').onclick=()=>guide.close();
+byId('fieldHelp').onclick=()=>{
+ const topics=byId('guideTopics');
+ topics.replaceChildren();
+ function topic(title,answer,target){
+  const box=node('details');
+  box.setAttribute('name','field-tip');
+  box.append(node('summary','',title),node('p','',answer));
+  if(target&&!target.closest('[hidden]')){
+   const jump=button('',t('showHere'),()=>{
+    guide.close();
+    if(!target.isConnected||target.closest('[hidden]'))return;
+    target.scrollIntoView({block:'center'});
+    target.classList.add('guide-target');
+    setTimeout(()=>target.classList.remove('guide-target'),2400);
+   });
+   jump.setAttribute('aria-label',t('showHere')+' · '+title);
+   box.append(jump);
+  }
+  topics.append(box);return box;
+ }
+ let first;
+ if(!sheet.hidden){
+  const folded=byId('fieldDetails').hidden;
+  const bedHelp=topic(t(task.bed?'fixedBed':'plot'),(folded?t('showDetails')+' · ':'')+
+    t(task.bed?'bedLocked':choices.length?'bedHelp':'bedFree'),
+    folded?byId('fieldFocus'):choices.length?byId('bedPicker'):task.bed?byId('place'):byId('bedField'));
+  const openCard=list.querySelector('article:not(.is-compact):not(.surface)');
+  const card=openCard?.matches('.entry:not([data-stage="4"])')||openCard?.querySelector('.plant-panel:not([hidden])')?null:openCard;
+  const existing=openCard||byId('batchBar').querySelector('.bt-new')||list.querySelector('article:not(.surface)')||byId('add');
+  const grid=topic(tallyWords.grid[locale],t('gridHelp'),card?.querySelector('.bt-grid')||existing);
+  topic(tallyWords.direct[locale],t('directHelp'),card?.querySelector('.bt-direct')||existing);
+  topic(t('diameter'),t('gradeHelp'),card?.querySelector('.diameter')||byId('batchBar').querySelector('.bt-history')||existing);
+  const turf=list.querySelector('article.surface');
+  const area=turf&&topic(t('areaQty'),t('enterArea'),turf);
+  const offline=topic(t('offline'),practice?t('practice'):t('first')+' '+t('draftHelp'),byId('counter'));
+  const send=topic(sheet.querySelector('.send span').textContent,practice?t('practice'):t('sendHelp'),sheet.querySelector('.send'));
+  first=!practice&&(!navigator.onLine||draftKey==='saveFailed')?offline:choices.length&&!chosenBed()?bedHelp:
+    rows.every(complete)?send:!card&&area?area:grid;
+ }else{
+  first=topic(byId('heading').textContent,byId('explain').textContent||t('first'),byId('status'));
+  if(!task?.sent&&!task?.pending)topic(t('offline'),t('first')+' '+t('draftHelp'));
+ }
+ first.open=true;
+ guide.showModal();guide.scrollTop=0;
+};
 function displayPot(v){
   v=canonical(v);
   if(U.productionCode(v))return t('productionType',v);

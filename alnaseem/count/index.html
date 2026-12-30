@@ -9,15 +9,19 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; worker-src 'self'; connect-src 'self' https://firestore.googleapis.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>جرد النباتات | مشاتل النسيم</title>
 <link rel="icon" href="../mark.png">
-<link rel="stylesheet" href="./field.css?v=4.0.1">
-<link rel="stylesheet" href="./plants.css?v=4.0.1">
-<script src="./field.js?v=4.0.1" type="module"></script>
+<link rel="stylesheet" href="./field.css?v=4.0.2">
+<link rel="stylesheet" href="./plants.css?v=4.0.2">
+<script src="./field.js?v=4.0.2" type="module"></script>
 </head>
 <body>
 <main>
   <header>
     <img src="../mark.png" width="46" height="46" alt="">
     <div><small data-t="brand">مشاتل النسيم</small><h1 data-t="title">جرد النباتات</h1></div>
+    <button id="fieldHelp" type="button" aria-haspopup="dialog" aria-controls="fieldGuide">
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M9 9a3 3 0 1 1 4.5 2.6Q12 12.5 12 14M12 17h.01"/></svg>
+      <span data-t="help">مساعد النسيم</span>
+    </button>
     <span id="connection" role="status" hidden></span>
   </header>
   <div class="languages" role="group" dir="rtl" data-aria="language" aria-label="اللغة">
@@ -104,6 +108,13 @@
       <button type="button" id="submit" data-t="confirm" class="primary">تأكيد الإرسال</button>
       <button type="button" id="cancel" data-t="back">رجوع</button>
     </div>
+  </dialog>
+  <dialog id="fieldGuide" aria-labelledby="guideTitle">
+    <div class="guide-head">
+      <h2 id="guideTitle" data-t="help">مساعد النسيم</h2>
+      <button type="button" id="guideClose" data-aria="dismiss" aria-label="إغلاق">×</button>
+    </div>
+    <div id="guideTopics"></div>
   </dialog>
 </main>
 </body>
