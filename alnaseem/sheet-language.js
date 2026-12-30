@@ -5,6 +5,7 @@ const languages={ar:'العربية',en:'English',ur:'اردو',bn:'বাংল
 const columns={ur:0,bn:1,am:2};
 const direction=lang=>lang==='ar'||lang==='ur'?'rtl':'ltr';
 const labels={
+ 'Sheet tools and printing':['فارم کے اوزار اور پرنٹنگ','ফর্মের সরঞ্জাম ও প্রিন্ট','የቅጽ መሣሪያዎችና ህትመት'],
  'Plant':['پودا','চারা','ችግኝ'],
  'Qty':['مقدار','পরিমাণ','መጠን'],
  'Grow bag':['نرسری بیگ','নার্সারি ব্যাগ','የችግኝ ከረጢት'],

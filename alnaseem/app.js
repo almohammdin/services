@@ -4468,24 +4468,24 @@ async function forms9(ctx){
  }
 
 
- const title9=p?label('إدخال من الورق','Enter from paper'):label('جرد النباتات','Plant inventory');
+ const title9=label('أدوات الورقة والطباعة','Sheet tools and printing');
  const instruction=label('سجل كل صنف ومقاس في صف مستقل. اكتب 0 إذا لم تجد شتلات، واترك العدد فارغا إذا لم تحصها بعد.','Use a separate row for each plant and size. Enter 0 if none. Leave the count blank if not checked.');
- const icon=`<svg class="f9-plant" viewBox="0 0 54 54" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="9" width="32" height="39" rx="5" fill="#fff"/><rect x="15" y="5" width="14" height="9" rx="2" fill="#b6dabe"/><path d="m12 22 2 2 4-5M22 22h9m-19 9 2 2 4-5M22 31h4m-14 9h10"/><path d="M28 36h21l-4 13H32z" fill="#efce97"/><path d="M38 36q0-15 12-15 0 11-12 11m0 4q0-11-11-11 0 9 11 9" fill="#9bcba7"/></svg>`;
  container.innerHTML=`<div class="inv-sheet-nav"><button type="button" id="countHome">${glyph('ChevronLeft')} العودة للجرد</button>
    ${p?'':'<button type="button" id="sheetLink11">إصدار رابط للعامل</button>'}</div><section class="f9-panel panel ${p?'pc-mode':''}">
-   <div class="f9-top">
-    <div class="f9-title">${icon}<h2>${title9}</h2></div>
+   ${p?'<h2 class="inv-paper-heading">'+label('إدخال من الورق','Enter from paper')+'</h2>':''}
+   <details class="inv-sheet-tools" id="sheetTools11">
+    <summary>${ic('forms9')}${title9}${ic('down')}</summary>
     <div class="f9-actions">
      <button type="button" id="print9">${printIcon}${label('طباعة البيانات','Print / PDF')}</button>
      <button type="button" id="excel9">${glyph('ArrowDown')}${label('تحميل','Excel')}</button>
      <button type="button" id="save9">${glyph('Check')}${label('حفظ في المستندات','Save to files')}</button>
     </div>
-   </div>
    ${p?'':pc?pc.bar(label,printIcon,glyph('ClipboardList')):'<p role="alert">أعد تحميل الصفحة عند الاتصال لتجهيز ورقة جرد مرقمة.</p>'}
    <div class="g10-preset" ${p?'hidden':''}>
     <button type="button" id="from10">${glyph('ListFilter')}${label('العد من آخر جرد','Count from last inventory')}${ic('arr')}</button>
     <span>${label('الأسماء والمقاسات جاهزة والعدد فارغ','Names and sizes only. Counts left blank.')}</span>
    </div>
+   </details>
    <div class="mv11-line mv11-formline">${networkBar11()}<button type="button" id="nextQty11" title="الانتقال إلى العدد الفارغ التالي" hidden><bdi dir="ltr"></bdi> التالي</button><button type="button" class="d7-text" data-tab="12">حركة المخزون ${ic('arr')}</button></div>
    <datalist id="siteOptions11"></datalist>
    <div id="source10" ${p?'class="pc-source"':''}></div>
@@ -4930,6 +4930,7 @@ async function forms9(ctx){
   const first=printMode&&current.length&&!unlisted?'current':list[0].key;
   const dialog=modal7(ctx,unlisted?'إدخال ورقة بلا رقم':printMode?'تجهيز ورقة الجرد':'العد من آخر جرد',`<div class="g10-setup">
    <div class="pc-setup">
+    ${printMode&&!scope&&!unlisted&&pc?'<button type="button" id="enterPrinted11" class="d7-text">إدخال من ورقة مطبوعة '+ic('arr')+'</button>':''}
     <label ${unlisted?'hidden':''}>محتوى الورقة<select id="pcSource">${list.map(o=>opt(o.key,o.title,o.key===first)).join('')}</select></label>
     <div class="pc-meta" ${printMode?'':'hidden'}>
      <label>الموقع<input id="pcSite" dir="auto" list="siteOptions11" maxlength="42" placeholder="اسم المزرعة"></label>
@@ -4947,6 +4948,7 @@ async function forms9(ctx){
    <div class="g10-controls"><button id="blankPrint10" class="${printMode?'d7-primary':'d7-text'}">${unlisted?glyph('ClipboardList')+'بدء الإدخال':printIcon+'طباعة والعدد فارغ'}</button>
     <button id="digital10" class="d7-primary" ${printMode?'hidden':''}>${glyph('ClipboardList')}العد هنا</button></div></div>`,'g10-modal pc-setup-modal');
   const q=t=>dialog.querySelector(t);
+  if(q('#enterPrinted11'))q('#enterPrinted11').onclick=()=>{dialog.close();$('#paperEnter').click()};
   let chosen,rawRows=[],selected=[],previewPage=0;
   function group(){
    chosen=list.find(o=>o.key===q('#pcSource').value);rawRows=chosen.rows;
@@ -5255,7 +5257,7 @@ async function forms9(ctx){
  // or partially filled sheet. Never transmit counts, prices or notes in a URL.
  const loadPart=path=>import(new URL(path,deskRoot).href);
  let stopLanguage;
- loadPart('sheet-language.js?v=22').then(({mountSheet})=>{
+ loadPart('sheet-language.js?v=23').then(({mountSheet})=>{
   if(active())stopLanguage=mountSheet({container,active});
  }).catch(()=>{});
  if(!p)$('#sheetLink11').onclick=()=>createWorkerLink11(ctx,farms,null,s);
