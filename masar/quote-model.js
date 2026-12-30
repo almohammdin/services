@@ -1,5 +1,5 @@
 
-export const quoteContentFields=['brandMode','showAlsanaa','client','clientId','quoteNo','compactVersion','issuedDate','service','serviceName','successRate','successBasis','successTerms','amount','validDays','duration','scope','expertise','studyImpact','deliverables','extras','payment','terms','outSummary','outPoints','outRecs','outNext','freeNotes','owner','followDate','customName','customCR','customEmail','customPhone','customWeb','customSocial','customLogo'];
+export const quoteContentFields=['brandMode','showAlsanaa','client','clientId','quoteNo','compactVersion','issuedDate','service','serviceName','successRate','successBasis','successTerms','amount','showMonthlyAverage','validDays','duration','scope','expertise','studyImpact','deliverables','extras','payment','terms','outSummary','outPoints','outRecs','outNext','freeNotes','owner','followDate','customName','customCR','customEmail','customPhone','customWeb','customSocial','customLogo'];
 export function showsAlsanaa(brandMode, enabled) {
  return brandMode === 'hybrid' && enabled === true;
 }
