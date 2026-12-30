@@ -147,7 +147,7 @@ export function navigation(p,label){
   <div class="pc-seek"><button type="button" data-turn="-1">${label('السابق','Previous')}</button>
   <label>${label('الصفحة','Page')}<select dir="ltr" id="pcPage">${options}</select></label>
   <button type="button" data-turn="1">${label('التالي','Next')}</button></div>
-  <button type="button" id="pcBack">${label('العودة للنماذج','Back to forms')}</button>
+  <button type="button" id="pcBack">${label('العودة لورقة الجرد','Back to forms')}</button>
  </div>${keyHTML}
  <div class="pc-columns"><span>#</span>${fields.map(([,a,b])=>label(a,b)).join('')}</div>`;
 }

@@ -22,7 +22,7 @@
   if(admin&&pages.includes(14)&&!pages.includes(1))pages.splice(pages.indexOf(14)+1,0,1);
   const key='alnaseem.pins.v1.'+uid;
   let pins=[];
-  try{const saved=JSON.parse(localStorage.getItem(key));if(Array.isArray(saved))pins=pages.filter(i=>saved.includes(i))}catch{}
+  try{const saved=JSON.parse(localStorage.getItem(key));if(Array.isArray(saved))pins=pages.filter(i=>saved.includes(i)||admin&&i===6&&saved.includes(11))}catch{}
   const panel=document.createElement('dialog'),tools=document.createElement('div'),profile=document.createElement('details');
   tools.className='ws-tools';
   tools.innerHTML=button('search','البحث في النسيم (Ctrl + K)','<span>بحث</span>')+button('follow','مركز المتابعة')+button('focus','وضع التركيز');
@@ -81,7 +81,7 @@
    const selected=panel.querySelector(':focus')?.closest('[data-open],[data-pin]');
    const prior=selected?.dataset.open,star=selected?.dataset.pin;
    const terms=q.split(/\s+/),match=row=>terms.every(t=>row.search.includes(t));
-   const siteRows=pages.map(id=>({title:tabs[id],id,search:fold(tabs[id]+' '+({11:'روابط الجرد',14:'المزرعة الرئيسية خريطة الأحواض المواقع والخرائط',9:'ملفات مكتبة أسماء النباتات وصورها',8:'متابعة تنبيهات',0:'الإيرادات المبيعات المصروفات الفائض'}[id]||'')),open:()=>go(id)}));
+   const siteRows=pages.map(id=>({title:tabs[id],id,search:fold(tabs[id]+' '+({6:admin?'النماذج نموذج روابط الجرد رابط العامل طلبات الاعتماد سجل الجرد جرد ورقي يدوي':'',14:'المزرعة الرئيسية خريطة الأحواض المواقع والخرائط',9:'ملفات مكتبة أسماء النباتات وصورها',8:'متابعة تنبيهات',0:'الإيرادات المبيعات المصروفات الفائض'}[id]||'')),open:()=>go(id)}));
    results=[];
    const group=(title,rows)=>{
     if(!rows.length)return '';

@@ -13,14 +13,15 @@ test('each role keeps its own pages, with the secondary tools collapsed at both 
  for(const desk of [true,false])for(const narrow of [true,false]){
   const render=runInNewContext(snippet+';navMarkup',{desk,ic:()=>''});
   const main=desk?(narrow?[4,14,6,12]:[4,14,6,12,0]):(narrow?[4,6,1,0]:[4,1,6,0,7]);
-  const more=desk?[...(narrow?[0]:[]),11,7,9,2,5,3,8,13]:[...(narrow?[7]:[]),2,5,3,8];
+  const more=desk?[...(narrow?[0]:[]),7,9,2,5,3,8,13]:[...(narrow?[7]:[]),2,5,3,8];
   assert.equal(main.length,narrow?4:5);
   if(desk)assert.equal(main[1],14,'map is next to the overview at both widths');
-  assert.deepEqual([...main,...more].sort((a,b)=>a-b),desk?[0,2,3,4,5,6,7,8,9,11,12,13,14]:[0,1,2,3,4,5,6,7,8]);
-  for(const idx of [...main,...more,...(desk?[1]:[])]){
+  assert.deepEqual([...main,...more].sort((a,b)=>a-b),desk?[0,2,3,4,5,6,7,8,9,12,13,14]:[0,1,2,3,4,5,6,7,8]);
+  for(const idx of [...main,...more,...(desk?[1,11]:[])]){
    const html=render(idx,narrow),[visible,collapsed]=html.split('<div id="moreSections"');
    assert.deepEqual(ids(visible),main);
    if(desk&&idx===14)assert.match(visible,/data-tab="14"[^>]*aria-current="page"/);
+   if(desk&&idx===11)assert.match(html,/data-tab="6"[^>]*aria-current="page"/);
    if(desk&&idx===1)assert.match(html,/data-tab="0"[^>]*aria-current="page"/);
    assert.deepEqual(ids(collapsed),more);
    assert.match(visible,/aria-expanded="false" aria-controls="moreSections"/);
@@ -116,4 +117,33 @@ test('a site map replaces only its own illustration and never depends on list or
  assert.equal(resolve('North',files,[{fileKey:'upload:b',archived:true}]),first);
  assert.equal(resolve('North',[{...first,name:'page.html'},south],[]),undefined);
  assert.equal(resolve('North',files,[{fileKey:'upload:b',cat:'جرد'},{fileKey:'upload:a',archived:true}]),undefined);
+});
+
+test('the old forms link and the new sheet open the same inventory editor',()=>{
+ const code=section('const sectionNames=','const marketRoute=');
+ for(const [search,id] of [['?section=forms',11],['?section=inventory&view=sheet',11],['?section=inventory',6],['?section=map&view=sheet',14]]){
+  assert.equal(runInNewContext(code+';routeTab()',{URLSearchParams,location:{search}}),id);
+ }
+ const rootURL=new URL('https://example.invalid/alnaseem/'),location=new URL('?section=forms',rootURL);
+ const state={tab:11};
+ const save=(s,title,url)=>{location.href=url.href};
+ const navigate=runInNewContext(code+';let visit=0,seq=0;'+section('function switchPage(','if(\'scrollRestoration\'')+';switchPage',
+  {rootURL,location,state,URL,URLSearchParams,history:{pushState:save,replaceState:save},rememberView(){},render(){},isOpen:true});
+ navigate(6);assert.equal(location.search,'?section=inventory');
+ navigate(11);assert.equal(location.search,'?section=inventory&view=sheet');
+ navigate(6);assert.equal(location.search,'?section=inventory');
+});
+
+test('inventory has three primary actions and mapped counts keep site and bed together',()=>{
+ const source=section('function countActions11(','function countError11(');
+ const {countActions11,validCountScope11,countDraft11}=runInNewContext(source+';({countActions11,validCountScope11,countDraft11})',{ic:()=>'',visible11:(_,v)=>v});
+ assert.deepEqual(Array.from(countActions11().matchAll(/data-count-action="(\w+)"/g),m=>m[1]),['new','waiting','history']);
+ const farms={mapSite:'North',match:(_,bed)=>['1','2'].includes(bed)?{number:bed}:null};
+ assert.equal(validCountScope11(farms,{site:'North',bed:'2'}),true);
+ for(const scope of [null,{site:'North',bed:''},{site:'Other',bed:'2'},{site:'North',bed:'3'}])assert.equal(validCountScope11(farms,scope),false);
+ const form={site:'North',bed:'1',rows:[{qty:'0'}]};
+ assert.equal(countDraft11({stock11:{draft:{form}}}),form);
+ assert.equal(countDraft11({form9:{s:form,initialSheet:JSON.stringify(form)}}),null);
+ assert.equal(countDraft11({form9:{s:form,approved:'v1',snapshot:()=> 'v2'}}),form);
+ assert.equal(countDraft11({form9:{s:form,approved:'v1',snapshot:()=> 'v1'}}),null);
 });

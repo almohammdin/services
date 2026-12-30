@@ -211,8 +211,13 @@ async function copyUrl(url,target){
  }
 }
 
-export function mount({host,active,modal,sites,groups,mapSite='',getBeds=()=>[],recent=[],refreshRecent,sheet,snapshot,issue,revoke,review,decide,returnCount}){
+export function mount({host,active,modal,sites=[],groups=[],mapSite='',getBeds=()=>[],recent=[],refreshRecent,sheet,snapshot,issue,revoke,review,decide,returnCount,compact=false,onPending=null,onRecords=null}){
  if(!active())return;
+ const dialogs=new Set();
+ let stopped=false,flight=null,revision=0,loaded=false,failed=false;
+ let links=[],requests=[],hub=null,tab='waiting',selected='';
+ const alive=()=>!stopped&&active();
+ const live=dialog=>alive()&&dialog?.open;
  const mainSite=value=>!!mapSite&&(norm(value)===norm(mapSite)||!!getBeds(value)?.length);
  const bedsAt=value=>value&&(!mapSite||mainSite(value))?getBeds(mapSite||clean(value))||[]:[];
  const bedTitle=b=>['حوض '+b.number,b.name].filter(Boolean).join(' · ');
@@ -220,57 +225,89 @@ export function mount({host,active,modal,sites,groups,mapSite='',getBeds=()=>[],
   const bed=r.bed&&bedsAt(r.site).find(b=>b.number===r.bed);
   return bed?[r.site,bedTitle(bed)].join(' / '):place(r);
  };
+ host.hidden=compact;
  host.innerHTML='<div class="cm-tools" dir="rtl">'+addBtn+'<button type="button" class="cm-open">'+icons.inbox+'روابط الجرد والطلبات <span class="cm-badge" aria-live="polite">…</span></button>'+refreshBtn+alertBox+'</div>';
- const badge=host.querySelector('.cm-badge');
- const show=(title,body,wide=false)=>modal(title,'<div dir="rtl" class="cm-wrap">'+body+'</div>',wide?'cm-dialog cm-wide':'cm-dialog');
- let links=[],requests=[],hub=null,tab='waiting',selected='',revision=0,loaded=false;
- const live=dialog=>active()&&dialog?.open;
+ const tools=host.querySelector('.cm-tools'),badge=tools.querySelector('.cm-badge'),error=tools.querySelector('.cm-error');
+ function show(title,body,wide=false){
+  const box=modal(title,'<div dir="rtl" class="cm-wrap">'+body+'</div>',wide?'cm-dialog cm-wide':'cm-dialog');
+  dialogs.add(box);
+  box.addEventListener('close',()=>{dialogs.delete(box);if(hub===box)hub=null},{once:true});
+  return box;
+ }
+ function cleanup(){
+  if(stopped)return;
+  stopped=true;revision++;
+  for(const box of [...dialogs].reverse())if(box.open)box.close();
+  dialogs.clear();hub=null;links=[];requests=[];
+  tools.remove();
+ }
  function setMessage(dialog,msg){
   if(!live(dialog))return;
   const p=dialog.querySelector('.cm-error');
   p.textContent=msg;
   if(msg)p.scrollIntoView?.({block:'nearest'});
  }
- async function reload(){
-  const id=++revision;
-  const error=host.querySelector('.cm-error');
-  error.textContent='';
-  if(live(hub))setMessage(hub,'');
-  const controls=[host.querySelector('.cm-refresh'),hub?.querySelector('.cm-refresh')].filter(Boolean);
-  for(const b of controls)b.disabled=true;
+ // Snapshot also updates the service's active review context. Serialize reads
+ // and repeat after a mutation, never showing a stale request for approval.
+ function reload(changed=false){
+  if(!alive())return Promise.resolve(false);
+  if(changed)revision++;
+  loaded=false;failed=false;error.textContent='';
+  tools.querySelector('.cm-refresh').disabled=true;
+  if(live(hub)){
+   setMessage(hub,'');hub.querySelector('.cm-refresh').disabled=true;drawHub();
+  }
+  if(!flight)flight=(async()=>{
+   let id;
+   do{ id=revision;await refresh(id) }while(alive()&&id!==revision);
+   return loaded;
+  })().finally(()=>{
+   flight=null;
+   if(!alive())return;
+   tools.querySelector('.cm-refresh').disabled=false;
+   if(live(hub))hub.querySelector('.cm-refresh').disabled=false;
+  });
+  return flight;
+ }
+ async function refresh(id){
+  let n=null;
   try{
-   const data=await snapshot();
-   if(!active()||id!==revision)return;
+   const data=await snapshot(compact&&!live(hub)?'summary':'');
+   if(!alive()||id!==revision)return;
    if(data.unsynced)error.textContent='تعذر تحديث بعض روابط الجرد. حدث القائمة لإعادة المحاولة.';
    links=[...data.links].sort((a,b)=>Number(b.active)-Number(a.active)||Date.parse(b.created)-Date.parse(a.created));
    requests=withVersions(data.submissions);
    loaded=true;
-   const n=requests.filter(pending).length;
-   badge.textContent=number(n);badge.title='بانتظار المراجعة';
-   badge.classList.toggle('cm-hot',n>0);
-   if(live(hub))drawHub();
+   n=requests.filter(pending).length;
   }catch(e){
-   if(!active()||id!==revision)return;
-   badge.textContent='—';
+   if(!alive()||id!==revision)return;
+   links=[];requests=[];loaded=false;failed=true;
    error.textContent=errText(e);
-   if(live(hub)){
-    setMessage(hub,error.textContent);
-    if(!loaded)hub.querySelector('.cm-list').textContent='';
-   }
-  }finally{
-   if(id===revision)for(const b of controls)b.disabled=false;
   }
+  badge.textContent=number(n);badge.title=failed?'تعذر تحديث الطلبات':'بانتظار المراجعة';
+  badge.classList.toggle('cm-hot',n>0);
+  if(live(hub)){drawHub();setMessage(hub,error.textContent)}
+  onPending?.(n);
  }
- function create(){
-  const current=sheet();
+ function create(scope){
+  if(!alive())return;
+  // A selection made on the map is a fixed assignment. Never fall back to
+  // a general-link form or take rows from another bed's draft or history.
+  const fixed=scope==null?null:{site:clean(scope.site),bed:norm(scope.bed).replace(/^حوض\s*/,'').replace(/^0+(?=\d)/,'')};
+  const assigned=()=>fixed?.site&&fixed.bed&&(!mapSite||norm(fixed.site)===norm(mapSite))&&
+   bedsAt(fixed.site).find(b=>b.number===fixed.bed);
+  const stale='تغير الموقع أو الحوض. افتح الخريطة واختر الحوض مجددا.';
+  if(fixed&&!assigned())return show('إصدار رابط جرد','<p class="cm-error" role="alert">'+stale+'</p>');
+  if(fixed&&mapSite)fixed.site=mapSite;
+  const current=fixed||sheet();
   const sources=[{title:'نموذج فارغ',rows:[]},{title:'أصناف ومقاسات الورقة الحالية',rows:namesOnly(current.rows)},...groups.map(g=>({title:g.title,rows:namesOnly(g.rows)}))];
   const lastIndex=sources.length;
-  const history=[...(refreshRecent?.()??recent)].filter(r=>r.site&&r.rows?.length).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
-  const parts=[[mapSite],...history.map(r=>[r.site,r.bed]),...sites.map(s=>s.split(' / '))];
+  const history=fixed?[]:[...(refreshRecent?.()??recent)].filter(r=>r.site&&r.rows?.length).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+  const parts=fixed?[]:[[mapSite],...history.map(r=>[r.site,r.bed]),...sites.map(s=>s.split(' / '))];
   const list=values=>Array.from(new Set(values.filter(Boolean)),v=>'<option value="'+esc(v)+'"></option>').join('');
   const dialog=show('إصدار رابط جرد',`<form class="cm-form" autocomplete="off">
-   ${mapSite?`<button type="button" class="cm-choose-map">اختيار ${safe(mapSite)} · ${number(bedsAt(mapSite).length)} حوض</button>`:''}
-   <div class="cm-pair">
+   ${mapSite&&!fixed?`<button type="button" class="cm-choose-map">اختيار ${safe(mapSite)} · ${number(bedsAt(mapSite).length)} حوض</button>`:''}
+   <div class="cm-pair"${fixed?' hidden':''}>
     <label>الموقع<input name="site" list="cm-sites" maxlength="42" value="${esc(current.site)}" placeholder="اختر الموقع أو اكتبه" required></label>
     <label>الحوض أو القسم (اختياري)<input name="bed" list="cm-beds" maxlength="34" value="${esc(current.bed)}"></label>
     <label hidden>تخصيص حوض (اختياري)<select name="mappedBed" aria-describedby="cm-map-hint" disabled></select></label>
@@ -285,14 +322,14 @@ export function mount({host,active,modal,sites,groups,mapSite='',getBeds=()=>[],
    <p class="cm-warn cm-grade-hint" role="status" hidden></p>
    <details>
     <summary class="cm-note">تجهيز الحوض وتحديد فئات القطر</summary>
-    <p>اجمع الشتلات المتشابهة عند الرص وافصل بين المقاسات. حدد قطر الساق لكل صنف ووعاء في ورقة الجرد، ثم اختر «أصناف ومقاسات الورقة الحالية». إذا كان القطر على الحد بين فئتين، سجله في الفئة الأعلى.</p>
+    <p>اجمع الشتلات المتشابهة عند الرص وافصل بين المقاسات. ${fixed?'اختر مجموعة الأصناف المناسبة للحوض.':'حدد قطر الساق لكل صنف ووعاء في ورقة الجرد، ثم اختر «أصناف ومقاسات الورقة الحالية».'} إذا كان القطر على الحد بين فئتين، سجله في الفئة الأعلى.</p>
     <p>استخدم مقياس فتحات مطابقا للفئات، وحدد موضع القياس نفسه لكل صنف. مر على الصفوف بالتناوب ذهابا وعودة، وضع علامة عند آخر صف مكتمل إذا توقفت.</p>
     <button type="button" class="cm-gauge">طباعة قالب مقياس القطر</button>
     <p class="cm-meta cm-gauge-info" role="status"></p>
    </details>
    <p>لإضافة نبات أو تعديل اسمه وصورته افتح <a href="${esc(new URL('./?section=documents&library=plants',import.meta.url).href)}" target="_blank" rel="noopener noreferrer">المستندات والصور ← أسماء النباتات وصورها</a>.</p>
    <label>اسم الرابط للإدارة فقط (اختياري)<input name="label" maxlength="42" placeholder="فريق الصباح"></label>
-   <p>كل من يملك الرابط يستطيع إرسال الجرد لهذا الموقع. لا تتغير الأرصدة حتى تعتمد الطلب.</p>
+   <p>كل من يملك الرابط يستطيع إرسال الجرد ${fixed?'لهذا الحوض فقط':'لهذا الموقع'}. لا تتغير الأرصدة حتى تعتمد الطلب.</p>
    ${alertBox}<button type="submit" class="d7-primary">إصدار الرابط</button></form>`);
   const form=dialog.querySelector('form'),{site,bed,mappedBed,label,source,plant}=form.elements;
   const pick=form.querySelector('.cm-choose-map'),mapHint=form.querySelector('#cm-map-hint');
@@ -322,6 +359,7 @@ export function mount({host,active,modal,sites,groups,mapSite='',getBeds=()=>[],
    summary();
   }
   function suggest(){
+   if(fixed)return;
    const location=norm(site.value),changed=location!==prevSite;
    const farm=bedsAt(site.value),mapped=farm.length>0;
    const options=!mapped&&location?parts.filter(([s])=>norm(s)===location).map(p=>p.slice(1).join(' / ')).filter(Boolean):[];
@@ -373,29 +411,37 @@ export function mount({host,active,modal,sites,groups,mapSite='',getBeds=()=>[],
   site.oninput=site.onchange=bed.oninput=bed.onchange=suggest;
   mappedBed.onchange=()=>{bed.value=mappedBed.value;suggest()};
   if(pick)pick.onclick=()=>{site.value=mapSite;suggest();(mappedBed.disabled?bed:mappedBed).focus()};
-  plant.onchange=summary;suggest();
+  plant.onchange=summary;
+  if(fixed){
+   site.disabled=bed.disabled=true;
+   mapHint.hidden=false;mapHint.textContent='رابط مخصص · '+displayPlace(fixed);
+   source.innerHTML=sources.map((s,i)=>i===0||s.rows.length?'<option value="'+i+'">'+esc(s.title)+'</option>':'').join('');
+   source.value='0';plantOptions();
+  }else suggest();
   form.onsubmit=async e=>{
    e.preventDefault();
    if(!live(dialog)||submit.disabled)return;
-   if(!site.value.trim()){setMessage(dialog,'أدخل الموقع.');site.focus();return}
-   const target=mainSite(site.value)?mapSite:site.value.trim();
-   const data={site:target,bed:mappedBed.disabled?bed.value.trim():mappedBed.value,label:label.value.trim(),rows:rows()};
+   if(fixed&&!assigned()){setMessage(dialog,stale);return}
+   if(!fixed&&!site.value.trim()){setMessage(dialog,'أدخل الموقع.');site.focus();return}
+   const target=fixed||{site:mainSite(site.value)?mapSite:site.value.trim(),bed:mappedBed.disabled?bed.value.trim():mappedBed.value};
+   const data={...target,label:label.value.trim(),rows:rows()};
    const restore=busy(dialog);setMessage(dialog,'');submit.textContent='جار إصدار الرابط…';
    try{
     const result=await issue(data);
     if(!live(dialog))return;
     form.outerHTML=`<div class="cm-done"><h3>صدر رابط الجرد</h3><strong>${safe(displayPlace(data))}</strong>
-     ${mapHint.hidden?'':'<p class="cm-map-hint">'+esc(mapHint.textContent)+'</p>'}
+     ${fixed||mapHint.hidden?'':'<p class="cm-map-hint">'+esc(mapHint.textContent)+'</p>'}
      <p>أرسل الرابط للعامل. تصله تحديثات النموذج على الرابط نفسه، ويمكنك إيقافه من «روابط الجرد والطلبات».</p>
      <button class="d7-primary cm-copy" type="button">${icons.copy}نسخ الرابط</button><div class="cm-status" role="status"></div></div>`;
     const copy=dialog.querySelector('.cm-copy');
     copy.onclick=()=>copyUrl(result.url,dialog.querySelector('.cm-status'));
     copy.focus();
     if(live(hub)){tab='links';selected=''}
-    reload();
+    reload(true);
    }catch(err){setMessage(dialog,errText(err))}
    finally{restore();submit.textContent='إصدار الرابط'}
   };
+  return dialog;
  }
  function confirmAction(title,text,action,run,message,detailBox=null,danger=false){
   const box=show(title,`<p class="cm-question">${esc(text)}</p>${alertBox}<div class="cm-actions"><button type="button" class="cm-yes ${danger?'cm-danger':'d7-primary'}">${esc(action)}</button><button type="button" class="cm-no">رجوع</button></div>`);
@@ -413,7 +459,7 @@ export function mount({host,active,modal,sites,groups,mapSite='',getBeds=()=>[],
      hub.querySelector('.cm-result').textContent=message;
      hub.querySelector('.cm-list').textContent='جار التحديث…';
     }
-    reload();
+    reload(true);
    }catch(err){setMessage(box,errText(err))}
    finally{restore();yes.textContent=action}
   };
@@ -439,17 +485,30 @@ export function mount({host,active,modal,sites,groups,mapSite='',getBeds=()=>[],
    <div>${safe(r.worker||'الاسم غير متاح')} · تاريخ الجرد ${iso(r.date)}</div>
    <div class="cm-meta">${link?.label?safe(link.label)+' · ':''}الإرسال رقم ${number(r.version)}${relation} · ${iso(stamp(r.at))}</div>`;
  }
- function openHub(){
-  tab='waiting';selected='';
+ function openHub(view='waiting'){
+  if(!alive())return;
+  tab=['history','links'].includes(view)?view:'waiting';selected='';
+  if(live(hub)){drawHub();return hub}
   hub=show('روابط الجرد والطلبات',`<div class="cm-line">${addBtn}${refreshBtn}</div><nav class="cm-tabs" aria-label="عرض روابط الجرد والطلبات"></nav>
+   ${onRecords?'<button class="cm-records" type="button" hidden>كل سجلات الجرد</button>':''}
    <div class="cm-result cm-status" role="status"></div>${alertBox}<div class="cm-list">جار التحديث…</div>`,true);
-  hub.querySelector('.cm-refresh').onclick=reload;
-  hub.querySelector('.cm-new').onclick=create;
+  const dialog=hub;
+  hub.querySelector('.cm-refresh').onclick=()=>reload();
+  hub.querySelector('.cm-new').onclick=()=>create();
+  if(onRecords)hub.querySelector('.cm-records').onclick=async()=>{
+   if(!live(dialog)||dialog!==hub||tab!=='history')return;
+   dialog.close();
+   try{await onRecords()}catch(e){
+    if(alive())setMessage(openHub('history'),errText(e));
+   }
+  };
   hub.querySelector('.cm-tabs').onclick=e=>{
+   if(!live(dialog)||dialog!==hub)return;
    const t=e.target.closest('[data-view]');
    if(t){tab=t.dataset.view;selected='';hub.querySelector('.cm-result').textContent='';drawHub()}
   };
   hub.querySelector('.cm-list').onclick=e=>{
+   if(!live(dialog)||dialog!==hub||!loaded)return;
    const b=e.target.closest('button');if(!b)return;
    if(b.hasAttribute('data-request')){detail(requests[+b.dataset.request]);return}
    if(b.classList.contains('cm-back')){selected='';tab='links';drawHub();return}
@@ -459,13 +518,14 @@ export function mount({host,active,modal,sites,groups,mapSite='',getBeds=()=>[],
    if(b.classList.contains('cm-history')){tab='history';selected=l.id;drawHub()}
    if(b.classList.contains('cm-stop'))confirmAction('إيقاف رابط الجرد','سيتوقف استقبال طلبات جديدة عبر رابط «'+(l.label||displayPlace(l))+'». تبقى الطلبات السابقة في السجل.','تأكيد الإيقاف',()=>revoke(l.id),'تم إيقاف الرابط.',null,true);
   };
-  drawHub();reload();
+  reload();return dialog;
  }
  function drawHub(){
   const list=hub.querySelector('.cm-list');
-  const views={waiting:'للمراجعة ('+number(requests.filter(pending).length)+')',links:'الروابط',history:'سجل الطلبات'};
+  if(onRecords)hub.querySelector('.cm-records').hidden=tab!=='history';
+  const views={waiting:'للمراجعة'+(loaded?' ('+number(requests.filter(pending).length)+')':''),links:'الروابط',history:'سجل الطلبات'};
   hub.querySelector('.cm-tabs').innerHTML=Object.entries(views).map(([key,v])=>'<button type="button" data-view="'+key+'" aria-pressed="'+(tab===key)+'">'+v+'</button>').join('');
-  if(!loaded){list.textContent='جار التحديث…';return}
+  if(!loaded){list.textContent=failed?'':'جار التحديث…';return}
   const filter=links.find(l=>l.id===selected);
   const lead=filter?'<div class="cm-line"><strong>'+safe(filter.label||displayPlace(filter))+'</strong><button class="cm-back" type="button">عودة للروابط</button></div>':'';
   const cards=tab==='links'?links.map(linkCard).join(''):requests.map((r,i)=>{
@@ -508,7 +568,7 @@ export function mount({host,active,modal,sites,groups,mapSite='',getBeds=()=>[],
      <button type="button" class="cm-close">تم</button></div>`;
     dialog.querySelector('.cm-copy').onclick=()=>copyUrl(result.url,dialog.querySelector('.cm-status'));
     dialog.querySelector('.cm-close').onclick=()=>dialog.close();
-    reload();
+    reload(true);
    }catch(err){restore();submit.textContent='إرجاع الطلب';setMessage(dialog,errText(err))}
   };
  }
@@ -578,8 +638,9 @@ export function mount({host,active,modal,sites,groups,mapSite='',getBeds=()=>[],
   }
   compare();
  }
- host.querySelector('.cm-new').onclick=create;
- host.querySelector('.cm-open').onclick=openHub;
- host.querySelector('.cm-refresh').onclick=reload;
+ tools.querySelector('.cm-new').onclick=()=>create();
+ tools.querySelector('.cm-open').onclick=()=>openHub();
+ tools.querySelector('.cm-refresh').onclick=()=>reload();
  reload();
+ return Object.assign(cleanup,{create,open:openHub,reload:()=>reload()});
 }

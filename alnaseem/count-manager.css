@@ -79,3 +79,12 @@
 .cm-wrap .cm-map-hint{font-size:14px;line-height:1.6;color:#18533d;background:#eff7f0;padding:8px 12px;border-inline-start:3px solid #488964;border-radius:8px}
 .cm-form label:has(select[name=mappedBed]){min-width:0}
 .cm-form select[name=mappedBed]{color:var(--pine);border-color:#83b69c}
+.cm-wrap [hidden],.cm-wrap button[hidden],.cm-wrap .cm-pair[hidden]{display:none!important}
+.cm-wrap button.cm-records{justify-self:start;border:1px solid var(--line);background:transparent}
+.cm-wrap .cm-list:empty{display:none}
+.cm-wrap .cm-card,.cm-wrap .cm-line,.cm-wrap .cm-line>*{min-width:0;max-width:100%}
+@media(max-width:560px){
+ .cm-wrap button.cm-records{justify-self:stretch}
+ .cm-wrap .cm-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+ .cm-wrap .cm-tabs button{min-width:0;overflow-wrap:anywhere}
+}

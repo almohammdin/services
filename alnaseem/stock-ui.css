@@ -28,3 +28,42 @@
  .ns-row>button{margin-inline-start:auto}
  .ns-switch small{flex-basis:100%}
 }
+
+/* Inventory actions share the heading row. The stock table remains in place. */
+.inv-actions,.inv-sheet-nav{display:flex;align-items:center;gap:8px;max-width:100%;flex-wrap:wrap}
+.inv-actions button,.inv-sheet-nav button{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:#fff;color:#0a583d;font:inherit;font-size:14px;font-weight:700;line-height:1.45;min-height:44px;min-width:0;border:1px solid #d3e3db;border-radius:12px;padding:8px 14px}
+.inv-actions button:hover,.inv-sheet-nav button:hover,.inv-methods button[data-method]:hover{border-color:#86b6a1;background:#edf6f0}
+.inv-actions [data-count-action=new]{color:white;background:#066344;border-color:#066344}
+.inv-actions [data-count-action=new]:hover{background:#094a35}
+.inv-actions [data-count-action=new] span{font:700 19px/1 Arial}
+.inv-actions bdi{background:#ffedc8;color:#764309;min-width:21px;line-height:21px;border-radius:11px;font-size:12px;padding:0 4px}
+.inv-actions bdi[hidden]{display:none}
+.inv-sheet-nav{justify-content:space-between}
+.inv-sheet-nav #countHome{border-color:transparent;background:none;padding-inline:2px}
+.inv-sheet-nav #countHome .i{transform:rotate(180deg)}
+.inv-choose.d7-modal{width:min(420px,94vw)}
+.inv-methods{padding:14px;display:grid;gap:9px}
+.inv-methods p,.inv-choose>p{font-size:14px;line-height:1.6;color:#466557;margin:0 4px;overflow-wrap:anywhere}
+.inv-choose>p{padding:18px}
+.inv-methods button[data-method]{display:flex;width:100%;align-items:center;gap:14px;text-align:start;min-height:68px;padding:10px 14px;color:#095039;border:1px solid #d8e7df;border-radius:13px;background:#fff}
+.inv-methods button[data-method] span{display:grid;gap:3px;flex:1}
+.inv-methods button[data-method] .i:first-child{width:24px;height:24px}
+.inv-methods strong{font-size:16px;font-weight:700}
+.inv-methods small{font-size:13px;color:#506c60;line-height:1.6}
+.inv-methods [role=alert]:not([hidden]){display:grid;gap:8px;padding:12px;border-radius:12px;background:#fff4d9}
+.inv-methods [role=alert] p{color:#603c16}
+@media(max-width:720px){
+ .inv-actions{width:100%;display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:6px}
+ .inv-actions button,.inv-sheet-nav button{padding:7px 3px;font-size:clamp(13px,3.5vw,15px);gap:4px}
+ .inv-actions button{height:100%;min-height:46px;flex-wrap:wrap;align-content:center}
+ .inv-actions [data-count-action=history] .i{display:none}
+ .inv-actions [data-count-action=new] span{font-size:15px}
+ .inv-sheet-nav #sheetLink11{padding-inline:10px}
+}
+@media(max-width:360px){
+ .inv-actions{gap:4px}
+ .inv-actions [data-count-action=new] span{display:none}
+ .inv-actions button{font-size:12.5px}
+}
+@media print{.inv-actions,.inv-sheet-nav,.inv-choose{display:none!important}}
+.inv-methods .inv-links{min-height:44px}

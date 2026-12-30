@@ -1,5 +1,5 @@
 import {randomId,taskKey,seal,unseal,line,normalizeRow,cleanPayload,returnAddress,unpackTask,normalizeBeds} from './count/format.js?v=4.0.0';
-import {mount} from './count-manager.js?v=25';
+import {mount} from './count-manager.js?v=26';
 const invalid='تحقق من بيانات الجرد.';
 function assert(ok,msg=invalid){if(!ok)throw Error(msg)}
 function accessible(e){
@@ -11,7 +11,7 @@ function accessible(e){
 }
 export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,groups=[],getBeds,mapSite='',directory=()=>({id:n=>n,active:n=>n,rows:v=>v,hints:()=>({})}),getSales=()=>[],getPhotos=()=>[],guidePhotos=()=>[],listedNames=()=>[],photosReady=()=>true}){
  const inbox=new Map(),previews=new Map(),assignments=new Map();
- const check=()=>assert(active(),'أعد فتح قسم النماذج.');
+ const check=()=>assert(active(),'أعد فتح قسم الجرد.');
  function guarded(fn){return async(...a)=>{
   try{check();return await fn(...a)}catch(e){throw accessible(e)}
  }}
@@ -165,7 +165,7 @@ export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,gro
    if(task.followUp)continue;
    if(mode==='beds'&&(!getBeds||mapSite&&task.site!==mapSite))continue;
    if(active&&guidesOnly&&(!storage.saveGuide||!photosReady())){unsynced++;continue}
-   if(active&&storage.saveGuide&&photosReady()){
+   if(mode!=='summary'&&active&&storage.saveGuide&&photosReady()){
     try{await updateGuide(id,key,task,guidesById.get(id),mode)}catch{unsynced++}
    }
    list.push({id,label,created,active,site:task.site,bed:task.bed,count:task.rows.length,url:active?url(id,secret):''});

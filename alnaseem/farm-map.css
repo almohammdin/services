@@ -200,7 +200,20 @@
 }
 
 /* Shared numbered layout for the manager's count sheet. */
-.fm .fm-new-count,.fm .fm-linked{background:#eaf6ed;padding:7px 11px;border-radius:10px;font-weight:600;color:#07513a}
+.fm .fm-linked{background:#eaf6ed;padding:7px 11px;border-radius:10px;font-weight:600;color:#07513a}
+.fm .fm-start-count{
+ display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;
+ width:100%;min-width:0;padding:9px 12px;background:var(--forest);color:white;
+ font-size:16px;font-weight:700;overflow-wrap:anywhere;
+ scroll-margin-block:64px calc(var(--ws-bottom,64px) + 16px)
+}
+.fm .fm-start-count:hover{background:#076e4f}
+.fm .fm-start-count:focus-visible{outline:3px solid #bf840e;outline-offset:3px}
+.fm .fm-start-count svg{flex:none}
+.fm .fm-start-count~.fm-actions{gap:6px}
+.fm .fm-start-count~.fm-actions button{flex:1 1 108px;min-height:44px;padding:5px 6px}
+.fm .fm-start-count~.fm-linked{padding:0;background:none;color:var(--sm);font-weight:400}
+@media print{.fm .fm-start-count{display:none!important}}
 .fm .fm-quick small{margin-inline-start:auto}
 .fm .fm-zoom button{min-height:36px}
 .fm .fm-tag text{font-family:Arial,Hatta,sans-serif}
