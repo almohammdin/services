@@ -66,6 +66,8 @@
    feedback.title='ملاحظات التطوير';
    identity.prepend(feedback);
   }
+  const tasks=account.querySelector('#tasksBtn');
+  if(tasks)identity.prepend(tasks);
   identity.append(profile);
   mast.append(tools,identity);
   mast.classList.add('ws-ready');
@@ -248,6 +250,7 @@
    life.abort();clearTimeout(savedTimer);clearTimeout(listTimer);
    if(panel.open)panel.close();
    document.body.classList.remove('ns-focus');
+   if(tasks)account.append(tasks);
    if(feedback)account.append(feedback);
    restoreGuide?.();
    if(date)account.prepend(date);

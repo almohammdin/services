@@ -46,6 +46,7 @@ export function route(id,bed){
   case 'trial':return page(14,'فتح خيارات الخريطة',stop('.fm-data [data-do="toggle-demo"],.fm-line [data-do="profile"]','بدّل العرض من هنا. إذا سبق حذف المثال، راجع بيانات المزرعة لاستعادته.'));
   case 'backup':return page(6,'فتح إدارة البيانات',more,tools,stop(dialog+' .sb h3','اختر ما تريد تصديره أو راجع النسخ المحفوظة.'));
   case 'trialReset':return page(6,'مراجعة خيارات التصفير',more,tools,stop(dialog+' .sb-reset summary','راجع خيارات التصفير بعناية. اختر «تصفير التجريبي» فقط إذا أردت إبقاء الجرد الفعلي.'));
+  case 'tasks':return page(null,'فتح المهام',step('#tasksBtn','افتح المهام.'),stop('.nt-chat[open] [data-act="new"]','اضغط لإضافة تكليف مكتوب أو صوتي.'));
   case 'feedback':return page(null,'فتح ملاحظات التطوير',step('.ws-profile>summary','افتح قائمة الحساب.'),step('#feedbackBtn','اختر «ملاحظات التطوير».'),stop('#suggestion','اكتب الملاحظة وراجعها قبل إضافتها.'));
   case 'search':case 'favorites':return page(null,'فتح البحث',find,stop('.ws-dialog[open] input[type="search"]',id==='favorites'?'ابحث عن قسم ثم اضغط النجمة بجواره.':'اكتب اسم نبات أو موقع أو قسم.'));
   case 'finance':return page(0,'فتح المالية',stop('#main [data-key="yr"],#main .pagehead h1','حدد السنة والفترة والموقع لعرض المقارنة.'));

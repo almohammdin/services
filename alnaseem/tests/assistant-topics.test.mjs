@@ -8,7 +8,7 @@ const first=(q,o=opts)=>search(q,o)[0];
 
 test('guidance follows the current tab, includes all controls and does not mutate caller data',()=>{
  const all=topics(opts);
- assert.equal(new Set(all.map(t=>t.id)).size,30);
+ assert.equal(new Set(all.map(t=>t.id)).size,31);
  for(const tab of [0,1,2,4,6,7,8,9,11,12,14])assert.equal(topics({...opts,tab})[0].page,tab===1?0:tab);
  for(const row of all){
   assert(row.steps.length&&row.answer&&row.title&&row.keywords);
@@ -56,7 +56,7 @@ test('Arabic workflow intent, shortcuts and common typos',()=>{
   renameBed:'كيف أحذف اسم الحوض',countBed:'ابغى اجرد حوض 5',workerLink:'اصدر رابط للعامل',links:'كيف أوقف رابط الجرد',
   approvals:'كيف اعتمد طلب عامل',history:'وين سجل الجرد',inventory:'ابي جرد جديد',manual:'أجرد بنفسي',paper:'اطبع جرد ورقي',
   backup:'النسخ الاحتياطي',trialReset:'كيف أصفر البيانات التجريبية؟',trial:'حذف البيانات الافتراضية من الخريطة',
-  transfer:'أنقل شتلات من حوض لحوض',missingCount:'ليش ما ظهر الجرد على الخريطة',plantLibrary:'كيف اضيف صورة نبات',
+  tasks:'كيف اسند مهمة صوتية',transfer:'أنقل شتلات من حوض لحوض',missingCount:'ليش ما ظهر الجرد على الخريطة',plantLibrary:'كيف اضيف صورة نبات',
   movements:'تسجيل حركة بيع',balance:'من وين الرصيد',feedback:'ارسل ملاحظة تطوير',import:'ارفع ملف اكسل',
   documents:'ابغى ارفع مستند',map:'وين الخريطه',team:'وين احصل الرواتب',finance:'مقارنة المصروفات',notes:'مراجعة الملاحظات',
   overview:'الرجوع للرئيسية',search:'ابحث عن باركود',tour:'الجولة التعريفية',favorites:'كيف اثبت المفضلة'

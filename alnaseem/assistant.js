@@ -1,5 +1,5 @@
-import {topics,search} from './assistant-topics.js?v=4';
-import {route,navigatorFor} from './assistant-routes.js?v=4';
+import {topics,search} from './assistant-topics.js?v=5';
+import {route,navigatorFor} from './assistant-routes.js?v=5';
 
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icon=path=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+path+'"/></svg>';

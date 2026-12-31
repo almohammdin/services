@@ -1378,6 +1378,21 @@ function feedbackStore(db,guard,collection) {
         id:d.id,author:d.get('author'),at:d.get('at').toDate(),box:d.get('box').toUint8Array()
       })).sort((a,b)=>b.at-a.at);
     },
+    // Compare revisions and commit the encrypted thread and media together.
+    async saveTask(id,base,box,blocks){
+      guard();
+      const target=$e(collection('decisions'),id);
+      await Ec(db,async tx=>{
+        const current=await tx.get(target);
+        guard();
+        if((current.exists()?current.get('rev'):0)!==base)throw Error('conflict');
+        for(const block of blocks){
+          tx.set($e(collection('blocks'),block.id),{box:Z.fromUint8Array(block.box),rev:1});
+        }
+        tx.set(target,{box:Z.fromUint8Array(box),rev:base+1});
+      });
+      guard();
+    },
     async post(id,box,authorUid,author,blocks=[]){
       guard();
       const target=$e(feed,id);

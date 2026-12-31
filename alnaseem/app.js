@@ -475,7 +475,7 @@ async function prepare(){
  }
  preparing=true;
  try{
-  const adapter=await import(new URL('access.js?v=19-device',rootURL).href);
+  const adapter=await import(new URL('access.js?v=20-tasks',rootURL).href);
   authClient=await adapter.ready(uid=>{
    if((currentId&&currentId!==uid)||(device?.owner()&&device.owner()!==uid)){
     lock('انتهت جلسة الدخول.');
@@ -2788,7 +2788,8 @@ function installAccount(grant) {
  const alive=()=>!events.signal.aborted && currentId===grant.uid && isOpen;
  area.innerHTML='<div class="who">'+glyph('ContactRound')+'<bdi></bdi><span role="status" class="connection"></span></div>'+
   '<time class="today-strip" title="بتوقيت الرياض"><strong></strong><span class="hijri"></span><span class="gregorian"></span></time>'+
-  (desk?'<button type="button" id="feedbackBtn" aria-haspopup="dialog">'+ic('steps')+'<span>ملاحظات التطوير</span></button>':'')+
+  (desk?'<button type="button" id="tasksBtn" aria-haspopup="dialog" aria-label="المهام" title="المهام" hidden>'+ic('steps')+'<span>المهام</span></button>'+
+   '<button type="button" id="feedbackBtn" aria-haspopup="dialog">'+ic('steps')+'<span>ملاحظات التطوير</span></button>':'')+
   '<button type="button" id="openGuide" aria-label="دليل الاستخدام" title="دليل الاستخدام" aria-haspopup="dialog">'+ic('info')+'<span>الدليل</span></button>';
  device?.mount(area);
  const name=area.querySelector('bdi'),date=area.querySelector('time'),net=area.querySelector('.connection');
@@ -2814,7 +2815,7 @@ function installAccount(grant) {
  let assistant;
  const team=desk;
  // The existing tour stays usable if the extra module cannot be loaded.
- import(new URL('assistant.js?v=4',rootURL).href).then(({mountAssistant})=>{
+ import(new URL('assistant.js?v=5',rootURL).href).then(({mountAssistant})=>{
   if(!alive())return;
   assistant=mountAssistant({
    trigger:$('#openGuide'),tour:guide.start,admin:!!team,tab:()=>state.tab,
@@ -2976,7 +2977,7 @@ function assistantJournal(grant,alive){
 }
 
 function feedbackTable(){
- return `<div class="review-feed-bar"><span class="feed-info" role="status"></span><select class="task-filter" aria-label="تصفية مهام التطوير"><option value="">الكل</option><option value="mine">مهامي</option><option value="none">دون مهمة</option><option value="open">جديدة</option><option value="doing">قيد التنفيذ</option><option value="late">متأخرة</option><option value="done">مكتملة</option></select><button type="button" class="action refresh">تحديث</button></div>
+ return `<div class="review-feed-bar"><span class="feed-info" role="status"></span><select class="task-filter" aria-label="تصفية مهام التطوير"><option value="">الكل</option><option value="mine">مهامي</option><option value="none">دون مهمة</option><option value="open">جديدة</option><option value="doing">قيد التنفيذ</option><option value="blocked">متعثرة</option><option value="late">متأخرة</option><option value="done">مكتملة</option></select><button type="button" class="action refresh">تحديث</button></div>
  <div class="feed" role="region" tabindex="0" aria-label="سجل ملاحظات التطوير">
   <table class="feedback-table" aria-label="ملاحظات التطوير من الأحدث إلى الأقدم" hidden>
    <thead><tr><th scope="col">الملاحظة</th><th scope="col">القسم</th><th scope="col">الكاتب</th><th scope="col">التاريخ والوقت</th><th scope="col">المهمة والمسؤول</th></tr></thead>
@@ -3038,55 +3039,64 @@ function developmentNotes(grant,workspace,alive){
  const preview={container:viewer,active:live,d:workspace,token:{urls:new Set()}};
  const context=()=>{el('label').textContent=grant.name+' · '+tabs[section]};
  const views=()=>[dialog.open?dialog:null,$('#reviewFeedback')].filter(Boolean);
- const states={open:'جديدة',doing:'قيد التنفيذ',done:'مكتملة'};
- const assignment=document.createElement('dialog');
- assignment.className='personal-dialog task-editor';
- assignment.setAttribute('aria-label','مهمة تطوير');
- document.body.append(assignment);
+ const states={open:'جديدة',doing:'قيد التنفيذ',blocked:'متعثرة',done:'مكتملة'};
  let tasksReady=false;
  const late=t=>t?.due&&t.state!=='done'&&t.due<today11();
+ const taskButton=$('#tasksBtn');
+ const tasks=window.NaseemTaskChat?.mount({
+  button:taskButton,me:grant.name,live,today:today11,uid:uid7,
+  names:()=>[...(items||[]).map(r=>r.author),...(data.people?.sites||[]).flatMap(s=>s.rows||[]).filter(w=>w.named).map(w=>w.display)],
+  records:()=>[...workspace.stock11.records.values()].filter(t=>t.kind==='developmentTask'||t.kind==='teamTask'),
+  async read(){
+   if(!live()||!navigator.onLine||!await readFarmMeta11(workspace)||!live())throw Error('offline');
+  },
+  onRefresh(fn){workspace.refreshTasks=fn},
+  async readCurrent(id){
+   if(!live()||!/^z_n11_b_[a-f0-9]{32}$/.test(id))return;
+   const [row]=await workspace.storage.list('decisions',id);
+   const records=workspace.stock11.records;
+   const fresh=()=>live()&&row?.id===id&&row.rev>(records.get(id)?.rev||0);
+   if(!fresh())return;
+   const task=await read11(workspace,row);
+   if(fresh())records.set(id,task);
+  },
+  async source(id){
+   if(!live())throw Error('lock');
+   const cached=items?.find(n=>n.id===id);
+   if(cached)return cached;
+   const row=(await api.list()).find(r=>r.id===id);
+   if(!row||!live())throw Error('missing');
+   return decodeNote(await workspace.key,row);
+  },
+  sourceFile:file=>live()&&preview7(preview,file),
+  readFile(file){
+   const [safe]=noteFiles([file]);
+   if(!live()||!safe)throw Error('missing');
+   return bytes7(workspace,safe);
+  },
+  async idFor(note){
+   return prefix11+'b_'+(note?await hashStock11(['developmentTask',workspace.workspaceId,note]):uid7());
+  },
+  async save(task,files){
+   if(!live()||!navigator.onLine)throw Error('offline');
+   const {attachments,blocks}=await packNoteFiles(files,await workspace.key,live);
+   if(attachments.length){
+    task.messages.at(-1).files=attachments.map((f,i)=>({...f,type:files[i].type.split(';')[0]}));
+   }
+   if(!live()||!navigator.onLine)throw Error('offline');
+   const saved=await write11(workspace,task,task.rev||0,blocks);
+   if(!live())throw Error('lock');
+   const records=workspace.stock11.records;
+   if((records.get(saved.id)?.rev||0)<saved.rev)records.set(saved.id,saved);
+   if(saved.note)refresh();
+   return saved;
+  }
+ });
+ if(tasks&&new URLSearchParams(location.search).get('section')==='tasks')tasks.open();
  function taskEditor(item){
-  if(!live()||!tasksReady||assignment.open)return;
-  const original=item.task;
-  assignment.innerHTML=`<form><h2>${original?'متابعة المهمة':'مهمة جديدة'}</h2><p dir="auto"></p>
-   <label>المطلوب<input name="work" required maxlength="180" autocomplete="off"></label>
-   <label>المسؤول<input name="owner" required maxlength="80" list="developmentNames" autocomplete="off" placeholder="اختر من الأسماء أو اكتب اسما"></label>
-   <datalist id="developmentNames"></datalist>
-   <div><label>موعد الإنجاز<input type="date" name="due"></label><label>الحالة<select name="stage"><option value="open">جديدة</option><option value="doing">قيد التنفيذ</option><option value="done">مكتملة</option></select></label></div>
-   <small></small><div role="alert"></div>
-   <footer><button type="submit">حفظ المهمة</button><button type="button">إلغاء</button></footer></form>`;
-  const form=assignment.querySelector('form'),f=k=>form.elements.namedItem(k);
-  form.querySelector('p').textContent=item.text;
-  const names=new Set([grant.name,...items.flatMap(r=>[r.author,r.task?.owner]),...(data.people?.sites||[]).flatMap(s=>s.rows||[]).filter(w=>w.named).map(w=>w.display)]);
-  form.querySelector('datalist').replaceChildren(...[...names].filter(Boolean).map(n=>new Option(n,n)));
-  f('work').value=original?.work||item.text.trim().replace(/\s+/g,' ').slice(0,180);
-  f('owner').value=original?.owner||'';
-  f('due').value=original?.due||'';
-  f('stage').value=original?.state||'open';
-  form.querySelector('small').textContent=(original?'آخر تعديل بواسطة '+original.by+' · ':'')+'الإسناد للمتابعة داخل المنصة فقط.';
-  const cancel=form.querySelector('[type=button]'),save=form.querySelector('[type=submit]'),error=form.querySelector('[role=alert]');
-  cancel.onclick=()=>assignment.close();
-  assignment.oncancel=e=>{if(save.disabled)e.preventDefault()};
-  form.onsubmit=async e=>{
-   e.preventDefault();
-   if(!live()||save.disabled)return;
-   const work=f('work').value.trim(),owner=f('owner').value.trim();
-   if(!work||!owner){error.textContent='حدد المطلوب والمسؤول.';return}
-   save.disabled=cancel.disabled=true;
-   try{
-    const id=prefix11+'b_'+await hashStock11(['developmentTask',workspace.workspaceId,item.id]);
-    if(!live()||!navigator.onLine)throw Error('offline');
-    const task=await write11(workspace,{kind:'developmentTask',id,note:item.id,work,owner,due:f('due').value,state:f('stage').value,by:grant.name,updated:new Date().toISOString()},original?.rev||0);
-    if(!live())return;
-    workspace.stock11.records.set(id,task);
-    assignment.close();
-    for(const panel of views())panel.querySelector('.task-filter').value='';
-    refresh();
-   }catch(err){
-    error.textContent=err.message==='conflict'?'تغيرت المهمة. أغلق النافذة وحدث الجدول.':'تعذر تأكيد الحفظ. تحقق من الاتصال وحدث الملاحظات.';
-   }finally{save.disabled=cancel.disabled=false}
-  };
-  assignment.showModal();f('owner').focus();
+  if(!live()||!tasksReady)return;
+  if(item.task)tasks.open(item.task.id);
+  else tasks.create(item);
  }
  function noteRow(item){
   const tr=document.createElement('tr');
@@ -3124,7 +3134,7 @@ function developmentNotes(grant,workspace,alive){
   stamp.dir='ltr';stamp.textContent=item.date;stamp.dateTime=item.iso;
   cell('').append(stamp);
   const task=item.task,action=document.createElement('button');
-  action.type='button';action.className='task-link';action.disabled=!tasksReady;
+  action.type='button';action.className='task-link';action.disabled=!tasksReady||!tasks;
   action.dataset.state=late(task)?'late':task?.state||'none';
   action.textContent=!tasksReady?'تعذر تحميل المهام':task?states[task.state]+' · '+task.owner:'+ مهمة';
   action.onclick=()=>taskEditor(item);
@@ -3162,6 +3172,17 @@ function developmentNotes(grant,workspace,alive){
  }
  const filter=()=>draw($('#reviewFeedback'));
  search.oninput=()=>draw(dialog);
+ async function decodeNote(key,row){
+    const item={id:row.id,author:row.author,zone:'',attachments:[],date:date.format(row.at).replace(',',''),iso:new Date(row.at).toISOString()};
+    try{
+     const note=data7(await open7(key,'feedback',row.id,row.box));
+     item.zone=note.section===10?'ملاحظة سابقة':tabs[note.section]||'المنصة';
+     item.text=String(note.text||'');
+     item.attachments=noteFiles(note.attachments);
+    }catch{item.text='تعذر فتح هذه الملاحظة.'}
+    item.search=plain([item.author,item.date,item.zone,item.text,...item.attachments.map(f=>f.name)].join(' '));
+    return item;
+ }
  async function refresh(){
   if(!live()||!views().length)return;
   const ticket=++sequence;
@@ -3175,18 +3196,7 @@ function developmentNotes(grant,workspace,alive){
    const key=await workspace.key,[rows,ok]=await Promise.all([api.list(),readFarmMeta11(workspace)]);
    // Posts are write-once. Keep their rendered state within this signed-in session.
    const prior=new Map((items||[]).map(item=>[item.id,item]));
-   const loaded=await Promise.all(rows.map(async row=>{
-    if(prior.has(row.id))return prior.get(row.id);
-    const item={id:row.id,author:row.author,zone:'',attachments:[],date:date.format(row.at).replace(',',''),iso:new Date(row.at).toISOString()};
-    try{
-     const note=data7(await open7(key,'feedback',row.id,row.box));
-     item.zone=note.section===10?'ملاحظة سابقة':tabs[note.section]||'المنصة';
-     item.text=String(note.text||'');
-     item.attachments=noteFiles(note.attachments);
-    }catch{item.text='تعذر فتح هذه الملاحظة.'}
-    item.search=plain([item.author,item.date,item.zone,item.text,...item.attachments.map(f=>f.name)].join(' '));
-    return item;
-   }));
+   const loaded=await Promise.all(rows.map(row=>prior.get(row.id)||decodeNote(key,row)));
    if(!live()||ticket!==sequence)return;
    const byNote=new Map([...workspace.stock11.records.values()].filter(r=>r.kind==='developmentTask').map(t=>[t.note,t]));
    for(const item of loaded){
@@ -3297,10 +3307,10 @@ function developmentNotes(grant,workspace,alive){
  };
  el('.done').onclick=()=>dialog.close();
  return {refresh,filter,remove(){
-  sequence++;items=null;clearFiles();
+  sequence++;items=null;clearFiles();tasks?.dispose();
   viewer.querySelectorAll('dialog[open]').forEach(d=>d.close());
   for(const url of preview.token.urls)URL.revokeObjectURL(url);
-  preview.token.urls.clear();viewer.remove();assignment.remove();dialog.remove();
+  preview.token.urls.clear();viewer.remove();dialog.remove();
  }};
 }
 
@@ -5948,7 +5958,7 @@ async function read11(d,x){
  if(bytes[0]===31)bytes=await zip11(bytes,true);
  return {...data7(bytes),id:x.id,rev:x.rev};
 }
-async function write11(d,r,base){
+async function write11(d,r,base,taskBlocks=null){
  const key=await d.key,rev=base+1;
  let bytes=await zip11(json7(r));
  if(bytes.length>16384-28){
@@ -5958,12 +5968,14 @@ async function write11(d,r,base){
    batch.push({id:name,kind:'blocks',box:await wrap7(key,'blocks',name,bytes.slice(i*partSize,(i+1)*partSize))});
   }
   if(!d.alive)throw Error('lock');
-  await d.storage.write(batch);
+  if(taskBlocks)taskBlocks.push(...batch);
+  else await d.storage.write(batch);
   bytes=json7({long11:{id,parts,size:bytes.length}});
  }
  const box=await wrap7(key,'decisions',r.id,bytes,rev);
  if(!d.alive)throw Error('lock');
- await d.storage.save(r.id,base,box);
+ if(taskBlocks)await d.storage.feedback.saveTask(r.id,base,box,taskBlocks);
+ else await d.storage.save(r.id,base,box);
  return {...r,rev};
 }
 async function hashStock11(value){
@@ -6084,6 +6096,7 @@ function notify11(d,redraw=true){
  status11(d);
  saveDeviceCopy(d);
  if(redraw)d.refresh11?.();
+ d.refreshTasks?.();
 }
 function start11(d){
  const x=d.stock11={records:new Map(),pending:new Map(),prior:new Map(),chain:Promise.resolve(),writing:0,loaded:false,netError:!navigator.onLine};
