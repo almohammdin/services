@@ -1,0 +1,173 @@
+/* A linked period selector. Finance detail and the four totals use the same month. */
+@media screen{
+ #app{--back:#f4f6f3}
+ #app #main[data-view="4"]{--inset:clamp(16px,1.65vw,26px);--overlap:75px}
+ #app #main[data-view="4"] .pagehead.ns-cover{
+  isolation:isolate;display:flex;position:relative;align-items:center;
+  overflow:hidden;background:#073b30;padding:28px 32px calc(23px + var(--overlap));
+  border-radius:28px;gap:18px 14px;margin-bottom:calc(-1 * var(--overlap))
+ }
+ .ns-backdrop,.ns-cover:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none}
+ .ns-backdrop{
+  top:-90px;z-index:-2;overflow:hidden;
+ }
+ .ns-backdrop:before{content:"";position:absolute;inset:0;
+  background:url(../nurseries/walk.webp) center 47% /cover no-repeat
+ }
+ .ns-cover:before{
+  background:linear-gradient(270deg,#032f27fc,#073b31bd 35%,#0e34242a 74%,#12342830),
+             linear-gradient(0deg,#103b34b3,transparent 72%)
+ }
+ #app #main[data-view="4"] .ns-cover h1{font-size:clamp(30px,3.05vw,43px);font-weight:700;line-height:1.25}
+ #app #main[data-view="4"] .ns-cover p{font-weight:500;font-size:15px;color:#eef8eb}
+ #app #main[data-view="4"] .ns-cover .ns-overview-actions{align-self:flex-start}
+ #app #main[data-view="4"] .ns-cover #nsPresent[aria-pressed=false]{
+  background:#073a307a;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-color:#fff8
+ }
+ #app #main[data-view="4"] .ns-cover #nsPresent[aria-pressed=false]:hover{background:#0a4739eb}
+ .ns-period,.ns-playhead,.ns-period-tabs,#periodTimeline{display:flex;align-items:center;gap:12px;min-width:0}
+ .ns-period{flex-basis:100%;flex-wrap:wrap;color:white;font-size:15px;font-weight:500}
+ .ns-period-tabs,.ns-playhead{
+  background:#0c32289c;border-radius:40px;box-shadow:inset 0 0 0 1px #ffffff54;
+  -webkit-backdrop-filter:blur(15px);backdrop-filter:blur(15px)
+ }
+ .ns-period-tabs{position:relative;isolation:isolate;padding:4px;gap:0}
+ .ns-period-tabs:before{
+  content:"";position:absolute;inset:4px 4px 4px 50%;background:#fff;
+  border-radius:32px;z-index:-1;box-shadow:0 3px 8px #001d181a
+ }
+ .monthly .ns-period-tabs:before{transform:translateX(-100%)}
+ .ns-period-tabs button{padding:0 12px;height:38px;border-radius:30px;min-width:122px}
+ .ns-period-tabs button[aria-pressed=true]{color:#094933;font-weight:700}
+ .ns-period button:focus-visible{outline:3px solid #efc375;outline-offset:-2px}
+ .ns-playhead{gap:1px;padding:1px;font-variant-numeric:tabular-nums}
+ .ns-playhead button{width:42px;height:44px;border-radius:50%;display:grid;place-items:center}
+ .ns-playhead button:disabled{opacity:.5;cursor:default}
+ .ns-playhead svg{width:19px;stroke:currentColor;stroke-width:2.4;fill:none;stroke-linecap:round;stroke-linejoin:round}
+ .ns-playhead span{text-align:center;min-width:106px}
+ .ns-playhead button:last-child svg{transform:scaleX(-1)}
+ #periodTimeline input{
+  appearance:none;-webkit-appearance:none;flex:1;min-width:75px;width:min(19vw,245px);
+  height:42px;margin:0;cursor:pointer;background:linear-gradient(to left,#f3d193 var(--progress),#ffffff85 var(--progress)) center/100% 4px no-repeat
+ }
+ #periodTimeline input::-webkit-slider-thumb{
+  appearance:none;-webkit-appearance:none;width:20px;height:20px;border:3px solid white;
+  background:#c0944b;box-shadow:0 2px 7px #04251b55;border-radius:50%
+ }
+ #periodTimeline input::-moz-range-thumb{width:16px;height:16px;border:3px solid white;background:#c0944b;border-radius:50%}
+ #periodTimeline input:focus-visible{outline:2px solid #fff;border-radius:8px}
+ #app #main[data-view="4"] .s6-metrics{
+  position:relative;margin-inline:var(--inset);gap:clamp(10px,1vw,16px);border:0;
+  overflow:visible;align-items:stretch
+ }
+ #app #main[data-view="4"] .s6-stat{
+  position:relative;overflow:hidden;isolation:isolate;
+  padding:17px clamp(12px,1.45vw,23px) 16px;border-radius:21px;gap:9px;
+  border:1px solid #fff8;background:linear-gradient(170deg,#fffffffa,#fff 58%);
+  box-shadow:0 8px 28px #163f2d0b,0 2px 6px #0c382407,inset 0 0 0 1px #e1e8e43d;
+  min-width:0;grid-template-columns:minmax(0,1fr);color:#13372b
+ }
+ #app #main[data-view="4"] .s6-stat .s6-k{color:#3b5248;font-weight:500;gap:8px}
+ #app #main[data-view="4"] .s6-stat .s6-k i{width:31px;height:31px;border-radius:50%;background:color-mix(in srgb,var(--tone) 10%,white)}
+ #app #main[data-view="4"] .s6-stat .s6-k>.i{opacity:.8}
+ #app #main[data-view="4"] .s6-stat>strong{font-size:clamp(21px,2.22vw,33px);line-height:1.34;min-width:0}
+ #app #main[data-view="4"] .s6-stat .s6-spark{height:28px;width:42%;max-width:110px}
+ #app #main[data-view="4"] .s6-stat[data-s6=f]{
+  background:radial-gradient(ellipse at 10% 100%,#147459,transparent 75%),linear-gradient(135deg,#0a5a45,#093d31);
+  color:white;--tone:#abe8be;box-shadow:0 9px 24px #0e4b3526
+ }
+ #app #main[data-view="4"] .s6-stat[data-s6=f]:before{
+  content:"";position:absolute;inset:-15% 50% 20% -20%;pointer-events:none;
+  background:repeating-radial-gradient(ellipse farthest-side at 0 0,transparent 0 12px,#d8ffdc14 13px 14px,transparent 15px 20px);
+  z-index:-1;mask-image:linear-gradient(120deg,black,transparent 85%)
+ }
+ #app #main[data-view="4"] .s6-stat[data-s6=f] .s6-k{color:#fff}
+ #app #main[data-view="4"] .s6-stat[data-s6=f] .s6-k i{background:#ffffff21;color:#bcf9cc}
+ #app #main[data-view="4"] .s6-stat[data-s6=f] .muted{color:#e0f7e4}
+ #app #main[data-view="4"] .s6-stat[aria-pressed=true]{box-shadow:0 0 0 2px var(--tone),0 9px 24px #0e4b3522}
+ .ns-period-note{font-size:14px;font-weight:500;color:#345148;margin:1px 3px -6px}
+ .ns-light{position:absolute;inset:0;pointer-events:none;transform:translateX(180%);z-index:-1;
+  background:linear-gradient(90deg,transparent,#bee6d573,transparent)}
+ [data-s6=f] .ns-light{background:linear-gradient(90deg,transparent,#ffffff38,transparent)}
+ .s6-stat strong bdi{position:relative;display:inline-block}
+ .s6-stat strong .ns-rolling{color:transparent}
+ .s6-stat strong number-flow{
+  font:inherit;font-variant-numeric:tabular-nums;position:absolute;inset-block-start:0;right:0;direction:ltr;
+  color:#13372b;pointer-events:none;--number-flow-mask-height:.08em;--number-flow-char-height:1.16em
+ }
+ .s6-stat[data-s6=f] strong number-flow{color:white}
+ #app #main[data-view="4"] .layout>.fs-story{border-radius:23px;box-shadow:0 3px 14px #163f2d05;scroll-margin-top:90px}
+ #app #main[data-view="4"] .fs-month{background:linear-gradient(152deg,#edf6ef,#f7f8f1);border:1px solid #e6eee7;border-radius:18px}
+ #app #main[data-view="4"] .fs-modes,#app #main[data-view="4"] .fs-modes button{border-radius:30px}
+ #app #main[data-view="4"] .fs-modes button[aria-pressed=true]{background:#07543e;color:#fff}
+ #app #main[data-view="4"] .fs-total strong{font-size:clamp(23px,2.25vw,34px)}
+ #app #main:not([data-view="4"]) .pagehead h1{font-size:clamp(25px,2.5vw,36px);color:#0a4536}
+ #app #main .pagehead .ctrl{border-radius:16px}
+ #app #main .stat.primary{background:linear-gradient(137deg,#073b30,#137657)}
+ #app #main .stat{border-radius:21px}
+}
+@media screen and (max-width:1030px){
+ #app #main[data-view="4"]{--inset:12px;--overlap:62px}
+ #app #main[data-view="4"] .pagehead.ns-cover{padding:20px 22px calc(18px + var(--overlap));border-radius:23px}
+ #app #main[data-view="4"] .s6-stat{padding:12px 10px;gap:6px;border-radius:17px}
+ #app #main[data-view="4"] .s6-stat>strong{font-size:clamp(16px,2.31vw,23px)}
+ #app #main[data-view="4"] .s6-stat .s6-k{gap:5px}
+ #app #main[data-view="4"] .s6-stat .s6-k i{width:25px;height:25px}
+ #app #main[data-view="4"] .s6-stat .s6-spark{height:21px;width:33%}
+}
+@media screen and (max-width:720px){
+ #app #main[data-view="4"]{--overlap:53px;--inset:9px}
+ #app #main[data-view="4"] .pagehead.ns-cover{padding:19px 16px calc(var(--overlap) + 14px);gap:12px 4px}
+ #app #main[data-view="4"] .ns-cover h1{font-size:26px}
+ #app #main[data-view="4"] .ns-cover p{font-size:13px}
+ #app #main[data-view="4"] .ns-cover .ns-overview-actions{gap:6px}
+ #app #main[data-view="4"] .ns-cover .ns-overview-actions :is(#nsPresent,#getPdf){min-height:40px;padding:6px 12px;font-size:13px}
+ .ns-period{gap:0;font-size:14px}
+ .ns-period-tabs{padding:3px;width:100%}
+ .ns-period-tabs:before{inset:3px 3px 3px 50%}
+ .ns-period-tabs button{flex:1;min-width:0;height:37px;padding-inline:4px}
+ #periodTimeline{width:100%;gap:12px;margin-top:8px}
+ .ns-playhead{gap:0}
+ .ns-playhead span{min-width:90px}
+ .ns-playhead button{width:39px;height:39px}
+ #app #main[data-view="4"] .s6-metrics{gap:9px}
+ #app #main[data-view="4"] .s6-stat{gap:6px;padding:11px 10px;border-radius:16px}
+ #app #main[data-view="4"] .s6-stat>strong{font-size:clamp(17px,5.16vw,29px);letter-spacing:-.5px}
+ #app #main[data-view="4"] .s6-stat .s6-k{font-size:14px}
+ #app #main[data-view="4"] .s6-stat .s6-k i .i{width:16px;height:16px}
+ #app #main[data-view="4"] .s6-stat .s6-tail{font-size:12px}
+ #app #main[data-view="4"] .s6-stat .s6-spark{height:21px}
+ #app #main[data-view="4"] .layout>.fs-story{scroll-margin-top:14px}
+}
+@media screen and (max-width:369px){
+ #app #main[data-view="4"]{--inset:6px}
+ #app #main[data-view="4"] .s6-stat{padding:10px 7px}
+ #app #main[data-view="4"] .s6-stat .s6-k{font-size:13px;gap:4px}
+ #app #main[data-view="4"] .s6-stat .s6-k>.i{display:none}
+ #app #main[data-view="4"] .s6-stat>strong{font-size:16px}
+ #app #main[data-view="4"] .s6-stat .s6-spark{width:23%}
+ .ns-playhead span{min-width:81px}
+}
+@media screen and (prefers-reduced-motion:no-preference){
+ .ns-period-tabs:before{transition:transform .44s cubic-bezier(.17,.85,.22,1.08)}
+ .ns-period-tabs button{transition:color .22s}
+ #periodTimeline:not([hidden]){animation:ns-period-in .4s var(--ns-ease) both}
+ .s6-spark circle{transition:cx .4s var(--ns-ease),cy .4s var(--ns-ease)}
+ @media (max-width:720px){
+  .ns-period{height:43px;overflow:clip;transition:height .38s var(--ns-ease);align-content:flex-start}
+  .ns-period.monthly{height:94px}
+ }
+ @keyframes ns-period-in{from{opacity:0;transform:translateX(17px)}}
+ @keyframes ns-landscape{from{transform:scale(1.09)}}
+ .ns-backdrop:before{animation:ns-landscape 1.3s var(--ns-ease)}
+}
+@media screen and (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+ #app #main[data-view="4"] .s6-stat:hover{
+  translate:0 -6px;box-shadow:0 16px 24px #0d412e1a,0 2px 6px #0e38280d;border-color:#afcfbd
+ }
+ .ns-playhead button:enabled:hover{background:#fff2}
+ #app #main .fs-nav button:enabled:hover{translate:0 -2px}
+}
+@media print{
+ .ns-backdrop,.ns-period,.ns-light,.s6-stat strong number-flow{display:none!important}
+}

@@ -1,0 +1,42 @@
+/* The active button itself remains the keyboard and pointer target. */
+@media screen {
+ #app header .ws-ready #tabs>button{border-radius:22px}
+ #app header .ws-ready #tabs>button:is(.on,.selected){background:#08563f;color:white}
+ #app header .ws-ready #tabs>button:is(.on,.selected)>.i{color:inherit}
+ #app header .ws-ready #tabs>button:focus-visible{outline-offset:-4px}
+ #app header .ws-ready #tabs #moreSections{
+  border-radius:22px;padding:10px;gap:6px;
+  box-shadow:0 16px 40px #0b37251a,0 2px 6px #0b37250a
+ }
+ #app header .ws-ready #tabs #moreSections button{border-radius:13px}
+}
+@media screen and (max-width:720px) {
+ #app header .ws-ready #tabs>button{border-radius:18px}
+}
+.ns-traveller{display:none}
+@media screen and (prefers-reduced-motion:no-preference) {
+ #app.ns-navigating{overflow-x:clip}
+ #app.ns-navigating #main>.layout{transform-origin:50% 15vh}
+ #app header .ws-ready #tabs.ns-rail>button{position:relative;z-index:1}
+ #app header .ws-ready #tabs.ns-rail>button:is(.on,.selected){background:transparent;box-shadow:none}
+ #app header .ws-ready #tabs.ns-rail>.ns-traveller{
+  display:block;position:absolute;pointer-events:none;z-index:0;
+  border-radius:22px;background:#08563f;transform-origin:left center;
+  box-shadow:0 3px 9px #073c2821,inset 0 1px 0 #ffffff1f
+ }
+ #app header .ws-ready #tabs #moreSections:not([hidden]){
+  transform-origin:12% 0;animation:ns-menu-open .32s cubic-bezier(.16,.78,.22,1) both
+ }
+ #app header .ws-ready #tabs #moreSections:not([hidden]) button{
+  animation:ns-menu-item .28s cubic-bezier(.2,.75,.26,1) both
+ }
+ #app header .ws-ready #tabs #moreSections:not([hidden]) button:nth-child(n+3){animation-delay:35ms}
+ #app header .ws-ready #tabs #moreSections:not([hidden]) button:nth-child(n+5){animation-delay:70ms}
+ #app header .ws-ready #tabs #moreSections:not([hidden]) button:nth-child(n+7){animation-delay:105ms}
+ @keyframes ns-menu-open{from{opacity:.45;transform:scale(.85)}to{opacity:1;transform:none}}
+ @keyframes ns-menu-item{from{opacity:.25;transform:translateY(7px)}to{opacity:1;transform:none}}
+}
+@media screen and (max-width:720px) and (prefers-reduced-motion:no-preference){
+ #app header .ws-ready #tabs.ns-rail>.ns-traveller{border-radius:18px}
+ #app header .ws-ready #tabs #moreSections:not([hidden]){transform-origin:12% 100%}
+}

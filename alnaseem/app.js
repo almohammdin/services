@@ -1679,6 +1679,17 @@ function bindFinanceStory(v) {
   label:row.label, c:record(row.c,v.y,i+v.a), p:record(row.p,v.y-1,i+v.a)
  }));
  let index=n-1, compare=false, metric='f', start=0, pitch=1, drag=null;
+ // The overview and its chart share the exact same months, nulls and comparisons.
+ // Keep this adapter local to the rendered chart, including when signing out.
+ root.periodView={
+  get index(){return index}, count:n,
+  select(i){if(Number.isInteger(i))display(i)},
+  read(monthly){
+   const {c,p,label}=series[index];
+   return {title:label+' '+v.y,year:v.y,partial:c.partial||p.partial,
+    metrics:summaryMetrics(monthly?{c,p,ms:v.ms}:v,monthly?index:null)};
+  }
+ };
  const phrase=value=>value==null?'غير مسجل':amount(value)+' ريال';
  const show=value=>value==null?'<span class="fs-missing">غير مسجل</span>':money(value);
  const tag=f=>f==null?'النتيجة':f<0?'العجز':f===0?'التعادل':'الفائض';
@@ -2433,21 +2444,23 @@ function bindAudit(){
 const indicators={s:['المبيعات','TrendingUp'],e:['المصروفات','Wallet'],f:['الفائض المسجل','Coins'],r:['هامش الفائض','Percent']};
 const metricDisplay=(k,n)=>n==null?'غير متاح':k==='r'?percent(n):money(n);
 const metricChange=(k,c,p)=>k==='r'?diff(c.r,p.r):change(c[k],p[k]);
-function metricSpark(v,k) {
+function metricSpark(v,k,selected) {
  const values=v.ms.map(t=>t.c[k]),valid=values.filter(Number.isFinite);
  if(valid.length<2)return '';
  const x=i=>i*92/(values.length-1)+4;
  const y=d3.scaleLinear().domain([Math.min(...valid),Math.max(...valid)]).range([25,4]);
  const points=d3.line().defined(Number.isFinite).x((_,i)=>x(i)).y(n=>y(n)).curve(d3.curveMonotoneX)(values);
  const last=values.length-1-[...values].reverse().findIndex(Number.isFinite);
- return `<svg class="s6-spark" viewBox="0 0 100 30" aria-hidden="true" dir="ltr"><path d="${points}" stroke="currentColor" fill="none" stroke-width="2.4" stroke-linecap="round"/><circle cx="${x(last)}" cy="${y(values[last])}" r="3.3" fill="currentColor"/></svg>`;
+ const point=selected??last;
+ const marked=Number.isFinite(values[point]);
+ return `<svg class="s6-spark" viewBox="0 0 100 30" aria-hidden="true" dir="ltr"><path d="${points}" stroke="currentColor" fill="none" stroke-width="2.4" stroke-linecap="round"/><circle cx="${x(point)}" cy="${marked?y(values[point]):0}" opacity="${marked?1:0}" r="3.3" fill="currentColor"/></svg>`;
 }
-function summaryMetrics(v){
+function summaryMetrics(v,selected=null){
  return '<div class="s6-metrics" role="group" aria-label="اختر مؤشرا لمقارنة الأشهر">'+Object.entries(indicators).map(([k,[title,icon]])=>{
  const d=metricChange(k,v.c,v.p);
  return `<button type="button" class="s6-stat" data-s6="${k}" aria-pressed="false" aria-controls="financeStory" title="مقارنة ${title} حسب الشهر">
  <span class="s6-k"><i>${glyph(icon)}</i>${k==='f'?'الفائض الأولي':title}${glyph('ArrowUpLeft')}</span>
- <strong>${metricDisplay(k,v.c[k])}</strong><span class="s6-tail"><span>${delta(d,k==='e',k==='r'?'':'%')}${k==='r'?' نقطة':''}</span>${metricSpark(v,k)}</span></button>`
+ <strong>${metricDisplay(k,v.c[k])}</strong><span class="s6-tail"><span>${delta(d,k==='e',k==='r'?'':'%')}${k==='r'?' نقطة':''}</span>${metricSpark(v,k,selected)}</span></button>`
  }).join('')+'</div>';
 }
 function breakdown(v) {

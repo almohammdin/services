@@ -3,6 +3,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
+import * as mod from '../farm-plan.js';
+
+const atlas=runInNewContext(readFileSync(new URL('../farm-atlas.js',import.meta.url),'utf8')+';window.NurseryAtlas',{window:{}});
 
 const src=readFileSync(new URL('../app.js',import.meta.url),'utf8');
 const section=(start,end)=>src.slice(src.indexOf(start),src.indexOf(end,src.indexOf(start)));
@@ -67,7 +70,7 @@ test('direct routes keep finance (index 0), aliases and unknown sections distinc
 test('all dashboard entry points load shared assets before the dashboard',()=>{
  for(const [name,base] of [['index.html',''],['market/index.html','../']]){
   const html=readFileSync(new URL('../'+name,import.meta.url),'utf8');
-  for(const asset of ['workspace.js','workspace.css','tables-ui.js','tables-ui.css','overview.css']){
+  for(const asset of ['workspace.js','workspace.css','tables-ui.js','tables-ui.css','overview.css','farm-atlas.css','farm-atlas.js','experience.js','canopy.css','journey.css','entrance.css']){
    assert.ok(html.indexOf('"'+base+asset+'?')>0);
    assert.ok(html.indexOf('"'+base+asset+'?')<html.indexOf('"'+base+'app.js?'));
   }
@@ -87,7 +90,7 @@ test('financial tabs share a period and operational sites keep the map permissio
  }
 });
 test('main farm aliases, other locations and unlinked stock stay distinct',()=>{
- const choices=runInNewContext(section('function locationChoices(','function openStockSite(')+';locationChoices');
+ const choices=runInNewContext(section('function locationChoices(','function openStockSite(')+';locationChoices',{atlas});
  const rows=choices('Main farm',[{name:'Main'},{name:'Shop'}],['Shop','Other'],(a,b)=>a.split(' ')[0]===b.split(' ')[0]);
  assert.deepEqual(Array.from(rows,r=>[r.name,r.unit]),[['Main farm',0],['Shop',1],['Other',-1]]);
 });
@@ -138,7 +141,11 @@ test('inventory has three primary actions and mapped counts keep site and bed to
  const source=section('function countActions11(','function countError11(');
  const {countActions11,validCountScope11,countDraft11}=runInNewContext(source+';({countActions11,validCountScope11,countDraft11})',{ic:()=>'',visible11:(_,v)=>v});
  assert.deepEqual(Array.from(countActions11().matchAll(/data-count-action="(\w+)"/g),m=>m[1]),['new','waiting','history']);
- const farms={mapSite:'North',match:(_,bed)=>['1','2'].includes(bed)?{number:bed}:null};
+ const north=mod.initial();
+ north.profile.site='North';north.zones=north.zones.slice(0,2);
+ const farms=runInNewContext(section('const getBeds=site=>atlas.sites.get','return {get mapSite()')+';({match})',{atlas,mod,plan:()=>north});
+ assert.equal(validCountScope11(farms,{site:'الريان A',bed:'2'}),true);
+ assert.equal(validCountScope11(farms,{site:'الريان A',bed:'999'}),false);
  assert.equal(validCountScope11(farms,{site:'North',bed:'2'}),true);
  for(const scope of [null,{site:'North',bed:''},{site:'Other',bed:'2'},{site:'North',bed:'3'}])assert.equal(validCountScope11(farms,scope),false);
  const form={site:'North',bed:'1',rows:[{qty:'0'}]};
@@ -146,4 +153,26 @@ test('inventory has three primary actions and mapped counts keep site and bed to
  assert.equal(countDraft11({form9:{s:form,initialSheet:JSON.stringify(form)}}),null);
  assert.equal(countDraft11({form9:{s:form,approved:'v1',snapshot:()=> 'v2'}}),form);
  assert.equal(countDraft11({form9:{s:form,approved:'v1',snapshot:()=> 'v1'}}),null);
+});
+
+test('a monthly view shares chart selection, preserves a missing expense and restores the period',()=>{
+ const root={querySelector(){},querySelectorAll(){return []}};
+ const {periodView}=runInNewContext(
+  section('function bindFinanceStory(v)', ' const phrase=value=>')+
+  ' function display(i){index=Math.max(0,Math.min(n-1,i))} } bindFinanceStory(v); root',
+  {
+   document:{getElementById:()=>root}, root, data:{units:[]},
+   summaryMetrics:(view,selected)=>[view.c.s,view.c.e,view.c.f,selected],
+   v:{y:2026,a:0,c:{s:120,e:60,f:60},ms:[
+    {label:'يناير',c:{s:100,e:null,f:100},p:{s:80,e:30,f:50}},
+    {label:'فبراير',c:{s:20,e:0,f:20},p:{s:15,e:10,f:5}}
+   ]}
+  });
+ assert.equal(periodView.count,2);
+ assert.deepEqual(periodView.read(true).metrics,[20,0,20,1]);
+ periodView.select(0);
+ assert.equal(periodView.read(true).partial,true);
+ assert.deepEqual(periodView.read(true).metrics,[100,null,null,0]);
+ assert.deepEqual(periodView.read(false).metrics,[120,60,60,null]);
+ assert.equal(periodView.index,0);
 });

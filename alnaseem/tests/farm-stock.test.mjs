@@ -91,6 +91,9 @@ test('workbook rows remain separate from current balances and unsourced movement
 
 import {allocation,workbookRows} from '../farm-plan.js';
 import {summary,showFarm} from '../farm-overview.js';
+// The browser loads the atlas before rendering farm titles.
+globalThis.window={};
+await import('../farm-atlas.js');
 const state=()=>({plan:initial(),sites:[site,'المزرعة ب'],loaded:true,online:true,today,pending:new Map(),counts:[count('c',10)],moves:[],sheets:[]});
 test('source cell moves from missing site to staged, then linked, never added twice',()=>{
  const s=state();
@@ -150,6 +153,7 @@ test('a trial section, turf and other sites never inflate the main plant balance
  assert.equal(a.trial.length,1);assert.equal(a.waiting.length,2);
  const el={classList:{add(){}},innerHTML:''};
  showFarm(el,a,{view:'inventory'});
+ assert.match(el.innerHTML,/الريان المزرعة الرئيسية/);
  assert.match(el.innerHTML,/10 شتلة · 2.5 م²/);
  assert.equal((el.innerHTML.match(/data-fs-bed=/g)||[]).length,14);
  assert.doesNotMatch(el.innerHTML,/510 شتلة/);
