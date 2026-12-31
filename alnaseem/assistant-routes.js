@@ -23,6 +23,7 @@ export function route(id,bed){
  const count=step('.fm-detail [data-do="count"]','اضغط «بدء جرد الحوض».');
  const prepare=(label,...path)=>mapped?page(14,label,...bedSteps,count,...path):page(6,label,choose,...path);
  switch(id){
+  case 'productionPlan':return page(2,'فتح خطة الإنتاج',stop('#nsProduction .mp-horizon','اختر مدة الخطة ثم افتح الصنف لمعرفة سبب التوصية.'));
   case 'renameBed':return page(14,'تعديل اسم الحوض',...bedSteps,
    step('.fm-detail [data-do="edit"]','اختر «تعديل الحوض» بجوار اسمه.'),
    stop(dialog+' .fm-form input[name="name"]','اكتب الاسم الجديد أو امسح الاسم فقط، ثم اضغط «حفظ التعديلات». رقم الحوض ثابت.'));

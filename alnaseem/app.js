@@ -835,6 +835,66 @@ function seasonSource(v,withStock){
  const balances=withStock?x.field14.current('',today,false,false).filter(inView):[];
  return {moves,balances,today,key:key11,area:U.area,fmt:U.fmt};
 }
+// Manager-only planner uses the exact same saved, cycle-aware records as Movements.
+// Only the separate public references file is read from the site.
+async function bindProduction11(){
+ const root=$('#nsProduction'),d=desk,x=d?.stock11;
+ if(!root||!x)return;
+ const token={alive:true};
+ viewHandle=token;
+ const active=()=>token.alive&&d.alive&&desk===d&&root.isConnected&&!expire();
+ const reload=()=>{if(active()&&navigator.onLine&&!x.reading)return refresh11(d)};
+ const snapshot=()=>{
+  if(!active())return null;
+  const today=today11(),loaded=!!(x.loaded&&x.field14&&flow14);
+  const pending=busyStock11(d);
+  const error=x.failed14||x.netError||x.badLocal||x.failedLocal||!navigator.onLine;
+  const notice=error?'تعذرت مزامنة البيانات. لا تعتمد الكميات حتى تعود المزامنة.':
+   !loaded?'بانتظار مزامنة المبيعات والجرد…':pending?'توجد حركات أو أرصدة قيد المزامنة. الحساب من السجل المحفوظ فقط.':'';
+  const moves=loaded?actual11(d,'move').filter(m=>
+    (m.type==='sale'||m.type==='return')&&m.item?.name&&m.date<=today&&!flow14.isTrial(m.item)
+  ).map(m=>({id:m.id,rev:m.rev,type:m.type,internal:m.internal,date:m.date,qty:m.qty,item:item11(m.item),
+   pending:m.pending,status:m.status,cancelled:m.cancelled,deleted:m.deleted})):[];
+  const balances=loaded?x.field14.current('',today,false,false):[];
+  const catalog=loaded?catalogue11().items:[];
+  const records=loaded?entries11(d,'productionIntel').filter(r=>r.value).map(r=>
+   ({...r.value,id:r.id,rev:r.rev,updated:r.updated})):[];
+  return {today,loaded,notice,lastSync:x.lastSync,moves,balances,catalog,records};
+ };
+ const save=async(value,old)=>{
+  if(!active()||!navigator.onLine||!x.loaded||x.netError||!x.field14)throw Error('offline');
+  // Stable identifiers reject duplicate order lines and conflicting browser edits.
+  const kind=value.kind;
+  const spec=value.item?key11(value.item):'';
+  const key=kind==='order'?[spec,match11(value.ref)]:kind==='plan'?[spec]:
+   kind==='history'?['history']:[uid7()];
+  const id=old?.id||prefix11+'b_'+await hashStock11(['productionIntel',d.workspaceId,kind,...key]);
+  if(!active())throw Error('closed');
+  const previous=x.records.get(id);
+  const rev=old?.rev??(previous?.value?.deleted?previous.rev:0);
+  if((previous?.rev||0)!==rev||previous&&previous.kind!=='productionIntel')throw Error('conflict');
+  try{
+   const {id:ignored,rev:version,updated,...clean}=value;
+   const result=await write11(d,{kind:'productionIntel',id,value:clean,updated:new Date().toISOString()},rev);
+   if(!d.alive||desk!==d)return;
+   if((x.records.get(id)?.rev||0)<=result.rev)x.records.set(id,result);
+   notify11(d);
+  }catch(err){reload();throw err}
+ };
+ try{
+  const {mountProduction}=await import(new URL('market/production.js?v=1',deskRoot).href);
+  if(!active())return;
+  const ui=mountProduction(root,{snapshot,save,reload,active,key:key11,canonical:item11,area:U.area,
+   label:label11,plant:name=>plants7().id(name),fmt:U.fmt});
+  d.refresh11=ui.refresh;
+  token.cleanup=ui.destroy;
+  if(x.loaded)reload();
+ }catch(e){
+  if(!active())return;
+  root.innerHTML='<p role="alert">تعذر تحميل خطة الإنتاج. تحقق من الاتصال.</p><button class="action" type="button">إعادة المحاولة</button>';
+  root.querySelector('button').onclick=()=>{if(active())render()};
+ }
+}
 function seasonalFinance(v){
  if(!window.NaseemSeason||!window.NaseemSeasonModel)return morePanel('CalendarDays','موسمية المبيعات',heatMap(v));
  return '<details class="panel fold s6-fold" id="nsSeason"><summary>'+glyph('CalendarDays')+'<span>موسمية المبيعات</span><span class="sn-glance"></span>'+ic('down')+'</summary><div class="sn-body"></div></details>';
@@ -1526,7 +1586,7 @@ function render(reset=false){
  const period=`${v.title}${v.p.ids.length?' · مقارنة بنفس الفترة من '+(v.y-1):''}`;
  const subtitle=filtered||idx===4?period:'';
  const planning=idx===3||idx===5;
- const title=planning?'التخطيط':idx===14?'المواقع والخرائط':idx===1?'الأداء المالي حسب الموقع':tabs[idx];
+ const title=idx===2&&desk?'ذكاء السوق وتخطيط الإنتاج':planning?'التخطيط':idx===14?'المواقع والخرائط':idx===1?'الأداء المالي حسب الموقع':tabs[idx];
  document.title=(planning?tabs[idx]+' · ':'')+title+' | مشاتل النسيم';
  const print=`<button id="getPdf" class="pdf-button" title="تقرير الاجتماع" aria-label="تصدير تقرير الاجتماع بصيغة PDF">${ic('doc')} تقرير PDF</button>`;
  const homeTools=idx===4?`<div class="ns-overview-actions"><button type="button" class="pdf-button" id="nsPresent" aria-pressed="false">${glyph('Users')}<span>عرض الاجتماع</span></button>${print}</div>`:print;
@@ -1535,7 +1595,9 @@ function render(reset=false){
  if(idx===4)html=summaryPage();
  if(idx===0)html=detailedFinance(v);
  if(idx===1)html=sitePanels(v);
- if(idx===2)html=data.market;
+ if(idx===2)html=desk?
+  '<section id="nsProduction" aria-label="توصيات الإنتاج"><p role="status">جار تجهيز خطة الإنتاج…</p></section>'+
+  '<details class="panel fold s6-fold" id="marketArchive"><summary>'+ic('globe')+'أرقام من السوق'+ic('down')+'</summary><div class="layout">'+data.market+'</div></details>':data.market;
  if(idx===3)html=swot();
  if(idx===5)html=workList();
  if(idx===6)html=(desk?farmRoot11():'')+stockPage();
@@ -1555,6 +1617,7 @@ function render(reset=false){
  if(idx===4){bindFinanceStory(v);bindOverviewMode()}
  if(idx===4)band11();
  if(idx===1)tagCells();
+ if(idx===2&&desk)bindProduction11();
  if(idx===3)swEvents();
  if(idx===6)bindStock();
  if(idx===6&&desk)bindFarm11();
@@ -2631,7 +2694,7 @@ function installWorkspace(grant){
   return group(seed.value||d.seeds,true).concat(group(privateFiles.value||d.files,false));
  }
  const panel=window.NaseemWorkspace({
-  uid:grant.uid,tabs,admin:!!d,safe,view:()=>state.tab,go:switchPage,
+  uid:grant.uid,tabs:d?tabs.map((t,i)=>i===2?'ذكاء السوق وتخطيط الإنتاج':t):tabs,admin:!!d,safe,view:()=>state.tab,go:switchPage,
   docs:fileTitles,help:query=>accountBar?.suggest(query)||[],
   items(){
    const rows=[];
@@ -2723,7 +2786,7 @@ function installAccount(grant) {
  let assistant;
  const team=desk;
  // The existing tour stays usable if the extra module cannot be loaded.
- import(new URL('assistant.js?v=3',rootURL).href).then(({mountAssistant})=>{
+ import(new URL('assistant.js?v=4',rootURL).href).then(({mountAssistant})=>{
   if(!alive())return;
   assistant=mountAssistant({
    trigger:$('#openGuide'),tour:guide.start,admin:!!team,tab:()=>state.tab,
@@ -3221,7 +3284,8 @@ function navMarkup(idx,narrow=compactNav.matches){
  const secondary=desk?[...(narrow?[0]:[]),7,9,2,3,8,13]:[...(narrow?[7]:[]),2,3,8];
  const activeTab=idx===5?3:desk&&idx===11?6:desk&&idx===1?0:idx;
  const current=secondary.includes(activeTab);
- const title=i=>i===14?'المواقع والخرائط':i===3?'التخطيط':tabs[i];
+ if(desk)labels[2]='ذكاء السوق';
+ const title=i=>i===2&&desk?'ذكاء السوق وتخطيط الإنتاج':i===14?'المواقع والخرائط':i===3?'التخطيط':tabs[i];
  if(desk&&!narrow)labels[14]='المواقع والخرائط';
  const button=i=>`<button data-tab="${i}" type="button" aria-label="${title(i)}" title="${title(i)}"${i===activeTab?' class="on" aria-current="page"':''}>${ic(icons[i])}<span>${labels[i]}</span></button>`;
  return primary.map(button).join('')+`<button type="button" class="s6-more-nav${current?' selected':''}" aria-expanded="false" aria-controls="moreSections"${current?' aria-label="المزيد، القسم الحالي '+title(activeTab)+'"':''}>${ic('down')}<span>المزيد</span></button>
@@ -6445,7 +6509,7 @@ function goBalance11(d,site='',name='',traceKey='',trial=false){
 }
 function badge11(){
  if(!desk)return '';
- return `<section class="panel mv11-band" id="stockPulse11"><div class="mv11-line"><button class="mv11-link" data-tab="12">حركة المخزون ${ic('arr')}</button>${networkBar11()}</div><div class="mv11-kbox"></div></section>`;
+ return `<section class="panel mv11-band" id="stockPulse11"><div class="mv11-line"><button class="mv11-link" data-tab="12">حركة المخزون ${ic('arr')}</button><button class="mv11-link" data-tab="2">${ic('globe')} ذكاء السوق</button>${networkBar11()}</div><div class="mv11-kbox"></div></section>`;
 }
 function band11(){
  const d=desk,el=$('#stockPulse11 .mv11-kbox');if(!d||!el)return;

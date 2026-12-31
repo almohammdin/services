@@ -8,8 +8,8 @@ const first=(q,o=opts)=>search(q,o)[0];
 
 test('guidance follows the current tab, includes all controls and does not mutate caller data',()=>{
  const all=topics(opts);
- assert.equal(new Set(all.map(t=>t.id)).size,29);
- for(const tab of [0,1,4,6,7,8,9,11,12,14])assert.equal(topics({...opts,tab})[0].page,tab===1?0:tab);
+ assert.equal(new Set(all.map(t=>t.id)).size,30);
+ for(const tab of [0,1,2,4,6,7,8,9,11,12,14])assert.equal(topics({...opts,tab})[0].page,tab===1?0:tab);
  for(const row of all){
   assert(row.steps.length&&row.answer&&row.title&&row.keywords);
   assert.doesNotMatch([row.title,row.answer,...row.steps].join(' '),/[:;؛]/);
