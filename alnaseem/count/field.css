@@ -270,7 +270,16 @@ h1{font-size:1.18rem}
 footer{background:#fff;border-radius:14px;box-shadow:none}
 footer .send{background:white;border:2px solid var(--green);color:var(--green);font-size:1.06rem;min-height:48px}
 footer .send:active{background:#e2f4e9}
-#plantTypes:not(:empty){margin-top:8px;padding-top:7px;border-top:1px solid #dfe9e1;color:var(--sub);font-size:.94rem;line-height:1.6}
+.count-totals{display:flex;flex-wrap:wrap;gap:8px 12px;margin-bottom:10px}
+.count-totals>div{flex:1 1 4.5rem;display:flex;flex-direction:column;justify-content:flex-end;min-width:min-content;max-width:100%}
+.count-totals small{font-size:.94rem;line-height:1.45;text-wrap:balance;overflow-wrap:normal}
+.count-totals small:lang(ar){font-family:Hatta,Tahoma,Arial,sans-serif;font-weight:700}
+@media(min-width:24rem){.count-totals>div:last-child{flex-basis:6.5rem}}
+.count-totals strong{color:var(--green);font-size:1.25rem;overflow-wrap:break-word}
+#plantTypes{border-top:1px solid var(--edge);font-size:.94rem;line-height:1.6}
+#typeAmounts{list-style:none;padding:0;margin:0 0 12px}
+#typeAmounts li{display:flex;justify-content:space-between;gap:4px 10px;flex-wrap:wrap;border-top:1px solid var(--edge);padding-block:6px}
+#typeAmounts bdi{font-variant-numeric:tabular-nums;font-weight:700}
 @media(forced-colors:active){.step-no,.languages button:before,.pot-picker .icon-option,#add{border:1px solid ButtonText}}
 
 #bedField summary,.row-extra summary,.preset-more summary,#rows .remove,.row-extra .size,.other-type{font-size:1rem}

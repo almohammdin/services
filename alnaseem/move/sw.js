@@ -1,10 +1,11 @@
 importScripts('./queue.js?v=2');
-const version='alnaseem-move-3',photoCache='alnaseem-move-photos';
+const version='alnaseem-move-4',photoCache='alnaseem-move-photos';
 const url=p=>new URL(p,self.location.href).href;
 const files=[
  '../count/field.css?v=3.7.0','../count/plants.css?v=3.7.0','../count/plants.js?v=3.7.1',
- '../count/smart.js?v=3.7.0','../count/turf.webp','../count/grow-bags.webp','./photos.js?v=2','./photos.css?v=2',
- './','./screen.css?v=2','./mobile.js?v=2','./queue.js?v=2','./model.js?v=1','./words.js?v=2','../count/format.js?v=3.7.0','../count/units.js?v=3.7.0','../count/plant-data.js?v=3','../mark.png','../../assets/hatta/fonts/sans-bold.woff2'].map(url);
+ '../count/smart.js?v=3.7.0','../count/smart.js?v=4.0.4','../count/batches.js?v=4.0.4','../count/beds.js?v=1','../count/turf.webp','../count/grow-bags.webp','./photos.js?v=2','./photos.css?v=2',
+ './','./screen.css?v=2','./mobile.js?v=2','./queue.js?v=2','./model.js?v=1','./words.js?v=2','../count/format.js?v=3.7.0','../count/units.js?v=3.7.0','../count/plant-data.js?v=3','../mark.png','../../assets/hatta/fonts/sans-bold.woff2',
+ '../surface.css?v=1','../transitions.js?v=1','../vendor/motion-mini-15.0.4.js'].map(url);
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const cache=await caches.open(version);
  await cache.addAll(files.map(x=>new Request(x,{cache:'reload',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer'})));

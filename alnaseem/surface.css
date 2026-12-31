@@ -1,0 +1,218 @@
+/* Screen styling only. Keep the shell, report templates and field printouts independent. */
+@media screen {
+ :root{--ns-ease:cubic-bezier(.22,.72,.22,1);--ns-lift:0 8px 24px #123c2c0c,0 2px 5px #123c2c05;--ns-edge:#dfe7e1}
+ /* The original landscape stays behind the sign-in controls. */
+ #gate{
+  position:relative;isolation:isolate;display:flex;flex-direction:row;align-items:center;overflow:hidden;
+  padding:clamp(28px,6vw,108px);min-height:100svh;height:auto;background:#e6e6d5
+ }
+ #gate .vista{
+  position:absolute;inset:0;z-index:-1;overflow:hidden;border-radius:0;
+  background:#e2e8db;height:auto;min-height:0
+ }
+ #gate .vista::before{
+  content:"";position:absolute;inset:0;background:linear-gradient(90deg,#11281208 30%,#122e203d),
+   linear-gradient(0deg,#0e28182b,transparent 40%),url(../nurseries/rows.webp) 24% 52%/cover no-repeat
+ }
+ #gate .access{
+  width:clamp(380px,33vw,486px);flex:none;max-width:100%;margin:0;
+  padding:clamp(40px,6.2vh,70px) clamp(32px,3.5vw,54px);height:auto;
+  gap:clamp(28px,4.75vh,46px);border:1px solid #ffffffb8;border-radius:34px;
+  background:#fffef9fa;box-shadow:0 24px 80px #08241226,0 4px 12px #08241209
+ }
+ #gate .access>.brand img{width:min(235px,30svh);max-width:100%}
+ #gate #login{width:100%}
+ #gate #login #go{
+  background:white;color:#182b23;min-height:52px;border-radius:32px;
+  border:1px solid #bdcbc2;box-shadow:0 2px 4px #183a2410;padding:10px 12px
+ }
+ #gate #go svg{flex:none}
+ #gate #message:not(:empty){line-height:1.65;font-size:15px}
+ @supports ((backdrop-filter:blur(16px)) or (-webkit-backdrop-filter:blur(16px))){
+  #gate .access{background:#fffef9ed;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+ }
+ /* Arabic headings stay in one run. Do not letter-space joined glyphs. */
+ #app{--back:#f5f7f6;--line:var(--ns-edge);--gap:18px;--muted:#52655e;min-height:100svh;background:var(--back)}
+ #app #main{padding-block-start:clamp(18px,1.65vw,26px)}
+ #app #main :is(h1,h2,h3),.field-form :is(h1,h2){letter-spacing:normal;text-wrap:balance}
+ #app #main .pagehead{margin-bottom:var(--gap)}
+ #app #main:not([data-view="4"]) .pagehead h1{font-size:clamp(23px,2.15vw,30px);line-height:1.38}
+ #app #main .pagehead p{line-height:1.6;margin-top:4px;text-wrap:pretty}
+ #app #main :is(.panel,.fs-card,.nd,.dhead,.sw-cell,.iv6-head,.f9-panel,.a13-panel){border-radius:18px}
+ #app #main .layout>.panel,#app #main .s6-duo>.panel,#app #main .stats>.stat,#app .fs-card{box-shadow:0 2px 6px #19372604}
+ #app #main :is(.panel,.nd,.fs-card) h2{line-height:1.5}
+ #app>header{border-bottom:1px solid var(--line);box-shadow:0 1px 6px #1b403004}
+ #app header .mast.ws-ready{padding-block:9px;row-gap:6px}
+ #app header .mast.ws-ready>.today-strip{border-radius:8px;font-weight:500;font-variant-numeric:tabular-nums}
+ #app header .mast.ws-ready>.today-strip strong{background:#edf3ed;color:#0b553f}
+ #app header .mast.ws-ready>.today-strip span{background:transparent;color:#455e53}
+ #app header .mast.ws-ready>.today-strip .gregorian{border-inline-start:1px solid #dfe7e1}
+ #app header .ws-ready #tabs>button{border-radius:12px}
+ #app header .ws-ready #tabs>button:is(.on,.selected){background:#09543e;color:#fff;box-shadow:0 2px 5px #063e2814}
+ #app header .ws-ready #tabs>button:is(.on,.selected)>.i{color:inherit}
+ #app header .ws-ready #tabs>button:focus-visible{outline-offset:-3px;outline-color:#208462}
+ #app header .ws-ready #tabs>button:is(.on,.selected):focus-visible{outline-color:#fff}
+ #app header .ws-identity #openGuide{background:#fff5cc;border-color:#efda87}
+ #app header .ws-identity #openGuide:hover{background:#ffe99e}
+ #app #main[data-view="4"]{--gap:16px}
+ #app #main[data-view="4"] .pagehead{
+  padding:20px 26px;min-height:114px;border-radius:21px;background-color:#083f31;
+  background-image:linear-gradient(270deg,#073e31 2%,#073e31ed 28%,#073e315e 64%,#05251d33),url(../nurseries/rows.webp);
+  background-size:cover;background-position:center 43%
+ }
+ #app #main[data-view="4"] .pagehead h1{font-size:clamp(26px,2.3vw,34px);line-height:1.32}
+ #app #main[data-view="4"] .pagehead p{font-size:15px;line-height:1.55;margin-top:4px}
+ #app #main[data-view="4"] .ns-overview-actions :is(#getPdf,#nsPresent){min-height:44px;padding-inline:16px;border-radius:24px}
+ #app #main[data-view="4"] #nsPresent[aria-pressed=false]{background:#073b30e0;border-color:#ffffff8c}
+ #app #main[data-view="4"] .s6-metrics{gap:14px;border:0;background:none;overflow:visible}
+ #app #main[data-view="4"] .s6-stat{
+  background:#fff;border-radius:18px;border:1px solid var(--ns-edge);padding:16px 19px;
+  gap:7px;box-shadow:0 2px 6px #173e2904;min-width:0
+ }
+ #app #main[data-view="4"] .s6-stat[data-s6=f]{background:#e6f4eb;border-color:#d5eadd}
+ #app #main[data-view="4"] .s6-stat[aria-pressed=true]{border-color:var(--tone);box-shadow:inset 0 0 0 1px var(--tone)}
+ #app #main[data-view="4"] .s6-stat>strong{font-size:clamp(22px,2.25vw,32px);line-height:1.32}
+ #app #main[data-view="4"] .s6-stat .s6-k{font-size:16px}
+ #app #main[data-view="4"] .s6-stat .s6-k>.i{opacity:.65}
+ #main[data-view="4"] .s6-context{gap:14px}
+ #main[data-view="4"] :is(.s6-info,.s6-impact){border-radius:13px}
+ #app #main[data-view="4"] .layout>.s6-ops{padding:10px 19px;border-radius:17px}
+ #app #main[data-view="4"] .layout>.fs-story{padding:21px;gap:22px;border-radius:20px}
+ #app #main[data-view="4"] .fs-month{padding:16px;background:#f4f8f5;border-radius:14px}
+ #app #main[data-view="4"] .s6-duo>.panel{padding:15px 19px 9px;border-radius:18px}
+ #app #main .ns-overview-actions button:focus-visible{outline-color:white;outline-offset:3px}
+ /* The field form keeps the yellow in-progress and green complete states. */
+ :root:has(.field-form){--paper:#f4f7f5;--edge:#d8e4dc}
+ .field-form main{font-variant-numeric:tabular-nums}
+ .field-form main>header{gap:9px}
+ .field-form main>header small{font-size:.92rem}
+ .field-form main>header h1{font-size:1.32rem}
+ .field-form .languages{gap:5px}
+ .field-form .languages button::before{border-radius:10px}
+ .field-form #sheet>.panel,.field-form #rows article,.field-form footer,.field-form .identity,.field-form #choose{
+  border-radius:17px;box-shadow:0 2px 6px #133a2605
+ }
+ .field-form #rows article:not(.is-compact){background:#fffefa}
+ .field-form #rows article:not(.is-compact):focus-within{box-shadow:0 4px 14px #794a0410}
+ .field-form #rows input:not([aria-invalid=true]):focus{outline:2px solid #117254;outline-offset:1px}
+ .field-form .count-totals strong{font-size:1.4rem;line-height:1.45;text-align:center}
+ .field-form .count-totals>div{text-align:center;gap:4px}
+ .field-form .count-totals>div+div{border-inline-start:1px solid var(--edge)}
+ .field-form #add,.field-form .row-done,.field-form footer .send{border-radius:14px}
+ .field-form #add{background:white;color:var(--green);border:1px solid #98bcaa}
+ .field-form #add:active{background:var(--soft)}
+ .field-form footer .send{background:var(--green);color:white}
+}
+@media screen and (min-width:680px){
+ .field-form main{padding-block-start:20px;row-gap:16px}
+ .field-form #home,.field-form .identity{grid-column:1/-1;min-width:0}
+ .field-form #rows article:not(.is-compact){padding:16px 20px 10px}
+ .field-form #sheet>.panel{padding-inline:20px;padding-block:8px}
+ .field-form #counter{padding-block:13px 10px}
+ .field-form .count-totals strong{font-size:1.55rem}
+}
+@media screen and (min-width:721px) and (max-width:1030px){
+ #app #main[data-view="4"] .s6-stat{padding:13px 10px}
+ #app #main[data-view="4"] .s6-metrics{gap:9px}
+ #app #main[data-view="4"] .s6-stat .s6-k{font-size:14px}
+ #app #main[data-view="4"] .s6-stat>strong{font-size:clamp(17px,2.3vw,23px)}
+}
+@media screen and (max-width:920px) and (orientation:portrait){
+ #gate{display:flex;justify-content:flex-end;flex-direction:column;background:#fff;padding:0;min-height:100svh}
+ #gate .vista{order:0;position:relative;inset:auto;flex:1 1 40svh;min-height:110px;width:100%}
+ #gate .vista::before{background-position:52% 51%}
+ #gate .access{
+  order:1;width:100%;max-width:none;margin:-30px 0 0;z-index:1;align-items:center;flex:none;
+  padding:clamp(30px,5.5svh,60px) max(6%,(100% - 365px)/2) calc(clamp(30px,7svh,74px) + env(safe-area-inset-bottom));
+  gap:clamp(22px,4.7svh,40px);border:0;border-radius:30px 30px 0 0;background:#fff;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:0 -8px 36px #1129160c
+ }
+ #gate .access>.brand img{width:min(218px,59vw,26svh)}
+ #gate #login #go{font-size:16px;min-height:52px}
+}
+@media screen and (orientation:landscape) and (max-height:540px){
+ #gate{padding:16px;flex-direction:row}
+ #gate .access{padding:22px;width:min(350px,60vw);gap:18px;border-radius:22px}
+ #gate .access>.brand img{width:min(190px,38svh)}
+}
+@media screen and (max-width:720px){
+ #app #main,#app #main[data-view="4"]{--gap:12px;padding-block-start:14px}
+ #app header .mast.ws-ready{padding-block:6px;row-gap:5px}
+ #app header .ws-ready #tabs:has(>.s6-more-nav){
+  padding:5px 7px calc(5px + env(safe-area-inset-bottom,0px));
+  background:#fffffffa;box-shadow:0 -4px 16px #153d2c09
+ }
+ #app header .mast.ws-ready>.today-strip .gregorian{border-inline-start:0}
+ #app #main[data-view="4"] .pagehead{
+  padding:16px;min-height:0;gap:12px;border-radius:18px;
+  background-image:linear-gradient(270deg,#06392efa 0%,#06392ecf 48%,#05291f5c),url(../nurseries/rows.webp)
+ }
+ #app #main[data-view="4"] .pagehead h1{font-size:24px}
+ #app #main[data-view="4"] .pagehead p{font-size:13px}
+ #app #main[data-view="4"] .ns-overview-actions :is(#getPdf,#nsPresent){padding-inline:12px}
+ #app #main[data-view="4"] .s6-metrics{gap:9px}
+ #app #main[data-view="4"] .s6-stat{padding:11px 12px;gap:4px;border-radius:15px}
+ #app #main[data-view="4"] .s6-stat>strong{font-size:clamp(17px,5.3vw,25px)}
+ #app #main[data-view="4"] .s6-stat .s6-k{font-size:14px}
+ #main[data-view="4"] .s6-context{gap:7px}
+ #app #main[data-view="4"] .layout>.s6-ops{padding:6px 13px 1px}
+ #app #main[data-view="4"] .layout>.fs-story{padding:14px;gap:12px}
+ #app #main[data-view="4"] .s6-duo>.panel{padding:10px 13px 6px}
+ #app #main[data-view="4"] .fs-month{padding:12px}
+}
+@media screen and (max-width:380px){
+ #app #main[data-view="4"] .s6-stat{padding:9px 8px}
+ #app #main[data-view="4"] .s6-stat .s6-k{font-size:13px}
+ #app #main[data-view="4"] .pagehead{padding:13px}
+ #app #main[data-view="4"] .ns-overview-actions :is(#getPdf,#nsPresent){padding-inline:9px}
+ .field-form main>header{gap:6px}
+ .field-form main>header h1{font-size:1.18rem}
+ .field-form .count-totals>div+div{border:0}
+}
+
+/* Show content even before the module loads. All effects are optional. */
+@media screen and (prefers-reduced-motion:no-preference){
+ @keyframes ns-grow{from{transform:scale(1.035)}to{transform:scale(1)}}
+ @keyframes ns-enter{from{opacity:.32;transform:translateY(9px)}to{opacity:1;transform:none}}
+ @keyframes ns-item{from{opacity:.66;transform:translateY(5px)}to{opacity:1;transform:none}}
+ #gate .vista::before{animation:ns-grow 1.15s var(--ns-ease)}
+ #gate .brand{animation:ns-enter .52s var(--ns-ease) both}
+ #gate #login{animation:ns-enter .44s .075s var(--ns-ease) both}
+ .field-form main>header,.field-form .languages{animation:ns-item .32s var(--ns-ease)}
+ .field-form :is(#fieldDetails,#choose,#sheet>.panel,#sheet>.heading):not([hidden]),
+ .field-form dialog[open],#app dialog[open],.ws-dialog[open],#tabs #moreSections:not([hidden]){
+  animation:ns-item .24s var(--ns-ease)
+ }
+ /* A data refresh can replace the layout without a section change. */
+ #app #main>.layout{animation:none}
+ #app #main details[open]>:not(summary):not(dialog){animation-duration:.22s;animation-timing-function:var(--ns-ease)}
+ #app :is(.s6-more-nav,.s6-impact summary,.s6-info summary,.ns-count-breakdown summary,.ns-ops-extra summary)>.i:last-child,
+ .field-form #fieldFocus svg{transition:transform .23s var(--ns-ease)}
+ :is(#app,#gate,.field-form,.ws-dialog,.ws-toast) :is(button,.ws-profile>summary),
+ #app #tabs>button,#app #main .s6-stat,#app #main .ns-ledger,#app #main .nd-item{
+  transition:background-color .18s,color .18s,border-color .18s,box-shadow .25s var(--ns-ease),
+  scale .18s var(--ns-ease),translate .24s var(--ns-ease)
+ }
+ :is(#app,#gate,.field-form,.ws-dialog,.ws-toast) button:enabled:active,
+ #app .ws-profile>summary:active,#app #tabs>button:active{scale:.975;transition-duration:.085s}
+ .field-form #rows article{transition:background-color .2s,border-color .2s,box-shadow .2s}
+ #app #main .s6-stat .s6-k>.i{transition:translate .24s var(--ns-ease),opacity .2s}
+}
+@media screen and (hover:hover) and (pointer:fine){
+ #gate #login #go:enabled:hover{background:#f8fbfa;border-color:#88a595;box-shadow:0 5px 14px #17332212}
+ .field-form #add:enabled:hover{background:#e5f3ea}
+ .field-form .primary:enabled:hover,#app #main[data-view="4"] #nsPresent[aria-pressed=false]:hover{background:#06412f}
+ #app #main[data-view="4"] .s6-stat:hover{border-color:#99baaa;box-shadow:var(--ns-lift)}
+ #app #main[data-view="4"] .s6-stat[aria-pressed=true]:hover{border-color:var(--tone)}
+ #app #main .ns-ledger:hover,.field-form .tiles button:enabled:hover{box-shadow:var(--ns-lift)}
+}
+@media screen and (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+ #gate #login #go:enabled:hover,#app :is(.ns-overview-actions button,.ws-tool,#openGuide,.ws-profile>summary):hover,
+ .field-form :is(.primary,#add):enabled:hover{translate:0 -1px}
+ #app #main .s6-stat:hover,.field-form .tiles button:enabled:hover{translate:0 -2px}
+ #app #main .s6-stat:hover .s6-k>.i{translate:-2px -2px;opacity:1}
+}
+@media (prefers-reduced-motion:reduce),print{
+ #gate *,#gate .vista::before,.field-form *,#app *,.ws-dialog,.ws-toast{
+  transition:none!important;animation:none!important;scroll-behavior:auto!important
+ }
+}

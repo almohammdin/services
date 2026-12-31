@@ -1,6 +1,6 @@
 import * as U from './units.js?v=3.7.0';
 import {lookupPlant,referenceNames} from './plant-data.js?v=3';
-import {sizeIcon} from './smart.js?v=4.0.3';
+import {sizeIcon} from './smart.js?v=4.0.4';
 
 // Display and search names only. Submission keys always keep the original name.
 const localNames={
@@ -189,17 +189,25 @@ const searchKey=v=>key(v).replace(/[ً-ْٰ]/g,'').replace(/[أإآٱ]/g,'ا').r
 
 // Use the same exact catalogue matches and categories as the plant selector.
 // A bed, container, size or another spelling of a known name is not a new variety.
-export function plantBreakdown(names,lang){
- const seen=new Set(),counts=new Map();
- for(const name of names){
+export function plantBreakdown(rows,lang,clean=String){
+ // The field rows already include manual and batch quantities. Deduplicate
+ // variety names only, never the amounts from different sizes or plots.
+ const seen=new Set(),byGroup=new Map();
+ for(const row of rows){
+  const name=clean(row.name);
   const plant=U.isTurf(name)?U.turfPlant:lookupPlant(name),id=key(plant?.name||name);
-  if(!id||seen.has(id))continue;
-  seen.add(id);
   const group=groups.includes(plant?.group)?plant.group:'unclassified';
-  counts.set(group,(counts.get(group)||0)+1);
+  if(!byGroup.has(group))byGroup.set(group,{count:0,items:[]});
+  const category=byGroup.get(group);
+  category.items.push(row);
+  if(id&&!seen.has(id)){category.count++;seen.add(id)}
  }
- const parts=[...groups,'unclassified'].filter(g=>counts.has(g)).map(g=>tr(lang,g)+' '+counts.get(g).toLocaleString('en-US'));
- return {total:seen.size,types:parts.join(' · ')};
+ const categories=[...groups,'unclassified'].filter(g=>byGroup.has(g)).map(g=>{
+  const {count,items}=byGroup.get(g);
+  return {label:tr(lang,g),count,...U.totals(items)};
+ });
+ const types=categories.map(c=>c.label+' '+U.fmt(c.count)).join(' · ');
+ return {total:seen.size,types,categories,...U.totals(rows)};
 }
 
 let context,opened,pressing=false;

@@ -1,9 +1,9 @@
 import * as U from './units.js?v=3.7.0';
-import {setupSmart,containerPicker,diameterPicker,sizeIcon,canonical} from './smart.js?v=4.0.3';
-import {plantPicker,plantThumb,plantCaption,initPlants,plantMatches,guideResults,plantBreakdown} from './plants.js?v=4.0.3';
-import {openTask,loadDraft,saveDraft,clearDraft,sendCount,newCount,findReturn} from './transport.js?v=4.0.3';
-import {createTally} from './tally.js?v=4.0.3';
-import {words as tallyWords} from './tally-words.js?v=4.0.3';
+import {setupSmart,containerPicker,diameterPicker,sizeIcon,canonical} from './smart.js?v=4.0.4';
+import {plantPicker,plantThumb,plantCaption,initPlants,plantMatches,guideResults,plantBreakdown} from './plants.js?v=4.0.4';
+import {openTask,loadDraft,saveDraft,clearDraft,sendCount,newCount,findReturn} from './transport.js?v=4.0.4';
+import {createTally} from './tally.js?v=4.0.4';
+import {words as tallyWords} from './tally-words.js?v=4.0.4';
 import {workerSvg,mainBeds} from './beds.js?v=1';
 
 const byId=id=>document.getElementById(id);
@@ -89,13 +89,16 @@ const words={
  next:['التالي','Next','اگلا','পরের পৃষ্ঠা','ቀጣይ'],
  add:['إضافة صنف جديد','Add another plant','نیا پودا شامل کریں','নতুন গাছ যোগ করুন','አዲስ ችግኝ ይጨምሩ'],
  total:['إجمالي الأصناف','Total varieties','کل اقسام','মোট জাত','ጠቅላላ ዝርያዎች'],
+ totalPlants:['إجمالي الشتلات','Total plants','کل پودے','মোট চারা','ጠቅላላ ችግኞች'],
+ totalArea:['إجمالي المساحة (م²)','Total area (m²)','کل رقبہ (m²)','মোট ক্ষেত্রফল (m²)','ጠቅላላ ስፋት (m²)'],
+ plantUnit:['شتلة','plants','پودے','চারা','ችግኞች'],
  send:['إرسال الجرد','Send count','گنتی بھیجیں','গণনা পাঠান','ቆጠራውን ይላኩ'],
  confirmQuestion:['إرسال الجرد للمراجعة؟','Send this count for review?','گنتی جائزے کے لیے بھیجیں؟','যাচাইয়ের জন্য গণনা পাঠাবেন?','ቆጠራው ለግምገማ ይላክ?'],
  confirmBody:['ستصل نسخة إلى المدير بانتظار اعتماده.','The manager will receive a copy for approval.','ایک نقل منظوری کے لیے منیجر کو بھیجی جائے گی۔','অনুমোদনের জন্য ম্যানেজারের কাছে একটি কপি যাবে।','ቅጂው ለማጽደቅ ወደ ሥራ አስኪያጁ ይላካል።'],
  confirm:['تأكيد الإرسال','Confirm & send','تصدیق کر کے بھیجیں','নিশ্চিত করে পাঠান','አረጋግጠው ይላኩ'],
  back:['رجوع','Go back','واپس','ফিরুন','ተመለስ'],
  sending:['جار الإرسال…','Sending…','بھیجا جا رہا ہے…','পাঠানো হচ্ছে…','እየተላከ ነው…'],
- review:['البنود {0} · عدد الشتلات {1}','Rows {0} · Plants {1}','اندراجات {0} · پودے {1}','{0}টি আইটেম · {1}টি গাছ','{0} ዓይነት · {1} ችግኞች'],
+ review:['البنود {0}','Rows {0}','اندراجات {0}','{0}টি আইটেম','{0} የቆጠራ ረድፎች'],
  name:['اسم الشتلة','Plant name','پودے کا نام','গাছের নাম','የችግኙ ስም'],
  pot:['الوعاء','Container','برتن','পাত্র','የዕቃ ዓይነትና መጠን'],
  potType:['مركن {0}','Pot {0}','گملا {0}','টব {0}','ማሰሮ {0}'],
@@ -475,21 +478,30 @@ list.addEventListener('input',e=>{
   const item=e.target.closest('article');if(item)activeRow=Number(item.dataset.row);
 },true);
 function summary(){
-  let done=0,total=0;
-  const names=new Set();
-  for(const [i,row] of rows.entries())if(complete(row,i)){
-    done++;if(!U.area(row))total+=Number(row.qty);names.add(clean(row.name));
-  }
-  const breakdown=plantBreakdown(names,langs[locale]);
+  const finished=rows.filter(complete),done=finished.length;
+  const breakdown=plantBreakdown(finished,langs[locale],clean);
   byId('progress').textContent=t('done',number(done),number(rows.length));
   byId('gauge').max=Math.max(rows.length,1);byId('gauge').value=done;
-  byId('total').textContent=number(breakdown.total);
+  for(const [id,value,show] of [
+    ['total',breakdown.total,true],
+    ['totalPlants',breakdown.plants,breakdown.hasPlants||!done],
+    ['totalArea',breakdown.metres,breakdown.hasArea]
+  ]){
+    const el=byId(id),formatted=number(value);
+    if(el.textContent!==formatted)el.textContent=formatted;
+    el.parentElement.hidden=!show;
+  }
   const types=byId('plantTypes');
-  const measured=rows.filter((r,i)=>U.area(r)&&complete(r,i));
-  const detail=[breakdown.types,measured.length?t('areaQty')+' '+number(U.totals(measured).metres):''].filter(Boolean).join(' · ');
-  if(types.textContent!==detail)types.textContent=detail;
+  byId('typeDetails').hidden=!done;
+  if(types.textContent!==breakdown.types)types.textContent=breakdown.types;
+  byId('typeAmounts').replaceChildren(...breakdown.categories.map(c=>{
+    const amount=[c.hasPlants&&number(c.plants)+' '+t('plantUnit'),c.hasArea&&number(c.metres)+' '+displayPot(U.areaUnit)];
+    const row=node('li');
+    row.append(node('span','',c.label),node('bdi','',amount.filter(Boolean).join(' · ')));
+    return row;
+  }));
   byId('next').hidden=rows.length<2||done===rows.length;byId('add').disabled=rows.length>=MAX;
-  return total;
+  return breakdown;
 }
 function fail(key,input,row){
   lastError=[key,row];byId('error').hidden=false;showError();
@@ -894,10 +906,17 @@ function review(e){
   }
   if(choices.length)for(const item of items)delete item.plot;
   payload={worker:clean(worker.value),date:date.value,site:task.site,bed:task.bed||chosenBed()?.number||clean(bed.value),rows:items};
-  const quantity=summary();
+  const totals=summary();
   const {batches}=tally.snapshot();if(batches.length)payload.batches=batches;
   tally.review();
-  byId('review').textContent=[payload.site,chosenBed()?bedText(chosenBed()):payload.bed].filter(Boolean).join(' · ')+'\n'+payload.worker+' · '+payload.date+'\n'+t('total')+' '+byId('total').textContent+'\n'+byId('plantTypes').textContent+'\n'+t('review',number(items.length),number(quantity));
+  byId('review').textContent=[
+    [payload.site,chosenBed()?bedText(chosenBed()):payload.bed].filter(Boolean).join(' · '),
+    payload.worker+' · '+payload.date,
+    t('review',number(items.length))+' · '+t('total')+' '+number(totals.total),
+    totals.hasPlants&&t('totalPlants')+' '+number(totals.plants),
+    totals.hasArea&&t('totalArea')+' '+number(totals.metres),
+    totals.types
+  ].filter(Boolean).join('\n');
   modal.showModal();
 }
 async function submit(){
