@@ -3,8 +3,8 @@ export {choosePhotos,photoAr};
 import * as U from '../count/units.js?v=3.7.0';
 import {randomId,validId,taskKey,seal,unseal,line,returnAddress} from '../count/format.js?v=3.7.0';
 import {prefix,digits,esc as h,day,fold,openQty,receive,normalize,balances,legs,affects,after,spec,isTrial,placeOf,inScope} from './model.js?v=4';
-import {showTrace,totals} from './audit.js?v=1';
-export {totals,guard,trace,showTrace} from './audit.js?v=1';
+import {showTrace,totals} from './audit.js?v=2';
+export {totals,guard,trace,showTrace} from './audit.js?v=2';
 export {reconcile} from './reconcile.js?v=1';
 export {isTrial,placeOf,balances,inScope};
 export {farmPlan} from '../farm-plan.js?v=7';
@@ -436,7 +436,7 @@ export function balanceList(ctx,find,limit,more){
   const price=prices.get(ctx.key(r.item)),id=rowRef(r,ctx.key);
   const controls=ctx.trial||r.unconfirmed?'':cmd('rate',price?'سعر الوحدة · '+fmt(price.price)+' ريال':'تحديد سعر الوحدة',id)+cmd('sale','بيع',id)+cmd('hold','حجز',id)+(r.held?cmd('release','فك الحجز',id):'');
   const why=r.ambiguous?'موقع يحتاج مطابقة':r.base?'جرد '+h(r.base.date):r.derived?'رصيد منقول':'دون رصيد افتتاحي';
-  return '<div class="ns-row"><details class="mv11-event"><summary><span><strong>'+h(r.item.name)+'</strong><small>'+h(r.site)+' · '+h(spec({...r.item,plot:r.plot}))+'</small><small>'+why+(stale(r)?' · بطيء الحركة':'')+'</small></span><span><bdi dir="ltr" class="'+(unknown(r)?'diffMinus':'')+'">'+unit(r.item,r.qty)+'</bdi><small>'+(unknown(r)?'للمراجعة · خارج الإجمالي':'المتاح '+unit(r.item,r.available))+'</small></span></summary><div class="mv11-balance">'+metric('الجرد',r.base?fmt(r.start):'—')+metric('وارد',fmt(r.in))+metric('صادر',fmt(r.out))+metric('محجوز',fmt(r.held))+metric('المتاح',r.confirmed?fmt(r.available):'—')+'</div><div class="mv11-detail">'+controls+'</div></details>'+cmd('trace','من أين جاء الرقم؟',id)+'</div>';
+  return '<div class="ns-row"><details class="mv11-event"><summary><span><strong>'+h(r.item.name)+'</strong><small>'+h(r.site)+' · '+h(spec({...r.item,plot:r.plot}))+'</small><small>'+why+(stale(r)?' · بطيء الحركة':'')+'</small></span><span><bdi dir="ltr" class="'+(unknown(r)?'diffMinus':'')+'">'+unit(r.item,r.qty)+'</bdi><small>'+(unknown(r)?'للمراجعة · خارج الإجمالي':'المتاح '+unit(r.item,r.available))+'</small></span></summary><div class="mv11-balance">'+metric('الجرد',r.base?fmt(r.start):'—')+metric('وارد',fmt(r.in))+metric('صادر',fmt(r.out))+metric('محجوز',fmt(r.held))+metric('المتاح',r.confirmed?fmt(r.available):'—')+'</div><div class="mv11-detail">'+controls+'</div></details>'+cmd('trace','تفاصيل الرصيد',id)+'</div>';
  }).join('')+more(count):'<p class="mv11-empty">لا توجد أرصدة مطابقة.</p>');
 }
 export async function handle(ctx,a){

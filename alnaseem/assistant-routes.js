@@ -23,7 +23,7 @@ export function route(id,bed){
  const prepare=(label,...path)=>mapped?page(14,label,...bedSteps,count,...path):page(6,label,choose,...path);
  switch(id){
   case 'renameBed':return page(14,'تعديل اسم الحوض',...bedSteps,
-   step('.fm-detail [data-do="edit"]','اضغط القلم بجوار اسم الحوض لفتح «تعديل البيانات».'),
+   step('.fm-detail [data-do="edit"]','اختر «تعديل الحوض» بجوار اسمه.'),
    stop(dialog+' .fm-form input[name="name"]','اكتب الاسم الجديد أو امسح الاسم فقط، ثم اضغط «حفظ التعديلات». رقم الحوض ثابت.'));
   case 'countBed':return page(14,'بدء جرد الحوض',...bedSteps,count,methods);
   case 'map':return page(14,'فتح الخريطة',...bedSteps,mapped?stop('.fm-detail h3','هذه بيانات الحوض المحدد.'):stop('#nsSitePick:not(:disabled)','اختر الموقع ثم اضغط رقم الحوض.'));
@@ -47,7 +47,7 @@ export function route(id,bed){
   case 'feedback':return page(null,'فتح ملاحظات التطوير',step('.ws-profile>summary','افتح قائمة الحساب.'),step('#feedbackBtn','اختر «ملاحظات التطوير».'),stop('#suggestion','اكتب الملاحظة وراجعها قبل إضافتها.'));
   case 'search':case 'favorites':return page(null,'فتح البحث',find,stop('.ws-dialog[open] input[type="search"]',id==='favorites'?'ابحث عن قسم ثم اضغط النجمة بجواره.':'اكتب اسم نبات أو موقع أو قسم.'));
   case 'finance':return page(0,'فتح المالية',stop('#main [data-key="yr"],#main .pagehead h1','حدد السنة والفترة والموقع لعرض المقارنة.'));
-  case 'team':return page(7,'فتح العمالة',home);
+  case 'team':return page(7,'فتح فريق العمل',home);
   case 'notes':return page(8,'فتح المراجعة',home);
   case 'overview':return page(4,'فتح الملخص',home);
   case 'tour':return page(null,'بدء الجولة التعريفية');

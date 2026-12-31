@@ -1,9 +1,9 @@
 import * as U from './units.js?v=3.7.0';
-import {setupSmart,containerPicker,diameterPicker,sizeIcon,canonical} from './smart.js?v=4.0.4';
-import {plantPicker,plantThumb,plantCaption,initPlants,plantMatches,guideResults,plantBreakdown} from './plants.js?v=4.0.4';
-import {openTask,loadDraft,saveDraft,clearDraft,sendCount,newCount,findReturn} from './transport.js?v=4.0.4';
-import {createTally} from './tally.js?v=4.0.4';
-import {words as tallyWords} from './tally-words.js?v=4.0.4';
+import {setupSmart,containerPicker,diameterPicker,sizeIcon,canonical} from './smart.js?v=4.0.5';
+import {plantPicker,plantThumb,plantCaption,initPlants,plantMatches,guideResults,plantBreakdown} from './plants.js?v=4.0.5';
+import {openTask,loadDraft,saveDraft,clearDraft,sendCount,newCount,findReturn} from './transport.js?v=4.0.5';
+import {createTally} from './tally.js?v=4.0.5';
+import {words as tallyWords} from './tally-words.js?v=4.0.5';
 // Use only the geometry included with this invitation. Older tasks keep their original keys.
 const nurseryNames=new Map([
  ['المزرعة الرئيسية','الريان المزرعة الرئيسية'],['المزرعة أ','الريان A'],
@@ -98,8 +98,7 @@ const words={
  totalArea:['إجمالي المساحة (م²)','Total area (m²)','کل رقبہ (m²)','মোট ক্ষেত্রফল (m²)','ጠቅላላ ስፋት (m²)'],
  plantUnit:['شتلة','plants','پودے','চারা','ችግኞች'],
  send:['إرسال الجرد','Send count','گنتی بھیجیں','গণনা পাঠান','ቆጠራውን ይላኩ'],
- confirmQuestion:['إرسال الجرد للمراجعة؟','Send this count for review?','گنتی جائزے کے لیے بھیجیں؟','যাচাইয়ের জন্য গণনা পাঠাবেন?','ቆጠራው ለግምገማ ይላክ?'],
- confirmBody:['ستصل نسخة إلى المدير بانتظار اعتماده.','The manager will receive a copy for approval.','ایک نقل منظوری کے لیے منیجر کو بھیجی جائے گی۔','অনুমোদনের জন্য ম্যানেজারের কাছে একটি কপি যাবে।','ቅጂው ለማጽደቅ ወደ ሥራ አስኪያጁ ይላካል።'],
+ confirmQuestion:['إرسال الجرد للمدير لاعتماده؟','Send the count to the manager for approval?','گنتی منظوری کے لیے منیجر کو بھیجیں؟','অনুমোদনের জন্য গণনা ম্যানেজারের কাছে পাঠাবেন?','ቆጠራው ለማጽደቅ ወደ ሥራ አስኪያጁ ይላክ?'],
  confirm:['تأكيد الإرسال','Confirm & send','تصدیق کر کے بھیجیں','নিশ্চিত করে পাঠান','አረጋግጠው ይላኩ'],
  back:['رجوع','Go back','واپس','ফিরুন','ተመለስ'],
  sending:['جار الإرسال…','Sending…','بھیجا جا رہا ہے…','পাঠানো হচ্ছে…','እየተላከ ነው…'],
@@ -255,7 +254,7 @@ function reviewLabels(){
    sheet.querySelector('.send span').textContent=t('preview');
    byId('title').textContent=t('preview');
    byId('submit').hidden=true;
-   modal.querySelector('[data-t=confirmBody]').textContent=t('practice');
+   modal.querySelector('[data-t=practice]').hidden=false;
   }
   const f=task?.followUp;
   byId('managerReview').hidden=!f?.data;

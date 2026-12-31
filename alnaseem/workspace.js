@@ -21,6 +21,8 @@
   const life=new AbortController(),opts={signal:life.signal};
   const pages=Array.from($('#tabs').querySelectorAll('[data-tab]'),b=>Number(b.dataset.tab));
   if(admin&&pages.includes(14)&&!pages.includes(1))pages.splice(pages.indexOf(14)+1,0,1);
+  // Keep a pinned priorities view and direct searches working after merging the menu.
+  if(pages.includes(3)&&!pages.includes(5))pages.splice(pages.indexOf(3)+1,0,5);
   const key='alnaseem.pins.v1.'+uid;
   let pins=[];
   try{const saved=JSON.parse(localStorage.getItem(key));if(Array.isArray(saved))pins=pages.filter(i=>saved.includes(i)||admin&&i===6&&saved.includes(11))}catch{}
@@ -108,7 +110,9 @@
    const selected=panel.querySelector(':focus')?.closest('[data-open],[data-pin]');
    const prior=selected?.dataset.open,star=selected?.dataset.pin;
    const terms=q.split(/\s+/),match=row=>terms.every(t=>row.search.includes(t));
-   const siteRows=pages.map(id=>({title:tabs[id],id,search:fold(tabs[id]+' '+({6:admin?'النماذج نموذج روابط الجرد رابط العامل طلبات الاعتماد سجل الجرد جرد ورقي يدوي':'',14:'المزرعة الرئيسية خريطة الأحواض المواقع والخرائط',9:'ملفات مكتبة أسماء النباتات وصورها',8:'متابعة تنبيهات',0:'الإيرادات المبيعات المصروفات الفائض'}[id]||'')),open:()=>go(id)}));
+   const siteRows=pages.filter(id=>id!==5||q||pins.includes(5)).map(id=>({
+    title:id===3?'التخطيط':tabs[id],id,search:fold(tabs[id]+' '+({
+     3:'التخطيط سوات تحليل SWOT',5:'الأولويات اولويات العمل',7:'الهيكل والعمالة الموظفين الموارد البشرية رواتب إقامات',6:admin?'النماذج نموذج روابط الجرد رابط العامل طلبات الاعتماد سجل الجرد جرد ورقي يدوي':'',14:'المزرعة الرئيسية خريطة الأحواض المواقع والخرائط',9:'ملفات مكتبة أسماء النباتات وصورها',8:'متابعة تنبيهات',0:'الإيرادات المبيعات المصروفات الفائض'}[id]||'')),open:()=>go(id)}));
    results=[];
    const group=(title,rows)=>{
     if(!rows.length)return '';
@@ -199,11 +203,6 @@
   function page(id,reset){
    if(reset&&document.body.classList.contains('ns-focus'))focus(false);
    if(reset)blurProfile();
-   const secondary=$('#moreSections');
-   if(secondary){
-    const first=secondary.querySelector('[data-tab="5"]');
-    if(first)first.classList.add('ws-private');
-   }
    // Keep the active filters and links in place. The historical analysis can be expanded independently.
    if(id===6&&admin){
     const graph=main.querySelector('.iv-compare'),head=main.querySelector('.iv6-head');

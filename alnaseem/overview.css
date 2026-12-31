@@ -109,7 +109,7 @@
  display:grid;gap:6px;grid-template-columns:repeat(2,minmax(0,1fr));margin:0 0 8px
 }
 #main[data-view="4"] .ns-count-breakdown .mv11-k button{
- display:grid;grid-template-columns:1fr auto;padding:8px;align-items:center
+ display:grid;grid-template-columns:minmax(0,1fr);padding:8px;align-items:center
 }
 #main[data-view="4"] .ns-count-breakdown .mv11-k button>span{font-size:14px;gap:5px}
 #main[data-view="4"] .ns-count-breakdown .mv11-k button>bdi{font-size:17px}

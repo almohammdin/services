@@ -51,7 +51,8 @@ test('100 plants split 60 + 25 + 15, sold 7 and held 8, all views and trace agre
   assert.ok(host.innerHTML.includes('>'+value+'<'));assert.ok(rt.stockBand11(d).includes('>'+value+'<'));
  }
  assert.equal(rt.report11(d,main).sale,7);
- assert.match(flow14.balanceList(ctx,'',20,()=>''),/من أين جاء الرقم/);
+ assert.match(flow14.balanceList(ctx,'',20,()=>''),/تفاصيل الرصيد/);
+ assert.match(rt.stockBand11(d),/تفاصيل الرصيد/);
  assert.deepEqual(flow14.trace(rows(main+' / 1')[0],{...ctx,moves:state().moves}).map(s=>s.delta),[60,-7]);
  assert.ok(flow14.guard({...state(),key,canonical},move('sale',18,main+' / 2')));
  assert.ok(flow14.guard({...state(),key,canonical},move('transfer',5,main+' / 2',{toSite:main,toPlot:'02'})));

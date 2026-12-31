@@ -84,11 +84,13 @@ export function showFarm(el,m,io){
  const readyRows=waiting.filter(r=>!r.unconfirmed&&r.available>0);
  const extra=[trial.length&&fmt(trial.length)+' بنود تجريبية',archive.length&&fmt(archive.length)+' من الجرد السابق'].filter(Boolean).join(' · ');
  const tone=a=>!loaded?'':a.stock==='live'?'live':a.stock==='check'?'review':a.stock==='zero'?'zero':'';
- const tools=io.view==='inventory'?[['map','الخريطة'],['sites','أداء المواقع'],['files','ملف الجرد']]:[['inventory','الجرد'],['files','ملف الجرد']];
- const html=`<div class="fs-top"><strong>${h(window.NurseryAtlas.title(plan.profile.site))} <span>· ${fmt(count)} حوض</span></strong>
+ const onMap=io.view==='map';
+ const balance='الرصيد المعتمد'+value(rows,rows.length||ready);
+ const tools=io.view==='inventory'?[['map','الخريطة'],['sites','أداء المواقع'],['files','ملف الجرد']]:[['inventory','الجرد'],['files','مستندات الجرد']];
+ const html=`<div class="fs-top"><strong>${onMap?balance:h(window.NurseryAtlas.title(plan.profile.site))+' <span>· '+fmt(count)+' حوض</span>'}</strong>
  <div>${tools.filter(([k])=>k!==io.view).map(([k,t])=>path(t,k)).join('')}</div></div>
  <div class="fs-main"><div class="fs-status">
- <div class="fs-line"><span>الرصيد المعتمد${value(rows,rows.length||ready)}</span>
+ <div class="fs-line">${onMap?'':'<span>'+balance+'</span>'}
  <small>${loaded?'أحواض بجرد أو توزيع معتمد · '+fmt(ready)+' من '+fmt(count):m.offline?'لا يتوفر رصيد متزامن':'جار تحميل الأرصدة…'}</small></div>
  ${loaded&&(confirmed.length||ready)?'<div class="fs-line"><span>المحجوز <strong>'+subtotal('held')+'</strong></span><span>المتاح <strong>'+subtotal('available')+'</strong></span></div>':''}
  <div class="fs-beds" aria-label="الانتقال إلى حوض">${beds.map(a=>{
@@ -96,9 +98,9 @@ export function showFarm(el,m,io){
  return `<button type="button" data-fs-bed="${h(a.z.id)}" class="${tone(a)}" aria-label="${tip}" title="${tip}">${h(a.z.number)}</button>`;
  }).join('')}</div>
  <div class="fs-legend"><span>داخل الأحواض${value(assigned,ready||assigned.length)}</span><span>أخضر · رصيد</span><span>رمادي · بلا جرد</span>${problems?'<span>للمراجعة · '+fmt(problems)+'</span>':''}</div></div>
- <div class="yard-card" data-empty="${!waiting.length&&!staged.length}"><button type="button" data-fs="waiting" class="fs-wait"><span>${waitingIcon} ساحة الانتظار · ${h(window.NurseryAtlas.title(plan.profile.site))} <span>←</span></span>${value(waiting,true)}<small>${loaded?(waiting.length||staged.length?fmt(waiting.length+staged.length)+' بند دون حوض'+(staged.length?' · '+fmt(staged.length)+' بانتظار العد':''):'لا توجد بنود معلقة'):'بانتظار المزامنة'}${extra?' · '+extra+' خارج الرصيد':''}</small></button><div>${path('متاح للتوزيع · '+fmt(readyRows.length),'ready')}${path('بانتظار العد · '+fmt(staged.length),'staged')}</div></div>
+ <div class="yard-card" data-empty="${!waiting.length&&!staged.length}"><button type="button" data-fs="waiting" class="fs-wait"><span>${waitingIcon} ساحة الانتظار${onMap?'':' · '+h(window.NurseryAtlas.title(plan.profile.site))} <span>←</span></span>${value(waiting,true)}<small>${loaded?(waiting.length||staged.length?fmt(waiting.length+staged.length)+' بند دون حوض'+(staged.length?' · '+fmt(staged.length)+' بانتظار العد':''):'لا توجد بنود معلقة'):'بانتظار المزامنة'}${extra?' · '+extra+' خارج الرصيد':''}</small></button><div>${path('متاح للتوزيع · '+fmt(readyRows.length),'ready')}${path('بانتظار العد · '+fmt(staged.length),'staged')}</div></div>
  </div>
- <div class="fs-source fs-workbook">${path('بانتظار تحديد المزرعة'+(loaded?' · '+fmt(open.length):''),'book')}<span>أوراق الجرد الحالية · جميع المزارع</span>${path('كل البنود · '+fmt(book.length)+' ←','all')}</div>
+ ${onMap?'':`<div class="fs-source fs-workbook">${path('بانتظار تحديد المزرعة'+(loaded?' · '+fmt(open.length):''),'book')}<span>أوراق الجرد الحالية · جميع المزارع</span>${path('كل البنود · '+fmt(book.length)+' ←','all')}</div>`}
  ${m.pending||m.offline?'<small class="fs-warning">تظهر آخر أرصدة متزامنة. تحديث التوزيع متاح عند اكتمال المزامنة.</small>':''}`;
  if(el.innerHTML!==html)el.innerHTML=html;
  el.classList.add('fs-card');
@@ -152,7 +154,7 @@ export function showList(m,io,mode,query='',initial='',exactRef=''){
    const act=r.original?(r.linked?'عرض الجرد':r.site?'جرد البند':''):ok?(io.preferredBed?'توزيع للحوض '+h(io.preferredBed):'توزيع'):!trace&&k==='waiting'?'الحركة':'';
    return `<div class="fs-item"><div><strong>${h(r.name)}</strong> <small>${h(r.spec||'')}</small>
     <small>${h(from.filter(Boolean).join(' · '))}</small></div><bdi>${h(amount(r))}</bdi>
-    ${trace?path('من أين جاء الرقم؟','src'+i):''}
+    ${trace?path('تفاصيل الرصيد','src'+i):''}
     ${r.original&&!r.linked?path(r.site?'تغيير الموقع':'تحديد المزرعة','loc'+i):''}${act?path(act,'row'+i):''}</div>`;
   }).join('')||'<p>'+(!m.loaded?'بانتظار تحميل الأرصدة.':search.value?'لا توجد بنود مطابقة.':k==='waiting'?'الساحة فارغة. تظهر هنا نباتات هذه المزرعة التي لم يحدد لها حوض.':'لا توجد بنود بهذه الحالة.')+'</p>';
   q('.fs-pager').innerHTML=(shown.length>limit?path('عرض المزيد','more'):'')+(paper?path('فتح مستند الجرد','files'):path(m.loaded&&unplaced?'بانتظار تحديد المزرعة · '+fmt(unplaced):'أوراق الجرد الحالية','book'));

@@ -55,7 +55,7 @@ export function showTrace(ctx,row){
  const line=(title,detail,n)=>'<div class="mv11-detail"><span>'+h(title)+'<small>'+h(detail)+'</small></span><bdi>'+qty(n)+'</bdi></div>';
  const base=row.base,refs=row.baseRows||[];
  const origin=[...new Set(refs.map(r=>r.importName||r.sourceLabel||r.sourceCell||r.paperCode||base.source).filter(Boolean))];
- const box=ctx.modal('من أين جاء الرقم؟','<div class="mv11-confirm ns-trace"><small>'+(trial?'تجريبي سابق · خارج الفعلي':row.confirmed?'فعلي · معتمد':'للمراجعة · خارج الرصيد المعتمد')+' · '+h(to)+'</small>'+
+ const box=ctx.modal('تفاصيل الرصيد','<div class="mv11-confirm ns-trace"><small>'+(trial?'تجريبي سابق · خارج الفعلي':row.confirmed?'فعلي · معتمد':'للمراجعة · خارج الرصيد المعتمد')+' · '+h(to)+'</small>'+
   '<strong>'+h([row.item.name,spec(row.item),row.site,row.plot].filter(Boolean).join(' · '))+'</strong>'+
   (base?line('آخر جرد',base.date+' · '+clock(base.updated),row.start):'<p>'+(row.derived?'انتقل من رصيد مؤكد.':'لا يوجد جرد افتتاحي لهذا المقاس في الموضع المحدد.')+'</p>')+
   refs.filter(r=>r.addedQty!=null||r.importInfo?.mode==='add').map(r=>line('الرصيد السابق', '',r.priorQty??r.importInfo?.opening??0)+line('الدفعة المضافة','',r.addedQty??r.importInfo?.qty)).join('')+

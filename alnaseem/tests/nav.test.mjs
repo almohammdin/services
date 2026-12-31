@@ -16,20 +16,24 @@ test('each role keeps its own pages, with the secondary tools collapsed at both 
  for(const desk of [true,false])for(const narrow of [true,false]){
   const render=runInNewContext(snippet+';navMarkup',{desk,ic:()=>''});
   const main=desk?(narrow?[4,14,6,12]:[4,14,6,12,0]):(narrow?[4,6,1,0]:[4,1,6,0,7]);
-  const more=desk?[...(narrow?[0]:[]),7,9,2,5,3,8,13]:[...(narrow?[7]:[]),2,5,3,8];
+  const more=desk?[...(narrow?[0]:[]),7,9,2,3,8,13]:[...(narrow?[7]:[]),2,3,8];
   assert.equal(main.length,narrow?4:5);
   if(desk)assert.equal(main[1],14,'map is next to the overview at both widths');
-  assert.deepEqual([...main,...more].sort((a,b)=>a-b),desk?[0,2,3,4,5,6,7,8,9,12,13,14]:[0,1,2,3,4,5,6,7,8]);
-  for(const idx of [...main,...more,...(desk?[1,11]:[])]){
+  assert.deepEqual([...main,...more,5].sort((a,b)=>a-b),desk?[0,2,3,4,5,6,7,8,9,12,13,14]:[0,1,2,3,4,5,6,7,8]);
+  for(const idx of [...main,...more,5,...(desk?[1,11]:[])]){
    const html=render(idx,narrow),[visible,collapsed]=html.split('<div id="moreSections"');
    assert.deepEqual(ids(visible),main);
    if(desk&&idx===14)assert.match(visible,/data-tab="14"[^>]*aria-current="page"/);
    if(desk&&idx===11)assert.match(html,/data-tab="6"[^>]*aria-current="page"/);
    if(desk&&idx===1)assert.match(html,/data-tab="0"[^>]*aria-current="page"/);
    assert.deepEqual(ids(collapsed),more);
+   assert.match(html,/aria-label="فريق العمل"/);
+   assert.match(collapsed,/data-tab="3"[^>]*aria-label="التخطيط"/);
+   assert.doesNotMatch(collapsed,/data-tab="5"/);
+   if(idx===5)assert.match(collapsed,/data-tab="3"[^>]*aria-current="page"/);
    assert.match(visible,/aria-expanded="false" aria-controls="moreSections"/);
    assert.match(collapsed,/^[^>]* hidden>/);
-   assert.equal(visible.includes('s6-more-nav selected'),more.includes(desk&&idx===1?0:idx));
+   assert.equal(visible.includes('s6-more-nav selected'),more.includes(idx===5?3:desk&&idx===1?0:idx));
    assert.equal(html.match(/aria-current="page"/g)?.length,1);
   }
  }
@@ -63,7 +67,7 @@ test('the guide distinguishes deployed tools, design references and testing refe
 
 test('direct routes keep finance (index 0), aliases and unknown sections distinct',()=>{
  const source=section('const sectionNames=','const marketRoute=');
- for(const [key,id] of Object.entries({finance:0,inventory:6,forms:11,map:14,workshop:8,swot:3,priorities:5,unknown:4,constructor:4})){
+ for(const [key,id] of Object.entries({finance:0,inventory:6,forms:11,map:14,workshop:8,swot:3,planning:3,priorities:5,unknown:4,constructor:4})){
   assert.equal(runInNewContext(source+';routeTab()',{URLSearchParams,location:{search:'?section='+key}}),id);
  }
 });
@@ -177,4 +181,43 @@ test('a monthly view shares chart selection, preserves a missing expense and res
  assert.deepEqual(periodView.read(true).metrics,[100,null,null,0]);
  assert.deepEqual(periodView.read(false).metrics,[120,60,60,null]);
  assert.equal(periodView.index,0);
+});
+
+test('planning tabs expose both established views and use one active stop',()=>{
+ const nav=runInNewContext(section('function planningTabs(','function bindPlanning(')+';planningTabs');
+ for(const id of [3,5]){
+  const html=nav(id);
+  assert.match(html,/role="tablist" aria-label="التخطيط"/);
+  assert.equal((html.match(/role="tab"/g)||[]).length,2);
+  assert.equal((html.match(/aria-selected="true"/g)||[]).length,1);
+  assert.match(html,new RegExp('data-plan="'+id+'"[^>]*aria-selected="true" tabindex="0"'));
+ }
+});
+test('the map picker opens each branch directly and allows cancelling a change while drawing',()=>{
+ const select={replaceChildren(...items){this.items=items;this.value=items.find(o=>o.selected).value}};
+ const report={},info={},d={stock11:{},selectedSite:'Farm'},changes=[];
+ let drawing=false;
+ const data={units:['Farm','A','B','C','D','Shop A','Shop B'].map(name=>({name}))};
+ const scope=runInNewContext(section('function bindLocationScope(','function upcomingSiteMap(')+';bindLocationScope',{
+  $:s=>s==='#nsSitePick'?select:s==='#nsSiteReport'?report:info,sites11:()=>[],data,atlas,URL,
+  site:i=>data.units[i].name,location:{href:'https://example.test/?section=map'},pinSuggestion:'',
+  Option:function(text,value,_,selected){Object.assign(this,{text,value,selected})},confirm:()=>false,
+  locationChoices:()=>data.units.map(({name},unit)=>({name,unit})),openStockSite:name=>changes.push(name)
+ });
+ scope({d,active:()=>true,container:{querySelector:()=>drawing}},{mapSite:'Farm'},(a,b)=>a===b);
+ assert.deepEqual(select.items.map(o=>o.text),data.units.map(u=>u.name));
+ select.value='6';select.onchange();assert.deepEqual(changes,['Shop B']);
+ drawing=true;select.value='5';select.onchange();
+ assert.equal(select.value,'0');assert.equal(changes.length,1);
+});
+test('Heij retains its recorded sales while operating sites rank separately',()=>{
+ const data={units:[{name:'مزرعة الهيج'},{name:'مزرعة النورية'},{name:'المزرعة أ'}]};
+ const render=runInNewContext(section('function ranking(','function seasonSource(')+';ranking',{
+  data,atlas,site:i=>atlas.title(data.units[i].name),state:{rank:'s'},money:String,amount:String,num:String,segments:()=>''
+ });
+ const html=render({rows:[900,350,500].map((s,i)=>({i,c:{s}}))});
+ assert.equal((html.match(/class="f3-rankrow/g)||[]).length,2);
+ assert.match(html,/data-unit="2"[^>]*>[\s\S]*?class="f3-no">1</);
+ assert.match(html,/class="ns-building-row"[^>]*>.*تحت الإنشاء.*900/);
+ assert.doesNotMatch(html,/class="f3-no">3</);
 });

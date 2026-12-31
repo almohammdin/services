@@ -195,12 +195,13 @@ const marks={mapPlan:'Layers3',motion11:'ChartNoAxesCombined',forms9:'ClipboardL
 const ic=id=>marks[id]?glyph(marks[id]):`<svg class="i" aria-hidden="true"><use href="#${id}"/></svg>`;
 const message=$('#message'), go=$('#go');
 const month='يناير فبراير مارس أبريل مايو يونيو يوليو أغسطس سبتمبر أكتوبر نوفمبر ديسمبر'.split(' ');
-const tabs=['الأداء المالي','أداء المواقع','أرقام من السوق','تحليل سوات','الملخص التنفيذي','أولويات العمل','جرد النباتات','الهيكل والعمالة','ملاحظات المراجعة','المستندات والصور','ملاحظة سابقة','ورقة الجرد','حركة المخزون','اتفاق الإدارة والتطوير','خرائط المزارع'];
+const tabs=['الأداء المالي','أداء المواقع','أرقام من السوق','تحليل سوات','الملخص التنفيذي','أولويات العمل','جرد النباتات','فريق العمل','ملاحظات المراجعة','المستندات والصور','ملاحظة سابقة','ورقة الجرد','حركة المخزون','اتفاق الإدارة والتطوير','خرائط المزارع'];
 const sectionNames={0:'finance',1:'sites',3:'swot',5:'priorities',6:'inventory',7:'team',8:'notes',9:'documents',11:'forms',12:'movements',13:'agreement',14:'map'};
 function routeTab(){
  const params=new URLSearchParams(location.search),part=params.get('section');
  if(part==='inventory'&&params.get('view')==='sheet')return 11;
  if(part==='workshop')return 8;
+ if(part==='planning')return 3;
  const match=Object.keys(sectionNames).find(i=>sectionNames[i]===part);
  return match==null?4:Number(match);
 }
@@ -748,8 +749,8 @@ function workList(){
  const selected=priorityList();
  return `<section class="panel jobs"><h2>إجراءات مقترحة</h2>
  ${data.swot.questions.map(([t,who,action,metric,question],i)=>`<details class="job"><summary><span class="step">${glyph(['PackageOpen','Tag','Wallet','Sprout'][i])}</span><strong>${t}</strong><span class="who">${who}</span>${ic('down')}</summary><div><h3>${question}</h3><p>${action}</p><p><b>المؤشر</b> ${metric}</p><button class="action" data-tab="${[6,1,0,6][i]}">${['الجرد','أداء المواقع','الأداء المالي','الجرد'][i]} ${ic('arr')}</button></div></details>`).join('')}</section>
- <section class="panel jobs"><div class="row"><h2>أولويات الضعف والتهديدات</h2><button class="action" data-tab="3">${selected.length?'تعديل':'تحديد الأولويات'} ${ic('arr')}</button></div>
- ${selected.length?selected.map(t=>`<div class="job-rank"><span class="level lv-${t.rank}">${levelNames[t.rank]}</span><strong>${t.name}</strong><small>${t.group}</small></div>`).join(''):'<p class="sub">حدد الأولويات من سوات.</p>'}</section>`;
+ <section class="panel jobs"><div class="row"><h2>أولويات الضعف والتهديدات</h2><button class="action" data-tab="3">${selected.length?'تعديل':'تحديد الأولويات في سوات'} ${ic('arr')}</button></div>
+ ${selected.length?selected.map(t=>`<div class="job-rank"><span class="level lv-${t.rank}">${levelNames[t.rank]}</span><strong>${t.name}</strong><small>${t.group}</small></div>`).join(''):''}</section>`;
 }
 
 
@@ -780,7 +781,9 @@ function yearChart(v){
 function ranking(v){
  if(v.rows.length<2)return '';
  const k=state.rank==='f'?'f':'s',tag=k==='s'?'المبيعات':'الفائض';
- const ordered=[...v.rows].sort((a,b)=>(b.c[k]??-Infinity)-(a.c[k]??-Infinity));
+ // A building site contributes to reported amounts but has no operating rank.
+ const building=v.rows.filter(t=>seasonBuilding(data.units[t.i].name));
+ const ordered=v.rows.filter(t=>!building.includes(t)).sort((a,b)=>(b.c[k]??-Infinity)-(a.c[k]??-Infinity));
  const numbers=ordered.map(row=>row.c[k]).filter(n=>n!=null);
  const high=Math.max(0,...numbers),low=Math.min(0,...numbers),span=high-low||1;
  const origin=-100*low/span;
@@ -795,10 +798,13 @@ function ranking(v){
   <span class="f3-ruler" aria-hidden="true"><i style="left:${Math.max(0,start)}%;width:${width}%"></i></span>
   <strong>${n==null?'غير مسجل':money(n)}${c.blank&&n!=null?' *':''}</strong></button>`;
  }).join('');
- const noteMissing=ordered.some(t=>t.c.blank&&t.c[k]!=null)?'<p class="sub">* '+(k==='s'?'مبيعات غير مكتملة':'يشمل الفائض مصروفات أشهر بلا مبيعات مسجلة')+'</p>':'';
+ const pending=building.map(({i,c})=>
+  `<button type="button" data-unit="${i}" class="ns-building-row"><span>${site(i)}</span><small>تحت الإنشاء</small><strong>${c[k]==null?'غير مسجل':money(c[k])+(c.blank?' *':'')}</strong></button>`
+ ).join('');
+ const noteMissing=v.rows.some(t=>t.c.blank&&t.c[k]!=null)?'<p class="sub">* '+(k==='s'?'مبيعات غير مكتملة':'يشمل الفائض مصروفات أشهر بلا مبيعات مسجلة')+'</p>':'';
  return `<section class="panel f3 f3-ranking">
  <div class="row chart-head"><div><h2>ترتيب المواقع</h2></div>${segments('rank',[['s','المبيعات'],['f','الفائض']])}</div>
- <div class="f3-rows ${low<0?'f3-mixed':''}" style="--f3-zero:${origin}%">${rows}</div>${noteMissing}</section>`;
+ <div class="f3-rows ${low<0?'f3-mixed':''}" style="--f3-zero:${origin}%">${rows}${pending}</div>${noteMissing}</section>`;
 }
 // Keep all financial and operational data inside the active account. The table
 // reads the same scope as the finance page. Movement data is needed only on demand.
@@ -1021,7 +1027,7 @@ function meetingPdf(logo,makeCanvas=()=>document.createElement('canvas'),summary
  });
  finish();
  const t=data.people.totals,w=data.people.workers;
- begin(4,'الجرد والعمالة','');
+ begin(4,'الجرد وفريق العمل','');
  const groups=[
   ['جرد النباتات',data.stock.sheets[0].title.replace(/\s+/g,' ').trim()+' · '+data.stock.sheets[0].update,num(data.stock.sheets[0].count)+' بندا بعلامة ∞. الرصيد والقيمة غير محددين.'],
   ['الهيكل المقترح والتقرير المالي',data.financeIssues[0].title,data.financeIssues[0].action],
@@ -1105,11 +1111,11 @@ function bindStock(){
 function resetStock(){stockMeasure='lines';stockField='';stockFilter=null;sheetQuery='';sheetKind=stockSite='all'}
 function hpHeadcount(t){
  const metrics=[
-  ['Users','إجمالي العمالة',t.named],
+  ['Users','أفراد الفريق',t.named],
   ['ClipboardCheck','على رأس العمل',t.active],
   ['CalendarDays','في إجازة',t.leave]
  ];
- return '<dl class="hp-headcount" aria-label="العمالة في جميع المواقع">'+
+ return '<dl class="hp-headcount" aria-label="فريق العمل في جميع المواقع">'+
   metrics.map(([icon,label,count])=>'<div><dt>'+glyph(icon)+label+'</dt><dd>'+val(count)+'</dd></div>').join('')+'</dl>';
 }
 function teamPage(){
@@ -1128,20 +1134,19 @@ function payView(){
  const sites=p.sites;
  return hpPayroll(t)+
  '<div class="ddual hp-charts"><section id="hpRoster" class="panel ph-card"></section>'+phPayPanel()+'</div>'+
- '<div class="ph-actions ph-toolbar" id="phPaySummary"></div>'+
+ '<details class="panel fold hp-details" id="hrRows"><summary>سجل الرواتب <span role="status"></span></summary><div class="dcontrols">'+
+ dSelect('siteIndex','الموقع',[['all','جميع المواقع'],...sites.map((s,i)=>[i,s.site])],siteIndex)+dSelect('payState','حالة السجل',[['all','جميع السجلات'],['named','باسم'],['noname','بلا اسم'],['nopay','باسم دون مبلغ'],['paid','براتب مدخل'],['leave','إجازة']],payState)+
+ dSearch('roleSearch','الاسم، المسمى أو الخلية',workerQuery)+'<button type="button" id="clearHr" class="action" hidden>مسح التصفية</button></div><div class="dresults" id="hrResult" role="status"></div><div class="dgrid" id="hrGrid"></div><p class="sub">قد تتكرر الأسماء.</p></details>'+
  '<details class="panel fold hp-details"><summary>مقارنة المواقع</summary>'+
  dTable(['الموقع','عدد التقرير','باسم','برواتب','باسم دون مبلغ','الرواتب المدخلة','متوسط الرواتب المسجلة','المرجع'],sites.map((s,i)=>['<button class="action" data-hr-index="'+i+'">'+safe(s.site)+'</button>',val(s.count),val(s.named),val(s.paid),s.missing?dChip(val(s.missing),'warn'):val(s.missing),s.paid?money(s.payroll):'لا توجد مدخلات',s.avg!=null?money(s.avg):'غير متاح',ref(s.source.split('·')[1].split('|')[0].trim())]))+
- dFrom(p.files.org,safe(t.source))+'</details>'+
- '<details class="panel fold hp-details" id="hrRows"><summary>سجل الرواتب</summary><div class="row"><button id="clearHr" class="action">مسح التصفية</button></div><div class="dcontrols">'+
- dSelect('siteIndex','الموقع',[['all','جميع المواقع'],...sites.map((s,i)=>[i,s.site])],siteIndex)+dSelect('payState','حالة السجل',[['all','جميع السجلات'],['named','باسم'],['noname','بلا اسم'],['nopay','باسم دون مبلغ'],['paid','براتب مدخل'],['leave','إجازة']],payState)+
- dSearch('roleSearch','الاسم، المسمى أو الخلية',workerQuery)+'</div><div class="dresults" id="hrResult" role="status"></div><div class="dgrid" id="hrGrid"></div><p class="sub">قد تتكرر الأسماء.</p></details>';
+ dFrom(p.files.org,safe(t.source))+'</details>';
 }
 function hrGrid(){
  const groups=phPayGroups();
  const rows=groups.filter(g=>siteIndex==='all'||g.id===String(siteIndex)).flatMap(g=>g.rows);
  phDrawPay(groups,rows.length);
  const pay=rows.filter(r=>r.pay!=null);
- $('#hrResult').innerHTML=val(rows.length)+' سجل · الرواتب المسجلة '+(pay.length?money(pay.reduce((a,r)=>a+r.pay,0)):'غير متاح');
+ $('#hrResult').innerHTML='الرواتب المسجلة '+(pay.length?money(pay.reduce((a,r)=>a+r.pay,0)):'غير متاح');
  gridPage(rows,['الاسم الأول والأخير','الموقع','المسمى','الراتب الشهري','الحالة','الورقة والخلايا'],'hrGrid',0,r=>[r.named?showText(r.display):dChip('«لا يوجد»','warn'),safe(r.site),showText(r.role),r.pay==null?dChip('غير مدخل','warn')+' '+ref('F'+r.row):money(r.pay),showText(r.status),safe(r.source)]);
 }
 function bindTeam(){
@@ -1161,7 +1166,7 @@ function bindTeam(){
  if(personView!=='roster')return;
  hrGrid();$('#siteIndex').onchange=e=>{siteIndex=e.target.value;hrGrid()};$('#payState').onchange=e=>{payState=e.target.value;hrGrid()};$('#roleSearch').oninput=e=>{workerQuery=e.target.value;hrGrid()};
  function resetHR(idx){siteIndex=idx;workerQuery='';payState='all';$('#siteIndex').value=idx;$('#roleSearch').value='';$('#payState').value='all';hrGrid()}
- $('#clearHr').onclick=()=>resetHR('all');
+ $('#clearHr').onclick=()=>{resetHR('all');$('#siteIndex').focus({preventScroll:true})};
  phBindPay();
  all('[data-hr-index]').forEach(el=>el.onclick=()=>{resetHR(el.dataset.hrIndex);phJump('hrRows')});
 }
@@ -1172,8 +1177,8 @@ function papersView(){
  dStat('تواريخ التأمين',val(w.insuranceCount),'من أصل '+val(w.count)+' سجلا')+'</div>'+
 
  phPapersPanels(w)+
+ '<details class="panel fold hp-details" id="phPassRecords"><summary>سجل العاملين <span role="status"></span></summary><div class="dcontrols">'+dSearch('passSearch','الاسم، الموقع، الوظيفة أو الخلية','')+dSelect('passState','تاريخ التأمين',[['all','كل السجلات'],['insured','مسجل'],['unlisted','غير مسجل']],'all')+'</div><div id="phPassSummary" class="ph-actions" hidden></div><div class="dgrid" id="passGrid"></div>'+dFrom(p.files.workers,safe(w.source))+'</details>'+
  hpExpiry(w)+
- '<details class="panel fold hp-details" id="phPassRecords"><summary>سجل العاملين</summary><div class="dcontrols">'+dSearch('passSearch','الاسم، الموقع، الوظيفة أو الخلية','')+dSelect('passState','تاريخ التأمين',[['all','كل السجلات'],['insured','مسجل'],['unlisted','غير مسجل']],'all')+'</div><div id="phPassSummary" class="ph-actions"></div><div class="dgrid" id="passGrid"></div>'+dFrom(p.files.workers,safe(w.source))+'</details>'+
  '<details class="panel fold"><summary>التأشيرات المؤرشفة</summary><p class="sub">الأرقام من «'+safe(v.sheet)+'» فقط. العملة غير مذكورة. المتبقي من نصوص الدفع ولا يثبت استحقاقا حاليا.</p>'+
  '<div class="dstats">'+dStat('قيم رقمية',val(v.count))+dStat('إجمالي القيمة',val(v.amount))+dStat('دفعات مسجلة',val(v.paid))+dStat('المتبقي المسجل',val(v.balance))+'</div>'+
  dTable(['الاسم الأول والأخير','المرجع','التسليم','القيمة','نص الدفع','المدفوع','المتبقي'],v.rows.map(r=>[showText(r.display),ref(r.source),showText(r.date),val(r.amount),safe(r.status),val(r.paid),val(r.balance)]))+dFrom(p.files.workers,safe(v.source))+'</details>'+
@@ -1291,7 +1296,7 @@ function renderSitePlants(host,rows,site,onPlant){
 
 // Operational scope is kept separate from the financial period and filters.
 function locationViews(idx){
- if(idx===14&&desk)return '<div class="ns-locations"><label for="nsSitePick">'+ic('pin')+'<span>الموقع</span><select id="nsSitePick" disabled aria-label="اختيار الموقع"><option>جار تحميل المواقع…</option></select></label><button id="nsSiteYard" type="button" hidden>ساحة الانتظار</button><button id="nsSiteReport" type="button" hidden>الأداء المالي '+ic('arr')+'</button></div><div id="nsPlantInfo" hidden></div>';
+ if(idx===14&&desk)return '<div class="ns-locations"><label for="nsSitePick">'+ic('pin')+'<span>الموقع</span><select id="nsSitePick" disabled aria-label="اختيار الموقع"><option>جار تحميل المواقع…</option></select></label><button id="nsSiteReport" type="button" hidden>الأداء المالي '+ic('arr')+'</button></div><div id="nsPlantInfo" hidden></div>';
  if(idx!==0&&idx!==1)return '';
  const control=(id,label,icon)=>'<button type="button" data-tab="'+id+'" aria-pressed="'+(id===idx)+'"'+(id===idx?' disabled':'')+'>'+ic(icon)+label+'</button>';
  return '<div class="ns-locations"><div role="group" aria-label="عرض المالية">'+control(0,'الملخص المالي','bars')+control(1,'أداء المواقع','pin')+'</div>'+
@@ -1323,27 +1328,19 @@ function bindLocationScope(ctx,farms,same){
  const choice=(d.focusBed||pinSuggestion||new URL(location.href).searchParams.get('sample')==='1')?choices[0]:choices.find(o=>same(o.name,d.selectedSite))||choices[0];
  const mapped=choice===choices[0];
  d.selectedSite=choice.name;
- const branches=choices.filter(o=>o.unit>=5);
- const group=branches.length>1;
- const options=choices.flatMap((o,i)=>group&&o.unit>=5?[]:[new Option(o.unit>=5?site(o.unit):atlas.title(o.name),String(i),false,o===choice)]);
- if(group)options.push(new Option('الفروع','branches',false,branches.includes(choice)));
- select.replaceChildren(...options);
+ // Select the exact location in one step. Keep financial rollups separate.
+ select.replaceChildren(...choices.map((o,i)=>
+  new Option(o.unit>=5?site(o.unit):atlas.title(o.name),String(i),false,o===choice)));
  select.disabled=false;
- document.getElementById('nsBranchPick')?.remove();
- const change=(chosen,control,original)=>{
+ const previous=select.value;
+ select.onchange=()=>{
+  const chosen=choices[Number(select.value)];
   if(!active()||!chosen||chosen===choice)return;
-  if(ctx.container.querySelector('.fm-drawing:not([hidden])')&&!confirm('مغادرة الرسم دون حفظ التغييرات؟')){control.value=original;return}
+  if(ctx.container.querySelector('.fm-drawing:not([hidden])')&&!confirm('مغادرة الرسم دون حفظ التغييرات؟')){
+   select.value=previous;return;
+  }
   openStockSite(chosen.name);
  };
- const previous=select.value;
- select.onchange=()=>change(select.value==='branches'?branches[0]:choices[Number(select.value)],select,previous);
- if(group&&branches.includes(choice)){
-  const pick=document.createElement('select');
-  pick.id='nsBranchPick';pick.setAttribute('aria-label','اختيار الفرع');
-  pick.replaceChildren(...branches.map((o,i)=>new Option(site(o.unit),String(i),false,o===choice)));
-  pick.onchange=()=>change(branches[Number(pick.value)],pick,String(branches.indexOf(choice)));
-  select.after(pick);
- }
  report.onclick=()=>switchPage(1,()=>{
   state.scope=String(choice.unit);
   if(!activeYear(choice.unit,state.yr)){state.yr=Math.max(0,...Object.keys(data.units[choice.unit].years).map(Number))||latest().y;state.range='auto'}
@@ -1484,7 +1481,7 @@ function showUnmappedLocation(ctx,scope,farms){
  };
  d.refresh11();
  watchFarm11(ctx);
- if(unit>=0&&unit<5)import(new URL('farm-overview.js?v=9',deskRoot).href).then(ui=>{
+ if(unit>=0&&unit<5)import(new URL('farm-overview.js?v=10',deskRoot).href).then(ui=>{
   if(!active())return;
   const b=container.querySelector('[data-site-book]');
   b.hidden=false;b.textContent='بنود أوراق الجرد';
@@ -1492,6 +1489,26 @@ function showUnmappedLocation(ctx,scope,farms){
  }).catch(()=>{});
 }
 
+// Both planning views retain their existing URLs, local drafts and history.
+function planningTabs(idx){
+ return '<div class="ns-planning" role="tablist" aria-label="التخطيط">'+
+  [[3,'سوات'],[5,'الأولويات']].map(([id,label])=>
+   '<button type="button" id="planTab'+id+'" role="tab" data-plan="'+id+'" aria-controls="planContent" aria-selected="'+(idx===id)+'" tabindex="'+(idx===id?'0':'-1')+'">'+label+'</button>'
+  ).join('')+'</div>';
+}
+function bindPlanning(idx){
+ const bar=$('.ns-planning');
+ function show(id){
+  if(idx!==id)switchPage(id);
+  $('#planTab'+id)?.focus({preventScroll:true});
+ }
+ bar.onclick=e=>{const b=e.target.closest('[data-plan]');if(b)show(+b.dataset.plan)};
+ bar.onkeydown=e=>{
+  if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+  e.preventDefault();
+  show(e.key==='Home'?3:e.key==='End'?5:idx===3?5:3);
+ };
+}
 function render(reset=false){
  if(reset||state.tab!==4)document.body.classList.remove('ns-meeting');
  if(!isOpen)return;
@@ -1499,11 +1516,12 @@ function render(reset=false){
  $('#tabs').innerHTML=navMarkup(idx);
  const period=`${v.title}${v.p.ids.length?' · مقارنة بنفس الفترة من '+(v.y-1):''}`;
  const subtitle=filtered||idx===4?period:'';
- const title=idx===14?'المواقع والخرائط':idx===1?'الأداء المالي حسب الموقع':tabs[idx];
- document.title=title+' | مشاتل النسيم';
+ const planning=idx===3||idx===5;
+ const title=planning?'التخطيط':idx===14?'المواقع والخرائط':idx===1?'الأداء المالي حسب الموقع':tabs[idx];
+ document.title=(planning?tabs[idx]+' · ':'')+title+' | مشاتل النسيم';
  const print=`<button id="getPdf" class="pdf-button" title="تقرير الاجتماع" aria-label="تصدير تقرير الاجتماع بصيغة PDF">${ic('doc')} تقرير PDF</button>`;
  const homeTools=idx===4?`<div class="ns-overview-actions"><button type="button" class="pdf-button" id="nsPresent" aria-pressed="false">${glyph('Users')}<span>عرض الاجتماع</span></button>${print}</div>`:print;
- const top=idx===14&&desk?'':`<div class="row pagehead${idx===4||idx===5?' with-pdf':''}"><div><h1>${title}</h1>${subtitle?`<p>${subtitle}</p>`:''}</div>${filtered?filters(v):idx===4||idx===5?homeTools:idx===6&&desk?countActions11():''}</div>`;
+ const top=planning?`<div class="row pagehead ns-planning-head"><h1>التخطيط</h1>${planningTabs(idx)}${idx===5?print:''}</div>`:idx===14&&desk?'':`<div class="row pagehead${idx===4?' with-pdf':''}"><div><h1>${title}</h1>${subtitle?`<p>${subtitle}</p>`:''}</div>${filtered?filters(v):idx===4?homeTools:idx===6&&desk?countActions11():''}</div>`;
  let html;
  if(idx===4)html=summaryPage();
  if(idx===0)html=detailedFinance(v);
@@ -1518,6 +1536,12 @@ function render(reset=false){
  detach7();
  $('#main').innerHTML=locationViews(idx)+top+'<div id="actionStatus" class="sub" role="status"></div><div class="layout">'+html+'</div>';
  $('#main').dataset.view=idx;bindSections(idx,v);
+ if(planning){
+  const panel=$('#main .layout');
+  panel.id='planContent';panel.setAttribute('role','tabpanel');
+  panel.setAttribute('aria-labelledby','planTab'+idx);
+  bindPlanning(idx);
+ }
  if(idx===0){draw(v);bindSeason(v)}
  if(idx===4){bindFinanceStory(v);bindOverviewMode()}
  if(idx===4||idx===6)band11();
@@ -1661,7 +1685,7 @@ function siteTable(v){
  const sorted=[...v.rows].sort((a,b)=>(b.c[k]??-Infinity)-(a.c[k]??-Infinity));
  const rows=sorted.map(t=>`<tr><th>${detail?site(t.i):`<button data-unit="${t.i}">${site(t.i)} ↙</button>`}</th>${cols(t.c)}<td>${val(t.p.s)}</td><td>${delta(change(t.c.s,t.p.s))}</td></tr>`).join('');
  const foot=`<tr><th>المجموع</th>${cols(c)}<td>${val(p.s)}</td><td>${delta(change(c.s,p.s))}</td></tr>`;
- return `<section class="panel"><div class="row chart-head"><div><h2>${detail?site(v.rows[0].i):'مقارنة المواقع'}</h2><p class="sub">${v.title} · بالريال السعودي</p></div>
+ return `<section class="panel"><div class="row chart-head"><div><h2>${detail?site(v.rows[0].i)+(seasonBuilding(data.units[v.rows[0].i].name)?' · تحت الإنشاء':''):'مقارنة المواقع'}</h2><p class="sub">${v.title} · بالريال السعودي</p></div>
  ${detail?'<button class="action" data-unit="all">كل المواقع '+ic('arr')+'</button>':''}</div>
  <div class="scroll"><table class="report"><thead><tr><th>الموقع</th>${headers}<th>مبيعات ${y-1}</th><th>نمو المبيعات</th></tr></thead><tbody>${rows}</tbody>${detail?'':'<tfoot>'+foot+'</tfoot>'}</table></div>${c.blank?'<p class="sub">* المبيعات المسجلة فقط. تشير الشرطة إلى بيانات غير متاحة.</p>':''}</section>`;
 }
@@ -2014,10 +2038,9 @@ function phJump(id){
  target.focus({preventScroll:true});
  target.scrollIntoView({block:'start'});
 }
-function phActions(count,filtered,showLink){
- return '<span class="ph-match"'+(showLink?' role="status" aria-live="polite"':'')+'>السجلات المطابقة <b>'+val(count)+'</b></span>'+
-  '<button type="button" class="ph-reset" data-ph-reset '+(filtered?'':'disabled')+'>'+glyph('rotate-ccw')+'مسح التصفية</button>'+
-  (showLink?'<button type="button" class="ph-view" data-ph-view>عرض السجلات'+glyph('arrow-down')+'</button>':'');
+function phRecordCount(id,count,filtered){
+ const summary=$('#'+id+' > summary [role=status]');
+ summary.textContent='('+num(count)+')'+(filtered?' · تمت التصفية':'');
 }
 function phBarList(items,attr,active,controls,isAmount){
  const largest=Math.max(0,...items.map(g=>g.value||0));
@@ -2082,13 +2105,8 @@ function phBindPay(){
   hrGrid();
   $('#hpRoster button[data-hp-state="'+key+'"]')?.focus({preventScroll:true});
  };
- $('#phPaySummary').onclick=root.onclick=e=>{
+ root.onclick=e=>{
   const button=e.target.closest('button');if(!button)return;
-  if(button.hasAttribute('data-ph-view')){phJump('hrRows');return}
-  if(button.hasAttribute('data-ph-reset')){
-   $('#clearHr').click();
-   root.querySelector('[data-ph-metric][aria-pressed="true"]').focus({preventScroll:true});return;
-  }
   if(button.dataset.phMetric){
    root.dataset.metric=button.dataset.phMetric;
    root.querySelectorAll('[data-ph-metric]').forEach(el=>el.setAttribute('aria-pressed',String(el===button)));
@@ -2110,8 +2128,7 @@ function phPapersPanels(w){
   '<section class="panel ph-card">'+phHeading('map-pin','مواقع العمل')+
   '<div id="phSitePlot" class="ph-site"></div></section>'+
   '<section class="panel ph-card">'+phHeading('briefcase-business','المهن المسجلة')+
-  '<div id="phRoleBars" class="ph-bars" role="group" aria-label="تصفية السجلات بالمهنة"></div></section></div>'+
-  '<div class="ph-actions ph-toolbar" id="phChartsSummary"></div>';
+  '<div id="phRoleBars" class="ph-bars" role="group" aria-label="تصفية السجلات بالمهنة"></div></section></div>';
 }
 function phSiteChart(items,active){
  const total=items.reduce((n,x)=>n+x.value,0);
@@ -2168,8 +2185,9 @@ function phBindPapers(w){
   const filtered=selected.site!==null||selected.role!==null||q||k!=='all';
   const choices=['site','role'].filter(key=>selected[key]!==null).map(key=>
    '<button type="button" data-ph-remove="'+key+'" class="ph-picked" aria-label="إلغاء تصفية '+safe(categories[key][Number(selected[key])])+'">'+safe(categories[key][Number(selected[key])])+' <span aria-hidden="true">×</span></button>').join('');
-  $('#phChartsSummary').innerHTML=choices+phActions(sel.length,filtered,true);
-  $('#phPassSummary').innerHTML=choices+phActions(sel.length,filtered,false);
+  phRecordCount('phPassRecords',sel.length,filtered);
+  $('#phPassSummary').hidden=!filtered;
+  $('#phPassSummary').innerHTML=filtered?choices+'<button type="button" class="ph-reset" data-ph-reset>'+glyph('rotate-ccw')+'مسح التصفية</button>':'';
   gridPage(sel,['الاسم الأول والأخير','موقع العمل','الوظيفة','انتهاء التأمين','الحالة','مرجع الخلايا'],'passGrid',0,r=>[showText(r.display),showText(r.site),showText(r.role),showText(r.insurance),showText(r.status),safe(r.source)]);
  }
  function hover(e){
@@ -2181,7 +2199,6 @@ function phBindPapers(w){
  function pick(e){
   const target=e.target.closest('button,[data-ph-slice]');if(!target)return;
   const d=target.dataset;
-  if('phView' in d){phJump('phPassRecords');return}
   if('phReset' in d||d.phRemove){
    const holder=e.currentTarget;
    if(d.phRemove)selected[d.phRemove]=null;
@@ -2196,7 +2213,7 @@ function phBindPapers(w){
   fill();
   if(d.phSlice==null)$('#phPapers').querySelector('[data-ph-'+key+'="'+id+'"]')?.focus({preventScroll:true});
  }
- $('#phPapers').onclick=pick;$('#phChartsSummary').onclick=pick;$('#phPassSummary').onclick=pick;
+ $('#phPapers').onclick=pick;$('#phPassSummary').onclick=pick;
  insurance.onchange=fill;search.oninput=fill;fill();
 }
 
@@ -2375,8 +2392,9 @@ function hpDrawRoster(count){
   '<div class="hp-total">'+buttons.slice(0,2).join('')+'</div>'+
   '<div class="hp-dots" aria-hidden="true">'+cells+'</div>'+
   '<div class="hp-keys">'+buttons.slice(2).join('')+'</div>';
- const choices=[siteIndex==='all'?'':label,payState==='all'?'':($('#payState').selectedOptions[0]?.textContent||''),workerQuery].filter(Boolean);
- $('#phPaySummary').innerHTML=(choices.length?'<span class="hp-choice">'+safe(choices.join(' · '))+'</span>':'')+phActions(count,choices.length>0,true);
+ const filtered=siteIndex!=='all'||payState!=='all'||!!plain(workerQuery);
+ phRecordCount('hrRows',count,filtered);
+ $('#clearHr').hidden=!filtered;
 }
 function hpExpiry(w){
  const bars=w.expiryByMonth;
@@ -2556,7 +2574,7 @@ function bindOverviewMode(){
   document.body.classList.toggle('ns-meeting',on);
   trigger.setAttribute('aria-pressed',String(on));
   trigger.querySelector('span').textContent=on?'إنهاء العرض':'عرض الاجتماع';
-  pdf.title=on?'تصدير الملخص المالي فقط':'التقرير الكامل مع سوات والأولويات والجرد والعمالة';
+  pdf.title=on?'تصدير الملخص المالي فقط':'التقرير الكامل مع سوات والأولويات والجرد وفريق العمل';
   pdf.setAttribute('aria-label',pdf.title+' بصيغة PDF');
   pdf.lastChild.textContent=on?' ملخص PDF':' تقرير PDF';
   $('#actionStatus').textContent='';
@@ -2692,7 +2710,7 @@ function installAccount(grant) {
  let assistant;
  const team=desk;
  // The existing tour stays usable if the extra module cannot be loaded.
- import(new URL('assistant.js?v=1',rootURL).href).then(({mountAssistant})=>{
+ import(new URL('assistant.js?v=2',rootURL).href).then(({mountAssistant})=>{
   if(!alive())return;
   assistant=mountAssistant({
    trigger:$('#openGuide'),tour:guide.start,admin:!!team,tab:()=>state.tab,
@@ -2733,7 +2751,7 @@ function installAccount(grant) {
 function guideReferences(){
  const group=(title,rows)=>`<h3>${title}</h3><ul>${rows.map(([repo,name,benefit])=>
   `<li><a href="https://github.com/${repo}" target="_blank" rel="noopener noreferrer"><bdi dir="ltr">${name}</bdi></a> ${benefit}</li>`).join('')}</ul>`;
- return `<details class="tour-research"><summary>ماذا استفدت من البحث في <bdi dir="ltr">GitHub</bdi>؟</summary>
+ return `<details class="tour-research"><summary>معلومات التطوير</summary>
   ${group('أدوات مستخدمة في النسيم',[
    ['SheetJS/sheetjs','SheetJS','لقراءة ملفات Excel وتحويل أوراقها إلى جداول للمعاينة. تبقى كميات الملف مرجعا حتى اعتماد الجرد.'],
    ['firebase/firebase-js-sdk','Firebase','لتسجيل الدخول وحفظ السجلات ومزامنتها بين الأجهزة.']
@@ -2758,14 +2776,14 @@ function usageGuide(grant,store,alive,opts){
   ['البحث والتنقل','اضغط أيقونة السؤال بجوار اسمك واسأل «مساعد النسيم» عن أي خطوة. ابحث عن نبات أو موقع أو مستند من العدسة، أو اضغط Ctrl + K. ثبّت أقسامك بالنجمة. يعرض الجرس ما يحتاج متابعة، ويخفي وضع التركيز أدوات التنقل مؤقتا.',4],
   ['ابدأ بالملخص','راجع المبيعات والمصروفات والفائض. اختر المزارع أو منافذ البيع لمقارنة المواقع.',4],
   ...(grant.canImport?[
-   ['موقع النباتات','افتح «بانتظار تحديد المزرعة» لاختيار موقع بند من أوراق الجرد الحالية. إذا اخترت المزرعة الرئيسية ينتقل البند إلى ساحة الانتظار. تأكد من العدد واعتمد الجرد ثم وزع المتاح على الأحواض. يبقى الرصيد السابق منفصلا.',6],
-   ['المواقع والخرائط','اختر الموقع لعرض نباتاته وجرده وخريطته المتاحة، وافتح الأداء المالي لنفس الموقع من الزر المجاور. تطابق أرقام الأحواض تقسيم المزرعة الرئيسية. اختر الحوض لعرض نباتاته أو تعديل اسمه مع بقاء رقمه ثابتا. يتحدث الرصيد بعد اعتماد الجرد ومزامنته. من «تجربة بيانات افتراضية» استعرض حالات التشغيل. يمكنك حذف المثال دون تغيير الجرد.',14]
+   ['موقع النباتات','من «بانتظار تحديد المزرعة» اختر المزرعة ثم راجع الكمية واعتمد الجرد. البنود التي لم يحدد لها حوض تظهر في ساحة المزرعة.',6],
+   ['المواقع والخرائط','اختر المزرعة أو الفرع من قائمة الموقع. حدد حوضا للجرد أو لتعديل اسمه. للتوزيع اسحب الصنف من الساحة إلى الحوض، أو اضغط الصنف ثم الحوض، وراجع الكمية. أدوات الرسم في «إدارة الخريطة».',14]
   ]:[]),
   ['قارن النتائج','افتح «المالية» ثم «أداء المواقع» واختر الموقع والسنة والفترة. للرجوع إلى مصدر الرقم افتح «المزيد» ثم «المراجعة».',0],
-  ['أقسام إضافية','افتح «المزيد» للوصول إلى الأولويات وسوات والمراجعة'+(grant.canImport?' والاتفاق. هنا تجد العمالة والسوق والمستندات والصور، وعلى الجوال تجد المالية أيضا.':'.'),'more'],
+  ['أقسام إضافية','تجد «سوات» و«الأولويات» في «المزيد» ثم «التخطيط». ويضم «المزيد» المراجعة والسوق'+(grant.canImport?' وفريق العمل والاتفاق والمستندات والصور.':'.'),'more'],
   ...(grant.canImport?[
    ['أرسل رابط الجرد','من «الجرد» اختر «جرد جديد» ثم «رابط للعامل». لتحديد حوض بعينه اختره من الخريطة واضغط «بدء جرد الحوض». راجع «طلبات الاعتماد» ثم اعتمد الجرد لتحديث الخريطة. تجد الروابط السابقة في «سجل الجرد».',6],
-   ['راجع حركة المخزون','افتح «الحركة» ثم «من أين جاء الرقم؟» لمعرفة الجرد والحركات. تجد الأرصدة التجريبية في «تجريبي سابق».',12],
+   ['راجع حركة المخزون','اختر «تفاصيل الرصيد» من «الأرصدة» لمراجعة الجرد والحركات. الأرصدة التجريبية في «تجريبي سابق».',12],
    ['استيراد الجرد','عند رفع جدول اختر تصنيف «جرد». راجع الفرق واختر إعادة العد أو إضافة دفعة مستقلة. يتغير الرصيد بعد الاعتماد والمزامنة.',9],
    ['إدارة البيانات','من «الجرد» افتح «إدارة البيانات» لتصدير الجداول أو استعادة نسخة. تحفظ نسخة يومية عند فتح المنصة ومزامنتها. تصفير التجريبي مستقل عن الفعلي.',6],
    ['ملاحظات التطوير','اكتب اقتراحك، وأرفق صورة أو ملفا عند الحاجة. يمكنك لصق لقطة شاشة في مربع الكتابة. اضغط «إضافة الملاحظة» لحفظها مع اسمك والقسم والتاريخ.',null],
@@ -2926,7 +2944,7 @@ function developmentNotes(grant,workspace,alive){
  function taskEditor(item){
   if(!live()||!tasksReady||assignment.open)return;
   const original=item.task;
-  assignment.innerHTML=`<form><h2>${original?'متابعة المهمة':'تحويل إلى مهمة'}</h2><p dir="auto"></p>
+  assignment.innerHTML=`<form><h2>${original?'متابعة المهمة':'مهمة جديدة'}</h2><p dir="auto"></p>
    <label>المطلوب<input name="work" required maxlength="180" autocomplete="off"></label>
    <label>المسؤول<input name="owner" required maxlength="80" list="developmentNames" autocomplete="off" placeholder="اختر من الأسماء أو اكتب اسما"></label>
    <datalist id="developmentNames"></datalist>
@@ -3004,7 +3022,7 @@ function developmentNotes(grant,workspace,alive){
   const task=item.task,action=document.createElement('button');
   action.type='button';action.className='task-link';action.disabled=!tasksReady;
   action.dataset.state=late(task)?'late':task?.state||'none';
-  action.textContent=!tasksReady?'تعذر تحميل المهام':task?states[task.state]+' · '+task.owner:'＋ تحويل إلى مهمة';
+  action.textContent=!tasksReady?'تعذر تحميل المهام':task?states[task.state]+' · '+task.owner:'+ مهمة';
   action.onclick=()=>taskEditor(item);
   const td=cell('');td.append(action);
   if(task){
@@ -3184,16 +3202,16 @@ function developmentNotes(grant,workspace,alive){
 
 const compactNav=window.matchMedia('(max-width:720px)');
 function navMarkup(idx,narrow=compactNav.matches){
- const labels=['المالية','المواقع','السوق','سوات','الملخص','الأولويات','الجرد','العمالة','المراجعة','المستندات والصور','','ورقة الجرد','الحركة','الاتفاق','الخرائط'];
+ const labels=['المالية','المواقع','السوق','التخطيط','الملخص','الأولويات','الجرد','فريق العمل','المراجعة','المستندات والصور','','ورقة الجرد','الحركة','الاتفاق','الخرائط'];
  const icons=['bars','pin','globe','leaf','view','steps','sprout','team','audit','files7','','forms9','motion11','steps','mapPlan'];
  const primary=desk?(narrow?[4,14,6,12]:[4,14,6,12,0]):(narrow?[4,6,1,0]:[4,1,6,0,7]);
- const secondary=desk?[...(narrow?[0]:[]),7,9,2,5,3,8,13]:[...(narrow?[7]:[]),2,5,3,8];
- const activeTab=desk&&idx===11?6:desk&&idx===1?0:idx;
+ const secondary=desk?[...(narrow?[0]:[]),7,9,2,3,8,13]:[...(narrow?[7]:[]),2,3,8];
+ const activeTab=idx===5?3:desk&&idx===11?6:desk&&idx===1?0:idx;
  const current=secondary.includes(activeTab);
- const title=i=>i===14?'المواقع والخرائط':tabs[i];
+ const title=i=>i===14?'المواقع والخرائط':i===3?'التخطيط':tabs[i];
  if(desk&&!narrow)labels[14]='المواقع والخرائط';
  const button=i=>`<button data-tab="${i}" type="button" aria-label="${title(i)}" title="${title(i)}"${i===activeTab?' class="on" aria-current="page"':''}>${ic(icons[i])}<span>${labels[i]}</span></button>`;
- return primary.map(button).join('')+`<button type="button" class="s6-more-nav${current?' selected':''}" aria-expanded="false" aria-controls="moreSections"${current?' aria-label="المزيد، القسم الحالي '+tabs[idx]+'"':''}>${ic('down')}<span>المزيد</span></button>
+ return primary.map(button).join('')+`<button type="button" class="s6-more-nav${current?' selected':''}" aria-expanded="false" aria-controls="moreSections"${current?' aria-label="المزيد، القسم الحالي '+title(activeTab)+'"':''}>${ic('down')}<span>المزيد</span></button>
   <div id="moreSections" role="group" aria-label="أقسام إضافية" hidden>${secondary.map(button).join('')}</div>`;
 }
 function setMoreSections(nav,open){
@@ -3636,7 +3654,7 @@ function farmActions11(ctx,view,snapshotForSite=()=>farmState11(ctx.d)){
    d.fromWorkbook=row;switchPage(11);return true;
   },
   async located(site){
-   const ui=await import(new URL('farm-overview.js?v=9',deskRoot).href);
+   const ui=await import(new URL('farm-overview.js?v=10',deskRoot).href);
    if(!active())return;
    const model=ui.summary(snapshotForSite(),farmIO11());
    if(site===model.plan.profile.site)ui.showList(model,this,'waiting','','staged');
@@ -3831,7 +3849,7 @@ async function bindFarm11(idx,v){
  }
  const prior=d.refresh11;
  try{
-  const [ui]=await Promise.all([import(new URL('farm-overview.js?v=9',deskRoot).href),d.stock11.ready]);
+  const [ui]=await Promise.all([import(new URL('farm-overview.js?v=10',deskRoot).href),d.stock11.ready]);
   if(!active())return;
   const actions=farmActions11(ctx,idx===6?'inventory':'sites');
   const tools=$('#manageStock11');
@@ -3867,7 +3885,7 @@ async function bindFarm11(idx,v){
 async function farmMap(ctx){
  const {container,d,active,token}=ctx,x=d.stock11;
  const [mod,library,farms]=await Promise.all([
-  import(new URL('farm-map.js?v=17',deskRoot).href),
+  import(new URL('farm-map.js?v=18',deskRoot).href),
   import(new URL('plant-library.js?v=3',deskRoot).href).catch(()=>null),
   farmContext11(d),x.ready
  ]);
@@ -3879,15 +3897,7 @@ async function farmMap(ctx){
  const stored=()=>x.records.get(doc);
  const state=()=>({...farmState11(d),plan:farms.plan(site)}),focusBed=d.focusBed;d.focusBed='';
  const map=mod.mount(container,{
-  siteReport(_name,trial,pending,openYard){
-   scope.update(trial);
-   const b=$('#nsSiteYard');
-   if(!b)return;
-   b.hidden=trial;
-   b.textContent='ساحة الانتظار'+(pending==null?'':' · '+num(pending));
-   b.title='ساحة الانتظار · '+atlas.title(site);
-   b.onclick=()=>{if(active()&&!trial)openYard()};
-  },
+  siteReport(_name,trial){scope.update(trial)},
   sketch,actions:farmActions11(ctx,'map',state),focusBed,sampleHistory:d.mapTrials??=[],
   suggestion:typeof pinSuggestion==='string'?pinSuggestion:'',
   clearSuggestion(){pinSuggestion=''},
@@ -5889,7 +5899,7 @@ function start11(d){
   if(!d.alive||x.field14||x.loading14)return;
   x.loading14=true;
   try{
-   const mod=await import(new URL('move/desk.js?v=6',deskRoot).href);
+   const mod=await import(new URL('move/desk.js?v=7',deskRoot).href);
    if(!d.alive)return;
    flow14=mod;
    x.field14=mod.manager({
@@ -6324,8 +6334,9 @@ function metricsUI11(d,r,full){
  const x=d.stock11;
  return '<div class="mv11-k">'+metrics11.map(([k,title])=>{
   const diff=k==='diff',unread=!x.loaded||!flow14;
-  const n=unread?null:r[k],hint=diff?(unread?'بانتظار الاتصال':(r.matched||r.areas.matched)?(r.missing?'جزئية · غير مقارن '+num(r.missing):'آخر جردين'):(r.pairs?'لا بنود مشتركة':'يلزم جردان')):(k==='growth'?'انتقال لمقاس أكبر':k==='sale'?'شتلات مباعة':'شتلات تالفة');
-  return `<button type="button" data-k11="${k}" ${full?'':'data-tab="12"'}><span>${glyph(icons11[k])}${title}</span><bdi dir="ltr">${num(n)}</bdi><small>${hint}</small>${!unread&&(r.areas[k]>0||diff&&r.areas.diff!=null)?'<small class="mv11-area">'+U.icon(U.areaUnit)+' '+U.fmt(r.areas[k])+' م²</small>':''}</button>`;
+  const n=unread?null:r[k],hint=diff?(unread?'بانتظار الاتصال':(r.matched||r.areas.matched)?(r.missing?'جزئية · غير مقارن '+num(r.missing):'آخر جردين'):(r.pairs?'لا بنود مشتركة':'يلزم جردان')):(k==='growth'?'انتقال لمقاس أكبر':'');
+  const value=!hint&&n!=null?'<span dir="rtl">'+num(n)+' <small>شتلة</small></span>':num(n);
+  return `<button type="button" data-k11="${k}" ${full?'':'data-tab="12"'}><span>${glyph(icons11[k])}${title}</span><bdi dir="ltr">${value}</bdi>${hint?'<small>'+hint+'</small>':''}${!unread&&(r.areas[k]>0||diff&&r.areas.diff!=null)?'<small class="mv11-area">'+U.icon(U.areaUnit)+' '+U.fmt(r.areas[k])+' م²</small>':''}</button>`;
  }).join('')+'</div>';
 }
 function report11(d,site='',from=today11().slice(0,8)+'01',to=today11(),trial=false){
@@ -6339,7 +6350,7 @@ function stockBand11(d,site=''){
  return '<button type="button" class="ns-ledger" data-ledger><span><strong>الرصيد الفعلي المعتمد</strong><small>'+esc7(site||'كل المواقع')+' · '+today11()+'</small></span>'+
   (s.qty==null&&s.area==null?'<span>بانتظار جرد معتمد</span>':labels.map(([t,n])=>'<span><small>'+t+'</small><bdi>'+U.fmt(n)+'</bdi></span>').join(''))+
   (s.review.length?'<span class="ns-issue">للمراجعة · '+num(s.review.length)+' خارج الإجمالي</span>':'')+
-  '<span>من أين جاء الرقم؟ ←</span></button>';
+  '<span>تفاصيل الرصيد ←</span></button>';
 }
 function goBalance11(d,site='',name='',traceKey='',trial=false){
  d.stockFocus={site,name,traceKey,trial};switchPage(12);

@@ -145,3 +145,4 @@
 #app [data-waiting-bed]{grid-column:1/-1;background:#fff5df;color:#71470b}
 #app [data-waiting-bed][aria-pressed=true]{background:#77511a;color:white}
 #app .fs-dialog [role=alert]{color:#a33726}
+#app .fm-overview .fs-top>strong>b{margin-inline-start:8px;color:var(--fs-pine)}

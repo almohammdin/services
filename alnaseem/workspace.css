@@ -73,8 +73,7 @@
  #app header .ws-ready #tabs>button>.i{width:18px;height:18px;flex:none}
  #app header .ws-ready #tabs #moreSections{width:min(390px,94vw);top:calc(100% + 12px);z-index:50;box-shadow:0 12px 34px #133a2e24}
  #app header .ws-ready #tabs #moreSections button{min-height:44px;height:auto;font-size:14px}
- #app header .ws-ready #tabs #moreSections [data-tab="5"]{grid-column:1}
- #app header .ws-ready #tabs #moreSections :is([data-tab="5"],[data-tab="3"]){border-top:1px solid #d9e5dc}
+ #app header .ws-ready #tabs #moreSections :is([data-tab="3"],[data-tab="8"]){border-top:1px solid #d9e5dc}
  #app header .ws-ready #tabs #moreSections [data-tab="9"]{white-space:normal}
  #app #main{padding-top:16px;padding-bottom:calc(35px + var(--ws-bottom));min-width:0}
  #app #main .layout>*{min-width:0}
@@ -301,3 +300,24 @@
  .ws-profile>summary{gap:4px;padding-inline:5px}
  .ws-name{font-size:13px}
 }
+/* Keep the selector in the same position on both planning views. */
+#app #main .ns-planning-head{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px}
+#app .ns-planning-head .pdf-button{justify-self:end;white-space:nowrap}
+.ns-planning{display:grid;grid-template-columns:1fr 1fr;gap:3px;background:#e7efe9;border-radius:24px;padding:4px;width:clamp(250px,30vw,344px);justify-self:center;position:relative;isolation:isolate}
+.ns-planning:before{content:"";position:absolute;z-index:-1;inset-inline-start:4px;top:4px;bottom:4px;width:calc((100% - 11px) / 2);background:#07553e;border-radius:23px}
+.ns-planning:has(#planTab5[aria-selected=true]):before{transform:translateX(calc(-100% - 3px))}
+.ns-planning button{font:inherit;font-size:15px;font-weight:500;color:#214e3e;min-height:41px;border-radius:23px}
+.ns-planning button[aria-selected=true]{color:white;font-weight:700}
+@media (prefers-reduced-motion:no-preference){.ns-planning:before{transition:transform .26s cubic-bezier(.22,.72,.21,1)}}
+@media(max-width:650px){
+ #app #main .ns-planning-head{grid-template-columns:1fr auto;grid-template-rows:minmax(44px,auto) auto;gap:5px}
+ .ns-planning{grid-column:1/-1;grid-row:2;width:100%}
+ .ns-planning button{min-height:44px}
+ .ns-planning-head .pdf-button{grid-column:2;grid-row:1}
+}
+@media print{#app .ns-planning-head .ns-planning button[aria-selected=true]{color:#12352b}}
+#main .ns-building-row{display:flex;align-items:center;gap:5px 12px;flex-wrap:wrap;padding:12px 7px;border-top:1px solid var(--line);font-size:15px;text-align:start}
+#main .ns-building-row small{border-radius:15px;padding:3px 10px;background:#fff1d8;color:#805418;font-size:13px}
+#main .ns-building-row strong{margin-inline-start:auto;white-space:nowrap}
+#main .ns-building-row:hover{background:var(--back)}
+@media(max-width:500px){#main .ns-building-row{font-size:14px;gap:5px 7px;padding-inline:2px}#main .ns-building-row small{font-size:12px;padding-inline:7px}}
