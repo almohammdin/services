@@ -207,7 +207,6 @@
 #nsBackToSite,#nsSiteReport{background:#e4f2e8;color:var(--pine)}
 #nsPlantInfo:not([hidden]){margin-bottom:11px}
 #main .ws-site-empty{display:grid;gap:8px}
-#main .ws-site-empty h1{font-size:21px;color:var(--pine)}
 #main .ws-site-empty p{font-size:14px;color:#576a61}
 .ws-site-actions button{min-height:44px}
 @media(max-width:720px){
@@ -257,7 +256,7 @@
 .ns-upcoming figcaption b{font-size:14px;background:#fff1ce;color:#77501c;padding:2px 10px;border-radius:7px}
 .ns-upcoming figcaption small{color:#51675d;font-size:13px;font-weight:500}
 .ws-map-top{display:flex;flex-wrap:wrap;align-items:center;gap:7px 13px}
-.ws-map-top h1{margin-inline-end:auto}
+.ws-map-top h2{margin-inline-end:auto}
 .ws-map-top [role=status]{font-size:13px;color:var(--muted)}
 .ws-map-top button{min-height:44px}
 .ws-map-view{display:block;width:100%;background:#f3f7f4;border-radius:12px;overflow:hidden;cursor:zoom-in}
@@ -334,3 +333,42 @@
 #main .ns-building-row strong{margin-inline-start:auto;white-space:nowrap}
 #main .ns-building-row:hover{background:var(--back)}
 @media(max-width:500px){#main .ns-building-row{font-size:14px;gap:5px 7px;padding-inline:2px}#main .ns-building-row small{font-size:12px;padding-inline:7px}}
+
+/* Current map scope. Keep the native select over the full, wrapping label. */
+@media screen{
+ :root:has(#main .ns-map-context){scroll-padding-top:var(--ns-map-offset,154px)}
+ #main .ns-map-context{
+  --site-ink:#07513c;--site-accent:#087456;--site-tint:#e7f5ed;--site-edge:#c7e3d4;
+  position:sticky;top:var(--ns-map-top,0);z-index:12;background:var(--back);
+  flex-wrap:nowrap;gap:12px;padding-block:6px;margin-block:-6px 6px;min-width:0
+ }
+ #main .ns-map-context:has(.ns-branch-name){
+  --site-ink:#193f82;--site-accent:#2654a0;--site-tint:#e9f1ff;--site-edge:#c8d9f6
+ }
+ #main .ns-map-context .ns-site-picker{
+  position:relative;display:flex;flex-wrap:nowrap;flex:0 1 auto;min-width:0;max-width:100%;gap:10px;
+  padding:7px 11px;min-height:54px;border-radius:14px;border:1px solid var(--site-edge);
+  background:var(--site-tint);color:var(--site-ink);cursor:pointer
+ }
+ #nsSiteName{font-weight:700;font-size:clamp(21px,2vw,25px);line-height:1.4;overflow-wrap:anywhere;min-width:0;text-align:start}
+ #main .ns-site-picker>.i{display:block;width:21px;height:21px;flex:none}
+ #main .ns-site-picker>.i:first-child{background:var(--site-accent);color:white;border-radius:11px;width:36px;height:36px;padding:7px}
+ #main .ns-site-picker>.i:last-of-type{margin-inline-start:auto}
+ #main #nsSitePick{position:absolute;opacity:0;inset:0;width:100%;height:100%;min-height:0;padding:0;font-size:16px;cursor:pointer}
+ #main .ns-site-picker:has(:focus-visible){outline:2px solid var(--site-accent);outline-offset:2px}
+ #main .ns-site-picker:has(.na-target){outline:3px solid #946600;outline-offset:2px}
+ #main .ns-map-context #nsSiteReport{flex:none;color:#38574b;background:#fff;border:1px solid var(--line);min-height:44px}
+}
+@media screen and (hover:hover){
+ #main .ns-map-context .ns-site-picker:hover{border-color:var(--site-accent)}
+ #main .ns-map-context #nsSiteReport:hover{background:var(--pale)}
+}
+@media screen and (max-width:720px){
+ #main .ns-map-context{gap:7px;margin-bottom:4px}
+ #main .ns-map-context .ns-site-picker{flex:1 1 auto;gap:7px;padding:6px 8px;min-height:48px;border-radius:12px}
+ #main .ns-site-picker>.i:first-child{width:30px;height:30px;padding:5px;border-radius:9px}
+ #main .ns-site-picker>.i:last-of-type{width:18px;height:18px}
+ #nsSiteName{font-size:clamp(18px,5.15vw,21px)}
+ #main .ns-map-context #nsSiteReport{padding:5px 8px;font-size:13px}
+ #main .ns-map-context #nsSiteReport>.i{display:none}
+}

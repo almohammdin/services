@@ -196,20 +196,28 @@ test('planning tabs expose both established views and use one active stop',()=>{
 });
 test('the map picker opens each branch directly and allows cancelling a change while drawing',()=>{
  const select={replaceChildren(...items){this.items=items;this.value=items.find(o=>o.selected).value}};
- const report={},info={},d={stock11:{},selectedSite:'Farm'},changes=[];
+ const report={},heading={},info={},d={stock11:{},selectedSite:'Farm'},changes=[];
  let drawing=false;
  const data={units:['Farm','A','B','C','D','Shop A','Shop B'].map(name=>({name}))};
  const scope=runInNewContext(section('function bindLocationScope(','function upcomingSiteMap(')+';bindLocationScope',{
-  $:s=>s==='#nsSitePick'?select:s==='#nsSiteReport'?report:info,sites11:()=>[],data,atlas,URL,
+  $:s=>s==='#nsSitePick'?select:s==='#nsSiteReport'?report:s==='#nsSiteName'?heading:info,sites11:()=>[],data,atlas,URL,
   site:i=>data.units[i].name,location:{href:'https://example.test/?section=map'},pinSuggestion:'',
   Option:function(text,value,_,selected){Object.assign(this,{text,value,selected})},confirm:()=>false,
   locationChoices:()=>data.units.map(({name},unit)=>({name,unit})),openStockSite:name=>changes.push(name)
  });
  scope({d,active:()=>true,container:{querySelector:()=>drawing}},{mapSite:'Farm'},(a,b)=>a===b);
  assert.deepEqual(select.items.map(o=>o.text),data.units.map(u=>u.name));
+ assert.equal(heading.textContent,'Farm');assert.equal(heading.className,'');
  select.value='6';select.onchange();assert.deepEqual(changes,['Shop B']);
  drawing=true;select.value='5';select.onchange();
  assert.equal(select.value,'0');assert.equal(changes.length,1);
+ assert.equal(heading.textContent,'Farm');
+ d.selectedSite='Shop B';
+ scope({d,active:()=>true,container:{querySelector:()=>drawing}},{mapSite:'Farm'},(a,b)=>a===b);
+ assert.equal(heading.textContent,select.items[6].text);
+ assert.equal(heading.className,'ns-branch-name');
+ select.value='0';select.onchange();
+ assert.equal(select.value,'6');assert.equal(heading.textContent,'Shop B');
 });
 test('Heij retains its recorded sales while operating sites rank separately',()=>{
  const data={units:[{name:'مزرعة الهيج'},{name:'مزرعة النورية'},{name:'المزرعة أ'}]};
@@ -221,4 +229,23 @@ test('Heij retains its recorded sales while operating sites rank separately',()=
  assert.match(html,/data-unit="2"[^>]*>[\s\S]*?class="f3-no">1</);
  assert.match(html,/class="ns-building-row"[^>]*>.*تحت الإنشاء.*900/);
  assert.doesNotMatch(html,/class="f3-no">3</);
+});
+
+test('map scroll offsets follow the sticky header, focus exit, and line wrapping until the view closes',()=>{
+ const sizes=new Map(),nodes={'#app>header':{offsetHeight:93},'#wsExit':{offsetHeight:0},'.ns-map-context':{isConnected:true,offsetHeight:62}};
+ const style={setProperty:(key,v)=>sizes.set(key,v),removeProperty:key=>sizes.delete(key)};
+ let resize,stopped=false,cleaned=false;
+ const track=runInNewContext(section('function trackMapHeading(','async function farmMap(')+';trackMapHeading',{
+  $:sel=>nodes[sel],document:{documentElement:{style}},
+  ResizeObserver:class {constructor(fn){resize=fn}observe(node){assert.ok(node)}disconnect(){stopped=true}}
+ });
+ const token={cleanup(){cleaned=true}};
+ track(token);
+ assert.equal(sizes.get('--ns-map-top'),'93px');
+ assert.equal(sizes.get('--ns-map-offset'),'161px');
+ nodes['#app>header'].offsetHeight=35;nodes['#wsExit'].offsetHeight=40;nodes['.ns-map-context'].offsetHeight=90;
+ resize();
+ assert.equal(sizes.get('--ns-map-top'),'44px');
+ assert.equal(sizes.get('--ns-map-offset'),'140px');
+ token.cleanup();assert.ok(stopped&&cleaned);assert.equal(sizes.size,0);
 });

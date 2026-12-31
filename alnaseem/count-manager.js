@@ -1,4 +1,4 @@
-import {inviteHeading,inviteText} from './count-invite.js?v=1';
+import {inviteHeading,inviteText} from './count-invite.js?v=2';
 import * as U from './count/units.js?v=3.7.0';
 import {inScope} from './move/model.js?v=5';
 // Only managers see this module. A worker's submission is untrusted until reviewed.

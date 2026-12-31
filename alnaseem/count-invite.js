@@ -1,5 +1,5 @@
-// Compose the invitation on the manager's device. Never put a location,
-// a caption or the private administrative label in a public URL.
+import {previewFile} from './count/format.js?v=4.2.4';
+// Compose the caption locally. Only prebuilt public pages can precede the fragment.
 const tidy=value=>String(value??'').normalize('NFC').replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069\u2028\u2029]/g,' ').replace(/\s+/g,' ').trim();
 const englishNames=new Map([
  ['المزرعة الرئيسية','Al Rayyan Main Farm'],['المزرعة أ','Al Rayyan A'],['المزرعة ب','Al Rayyan B'],
@@ -50,6 +50,5 @@ export function inviteText(heading,url){
  return [heading.ar,heading.en,heading.bn,url].join('\n');
 }
 export function inviteUrl(base,id,secret,task){
- const page=task.followUp?'review':task.bed?'section':task.retail?'branch':'general';
- return new URL('count/'+page+'.html#'+id+'.'+secret,base).href;
+ return new URL('count/'+previewFile(task)+'#'+id+'.'+secret,base).href;
 }

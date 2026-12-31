@@ -1,4 +1,4 @@
-import {as64,from64,taskKey,randomId,seal,unseal,cleanPayload,returnAddress,unpackTask,normalizeBeds,applyRetailGuide} from './format.js?v=4.2.3';
+import {previewFile,as64,from64,taskKey,randomId,seal,unseal,cleanPayload,returnAddress,unpackTask,normalizeBeds,applyRetailGuide} from './format.js?v=4.2.4';
 const root='projects/alnaseem-nurseries/databases/(default)/documents';
 const endpoint='https://firestore.googleapis.com/v1/'+root;
 const invalid='الرابط غير صالح أو تم إيقافه.',failStore='تعذر حفظ الجرد على الجهاز. لا تغلق الصفحة.';
@@ -134,6 +134,16 @@ export async function findReturn(task){
  }
  return null;
 }
+// First visits arrive through a static preview. Restore its public path after
+// validating the assignment so copying the address also works for legacy links.
+function restorePreview(task){
+ if(!task.site||location.hash!==cred?.[0])return;
+ const url=new URL(previewFile(task),location.href);
+ url.hash=location.hash;
+ if(location.href!==url.href){
+  try{history.replaceState(history.state,'',url.href)}catch{} // Some embedded browsers restrict History.
+ }
+}
 export async function openTask(){
  if(!cred)throw Error(invalid);
  key=await taskKey(cred[2]);
@@ -165,6 +175,7 @@ export async function openTask(){
    current.sent=true;current.completedId=current.followUp.responseId;
   }
  }
+ restorePreview(current);
  return current;
 }
 export const loadDraft=()=>read('draft');
@@ -181,6 +192,7 @@ export const clearDraft=()=>remove('draft');
 export async function newCount(task){
  if(task.followUp)throw Error(invalid);
  const fresh=await getTemplate();
+ restorePreview(fresh);
  let conflict=false;
  await local(s=>{
   const intent=s.get(slot('marker'));

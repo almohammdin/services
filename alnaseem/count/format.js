@@ -1,4 +1,4 @@
-import {checkedBatches} from './batches.js?v=4.2.3';
+import {checkedBatches} from './batches.js?v=4.2.4';
 import * as U from './units.js?v=3.7.0';
 // Shared, versioned envelope. The URL fragment holds the task secret, never the
 // manager's workspace key. Only ciphertext and opaque identifiers go to storage.
@@ -47,6 +47,18 @@ export function normalizeBeds(value){
   });
   return {number,name,points};
  });
+}
+// The manager and the field form use the same public landing pages. Never
+// derive a path from free text, a private label, an invitation id or a key.
+const branchPages=new Map([
+ ['الخيف','branch-khayf.html'],['الشرائع','branch-sharai.html'],['الراشدية','branch-rashidiyah.html']
+]);
+export function previewFile(task){
+ if(task.followUp)return 'review.html';
+ if(task.bed)return 'section.html';
+ if(!task.retail)return 'general.html';
+ const name=String(task.site||'').normalize('NFC').trim().replace(/^(?:فرع|مشتل)\s+/,'');
+ return branchPages.get(name)||'branch.html';
 }
 export function unpackTask(task){
  // legacyBeds is a runtime hint added by the transport for pre-map drafts only.

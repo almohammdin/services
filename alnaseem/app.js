@@ -1393,7 +1393,13 @@ function renderSitePlants(host,rows,site,onPlant){
 
 // Operational scope is kept separate from the financial period and filters.
 function locationViews(idx){
- if(idx===14&&desk)return '<div class="ns-locations"><label for="nsSitePick">'+ic('pin')+'<span>الموقع</span><select id="nsSitePick" disabled aria-label="اختيار الموقع"><option>جار تحميل المواقع…</option></select></label><button id="nsSiteReport" type="button" hidden>الأداء المالي '+ic('arr')+'</button></div><div id="nsPlantInfo" hidden></div>';
+ if(idx===14&&desk)return `<div class="ns-locations ns-map-context">
+  <label class="ns-site-picker" for="nsSitePick">
+   ${ic('pin')}<strong id="nsSiteName" role="heading" aria-level="1" dir="auto" aria-live="polite">جار تحميل المواقع…</strong>${ic('down')}
+   <select id="nsSitePick" disabled aria-label="اختيار الموقع"><option>جار تحميل المواقع…</option></select>
+  </label>
+  <button id="nsSiteReport" type="button" hidden>الأداء المالي ${ic('arr')}</button>
+ </div><div id="nsPlantInfo" hidden></div>`;
  if(idx!==0&&idx!==1)return '';
  const control=(id,label,icon)=>'<button type="button" data-tab="'+id+'" aria-pressed="'+(id===idx)+'"'+(id===idx?' disabled':'')+'>'+ic(icon)+label+'</button>';
  return '<div class="ns-locations"><div role="group" aria-label="عرض المالية">'+control(0,'الملخص المالي','bars')+control(1,'أداء المواقع','pin')+'</div>'+
@@ -1426,8 +1432,12 @@ function bindLocationScope(ctx,farms,same){
  const mapped=choice===choices[0];
  d.selectedSite=choice.name;
  // Select the exact location in one step. Keep financial rollups separate.
- select.replaceChildren(...choices.map((o,i)=>
-  new Option(o.unit>=5?site(o.unit):atlas.title(o.name),String(i),false,o===choice)));
+ const display=o=>o.unit>=5?site(o.unit):atlas.title(o.name);
+ select.replaceChildren(...choices.map((o,i)=>new Option(display(o),String(i),false,o===choice)));
+ // The heading reflects the open map, even if a pending change is cancelled.
+ const name=$('#nsSiteName');
+ name.textContent=display(choice);
+ name.className=choice.unit>=5?'ns-branch-name':'';
  select.disabled=false;
  const previous=select.value;
  select.onchange=()=>{
@@ -1600,8 +1610,8 @@ async function validSiteImage(file){
 function showUnmappedLocation(ctx,scope,farms){
  const {d,active,container}=ctx;
  const {name,unit}=scope.choice;
- container.innerHTML='<section class="panel ws-site-empty"><div class="ws-map-top"><h1></h1><span role="status" data-site-status></span><button type="button" class="action" data-add-map disabled>إضافة خريطة</button></div><div data-site-map><div class="ns-skeleton" aria-hidden="true"></div></div><div class="ws-site-stock"></div><div class="ws-site-actions"><button type="button" class="action" data-site-moves>حركة المخزون '+ic('arr')+'</button><button type="button" class="action" data-site-book hidden></button></div></section>';
- container.querySelector('h1').textContent=unit>=5?site(unit):atlas.title(name);
+ container.innerHTML='<section class="panel ws-site-empty"><div class="ws-map-top"><h2></h2><span role="status" data-site-status></span><button type="button" class="action" data-add-map disabled>إضافة خريطة</button></div><div data-site-map><div class="ns-skeleton" aria-hidden="true"></div></div><div class="ws-site-stock"></div><div class="ws-site-actions"><button type="button" class="action" data-site-moves>حركة المخزون '+ic('arr')+'</button><button type="button" class="action" data-site-book hidden></button></div></section>';
+ container.querySelector('.ws-map-top h2').textContent=unit>=5?'خريطة الفرع':'خريطة الموقع';
  const plan=atlas.sites.get(name);
  let recolor;
  if(plan){
@@ -4294,8 +4304,31 @@ async function bindFarm11(){
   d.refresh11();watchFarm11(ctx);
  }catch{if(active())$('#invBalance').textContent='تعذر عرض الرصيد. أعد فتح الجرد عند الاتصال.'}
 }
+// The date, toolbars and site name can wrap at different widths. Reserve their
+// measured height for scrolling to a bed, including when focus mode is active.
+function trackMapHeading(token){
+ const header=$('#app>header'),exit=$('#wsExit'),bar=$('.ns-map-context'),style=document.documentElement.style;
+ const resize=()=>{
+  if(!bar.isConnected)return;
+  const top=Math.max(header.offsetHeight,exit?.offsetHeight?exit.offsetHeight+4:0);
+  style.setProperty('--ns-map-top',top+'px');
+  style.setProperty('--ns-map-offset',(top+bar.offsetHeight+6)+'px');
+ };
+ const observer=typeof ResizeObserver==='function'?new ResizeObserver(resize):null;
+ for(const node of [header,exit,bar])if(node)observer?.observe(node);
+ if(!observer)window.addEventListener('resize',resize);
+ resize();
+ const cleanup=token.cleanup.bind(token);
+ token.cleanup=()=>{
+  observer?.disconnect();
+  if(!observer)window.removeEventListener('resize',resize);
+  style.removeProperty('--ns-map-top');style.removeProperty('--ns-map-offset');
+  cleanup();
+ };
+}
 async function farmMap(ctx){
  const {container,d,active,token}=ctx,x=d.stock11;
+ trackMapHeading(token);
  const [mod,library,farms]=await Promise.all([
   import(new URL('farm-map.js?v=18',deskRoot).href),
   import(new URL('plant-library.js?v=3',deskRoot).href).catch(()=>null),
@@ -4399,7 +4432,7 @@ async function syncFarmLinks11(d,farms){
  if(x.guideRevision===revision||x.syncingBeds)return;
  x.syncingBeds=true;
  try{
-  const {service}=await import(new URL('count-desk.js?v=36',deskRoot).href);
+  const {service}=await import(new URL('count-desk.js?v=37',deskRoot).href);
   const active=()=>d.alive&&d===desk&&!expire();
   if(!active())return;
   const {unsynced}=await service({...photoService7(d),...farms,active}).syncBeds();
@@ -4503,7 +4536,7 @@ async function docs7(ctx){
     ...actual11(d,'count').flatMap(c=>c.rows.map(r=>r.name)),
     ...actual11(d,'move').map(m=>m.item?.name)];
    const resync=async()=>{
-    const {service}=await import(new URL('count-desk.js?v=36',deskRoot).href);
+    const {service}=await import(new URL('count-desk.js?v=37',deskRoot).href);
     const manager=service({...api,...await farmContext11(d),active:()=>d.alive&&d===desk&&!expire(),groups:[{rows:catalogue11().items}]});
     return manager.syncPhotos();
    };
@@ -4884,7 +4917,7 @@ async function branchCatalog11(d,site){
  return {products,catalogId,source:list?.source||'',unmatched};
 }
 async function syncRetail11(d,site=''){
- const {service}=await import(new URL('count-desk.js?v=36',deskRoot).href);
+ const {service}=await import(new URL('count-desk.js?v=37',deskRoot).href);
  await d.stock11.ready;
  const active=()=>d.alive&&d===desk&&!expire()&&navigator.onLine;
  const api=service({...photoService7(d),active,retailSites:data.units.slice(5).map(u=>u.name),branchCatalog:name=>branchCatalog11(d,name)});
@@ -4903,7 +4936,7 @@ function approvalHistory11(d){
 function attachCountManager11(ctx,farms,s=null,onPending=null){
  if(ctx.manager)return ctx.manager;
  const {d,active,token}=ctx;
- ctx.manager=import(new URL('count-desk.js?v=36',deskRoot).href).then(({mountDesk})=>{
+ ctx.manager=import(new URL('count-desk.js?v=37',deskRoot).href).then(({mountDesk})=>{
   if(!active())return;
   const linksHost=document.createElement('div');
   linksHost.hidden=true;

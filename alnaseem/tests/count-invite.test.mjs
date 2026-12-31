@@ -76,3 +76,31 @@ test('empty, legacy and invalid captions cannot turn private fields into shared 
  }
  assert.equal(links.length,1);
 });
+test('legacy and scoped previews include a public canonical address, title, description and image without JavaScript',()=>{
+ const sw=readFileSync(new URL('../count/sw.js',import.meta.url),'utf8');
+ for(const alias of ['','general','section','review','branch','branch-khayf','branch-sharai','branch-rashidiyah']){
+  const path=alias?alias+'.html':'';
+  const html=readFileSync(new URL('../count/'+(path||'index.html'),import.meta.url),'utf8');
+  const meta=key=>html.match(new RegExp('<meta property="og:'+key+'" content="([^"]+)"'))?.[1];
+  assert.equal(meta('url'),'https://almohammdin.github.io/services/alnaseem/count/'+path);
+  assert.match(meta('title'),/[a-z]/i);assert.match(meta('title'),/جرد/);
+  assert.match(meta('description'),/\p{Script=Bengali}/u);
+  assert.match(meta('image'),/^https:\/\/almohammdin\.github\.io\/services\/alnaseem\/share\.jpg/);
+  if(alias)assert.ok(sw.includes("'"+alias+"'"));
+ }
+});
+test('only public branch presets get named previews and narrower assignments keep their own routes',()=>{
+ for(const [name,slug] of [['الخيف','khayf'],['الشرائع','sharai'],['الراشدية','rashidiyah']]){
+  const item={site:name,retail:true,shareTitle:'نص خاص بالفريق',label};
+  const id=randomId(),secret=randomId();
+  const path=task=>new URL(inviteUrl(base,id,secret,task)).pathname;
+  assert.equal(path(item),'/nursery/count/branch-'+slug+'.html');
+  assert.equal(path({...item,site:'فرع '+name}),path(item));
+  assert.equal(path({...item,bed:'2'}),'/nursery/count/section.html');
+  assert.equal(path({...item,bed:'2',followUp:{}}),'/nursery/count/review.html');
+  assert.equal(path({...item,site:'أي اسم آخر'}),'/nursery/count/branch.html');
+  assert.equal(path({...item,retail:false}),'/nursery/count/general.html');
+  const html=readFileSync(new URL('../count/branch-'+slug+'.html',import.meta.url),'utf8');
+  assert.ok(html.includes(name)&&!html.includes(item.shareTitle)&&!html.includes(label));
+ }
+});

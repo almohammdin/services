@@ -1,6 +1,6 @@
 import * as U from './units.js?v=3.7.0';
 import {lookupPlant,referenceNames} from './plant-data.js?v=3';
-import {sizeIcon} from './smart.js?v=4.2.3';
+import {sizeIcon} from './smart.js?v=4.2.4';
 import {productText,suggestProducts} from './product-match.js?v=1';
 
 // Display and search names only. Submission keys always keep the original name.
