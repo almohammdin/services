@@ -1,5 +1,5 @@
 export {sameFarm} from './farm-plan.js?v=6';
-import {summary as farmSummary,showFarm,showList,rowMatches} from './farm-overview.js?v=5';
+import {summary as farmSummary,showFarm,showList,rowMatches} from './farm-overview.js?v=6';
 import {W,H,farmPlan,isBed,outline,paths,pointString,center,validShape,clean,english,label,layers,uses,usage,sources,analyze,stats,isLive} from './farm-plan.js?v=6';
 import {example} from './farm-example.js?v=7';
 import {planDistribution} from './farm-trial.js?v=2';
@@ -187,7 +187,7 @@ export function mount(host,io){
 
   const p=plan.profile;
   io.siteReport?.(p.site,demo);
-  q('#farmTitle').textContent=p.title||'المزرعة الرئيسية';
+  q('#farmTitle').textContent=window.NurseryAtlas.title(p.title||'المزرعة الرئيسية');
   const url=mapUrl(p.mapUrl)||pin;
   q('.fm-location').innerHTML=url?`<a href="${h(url)}" target="_blank" rel="noopener noreferrer">${icon('M20 10q0 5-8 12Q4 15 4 10a8 8 0 0 1 16 0M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0')} الموقع على خرائط Google</a>${!p.mapUrl?'<button class="fm-text" data-do="save-pin">حفظ موقع المزرعة</button>':''}`:'<button class="fm-text fm-add-pin" data-do="profile">+ ربط الموقع بخرائط Google</button>';
   q('.fm-desc').textContent=demo?'تجربة الخريطة · '+count+' حوض':[p.info,p.area?'المساحة الكلية '+area(p.area):'',p.entry?'الوصول من '+p.entry:''].filter(Boolean).join(' · ');
@@ -430,12 +430,12 @@ export function mount(host,io){
   if(!canEdit())return;
   const p=plan.profile,rev=plan.rev||0;
   const sites=[...new Set([p.site,...current.sites,...[...groups.values()].map(g=>g.location)].filter(v=>v&&v.length<=42))];
-  editor('بيانات المزرعة',`${field('اسم المزرعة','title',p.title,'required maxlength="54"')}
+  editor('بيانات المزرعة',`${field('اسم المزرعة','title',window.NurseryAtlas.title(p.title),'required maxlength="54"')}
   ${field('النشاط والمحتوى الرئيسي','info',p.info,'maxlength="140" placeholder="مثلا إنتاج شتلات الزينة وتجهيز الطلبات"')}
   ${field('المساحة الكلية بالمتر المربع','area',p.area,'type="number" min="0.01" max="100000000" step="0.01"')}
   ${field('رابط الموقع في خرائط Google','mapUrl',p.mapUrl||pin||'','type="url" maxlength="1200" dir="ltr" placeholder="https://maps.app.goo.gl/…"')}
   ${field('وصف الوصول إلى المزرعة','entry',p.entry,'maxlength="150" placeholder="الطريق والبوابة أو أقرب معلم"')}
-  <label>موقع المزرعة في الجرد<select name="site">${sites.map(m=>opt(m,m,p.site)).join('')}</select></label>
+  <label>موقع المزرعة في الجرد<select name="site">${sites.map(m=>opt(m,window.NurseryAtlas.title(m),p.site)).join('')}</select></label>
   ${plan.exampleRemoved?'<label>البيانات الافتراضية<select name="restore"><option value="">محذوفة</option><option value="yes">استعادة المثال عند الحفظ</option></select></label>':''}
   <small>هذا هو اسم الموقع في نموذج العامل. يربط اعتماده النباتات برقم الحوض تلقائيا.</small>`,async val=>{
    if(!val('title'))return 'اكتب اسم المزرعة.';

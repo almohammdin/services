@@ -1,0 +1,19 @@
+.atlas-head,.atlas-list{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.atlas-head{justify-content:space-between;margin-block:8px 14px;font-size:14px}
+.atlas-head a{color:#116348;text-decoration:underline;text-underline-offset:4px}
+.atlas-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(245px,32%);align-items:center;gap:18px}
+.atlas-plan{background:radial-gradient(#dbe5dc .8px,transparent .8px) 0 0/14px 14px,#f6f9f5;border:1px solid #dce7de;border-radius:18px;padding:8px}
+.atlas-plan svg{display:block;height:clamp(380px,62vh,720px);width:100%;margin:auto}
+.atlas-plan polygon[role=button]:is(:hover,:focus-visible){stroke:#074730;stroke-width:4;fill:#80bf98}
+.atlas-side{display:grid;gap:14px;line-height:1.7}
+.atlas-side small{color:#51675c}
+.atlas-list button,.atlas-start{font:inherit;font-weight:700;border:1px solid #bdcfbf;background:white;color:#164d3f;border-radius:12px;cursor:pointer;min-height:44px;min-width:44px}
+.atlas-list button[aria-pressed=true],.atlas-start{color:white;background:#11634c}
+.atlas-start:disabled{opacity:.55;cursor:default}
+.atlas-attachment{margin:14px 0}
+.atlas-attachment summary{cursor:pointer;font-size:14px}
+@media(max-width:700px){.atlas-grid{grid-template-columns:1fr;gap:10px}.atlas-plan svg{height:auto;max-height:52vh}.atlas-list{gap:5px}.atlas-side{gap:9px}}
+@media(max-width:700px){
+ #main .ns-locations label:has(#nsBranchPick){flex-basis:100%}
+ #main .ns-locations #nsBranchPick{flex:1.4}
+}

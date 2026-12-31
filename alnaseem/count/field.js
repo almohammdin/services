@@ -4,6 +4,11 @@ import {plantPicker,plantThumb,plantCaption,initPlants,plantMatches,guideResults
 import {openTask,loadDraft,saveDraft,clearDraft,sendCount,newCount,findReturn} from './transport.js?v=4.0.4';
 import {createTally} from './tally.js?v=4.0.4';
 import {words as tallyWords} from './tally-words.js?v=4.0.4';
+// Use only the geometry included with this invitation. Older tasks keep their original keys.
+const nurseryNames=new Map([
+ ['المزرعة الرئيسية','الريان المزرعة الرئيسية'],['المزرعة أ','الريان A'],
+ ['المزرعة ب','الريان B'],['مزرعة النورية','النوارية A'],['مزرعة الهيج','النوارية B (الهيج)']
+]);
 import {workerSvg,mainBeds} from './beds.js?v=1';
 
 const byId=id=>document.getElementById(id);
@@ -198,7 +203,7 @@ function renderBeds(){
  const mapped=!!choices.length,fixed=!!task.bed;
  byId('bedField').hidden=bed.disabled=mapped||fixed;
  picker.hidden=!mapped;
- byId('place').textContent=[task.site,!mapped&&task.bed].filter(Boolean).join(' · ');
+ byId('place').textContent=[nurseryNames.get(task.site)||task.site,!mapped&&task.bed].filter(Boolean).join(' · ');
  if(!mapped){map.replaceChildren();buttons.replaceChildren();detailsOpen(!byId('fieldDetails').hidden);return}
  if(fixed)bed.value=task.bed;
  else if(!chosenBed())bed.value='';
@@ -210,6 +215,17 @@ function renderBeds(){
  map.innerHTML=workerSvg(choices,bed.value);
  const svg=map.querySelector('svg');
  svg?.setAttribute('aria-label',t('bedMap'));
+ if(svg&&nurseryNames.has(task.site)&&task.site!=='المزرعة الرئيسية'){
+  // The shared renderer includes the main farm perimeter and lanes.
+  // Keep the assigned polygons and labels, and fit the view to their own extent.
+  svg.querySelectorAll(':scope > polygon,:scope > path').forEach(e=>e.remove());
+  const pts=choices.flatMap(b=>b.points),xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);
+  const x=Math.min(...xs),y=Math.min(...ys);
+  svg.setAttribute('viewBox',[x-32,y-32,Math.max(...xs)-x+64,Math.max(...ys)-y+64].join(' '));
+  if(choices.length>1)for(const label of svg.querySelectorAll('[data-bed-number] > g')){
+   label.setAttribute('transform',label.getAttribute('transform')+' scale(0.55)');
+  }
+ }
  for(const mark of map.querySelectorAll('[data-bed-number]')){
   const b=choices.find(v=>v.number===mark.dataset.bedNumber);
   if(!b)continue;

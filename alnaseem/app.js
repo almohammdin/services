@@ -477,7 +477,8 @@ const delta=(n,reverse=false,unit='%',places=2)=>{
 const list=n=>Array.from({length:n},(_,i)=>i);
 const group=s=>s==='all'?list(data.units.length):s==='farm'?list(5):s==='shop'?[5,6]:[+s];
 const active=(g,y)=>g.filter(i=>data.units[i].years[y]);
-const site=i=>i>=5?'فرع '+data.units[i].name:data.units[i].name;
+const atlas=window.NurseryAtlas;
+const site=i=>i>=5?'فرع '+data.units[i].name:atlas.title(data.units[i].name);
 const nice=i=>data.units[i].short;
 const place=s=>({all:'جميع المواقع',farm:'المزارع',shop:'الفروع'}[s]||site(+s));
 const rangeLabel=(a,b)=>a===b?month[a]:a===0&&b===11?'السنة كاملة':month[a]+' إلى '+month[b];
@@ -1258,7 +1259,10 @@ function locationChoices(primary,registered,other,same){
  }
  add(primary);
  registered.forEach((u,i)=>add(u.name,i));
- other.forEach(name=>add(name));
+ other.forEach(name=>{
+  const parent=atlas.key(name.split(' / ')[0]);
+  if(!choices.some(c=>same(c.name,parent)))add(name);
+ });
  return choices;
 }
 function openStockSite(name){
@@ -1271,15 +1275,27 @@ function bindLocationScope(ctx,farms,same){
  const choice=(d.focusBed||pinSuggestion||new URL(location.href).searchParams.get('sample')==='1')?choices[0]:choices.find(o=>same(o.name,d.selectedSite))||choices[0];
  const mapped=choice===choices[0];
  d.selectedSite=choice.name;
- select.replaceChildren(...choices.map((o,i)=>new Option(o.unit>=5?site(o.unit):o.name,String(i),false,o===choice)));
+ const branches=choices.filter(o=>o.unit>=5);
+ const group=branches.length>1;
+ const options=choices.flatMap((o,i)=>group&&o.unit>=5?[]:[new Option(o.unit>=5?site(o.unit):atlas.title(o.name),String(i),false,o===choice)]);
+ if(group)options.push(new Option('الفروع','branches',false,branches.includes(choice)));
+ select.replaceChildren(...options);
  select.disabled=false;
- select.onchange=()=>{
-  if(!active())return;
-  const chosen=choices[Number(select.value)];
-  if(!chosen||chosen===choice)return;
-  if(ctx.container.querySelector('.fm-drawing:not([hidden])')&&!confirm('مغادرة الرسم دون حفظ التغييرات؟')){select.value=String(choices.indexOf(choice));return}
+ document.getElementById('nsBranchPick')?.remove();
+ const change=(chosen,control,original)=>{
+  if(!active()||!chosen||chosen===choice)return;
+  if(ctx.container.querySelector('.fm-drawing:not([hidden])')&&!confirm('مغادرة الرسم دون حفظ التغييرات؟')){control.value=original;return}
   openStockSite(chosen.name);
  };
+ const previous=select.value;
+ select.onchange=()=>change(select.value==='branches'?branches[0]:choices[Number(select.value)],select,previous);
+ if(group&&branches.includes(choice)){
+  const pick=document.createElement('select');
+  pick.id='nsBranchPick';pick.setAttribute('aria-label','اختيار الفرع');
+  pick.replaceChildren(...branches.map((o,i)=>new Option(site(o.unit),String(i),false,o===choice)));
+  pick.onchange=()=>change(branches[Number(pick.value)],pick,String(branches.indexOf(choice)));
+  select.after(pick);
+ }
  report.onclick=()=>switchPage(1,()=>{
   state.scope=String(choice.unit);
   if(!activeYear(choice.unit,state.yr)){state.yr=Math.max(0,...Object.keys(data.units[choice.unit].years).map(Number))||latest().y;state.range='auto'}
@@ -1352,7 +1368,7 @@ function siteMapSlot(ctx,site){
     f=activeSiteMap(site,files,entries11(d,'documentMeta'));
    }
    if(!f){
-    slot.innerHTML=upcomingSiteMap();text.textContent='';button.textContent='إضافة خريطة';return;
+    slot.innerHTML=atlas.sites.has(site)?'':upcomingSiteMap();text.textContent='';button.textContent='إضافة خريطة';return;
    }
    const bytes=await bytes7(d,f);
    if(!ready()||sequence!==id)return;
@@ -1369,7 +1385,7 @@ function siteMapSlot(ctx,site){
    slot.replaceChildren(open);button.textContent='تحديث الخريطة';text.textContent='';
   }catch{
    if(ready()&&id===sequence){
-    if(!oldUrl)slot.innerHTML=upcomingSiteMap();
+    if(!oldUrl)slot.innerHTML=atlas.sites.has(site)?'':upcomingSiteMap();
     text.textContent='تعذر تحميل الخريطة.';button.textContent='إعادة المحاولة';
    }
   }finally{if(ready()&&id===sequence)button.disabled=false}
@@ -1392,11 +1408,22 @@ async function validSiteImage(file){
  bitmap.close();return ok;
 }
 
-function showUnmappedLocation(ctx,scope){
+function showUnmappedLocation(ctx,scope,farms){
  const {d,active,container}=ctx;
  const {name,unit}=scope.choice;
  container.innerHTML='<section class="panel ws-site-empty"><div class="ws-map-top"><h1></h1><span role="status" data-site-status></span><button type="button" class="action" data-add-map disabled>إضافة خريطة</button></div><div data-site-map><div class="ns-skeleton" aria-hidden="true"></div></div><div class="ws-site-stock"></div><div class="ws-site-actions"><button type="button" class="action" data-site-moves>حركة المخزون '+ic('arr')+'</button><button type="button" class="action" data-site-book hidden></button></div></section>';
- container.querySelector('h1').textContent=unit>=5?site(unit):name;
+ container.querySelector('h1').textContent=unit>=5?site(unit):atlas.title(name);
+ const plan=atlas.sites.get(name);
+ let recolor;
+ if(plan){
+  const slot=container.querySelector('[data-site-map]'),attachment=document.createElement('details');
+  attachment.className='atlas-attachment';
+  attachment.innerHTML='<summary>مرفقات الخريطة</summary>';
+  const host=document.createElement('div');
+  slot.before(host,attachment);
+  attachment.append(container.querySelector('[data-site-status]'),container.querySelector('[data-add-map]'),slot);
+  recolor=atlas.mount(host,plan,selection=>{if(active())chooseCount11(ctx,farms,selection)});
+ }
  siteMapSlot(ctx,name);
  const band=container.querySelector('.ws-site-stock'),open=()=>goBalance11(d,name);
  band.onclick=e=>{if(e.target.closest('[data-ledger]'))open()};
@@ -1405,10 +1432,11 @@ function showUnmappedLocation(ctx,scope){
   if(!active())return;
   scope.update(false);
   band.innerHTML=stockBand11(d,name);
+  recolor?.(d.stock11.field14?.current(name,today11(),false,false));
  };
  d.refresh11();
  watchFarm11(ctx);
- if(unit>=0&&unit<5)import(new URL('farm-overview.js?v=5',deskRoot).href).then(ui=>{
+ if(unit>=0&&unit<5)import(new URL('farm-overview.js?v=6',deskRoot).href).then(ui=>{
   if(!active())return;
   const b=container.querySelector('[data-site-book]');
   b.hidden=false;b.textContent='بنود أوراق الجرد';
@@ -3473,7 +3501,7 @@ function farmActions11(ctx,view){
    d.fromWorkbook=row;switchPage(11);return true;
   },
   async located(site){
-   const ui=await import(new URL('farm-overview.js?v=5',deskRoot).href);
+   const ui=await import(new URL('farm-overview.js?v=6',deskRoot).href);
    if(!active())return;
    const model=ui.summary(farmState11(d),farmIO11());
    if(site===model.plan.profile.site)ui.showList(model,this,'waiting','','staged');
@@ -3551,7 +3579,7 @@ function countActions11(){
  </div>`;
 }
 function validCountScope11(farms,scope){
- return !!scope?.bed&&scope.site===farms.mapSite&&farms.match(scope.site,scope.bed)?.number===scope.bed;
+ return !!scope?.bed&&farms.match(scope.site,scope.bed)?.number===scope.bed;
 }
 function countDraft11(d){
  const model=d.form9,form=model?.s||visible11(d,d.stock11.draft)?.form;
@@ -3581,7 +3609,7 @@ function chooseCount11(ctx,farms,scope=null){
  const draft=countDraft11(d);
  const button=(key,icon,name,detail)=>`<button type="button" data-method="${key}">${ic(icon)}<span><strong>${name}</strong><small>${detail}</small></span>${ic('arr')}</button>`;
  const box=modal7(ctx,title,`<div class="inv-methods">
-  ${scope?'<p>'+esc7(scope.site)+'</p>':''}
+  ${scope?'<p>'+esc7(atlas.title(scope.site))+'</p>':''}
   ${button('link','team','رابط للعامل',scope?'الجرد مخصص لهذا الحوض':'اختر الموقع وأرسل الرابط')}
   ${button('manual','forms9','إدخال يدوي',d.paper9?'لديك ورقة مفتوحة':draft?'متابعة المسودة الحالية':'سجل الأعداد من هذا الجهاز')}
   ${button('paper','files7','جرد ورقي',scope?'جهز ورقة لهذا الحوض':'جهز ورقة للطباعة أو أدخل نتائجها')}
@@ -3668,7 +3696,7 @@ async function bindFarm11(idx,v){
  }
  const prior=d.refresh11;
  try{
-  const [ui]=await Promise.all([import(new URL('farm-overview.js?v=5',deskRoot).href),d.stock11.ready]);
+  const [ui]=await Promise.all([import(new URL('farm-overview.js?v=6',deskRoot).href),d.stock11.ready]);
   if(!active())return;
   const actions=farmActions11(ctx,idx===6?'inventory':'sites');
   const tools=$('#manageStock11');
@@ -3704,13 +3732,13 @@ async function bindFarm11(idx,v){
 async function farmMap(ctx){
  const {container,d,active,token}=ctx,x=d.stock11;
  const [mod,library,farms]=await Promise.all([
-  import(new URL('farm-map.js?v=13',deskRoot).href),
+  import(new URL('farm-map.js?v=14',deskRoot).href),
   import(new URL('plant-library.js?v=3',deskRoot).href).catch(()=>null),
   farmContext11(d),x.ready
  ]);
  if(!active())return;
  const scope=bindLocationScope(ctx,farms,mod.sameFarm);
- if(!scope.mapped){showUnmappedLocation(ctx,scope);return}
+ if(!scope.mapped){showUnmappedLocation(ctx,scope,farms);return}
  const doc=farmDoc11();
  const stored=()=>x.records.get(doc);
  const state=()=>farmState11(d),focusBed=d.focusBed;d.focusBed='';
@@ -3767,12 +3795,15 @@ const farmDoc11=()=>prefix11+'b_140cc32e29b948ed880809d46dadf138';
 async function farmContext11(d){
  const mod=await import(new URL('farm-plan.js?v=6',deskRoot).href);
  const plan=()=>mod.farmPlan(d.stock11.records.get(farmDoc11()));
- const getBeds=site=>mod.bedGuide(plan(),site);
+ const getBeds=site=>atlas.sites.get(atlas.key(site))?.guide||mod.bedGuide(plan(),atlas.key(site));
  const match=(site,bed)=>mod.bedMatch(getBeds(site),bed);
- return {get mapSite(){return plan().profile.site},getBeds,match,draw:mod.workerSvg,
+ return {get mapSite(){return plan().profile.site},getBeds,match,draw(beds,selected,site){
+   const a=atlas.sites.get(atlas.key(site));
+   return a?atlas.svg(a,selected,beds):mod.workerSvg(beds,selected);
+  },
   stamp:(site,bed,rows)=>{
    const b=match(site,bed);
-   return b&&b.number===bed&&!rows.some(r=>r.plot)?{farmBedId:'main-'+b.number}:{};
+   return !atlas.sites.has(atlas.key(site))&&b&&b.number===bed&&!rows.some(r=>r.plot)?{farmBedId:'main-'+b.number}:{};
   }};
 }
 async function syncFarmLinks11(d,farms){
@@ -3782,7 +3813,7 @@ async function syncFarmLinks11(d,farms){
  if(x.guideRevision===revision||x.syncingBeds)return;
  x.syncingBeds=true;
  try{
-  const {service}=await import(new URL('count-desk.js?v=28',deskRoot).href);
+  const {service}=await import(new URL('count-desk.js?v=29',deskRoot).href);
   const active=()=>d.alive&&d===desk&&!expire();
   if(!active())return;
   const {unsynced}=await service({...photoService7(d),...farms,active}).syncBeds();
@@ -3884,7 +3915,7 @@ async function docs7(ctx){
     ...actual11(d,'count').flatMap(c=>c.rows.map(r=>r.name)),
     ...actual11(d,'move').map(m=>m.item?.name)];
    const resync=async()=>{
-    const {service}=await import(new URL('count-desk.js?v=28',deskRoot).href);
+    const {service}=await import(new URL('count-desk.js?v=29',deskRoot).href);
     const manager=service({...api,...await farmContext11(d),active:()=>d.alive&&d===desk&&!expire(),groups:[{rows:catalogue11().items}]});
     return manager.syncPhotos();
    };
@@ -4154,7 +4185,7 @@ function countSources9(){
 function attachCountManager11(ctx,farms,s=null,onPending=null){
  if(ctx.manager)return ctx.manager;
  const {d,active,token}=ctx;
- ctx.manager=import(new URL('count-desk.js?v=28',deskRoot).href).then(({mountDesk})=>{
+ ctx.manager=import(new URL('count-desk.js?v=29',deskRoot).href).then(({mountDesk})=>{
   if(!active())return;
   const linksHost=document.createElement('div');
   linksHost.hidden=true;
@@ -4698,6 +4729,7 @@ async function forms9(ctx){
    if(k==='site'||k==='bed')s.waiting=false;
    if((k==='site'||k==='bed')&&s.mapPlot&&rec[k]!==t.value)s.mapPlot='';
    rec[k]=k==='pot'&&U.productionCode(t.value)?U.productionCode(t.value):t.value;
+   if(k==='site')rec[k]=atlas.key(t.value);
    if(k==='site'||k==='bed')showFarmBeds();
    if(k==='pot'&&!rec.override&&rec.pot){
     const next=infer(rec);
@@ -5081,7 +5113,7 @@ async function forms9(ctx){
    const o=clean();
    if(o.rows.length&&model.last!==JSON.stringify(o)&&model.approved!==JSON.stringify(o)&&!confirm('استبدال الصفوف غير المحفوظة بصفوف فارغة العدد؟\nReplace unsaved rows with blank counts?'))return;
    const doc=pack();dialog.close();Object.assign(s,{mapPlot:''},doc);model.last='';notice.replaceChildren();
-   for(const [k] of [...meta,...sign])form.querySelector('[data-input9="'+k+'"]').value=s[k]||'';
+   for(const [k] of [...meta,...sign])form.querySelector('[data-input9="'+k+'"]').value=(k==='site'?atlas.title(s[k]):s[k])||'';
    showFarmBeds();printPreset=null;redraw();draft11(d,s);$('#rows9 input[data-input9=qty]')?.focus();
   };
   group();
@@ -5106,12 +5138,12 @@ async function forms9(ctx){
   mapBox.hidden=!!site&&!beds.length;
   if(mapBox.hidden){mapBox.replaceChildren();return}
   if(!site){
-   mapBox.innerHTML=`<button type="button" data-pick-site class="d7-text">${ic('pin')} اختيار ${h(farms.mapSite)} · ${num(farms.getBeds(farms.mapSite).length)} حوض</button>`;
+   mapBox.innerHTML=`<button type="button" data-pick-site class="d7-text">${ic('pin')} اختيار ${h(atlas.title(farms.mapSite))} · ${num(farms.getBeds(farms.mapSite).length)} حوض</button>`;
    return;
   }
   const text=b=>['حوض '+b.number,b.name].filter(Boolean).join(' · ');
   mapBox.innerHTML=`<details ${!selected&&!s.waiting?'open':''}><summary>${ic('pin')} ${num(beds.length)} حوض · ${s.waiting?'ساحة الانتظار · تغيير':selected?h(text(selected))+' · تغيير الحوض':'اختر الحوض من الخريطة أو القائمة'}</summary>
-   <div class="fc-body"><div class="fc-map">${farms.draw(beds,selected?.number||'')}</div>
+   <div class="fc-body"><div class="fc-map">${farms.draw(beds,selected?.number||'',site)}</div>
     <div class="fc-choices"><button type="button" data-waiting-bed aria-pressed="${!!s.waiting}">ساحة الانتظار · دون حوض</button>${beds.map(b=>`<button type="button" data-bed-number="${h(b.number)}" aria-pressed="${b.number===selected?.number}">${h(text(b))}</button>`).join('')}</div>
    </div></details>`;
  }
@@ -5122,7 +5154,7 @@ async function forms9(ctx){
   const n=b.dataset.bedNumber||'';
   if(n&&!farms.getBeds(s.site).some(row=>row.number===n))return;
   if((s.site||s.bed)&&s.bed!==n&&s.rows.some(r=>r.qty?.trim())&&!confirm('تغيير حوض الجرد لكل البنود المدخلة؟'))return;
-  s.site=siteInput.value=farms.mapSite;
+  s.site=b.hasAttribute('data-pick-site')?farms.mapSite:atlas.key(s.site);siteInput.value=atlas.title(s.site);
   s.bed=bedInput.value=n;s.mapPlot='';s.waiting=b.hasAttribute('data-waiting-bed');
   showFarmBeds();dirty();
   if(n)mapBox.querySelector('summary')?.focus({preventScroll:true});
@@ -5130,7 +5162,7 @@ async function forms9(ctx){
  function siteChoices(){
   const dl=$('#siteOptions11');if(!dl||!active())return;
   showFarmBeds();
-  dl.innerHTML=Array.from(new Set([farms.mapSite,...sites11(d).filter(t=>!t.includes(' / '))])).map(t=>'<option value="'+h(t)+'"></option>').join('');
+  dl.innerHTML=Array.from(new Set([farms.mapSite,...sites11(d).filter(t=>!t.includes(' / '))])).map(atlas.title).map(t=>'<option value="'+h(t)+'"></option>').join('');
   container.querySelector('.pc-modal[open]')?.dispatchEvent(new Event('paper-refresh'));
   if(p&&approvedPaper(p.id))summary();
  }
@@ -5193,10 +5225,10 @@ async function forms9(ctx){
    showFarmBeds();mapBox.querySelector('details')?.setAttribute('open','');
    return problem11('اختر الحوض أو حدد ساحة الانتظار للجرد دون حوض.',bedInput);
   }
-  if(mapped&&!o.bed)o.site=farms.mapSite;
+  if(mapped&&!o.bed)o.site=atlas.sites.has(o.site)?o.site:farms.mapSite;
   if(chosen){
-   o.site=farms.mapSite;o.bed=chosen.number;
-   s.site=siteInput.value=o.site;s.bed=bedInput.value=o.bed;
+   o.site=atlas.sites.has(o.site)?o.site:farms.mapSite;o.bed=chosen.number;
+   s.site=o.site;siteInput.value=atlas.title(s.site);s.bed=bedInput.value=o.bed;
   }
   const site=[o.site,o.bed].map(clean11).filter(Boolean).join(' / ');
   const x=d.stock11;
@@ -5288,7 +5320,7 @@ async function forms9(ctx){
    target.focus({preventScroll:true});target.scrollIntoView({block:'center'});
   }
  };
- for(const [k] of [...meta,...sign])form.querySelector('[data-input9="'+k+'"]').value=s[k]||'';
+ for(const [k] of [...meta,...sign])form.querySelector('[data-input9="'+k+'"]').value=(k==='site'?atlas.title(s[k]):s[k])||'';
  status11(d);
 
 

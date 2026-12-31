@@ -219,11 +219,12 @@ export function mount({host,active,modal,sites=[],groups=[],mapSite='',getBeds=(
  const alive=()=>!stopped&&active();
  const live=dialog=>alive()&&dialog?.open;
  const mainSite=value=>!!mapSite&&(norm(value)===norm(mapSite)||!!getBeds(value)?.length);
- const bedsAt=value=>value&&(!mapSite||mainSite(value))?getBeds(mapSite||clean(value))||[]:[];
+ const atlas=window.NurseryAtlas;
+ const bedsAt=value=>value?getBeds(atlas.key(clean(value)))||[]:[];
  const bedTitle=b=>['حوض '+b.number,b.name].filter(Boolean).join(' · ');
  const displayPlace=r=>{
   const bed=r.bed&&bedsAt(r.site).find(b=>b.number===r.bed);
-  return bed?[r.site,bedTitle(bed)].join(' / '):place(r);
+  return bed?[atlas.title(r.site),bedTitle(bed)].join(' / '):place(r);
  };
  host.hidden=compact;
  host.innerHTML='<div class="cm-tools" dir="rtl">'+addBtn+'<button type="button" class="cm-open">'+icons.inbox+'روابط الجرد والطلبات <span class="cm-badge" aria-live="polite">…</span></button>'+refreshBtn+alertBox+'</div>';
@@ -294,11 +295,11 @@ export function mount({host,active,modal,sites=[],groups=[],mapSite='',getBeds=(
   // A selection made on the map is a fixed assignment. Never fall back to
   // a general-link form or take rows from another bed's draft or history.
   const fixed=scope==null?null:{site:clean(scope.site),bed:norm(scope.bed).replace(/^حوض\s*/,'').replace(/^0+(?=\d)/,'')};
-  const assigned=()=>fixed?.site&&fixed.bed&&(!mapSite||norm(fixed.site)===norm(mapSite))&&
+  const assigned=()=>fixed?.site&&fixed.bed&&
    bedsAt(fixed.site).find(b=>b.number===fixed.bed);
   const stale='تغير الموقع أو الحوض. افتح الخريطة واختر الحوض مجددا.';
   if(fixed&&!assigned())return show('إصدار رابط جرد','<p class="cm-error" role="alert">'+stale+'</p>');
-  if(fixed&&mapSite)fixed.site=mapSite;
+  if(fixed)fixed.site=atlas.key(fixed.site);
   const current=fixed||sheet();
   const sources=[{title:'نموذج فارغ',rows:[]},{title:'أصناف ومقاسات الورقة الحالية',rows:namesOnly(current.rows)},...groups.map(g=>({title:g.title,rows:namesOnly(g.rows)}))];
   const lastIndex=sources.length;
@@ -306,14 +307,14 @@ export function mount({host,active,modal,sites=[],groups=[],mapSite='',getBeds=(
   const parts=fixed?[]:[[mapSite],...history.map(r=>[r.site,r.bed]),...sites.map(s=>s.split(' / '))];
   const list=values=>Array.from(new Set(values.filter(Boolean)),v=>'<option value="'+esc(v)+'"></option>').join('');
   const dialog=show('إصدار رابط جرد',`<form class="cm-form" autocomplete="off">
-   ${mapSite&&!fixed?`<button type="button" class="cm-choose-map">اختيار ${safe(mapSite)} · ${number(bedsAt(mapSite).length)} حوض</button>`:''}
+   ${mapSite&&!fixed?`<button type="button" class="cm-choose-map">اختيار ${safe(atlas.title(mapSite))} · ${number(bedsAt(mapSite).length)} حوض</button>`:''}
    <div class="cm-pair"${fixed?' hidden':''}>
-    <label>الموقع<input name="site" list="cm-sites" maxlength="42" value="${esc(current.site)}" placeholder="اختر الموقع أو اكتبه" required></label>
+    <label>الموقع<input name="site" list="cm-sites" maxlength="42" value="${esc(atlas.title(current.site))}" placeholder="اختر الموقع أو اكتبه" required></label>
     <label>الحوض أو القسم (اختياري)<input name="bed" list="cm-beds" maxlength="34" value="${esc(current.bed)}"></label>
     <label hidden>تخصيص حوض (اختياري)<select name="mappedBed" aria-describedby="cm-map-hint" disabled></select></label>
    </div>
    <p id="cm-map-hint" class="cm-map-hint" role="status" hidden></p>
-   <datalist id="cm-sites">${list(parts.map(([site])=>site))}</datalist><datalist id="cm-beds"></datalist>
+   <datalist id="cm-sites">${list(parts.map(([site])=>atlas.title(site)))}</datalist><datalist id="cm-beds"></datalist>
    <div class="cm-beds" aria-label="أحواض بجرد سابق"></div>
    <label>محتوى النموذج<select name="source"></select></label>
    <button type="button" class="cm-latest" hidden></button>
@@ -351,7 +352,7 @@ export function mount({host,active,modal,sites=[],groups=[],mapSite='',getBeds=(
    submit.disabled=n>1500;
    form.querySelector('.cm-note').textContent=n>1500?'اختر صنفا لتقليل البنود إلى 1,500 أو أقل.':n?'عدد البنود '+number(n)+' · تظهر الأصناف والمقاسات دون الكميات والأسعار.':'يضيف القائم بالجرد الأصناف والمقاسات أثناء العد.';
   }
-  let chosen=null,prevSite=norm(site.value),prevMatch,lastOptions='',previousMappedBed=null;
+  let chosen=null,prevSite=norm(atlas.key(site.value)),prevMatch,lastOptions='',previousMappedBed=null;
   function plantOptions(){
    const opts=Array.from(new Set(sources[+source.value].rows.map(r=>r.name)));
    plant.parentElement.hidden=opts.length<2;
@@ -360,7 +361,7 @@ export function mount({host,active,modal,sites=[],groups=[],mapSite='',getBeds=(
   }
   function suggest(){
    if(fixed)return;
-   const location=norm(site.value),changed=location!==prevSite;
+   const location=norm(atlas.key(site.value)),changed=location!==prevSite;
    const farm=bedsAt(site.value),mapped=farm.length>0;
    const options=!mapped&&location?parts.filter(([s])=>norm(s)===location).map(p=>p.slice(1).join(' / ')).filter(Boolean):[];
    if(changed){
@@ -410,7 +411,7 @@ export function mount({host,active,modal,sites=[],groups=[],mapSite='',getBeds=(
   latest.onclick=()=>{source.value=String(lastIndex);source.onchange()};
   site.oninput=site.onchange=bed.oninput=bed.onchange=suggest;
   mappedBed.onchange=()=>{bed.value=mappedBed.value;suggest()};
-  if(pick)pick.onclick=()=>{site.value=mapSite;suggest();(mappedBed.disabled?bed:mappedBed).focus()};
+  if(pick)pick.onclick=()=>{site.value=atlas.title(mapSite);suggest();(mappedBed.disabled?bed:mappedBed).focus()};
   plant.onchange=summary;
   if(fixed){
    site.disabled=bed.disabled=true;
@@ -423,7 +424,7 @@ export function mount({host,active,modal,sites=[],groups=[],mapSite='',getBeds=(
    if(!live(dialog)||submit.disabled)return;
    if(fixed&&!assigned()){setMessage(dialog,stale);return}
    if(!fixed&&!site.value.trim()){setMessage(dialog,'أدخل الموقع.');site.focus();return}
-   const target=fixed||{site:mainSite(site.value)?mapSite:site.value.trim(),bed:mappedBed.disabled?bed.value.trim():mappedBed.value};
+   const target=fixed||{site:atlas.key(site.value.trim()),bed:mappedBed.disabled?bed.value.trim():mappedBed.value};
    const data={...target,label:label.value.trim(),rows:rows()};
    const restore=busy(dialog);setMessage(dialog,'');submit.textContent='جار إصدار الرابط…';
    try{

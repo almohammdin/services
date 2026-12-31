@@ -84,7 +84,7 @@ export function showFarm(el,m,io){
  const extra=[trial.length&&fmt(trial.length)+' بنود تجريبية',archive.length&&fmt(archive.length)+' من الجرد السابق'].filter(Boolean).join(' · ');
  const tone=a=>!loaded?'':a.stock==='live'?'live':a.stock==='check'?'review':a.stock==='zero'?'zero':'';
  const tools=io.view==='inventory'?[['map','الخريطة'],['sites','أداء المواقع'],['files','ملف الجرد']]:[['inventory','الجرد'],['files','ملف الجرد']];
- const html=`<div class="fs-top"><strong>${h(plan.profile.site)} <span>· ${fmt(count)} حوض</span></strong>
+ const html=`<div class="fs-top"><strong>${h(window.NurseryAtlas.title(plan.profile.site))} <span>· ${fmt(count)} حوض</span></strong>
  <div>${tools.filter(([k])=>k!==io.view).map(([k,t])=>path(t,k)).join('')}</div></div>
  <div class="fs-main"><div class="fs-status">
  <div class="fs-line"><span>الرصيد المعتمد${value(rows,rows.length||ready)}</span>
@@ -123,7 +123,7 @@ export function showList(m,io,mode,query='',initial='',exactRef=''){
   <div class="fs-list">
    <p>${paper?'اختر المزرعة للبند ثم تحقق من الكمية في الموقع. الرمز ∞ يعني كمية غير محددة، وعلامة + تعني حدا أدنى. تدخل الكمية في الرصيد بعد اعتماد الجرد.':'التوزيع يحافظ على إجمالي رصيد المزرعة. بنود المستندات بانتظار العد لا تدخل في الرصيد حتى اعتماد الجرد.'}</p>
    <div class="fs-tools"><input type="search" aria-label="بحث في البنود" placeholder="الصنف، المقاس أو الباركود" value="${h(query)}"><select aria-label="تصفية البنود">
-   ${paper?'<option value="open">بانتظار تحديد المزرعة</option><option value="placed">بانتظار العد</option><option value="exact">كمية محددة</option><option value="plus">كمية بعلامة +</option><option value="infinite">كمية غير محددة ∞</option><option value="unknown">كمية تحتاج تحقق</option><option value="linked">مرتبط بجرد معتمد</option><option value="all">كل البنود</option>'+m.sites.map((site,i)=>'<option value="site'+i+'">'+h(site)+'</option>').join(''):
+   ${paper?'<option value="open">بانتظار تحديد المزرعة</option><option value="placed">بانتظار العد</option><option value="exact">كمية محددة</option><option value="plus">كمية بعلامة +</option><option value="infinite">كمية غير محددة ∞</option><option value="unknown">كمية تحتاج تحقق</option><option value="linked">مرتبط بجرد معتمد</option><option value="all">كل البنود</option>'+m.sites.map((site,i)=>'<option value="site'+i+'">'+h(window.NurseryAtlas.title(site))+'</option>').join(''):
     '<option value="waiting">دون حوض ('+fmt(matches.length)+')</option><option value="staged">بانتظار العد ('+fmt(m.staged.length)+')</option>'+(m.trial.length?'<option value="trial">سجلات تجريبية ('+fmt(m.trial.length)+')</option>':'')+(m.archive.length?'<option value="archive">جرد سابق ('+fmt(m.archive.length)+')</option>':'')}
    </select></div>
    ${originals.length?'<div class="fs-source">'+originals.map(i=>path((i?'الشتلات':'الشجيرات')+' · '+h(m.book.find(r=>r.index===i).stamp),'sheet'+i)).join('')+'</div>':''}
@@ -142,7 +142,7 @@ export function showList(m,io,mode,query='',initial='',exactRef=''){
   const note=k==='trial'||k==='archive'?' · خارج الرصيد المعتمد':!paper&&live.some(valid)?' · '+total(live):'';
   q('.fs-count').textContent=fmt(shown.length)+' بند'+note;
   items.innerHTML=shown.slice(0,limit).map((r,i)=>{
-   const location=[r.site,r.bed].filter(Boolean).join(' / ');
+   const location=[window.NurseryAtlas.title(r.site),r.bed].filter(Boolean).join(' / ');
    const from=r.original?[r.book,r.cell,r.linked?'معتمد · '+r.linked:r.site?location+' · بانتظار العد':'دون موقع محدد']:k==='archive'?[r.book,title(r)]:[title(r),r.date||r.last,r.held&&!r.unconfirmed?'محجوز '+unit(r.held,r.area):'',r.unconfirmed?'يحتاج مراجعة الرصيد':''];
    const ok=k==='waiting'&&!r.unconfirmed&&r.available>0&&m.loaded&&!m.pending&&!m.offline;
    const trace=!!(io.balance&&io.key&&r.item&&(!r.original||r.linked));
@@ -188,7 +188,7 @@ export function showList(m,io,mode,query='',initial='',exactRef=''){
 function place(m,io,row,parent){
  const box=io.modal('تحديد المزرعة',`<form class="fs-pick"><strong>${h(row.name)} · ${h(row.spec)}</strong>
   <span>كمية الورقة · <bdi>${h(amount(row))}</bdi></span>
-  <label>المزرعة<select><option value="">بانتظار تحديد المزرعة</option>${m.sites.map(site=>`<option value="${h(site)}" ${site===row.site?'selected':''}>${h(site)}</option>`).join('')}</select></label>
+  <label>المزرعة<select><option value="">بانتظار تحديد المزرعة</option>${m.sites.map(site=>`<option value="${h(site)}" ${site===row.site?'selected':''}>${h(window.NurseryAtlas.title(site))}</option>`).join('')}</select></label>
   <small></small><span role="alert"></span><button class="d7-primary" type="submit">حفظ الموقع</button></form>`,'fs-dialog');
  const form=box.querySelector('form'),submit=form.querySelector('button'),close=box.querySelector('.d7-close'),error=form.querySelector('[role=alert]'),select=form.querySelector('select');
  const hint=()=>{

@@ -1,5 +1,5 @@
 import {randomId,taskKey,seal,unseal,line,normalizeRow,cleanPayload,returnAddress,unpackTask,normalizeBeds} from './count/format.js?v=4.0.0';
-import {mount} from './count-manager.js?v=26';
+import {mount} from './count-manager.js?v=27';
 const invalid='تحقق من بيانات الجرد.';
 function assert(ok,msg=invalid){if(!ok)throw Error(msg)}
 function accessible(e){
@@ -18,8 +18,9 @@ export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,gro
  const url=(id,secret)=>new URL('count/#'+id+'.'+secret,baseURL).href;
  // Never send another site's plan, stock, usage or profile. Locked invitations
  // and private returns carry only the geometry of their assigned bed.
- const siteBeds=site=>getBeds&&(!mapSite||site===mapSite)?normalizeBeds(getBeds(site)):[];
+ const siteBeds=site=>getBeds?normalizeBeds(getBeds(site)):[];
  function assignedBeds(task){
+  if(mapSite&&task.site!==mapSite&&!task.farmBeds?.length)return [];
   const current=siteBeds(task.site);
   // Updates may relabel and redraw a bed. A new number requires a new invitation.
   const beds=task.farmBeds?.length
