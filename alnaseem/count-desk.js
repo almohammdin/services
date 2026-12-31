@@ -1,6 +1,6 @@
 import {randomId,taskKey,seal,unseal,line,normalizeRow,cleanPayload,returnAddress,unpackTask,normalizeBeds,retailProducts} from './count/format.js?v=4.1.0';
 import {productText,exactProduct} from './count/product-match.js?v=1';
-import {mount} from './count-manager.js?v=30';
+import {mount} from './count-manager.js?v=31';
 const invalid='تحقق من بيانات الجرد.';
 function assert(ok,msg=invalid){if(!ok)throw Error(msg)}
 function accessible(e){

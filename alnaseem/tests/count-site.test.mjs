@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
-import {mount} from '../count-manager.js';
+import {countPlaces,mount} from '../count-manager.js';
 
 const atlas=runInNewContext(readFileSync(new URL('../farm-atlas.js',import.meta.url),'utf8')+';window.NurseryAtlas',{window:{}});
 const main='المزرعة الرئيسية',other='المزرعة ب';
@@ -72,4 +72,18 @@ test('the standalone manager still lists every site when no inventory selector i
  assert.equal(state.badge,3);
  assert.match(q('.cm-list').innerHTML,/data-link="0"/);
  assert.match(q('.cm-list').innerHTML,/data-link="1"/);
+});
+
+test('location buttons keep original site keys, deduplicate atlas titles and separate shops',()=>{
+ const farmSites=[main,'المزرعة أ',other,'مزرعة النورية','مزرعة الهيج'];
+ const retailSites=['مشتل أول','مشتل ثان'];
+ const config=[...farmSites.map(k=>atlas.title(k)),main,retailSites[0],''];
+ const result=countPlaces(atlas,config,[...retailSites,retailSites[1],''],main);
+ assert.deepEqual(result.farms,farmSites);
+ assert.deepEqual(result.shops,retailSites);
+ assert.equal(result.farms.length+result.shops.length,7);
+});
+test('the map shortcut still works without a site directory and never substitutes a shop',()=>{
+ assert.deepEqual(countPlaces(atlas,[],[],atlas.title(main)),{farms:[main],shops:[]});
+ assert.deepEqual(countPlaces(atlas,[],['فرع أول'],''),{farms:[],shops:['فرع أول']});
 });

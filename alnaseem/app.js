@@ -4226,7 +4226,7 @@ async function syncFarmLinks11(d,farms){
  if(x.guideRevision===revision||x.syncingBeds)return;
  x.syncingBeds=true;
  try{
-  const {service}=await import(new URL('count-desk.js?v=33',deskRoot).href);
+  const {service}=await import(new URL('count-desk.js?v=34',deskRoot).href);
   const active=()=>d.alive&&d===desk&&!expire();
   if(!active())return;
   const {unsynced}=await service({...photoService7(d),...farms,active}).syncBeds();
@@ -4330,7 +4330,7 @@ async function docs7(ctx){
     ...actual11(d,'count').flatMap(c=>c.rows.map(r=>r.name)),
     ...actual11(d,'move').map(m=>m.item?.name)];
    const resync=async()=>{
-    const {service}=await import(new URL('count-desk.js?v=33',deskRoot).href);
+    const {service}=await import(new URL('count-desk.js?v=34',deskRoot).href);
     const manager=service({...api,...await farmContext11(d),active:()=>d.alive&&d===desk&&!expire(),groups:[{rows:catalogue11().items}]});
     return manager.syncPhotos();
    };
@@ -4704,7 +4704,7 @@ function approvalHistory11(d){
 function attachCountManager11(ctx,farms,s=null,onPending=null){
  if(ctx.manager)return ctx.manager;
  const {d,active,token}=ctx;
- ctx.manager=import(new URL('count-desk.js?v=33',deskRoot).href).then(({mountDesk})=>{
+ ctx.manager=import(new URL('count-desk.js?v=34',deskRoot).href).then(({mountDesk})=>{
   if(!active())return;
   const linksHost=document.createElement('div');
   linksHost.hidden=true;
@@ -4783,7 +4783,7 @@ function attachCountManager11(ctx,farms,s=null,onPending=null){
    }};
   };
   const stopLinks=mountDesk({...farms,host:linksHost,active,compact:true,onPending,inventorySite:ctx.inventorySite,
-   retailSites:data.units.slice(5).map(u=>u.name),branchCatalog:site=>branchCatalog11(d,site),reviewHistory:()=>approvalHistory11(d),
+   farmSites:data.units.slice(0,5).map(u=>u.name),retailSites:data.units.slice(5).map(u=>u.name),branchCatalog:site=>branchCatalog11(d,site),reviewHistory:()=>approvalHistory11(d),
    onRecords:site=>switchPage(12,()=>{d.stockFocus={mode:'sheets',site:site||''}}),modal:(...args)=>modal7(ctx,...args),sites:Array.from(new Set([farms.mapSite,...sites11(d)])),get recent(){return recent()},refreshRecent:recent,
    groups:sourceSheets.map((w,i)=>({title:sourceTitles[i][0],get rows(){return safeRows(w.rows.map(templateRow))}})),
    sheet:()=>s?{site:s.site,bed:s.bed,rows:safeRows(s.rows)}:{site:'',bed:'',rows:[]},...photoService7(d),

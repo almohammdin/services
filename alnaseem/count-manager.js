@@ -16,6 +16,8 @@ const icons={
  add:icon('M8 16l8-8M10 7l3-3a5 5 0 0 1 7 7l-3 3M7 10l-3 3a5 5 0 0 0 7 7l3-3'),
  inbox:icon('M3 13h5l2 3h4l2-3h5M3 13l3-9h12l3 9v7H3z'),
  refresh:icon('M20 10a8 8 0 1 0 0 5m0-11v6h-6'),
+ farm:icon('M2 13c6 0 14 3 18 8M2 17c4 0 8 2 10 4M22 13c-4 0-7 1-10 2M22 17l-4 1M5 11V7l5-4 5 4v4M9 11V9h2v2M19 11V6m-2 2 2-3 2 3'),
+ shop:icon('M3 10l2-7h14l2 7M3 10a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0M5 13v8h14v-8M10 21v-5h4v5'),
  copy:icon('M8 8h12v13H8zM4 15V3h11')
 };
 const refreshBtn='<button type="button" class="cm-refresh" aria-label="تحديث الروابط والطلبات" title="تحديث الروابط والطلبات">'+icons.refresh+'</button>';
@@ -314,14 +316,36 @@ async function copyUrl(url,target){
  }
 }
 
-export function mount({host,active,modal,sites=[],retailSites=[],branchCatalog,groups=[],mapSite='',getBeds=()=>[],recent=[],refreshRecent,sheet,snapshot,issue,revoke,review,decide,returnCount,compact=false,onPending=null,onRecords=null,inventorySite=null}){
+// Only configured locations become buttons. Keep older free-text locations
+// in the input list, and retain the ledger key behind every display name.
+export function countPlaces(atlas,farmSites,retailSites,mapSite){
+ const shops=[...new Set(retailSites.filter(Boolean))];
+ const farms=[],seen=new Set(shops.map(norm));
+ for(const value of [mapSite,...farmSites]){
+  if(!clean(value))continue;
+  const key=atlas.key(clean(value));
+  if(!seen.has(norm(key))){farms.push(key);seen.add(norm(key))}
+ }
+ return {farms,shops};
+}
+function placeButtons(atlas,farms,shops){
+ const group=(kind,title,items)=>items.length?
+  `<section class="cm-place-group cm-${kind}" role="group" aria-label="${title}">
+   <div class="cm-place-heading">${icons[kind]}${title}</div>
+   <div class="cm-place-options">${items.map((s,i)=>
+    '<button type="button" data-'+kind+'="'+i+'" aria-pressed="false">'+safe(kind==='farm'?atlas.title(s):s)+'</button>'
+   ).join('')}</div>
+  </section>`:'';
+ return farms.length||shops.length?
+  '<div class="cm-places" dir="rtl">'+group('farm','المزارع',farms)+group('shop','المشاتل',shops)+'</div>':'';
+}
+export function mount({host,active,modal,sites=[],farmSites=[],retailSites=[],branchCatalog,groups=[],mapSite='',getBeds=()=>[],recent=[],refreshRecent,sheet,snapshot,issue,revoke,review,decide,returnCount,compact=false,onPending=null,onRecords=null,inventorySite=null}){
  if(!active())return;
  const dialogs=new Set();
  let stopped=false,flight=null,revision=0,loaded=false,failed=false;
  let links=[],requests=[],hub=null,tab='waiting',selected='';
  const alive=()=>!stopped&&active();
  const live=dialog=>alive()&&dialog?.open;
- const mainSite=value=>!!mapSite&&(norm(value)===norm(mapSite)||!!getBeds(value)?.length);
  const atlas=window.NurseryAtlas;
  // Keep the full snapshot and its original indices for revisions, review and
  // revocation. The dialog can temporarily show all sites without changing the
@@ -434,14 +458,13 @@ export function mount({host,active,modal,sites=[],retailSites=[],branchCatalog,g
   const sources=[{title:'نموذج فارغ',rows:[]},{title:'أصناف ومقاسات الورقة الحالية',rows:namesOnly(current.rows)},...groups.map(g=>({title:g.title,rows:namesOnly(g.rows)}))];
   const lastIndex=sources.length;
   const history=fixed?[]:[...(refreshRecent?.()??recent)].filter(r=>r.site&&r.rows?.length).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
-  const shops=fixed?[]:[...new Set(retailSites.filter(Boolean))];
-  const parts=fixed?[]:[[mapSite],...shops.map(s=>[s]),...history.map(r=>[r.site,r.bed]),...sites.map(s=>s.split(' / '))];
+  const {farms,shops}=fixed?{farms:[],shops:[]}:countPlaces(atlas,farmSites,retailSites,mapSite);
+  const parts=fixed?[]:[...farms.map(s=>[s]),...shops.map(s=>[s]),...history.map(r=>[r.site,r.bed]),...sites.map(s=>s.split(' / '))];
   const list=values=>Array.from(new Set(values.filter(Boolean)),v=>'<option value="'+esc(v)+'"></option>').join('');
   const dialog=show('إصدار رابط جرد',`<form class="cm-form" autocomplete="off">
-   ${mapSite&&!fixed?`<button type="button" class="cm-choose-map">اختيار ${safe(atlas.title(mapSite))} · ${number(bedsAt(mapSite).length)} حوض</button>`:''}
-   ${shops.length?`<div class="cm-branches" role="group" aria-label="جرد المشاتل">${shops.map((s,i)=>'<button type="button" data-shop="'+i+'" aria-pressed="false">فرع '+safe(s)+'</button>').join('')}</div>`:''}
+   ${placeButtons(atlas,farms,shops)}
    <div class="cm-pair"${fixed?' hidden':''}>
-    <label>الموقع<input name="site" list="cm-sites" maxlength="42" value="${esc(atlas.title(current.site))}" placeholder="اختر الموقع أو اكتبه" required></label>
+    <label>الموقع<input name="site" list="cm-sites" maxlength="42" value="${esc(atlas.title(current.site))}" placeholder="اختر من الأعلى أو اكتب الموقع" required></label>
     <label><span class="cm-area-name">الحوض أو القسم (اختياري)</span><input name="bed" list="cm-beds" maxlength="34" value="${esc(current.bed)}"></label>
     <label hidden>تخصيص حوض (اختياري)<select name="mappedBed" aria-describedby="cm-map-hint" disabled></select></label>
    </div>
@@ -471,11 +494,11 @@ export function mount({host,active,modal,sites=[],retailSites=[],branchCatalog,g
    <p class="cm-access-hint">كل من يملك الرابط يستطيع إرسال الجرد ${fixed?'لهذا الحوض فقط':'لهذا الموقع'}. لا تتغير الأرصدة حتى تعتمد الطلب.</p>
    ${alertBox}<button type="submit" class="d7-primary">إصدار الرابط</button></form>`);
   const form=dialog.querySelector('form'),{site,bed,mappedBed,label,source,plant}=form.elements;
-  const pick=form.querySelector('.cm-choose-map'),mapHint=form.querySelector('#cm-map-hint');
+  const mapHint=form.querySelector('#cm-map-hint');
   const submit=form.querySelector('button[type=submit]'),latest=form.querySelector('.cm-latest'),beds=form.querySelector('.cm-beds');
   const guide=form.querySelector('.cm-shop-guide'),shopNote=guide.querySelector('p'),retry=guide.querySelector('button');
   const farmOptions=form.querySelector('.cm-agriculture');
-  const shopButtons=form.querySelectorAll('[data-shop]');
+  const shopButtons=form.querySelectorAll('[data-shop]'),farmButtons=form.querySelectorAll('[data-farm]');
   const selectedShop=()=>shops.find(s=>norm(s)===norm(site.value).replace(/^(?:فرع|مشتل)\s+/,''))||'';
   let shop='',request=0,catalogId='';
   async function loadShop(name){
@@ -498,6 +521,7 @@ export function mount({host,active,modal,sites=[],retailSites=[],branchCatalog,g
    }
   }
   retry.onclick=()=>loadShop(shop);
+  for(const b of farmButtons)b.onclick=()=>{site.value=atlas.title(farms[Number(b.dataset.farm)]);suggest()};
   for(const b of shopButtons)b.onclick=()=>{site.value=shops[Number(b.dataset.shop)];suggest()};
   const rows=()=>sources[+source.value].rows.filter(r=>!plant.value||r.name===plant.value);
   const gauge=form.querySelector('.cm-gauge'),gaugeInfo=form.querySelector('.cm-gauge-info');
@@ -525,7 +549,9 @@ export function mount({host,active,modal,sites=[],retailSites=[],branchCatalog,g
   }
   function suggest(){
    if(fixed)return;
-   const branch=selectedShop();
+   const branch=selectedShop(),value=norm(atlas.key(site.value.trim()));
+   form.classList.toggle('cm-await-place',!value);
+   for(const b of farmButtons)b.setAttribute('aria-pressed',String(!branch&&norm(farms[Number(b.dataset.farm)])===value));
    if(branch!==shop){
     if(shop||norm(branch)!==prevSite)bed.value='';
     shop=branch;request++;chosen=null;prevMatch=null;
@@ -535,7 +561,6 @@ export function mount({host,active,modal,sites=[],retailSites=[],branchCatalog,g
     farmOptions.hidden=!!shop;guide.hidden=!shop;
     form.querySelector('.cm-access-hint').hidden=!!shop;
     if(shop){
-     if(pick)pick.hidden=true;
      mappedBed.disabled=mappedBed.parentElement.hidden=mapHint.hidden=true;
      bed.disabled=bed.parentElement.hidden=false;
      beds.replaceChildren();form.querySelector('#cm-beds').replaceChildren();
@@ -552,7 +577,6 @@ export function mount({host,active,modal,sites=[],retailSites=[],branchCatalog,g
     else if(bed.value&&!options.some(b=>norm(b)===norm(bed.value)))bed.value='';
    }
    prevSite=location;
-   if(pick)pick.hidden=mainSite(site.value);
    mappedBed.parentElement.hidden=mappedBed.disabled=!mapped;
    bed.parentElement.hidden=bed.disabled=mapped;
    mapHint.hidden=!mapped;
@@ -594,7 +618,6 @@ export function mount({host,active,modal,sites=[],retailSites=[],branchCatalog,g
   latest.onclick=()=>{source.value=String(lastIndex);source.onchange()};
   site.oninput=site.onchange=bed.oninput=bed.onchange=suggest;
   mappedBed.onchange=()=>{bed.value=mappedBed.value;suggest()};
-  if(pick)pick.onclick=()=>{site.value=atlas.title(mapSite);suggest();(mappedBed.disabled?bed:mappedBed).focus()};
   plant.onchange=summary;
   if(fixed){
    site.disabled=bed.disabled=true;

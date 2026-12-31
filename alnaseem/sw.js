@@ -2,7 +2,7 @@
 // Public dashboard shell only. Never cache a user's navigation URL, an API
 // response, a vault, or a document. The field apps have their own workers.
 const prefix = 'alnaseem-dashboard-';
-const release = '66-links'; // Match the app.js revision in both entry points.
+const release = '67-places'; // Match the app.js revision in both entry points.
 const cacheName = prefix + release;
 const url = path => new URL(path, self.location.href).href;
 const pages = new Map(['./', 'market/'].flatMap(path => [
@@ -16,7 +16,7 @@ const files = new Set([
   'config.json', 'brand.svg', 'mark.png?v=2', 'manifest.webmanifest',
   'icon-180.png', 'icon-192.png', 'icon-512.png',
   'style.css?v=14-account', 'move/desk.css?v=2', 'move/photos.css?v=2',
-  'count-manager.css?v=17', 'sheet-language.css?v=12', 'agreement.css?v=6-annex',
+  'count-manager.css?v=18', 'sheet-language.css?v=12', 'agreement.css?v=6-annex',
   'paper-count.css?v=4', 'account.css?v=4-tasks', 'plant-library.css?v=2',
   'farm-map.css?v=14', 'farm-overview.css?v=2', 'documents.css?v=2',
   'compact-nav.css?v=1', 'stock-ui.css?v=3', 'stock-backup.css?v=1',
