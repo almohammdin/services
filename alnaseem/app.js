@@ -800,6 +800,54 @@ function ranking(v){
  <div class="row chart-head"><div><h2>ترتيب المواقع</h2></div>${segments('rank',[['s','المبيعات'],['f','الفائض']])}</div>
  <div class="f3-rows ${low<0?'f3-mixed':''}" style="--f3-zero:${origin}%">${rows}</div>${noteMissing}</section>`;
 }
+// Keep all financial and operational data inside the active account. The table
+// reads the same scope as the finance page. Movement data is needed only on demand.
+// Al-Haij is still under construction. Keep any booked sales in the ledger.
+function seasonBuilding(name){
+ const parent=String(name||'').split('/')[0].trim();
+ return ['مزرعة الهيج','الهيج','النوارية b','النورية b'].includes(atlas.key(parent).toLowerCase());
+}
+function seasonSource(v,withStock){
+ const d=desk,x=d?.stock11;
+ if(!d?.alive||!x)return {notice:'تفاصيل الحركة متاحة للمستخدم المخول بالمخزون.'};
+ if(x.failed14||x.netError||x.badLocal)return {notice:'تعذر التحقق من آخر رصيد. أعد مزامنة المخزون.'};
+ if(!x.loaded||!x.field14||!flow14)return {notice:'بانتظار مزامنة المخزون وحركات البيع.'};
+ const today=today11(),plan=plan11(d);
+ const names=v.g.map(i=>atlas.key(data.units[i].name));
+ const inView=r=>{
+  if(seasonBuilding(r.location)||seasonBuilding(r.site))return false;
+  if(state.scope==='all')return true;
+  const parts=String(r.site||r.location||'').split(/\s*\/\s*/);
+  parts[0]=atlas.key(parts[0]);
+  return names.some(name=>flow14.inScope(parts.join(' / '),name,r.plot,plan));
+ };
+ const moves=actual11(d,'move').filter(m=>m.type==='sale'&&m.item&&m.date<=today&&inView(m)).map(m=>({
+  date:m.date,qty:m.qty,type:m.type,item:item11(m.item)
+ }));
+ const balances=withStock?x.field14.current('',today,false,false).filter(inView):[];
+ return {moves,balances,today,key:key11,area:U.area,fmt:U.fmt};
+}
+function seasonalFinance(v){
+ if(!window.NaseemSeason||!window.NaseemSeasonModel)return morePanel('CalendarDays','موسمية المبيعات',heatMap(v));
+ return '<details class="panel fold s6-fold" id="nsSeason"><summary>'+glyph('CalendarDays')+'<span>موسمية المبيعات</span><span class="sn-glance"></span>'+ic('down')+'</summary><div class="sn-body"></div></details>';
+}
+function bindSeason(v){
+ const node=$('#nsSeason');
+ if(!node)return bindHeat(v);
+ const years=v.years.length?v.years:[v.y];
+ const latestYear=Math.max(...years);
+ const lastMonth=ranges(latestYear)[0][3]+1;
+ const excluded=v.g.filter(i=>seasonBuilding(data.units[i].name));
+ const model=window.NaseemSeasonModel.build({excluded,years,year:v.y,units:data.units,ids:v.g,
+  through:latestYear+'-'+String(lastMonth).padStart(2,'0')});
+ const refresh=window.NaseemSeason.mount(node,{
+  model,excluded,buildingOnly:excluded.length===v.g.length,months:month,year:v.y,start:v.a,end:v.b,scope:place(state.scope),hasStock:!!desk,
+  num,amount,money,safe,glyph,source:withStock=>seasonSource(v,withStock),
+  sites:(y,m,ids)=>ids.map(i=>({name:site(i),sales:data.units[i].years[y]?.[m]?.[0]??null})),
+  openMonth:(y,m)=>switchPage(1,()=>{state.yr=y;state.range='m'+m})
+ });
+ if(desk)desk.refresh11=refresh;
+}
 function heatMap(v){
  const years=[...v.years].sort((a,b)=>a-b);
  const range=rangeLabel(v.a,v.b);
@@ -1470,7 +1518,7 @@ function render(reset=false){
  detach7();
  $('#main').innerHTML=locationViews(idx)+top+'<div id="actionStatus" class="sub" role="status"></div><div class="layout">'+html+'</div>';
  $('#main').dataset.view=idx;bindSections(idx,v);
- if(idx===0){draw(v);bindHeat(v)}
+ if(idx===0){draw(v);bindSeason(v)}
  if(idx===4){bindFinanceStory(v);bindOverviewMode()}
  if(idx===4||idx===6)band11();
  if(idx===1)tagCells();
@@ -3198,7 +3246,7 @@ function sitePanels(v){
  return ranking(v)+(multi?morePanel('Layers3','جدول المواقع',table):table)+context(v)+bridge(v)+monthly(v);
 }
 function detailedFinance(v){
- return stats(v)+periodStory(v)+charts(v)+context(v)+morePanel('CalendarDays','موسمية المبيعات',heatMap(v))+morePanel('ChartColumn','مقارنة السنوات',yearChart(v))+reading(v);
+ return stats(v)+periodStory(v)+charts(v)+context(v)+seasonalFinance(v)+morePanel('ChartColumn','مقارنة السنوات',yearChart(v))+reading(v);
 }
 function bindSections(idx,v){
  bindNav();

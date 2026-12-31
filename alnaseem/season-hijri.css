@@ -1,0 +1,20 @@
+.ns-hijri{direction:rtl;min-width:0;color:#173b2e;font-size:14px;font-variant-numeric:tabular-nums}
+.ns-hijri .ns-hijri-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.ns-hijri .ns-hijri-bar>div{display:flex;padding:3px;gap:2px;border-radius:24px;background:#edf4ef}
+.ns-hijri .ns-hijri-bar button{min-height:38px;padding:4px 13px;border-radius:22px;font-size:14px;font-weight:500}
+.ns-hijri .ns-hijri-bar button[aria-pressed=true]{background:#07543e;color:#fff}
+.ns-hijri .ns-hijri-bar select{min-height:44px;max-width:100%;background:white;color:inherit;border:1px solid #d5e2da;border-radius:14px;font:inherit;font-size:16px;padding:4px 7px}
+.ns-hijri table{width:100%;border-collapse:collapse;table-layout:fixed}
+.ns-hijri table :is(th,td){text-align:center;vertical-align:middle;overflow-wrap:anywhere;padding:6px 2px;border:0;border-bottom:1px solid #e1ebe4;font-size:14px}
+.ns-hijri table th:first-child{text-align:right;width:35%}
+.ns-hijri thead th{color:#476458;font-weight:500}
+.ns-hijri tbody th{font-weight:500}
+.ns-hijri tbody td:nth-child(2){background:#f2f8f4;color:#09563d}
+.ns-hijri td span,.ns-hijri small{display:block}
+.ns-hijri small,.ns-hijri p{color:#536b60;font-size:13px;font-weight:400}
+.ns-hijri p{margin:8px 0 0}
+@media(max-width:420px){
+ .ns-hijri table :is(th,td),.ns-hijri .ns-hijri-bar button{font-size:13px}
+ .ns-hijri .ns-hijri-bar button{padding-inline:9px}
+ .ns-hijri small{font-size:12px}
+}

@@ -143,7 +143,9 @@ test('inventory has three primary actions and mapped counts keep site and bed to
  assert.deepEqual(Array.from(countActions11().matchAll(/data-count-action="(\w+)"/g),m=>m[1]),['new','waiting','history']);
  const north=mod.initial();
  north.profile.site='North';north.zones=north.zones.slice(0,2);
- const farms=runInNewContext(section('const getBeds=site=>atlas.sites.get','return {get mapSite()')+';({match})',{atlas,mod,plan:()=>north});
+ const farms=runInNewContext(section('const plan=site=>{\n  const source=atlas.sites.get','return {plan,get mapSite()')+';({match})',{
+  atlas,mod,farmDoc11:site=>site,d:{stock11:{records:new Map([['North',north]])}}
+ });
  assert.equal(validCountScope11(farms,{site:'الريان A',bed:'2'}),true);
  assert.equal(validCountScope11(farms,{site:'الريان A',bed:'999'}),false);
  assert.equal(validCountScope11(farms,{site:'North',bed:'2'}),true);

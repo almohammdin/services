@@ -1,0 +1,145 @@
+/* Seasonal sales. Keep the closed heading as short as the other finance tools. */
+#app #main #nsSeason{container:season / inline-size;--sn-pine:#07553e;--sn-muted:#52685e;--sn-paper:#eff5f0;
+ --sn-rule:#dce7df;--snap:cubic-bezier(.18,.76,.21,1);min-width:0;padding:0;font-variant-numeric:tabular-nums}
+#app #nsSeason>summary{display:flex;align-items:center;gap:10px;flex-wrap:nowrap;padding-block:11px}
+#nsSeason summary{cursor:pointer;list-style:none}
+#nsSeason summary::-webkit-details-marker{display:none}
+#nsSeason>summary>span:first-of-type{white-space:nowrap}
+#nsSeason>summary>.i{flex:none;color:var(--sn-pine)}
+#nsSeason .sn-glance{display:inline-flex;align-items:center;gap:8px;min-width:0;color:var(--sn-pine);font-size:14px;font-weight:500;padding:4px 11px;background:#ebf6ee;border-radius:24px;line-height:1.45}
+#nsSeason .sn-glance bdi{font-weight:700}
+#nsSeason .sn-trend{width:77px;height:24px;overflow:visible}
+#nsSeason .sn-body{padding:5px 20px 9px;color:#17372b}
+#nsSeason .sn-body .i{width:18px;height:18px;flex:none}
+#nsSeason :is(.sn-toolbar,.sn-years,.sn-guide,.sn-reading,.sn-modes,.sn-legend,.sn-drill,.sn-head,.sn-site,.sn-extra>summary,.sn-analysis>div){
+ display:flex;align-items:center;gap:8px;min-width:0}
+#nsSeason :is(.sn-toolbar,.sn-guide,.sn-reading,.sn-head,.sn-analysis>div){justify-content:space-between;flex-wrap:wrap}
+#nsSeason .sn-scope,#nsSeason .sn-guide,#nsSeason .sn-legend,#nsSeason .sn-note,#nsSeason .sn-caption{color:var(--sn-muted);font-size:14px}
+#nsSeason .sn-modes{background:var(--sn-paper);gap:0;padding:4px;border-radius:23px;position:relative;isolation:isolate;width:min(420px,100%)}
+#nsSeason .sn-modes:before{content:"";position:absolute;inset-inline-start:4px;top:4px;bottom:4px;width:calc((100% - 8px)/3);border-radius:20px;
+ background:var(--sn-pine);box-shadow:0 2px 6px #1036291a;z-index:-1;transform:translateX(calc(var(--sn-index,0)* -100%))}
+#nsSeason .sn-modes button{font-size:15px;font-weight:500;min-height:39px;line-height:1.35;flex:1;border-radius:22px;color:#294938;padding:2px 5px}
+#nsSeason .sn-modes button[aria-pressed=true]{color:white;font-weight:700}
+#nsSeason .sn-modes button:focus-visible{outline-offset:1px}
+#nsSeason button:disabled{opacity:.48;cursor:default}
+#nsSeason .sn-reading{background:linear-gradient(110deg,#f7f9f4,#eaf5ee);border-radius:16px;padding:12px 16px;margin-top:13px}
+#nsSeason .sn-point{font-size:19px;font-weight:700;line-height:1.4;color:var(--sn-pine)}
+#nsSeason .sn-point bdi{position:relative;display:inline-block}
+#nsSeason .sn-point .sn-roll{color:transparent}
+#nsSeason .sn-point number-flow{position:absolute;right:0;top:0;direction:ltr;font:inherit;color:var(--sn-pine);pointer-events:none}
+#nsSeason .sn-caption{margin-top:2px;overflow-wrap:anywhere}
+#nsSeason .sn-drill,#nsSeason .sn-head button{border-radius:26px;min-height:40px;padding:5px 14px;display:flex;align-items:center;font-weight:500;font-size:14px;color:var(--sn-pine);background:white;box-shadow:inset 0 0 0 1px #c5dacd}
+#nsSeason .sn-drill[aria-expanded=true]{background:var(--sn-pine);color:white}
+#nsSeason .sn-sites{padding:12px}
+#nsSeason .sn-head{margin-bottom:6px}
+#nsSeason .sn-site{display:grid;grid-template-columns:minmax(140px,1fr) 2fr 1fr;min-height:37px;gap:14px;font-size:14px}
+#nsSeason .sn-site i{display:block;height:7px;border-radius:5px;background:#edf3ee}
+#nsSeason .sn-site u{display:block;height:100%;border-radius:inherit;background:#28966b}
+#nsSeason .sn-site b{text-align:left;color:var(--sn-pine)}
+#nsSeason .sn-guide{margin:10px 0 5px;line-height:1.4}
+#nsSeason .sn-years{gap:1px;font-size:13px}
+#nsSeason .sn-years button{display:grid;place-items:center;width:40px;height:41px;border-radius:50%;color:var(--sn-pine)}
+#nsSeason .sn-grid{direction:rtl;display:grid;grid-template-columns:66px repeat(12,minmax(0,1fr));gap:6px 5px}
+#nsSeason .sn-grid>*{grid-column:var(--sn-x);grid-row:var(--sn-y);display:flex;justify-content:center;align-items:center;
+ min-width:0;line-height:1.3;border-radius:9px;min-height:33px;font-size:14px}
+#nsSeason .sn-grid .sn-label{font-weight:500;color:#445f52}
+#nsSeason .sn-grid .sn-on{color:var(--sn-pine);background:#e7f3ed;font-weight:700}
+#nsSeason .sn-grid button{position:relative;min-height:45px;font-weight:500;font-size:15px;letter-spacing:-.2px}
+#nsSeason .sn-grid .sn-avg{font-weight:700}
+#nsSeason .sn-grid .sn-period:after{content:"";position:absolute;bottom:3px;height:2px;width:32%;background:currentColor;border-radius:2px}
+#nsSeason .sn-grid sup{position:absolute;top:2px;left:4px;font-size:12px}
+#nsSeason .sn-na{background:repeating-linear-gradient(-45deg,#f3f5f3 0 5px,#e3e8e4 5px 6px);color:#66746c}
+#nsSeason .sn-still{background:#f1f4f0;color:#425651}
+#nsSeason .sn-down1{background:#f9e9ce;color:#6c4b16}
+#nsSeason .sn-down2{background:#efc17c;color:#523208}
+#nsSeason .sn-t1{background:#e5f3e8;color:#1e543c}
+#nsSeason .sn-t2{background:#cdebd6;color:#15533b}
+#nsSeason .sn-t3{background:#a5dfc0;color:#104632}
+#nsSeason .sn-t4{background:#147553;color:white}
+#nsSeason .sn-t5{background:#09583e;color:white}
+#nsSeason .sn-grid button[aria-pressed=true]{box-shadow:inset 0 0 0 2px #fff,0 0 0 2px #07553e;z-index:1}
+#nsSeason .sn-grid button:focus-visible{outline:3px solid #ba7a21;outline-offset:2px;z-index:2}
+#nsSeason .sn-legend{gap:9px 20px;flex-wrap:wrap;font-size:13px;margin:12px 0 5px}
+#nsSeason .sn-legend span{display:inline-flex;align-items:center;gap:5px}
+#nsSeason .sn-legend i{width:13px;height:13px;border-radius:4px}
+#nsSeason .sn-note{font-size:13px;margin:4px 0 13px}
+#nsSeason .sn-extra{overflow:clip;border-top:1px solid var(--sn-rule)}
+#nsSeason .sn-extra>summary{min-height:46px;font-size:15px;font-weight:500;color:var(--sn-pine)}
+#nsSeason .sn-extra>summary>.i:last-child{margin-inline-start:auto;transform:rotate(-90deg)}
+#nsSeason .sn-extra[open]>summary>.i:last-child{transform:rotate(90deg)}
+#nsSeason .sn-inside{padding:4px 3px 14px;font-size:14px}
+#nsSeason .sn-analysis{display:grid;grid-template-columns:1fr 1fr;gap:8px 22px;padding:11px 14px;background:#f4f8f5;border-radius:13px}
+#nsSeason .sn-analysis strong{color:var(--sn-pine)}
+#nsSeason .sn-inside>p{margin:7px 0;color:var(--sn-muted);font-size:14px}
+@container season (max-width:915px){
+ #nsSeason .sn-grid button{font-size:13px}
+ #nsSeason .sn-grid .sn-label{font-size:12px}
+ #nsSeason .sn-grid{gap:5px 4px;grid-template-columns:53px repeat(12,minmax(0,1fr))}
+ #nsSeason .sn-analysis{grid-template-columns:1fr}
+}
+@container season (max-width:829px){
+ #nsSeason .sn-grid{grid-template-columns:58px repeat(var(--sn-count),minmax(0,1fr));gap:4px 5px}
+ #nsSeason .sn-grid>*{grid-column:var(--sn-y);grid-row:var(--sn-x)}
+ #nsSeason .sn-grid .sn-label{font-size:13px}
+ #nsSeason .sn-grid button{min-height:39px;font-size:14px}
+ #nsSeason .sn-toolbar{gap:6px}
+ #nsSeason .sn-scope{font-size:13px}
+}
+@container season (max-width:600px){
+ #app #main #nsSeason>summary{display:grid;grid-template-columns:20px auto 1fr 16px;padding:12px 13px;gap:8px;font-size:16px}
+ #app #main #nsSeason>summary>.sn-glance{font-size:12px;padding:4px 7px;gap:4px;justify-self:start;flex-wrap:wrap;justify-content:center}
+ #app #main #nsSeason>summary>.sn-glance .sn-trend{display:none}
+ #nsSeason .sn-body{padding:2px 12px 6px}
+ #nsSeason .sn-modes{width:100%}
+ #nsSeason .sn-modes button{font-size:14px;padding:2px 3px;min-height:42px}
+ #nsSeason .sn-scope{display:none}
+ #nsSeason .sn-reading{display:grid;grid-template-columns:minmax(0,1fr) auto;padding:10px;gap:5px;margin-top:10px}
+ #nsSeason .sn-point{font-size:16px}
+ #nsSeason .sn-caption{font-size:12px}
+ #nsSeason .sn-drill{font-size:13px;padding:6px 10px}
+ #nsSeason .sn-drill .i{display:none}
+ #nsSeason .sn-guide{font-size:13px;margin:6px 0}
+ #nsSeason .sn-grid{grid-template-columns:50px repeat(var(--sn-count),minmax(0,1fr));gap:4px}
+ #nsSeason .sn-grid button{font-size:13px}
+ #nsSeason .sn-sites{padding:9px 0}
+ #nsSeason .sn-site{grid-template-columns:1.3fr .65fr 1fr;gap:9px;font-size:13px}
+ #nsSeason .sn-legend{gap:7px 12px}
+ #nsSeason .sn-inside{padding-inline:0}
+}
+@container season (max-width:377px){
+ #app #main #nsSeason>summary{grid-template-columns:17px auto 1fr 14px;font-size:14px;padding:11px 9px;gap:6px}
+ #app #main #nsSeason>summary>.sn-glance{font-size:12px}
+ #nsSeason .sn-body{padding-inline:8px}
+ #nsSeason .sn-grid{grid-template-columns:44px repeat(var(--sn-count),minmax(0,1fr));gap:4px 3px}
+ #nsSeason .sn-grid .sn-label{font-size:12px}
+ #nsSeason .sn-grid button{font-size:12px}
+ #nsSeason .sn-grid sup{top:0;left:1px}
+ #nsSeason .sn-modes button{font-size:13px}
+ #nsSeason .sn-drill{font-size:12px;padding:5px 7px}
+ #nsSeason .sn-site{grid-template-columns:1.25fr 1fr}
+ #nsSeason .sn-site i{display:none}
+}
+@media (pointer:coarse){#nsSeason .sn-grid button,#nsSeason .sn-modes button,#nsSeason .sn-drill{min-height:44px}}
+@media (prefers-reduced-motion:no-preference){
+ #nsSeason .sn-modes:before{transition:transform .39s var(--snap)}
+ #nsSeason .sn-cell,#nsSeason .sn-extra>summary>.i:last-child,#nsSeason>summary>.i:last-child{transition:translate .22s var(--snap),box-shadow .22s,transform .27s var(--snap)}
+ #nsSeason .sn-grid button:active{scale:.95}
+ #nsSeason .sn-site u{transform-origin:right;animation:sn-width .5s var(--snap) backwards}
+ @keyframes sn-width{from{transform:scaleX(.05)}}
+ #nsSeason[open] .sn-body,#nsSeason .sn-extra[open]>.sn-inside{animation:sn-unfold .34s var(--snap)}
+ @keyframes sn-unfold{from{opacity:.4;translate:0 -7px}}
+}
+@media (hover:hover) and (pointer:fine){
+ #nsSeason .sn-cell:hover{box-shadow:inset 0 0 0 2px #08382961}
+ #nsSeason .sn-extra>summary:hover{color:#078c5c}
+}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+ #nsSeason .sn-cell:hover{translate:0 -2px}
+}
+@media print{
+ #nsSeason .sn-body{display:block}
+ #nsSeason .sn-grid button{print-color-adjust:exact;-webkit-print-color-adjust:exact;min-height:29px}
+}
+@media (prefers-reduced-motion:reduce){
+ #app #nsSeason *,#app #nsSeason *::before,#app #nsSeason *::after{transition:none!important;animation:none!important}
+}
