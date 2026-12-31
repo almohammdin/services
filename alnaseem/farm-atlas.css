@@ -2,9 +2,8 @@
 .atlas-head{justify-content:space-between;margin-block:8px 14px;font-size:14px}
 .atlas-head a{color:#116348;text-decoration:underline;text-underline-offset:4px}
 .atlas-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(245px,32%);align-items:center;gap:18px}
-.atlas-plan{background:radial-gradient(#dbe5dc .8px,transparent .8px) 0 0/14px 14px,#f6f9f5;border:1px solid #dce7de;border-radius:18px;padding:8px}
-.atlas-plan svg{display:block;height:clamp(380px,62vh,720px);width:100%;margin:auto}
-.atlas-plan polygon[role=button]:is(:hover,:focus-visible){stroke:#074730;stroke-width:4;fill:#80bf98}
+.atlas-plan{background:#f7faf7}
+.atlas-plan polygon[role=button]:focus-visible{stroke:#074730;stroke-width:4;fill:#80bf98}
 .atlas-side{display:grid;gap:14px;line-height:1.7}
 .atlas-side small{color:#51675c}
 .atlas-list button,.atlas-start{font:inherit;font-weight:700;border:1px solid #bdcfbf;background:white;color:#164d3f;border-radius:12px;cursor:pointer;min-height:44px;min-width:44px}
@@ -12,8 +11,18 @@
 .atlas-start:disabled{opacity:.55;cursor:default}
 .atlas-attachment{margin:14px 0}
 .atlas-attachment summary{cursor:pointer;font-size:14px}
-@media(max-width:700px){.atlas-grid{grid-template-columns:1fr;gap:10px}.atlas-plan svg{height:auto;max-height:52vh}.atlas-list{gap:5px}.atlas-side{gap:9px}}
+@media(max-width:700px){.atlas-grid{grid-template-columns:1fr;gap:10px}.atlas-list{gap:5px}.atlas-side{gap:9px}}
 @media(max-width:700px){
  #main .ns-locations label:has(#nsBranchPick){flex-basis:100%}
  #main .ns-locations #nsBranchPick{flex:1.4}
 }
+.atlas-frame{border:1px solid #d6e1d9;border-radius:18px;overflow:hidden;min-width:0;background:#f7faf7}
+.atlas-frame .atlas-plan{overflow:auto;overscroll-behavior:contain;border:0;border-radius:0;padding:0;height:clamp(520px,73vh,840px);background:none;user-select:none}
+.atlas-frame .atlas-art svg{height:100%;max-height:none;width:100%;display:block}
+.atlas-plan.enlarged{cursor:grab}
+.atlas-plan.enlarged:active{cursor:grabbing}
+.atlas-tools{display:flex;justify-content:center;gap:8px;padding:7px;border-top:1px solid #dee7df;background:white}
+.atlas-tools button{cursor:pointer;font:700 20px Arial;border:1px solid #cfdfd6;color:#154c3d;background:white;border-radius:10px;min-width:44px;height:40px}
+.atlas-tools button:nth-child(2){font-size:14px;min-width:70px}
+.atlas-tools button:disabled{opacity:.4;cursor:default}
+@media(max-width:700px){.atlas-frame .atlas-plan{height:min(137vw,68vh)}.atlas-frame:has([aria-label="أحواض الريان A"]) .atlas-plan,.atlas-frame:has([aria-label*="الهيج"]) .atlas-plan{height:95vw}}
