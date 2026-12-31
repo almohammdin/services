@@ -2,7 +2,7 @@
 // Public dashboard shell only. Never cache a user's navigation URL, an API
 // response, a vault, or a document. The field apps have their own workers.
 const prefix = 'alnaseem-dashboard-';
-const release = '63-voice'; // Match the app.js revision in both entry points.
+const release = '64-catalog'; // Match the app.js revision in both entry points.
 const cacheName = prefix + release;
 const url = path => new URL(path, self.location.href).href;
 const pages = new Map(['./', 'market/'].flatMap(path => [

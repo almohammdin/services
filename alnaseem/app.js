@@ -1491,6 +1491,33 @@ function activeSiteMap(site,files,revisions){
    (meta?.cat||f.cat)==='خرائط'&&/\.(png|jpe?g|webp)$/i.test(f.name);
  }).sort((a,b)=>String(b.created).localeCompare(String(a.created))||String(b.id).localeCompare(String(a.id)))[0];
 }
+// A catalogue counts distinct product references, never physical units.
+function productList7(sheet){
+ const [head,...rows]=sheet?.rows||[];
+ const text=v=>String(v??'').normalize('NFC').trim();
+ const labels=['رقم المنتج','الاسم','الرقم التسلسلي','الرقم التعريفي للفرع'];
+ if(!head||head.items.length!==labels.length||!rows.length)return null;
+ const columns=labels.map(label=>head.items.find(([,v])=>text(v)===label)?.[0]);
+ if(columns.some(c=>c==null))return null;
+ const ids=new Set(),codes=new Set();
+ let source='';
+ for(const row of rows){
+  const cells=new Map(row.items);
+  const [id,name,code,branch]=columns.map(c=>text(cells.get(c)));
+  if(!id||!name||!code||!branch||cells.size!==4||branch.length>100||source&&source!==branch)return null;
+  if(ids.has(id)||codes.has(code))return null;
+  ids.add(id);codes.add(code);source=branch;
+ }
+ return {version:1,count:ids.size,source};
+}
+function activeProductList7(site,files,revisions){
+ const byKey=new Map(revisions.map(r=>[r.fileKey,r]));
+ return files.filter(f=>{
+  const m=byKey.get('upload:'+f.id),list=f.products;
+  return f.id&&list?.version===1&&list.site===site&&Number.isSafeInteger(list.count)&&list.count>0&&
+   !m?.archived&&(m?.cat||f.cat)==='تشغيل'&&/\.csv$/i.test(f.name);
+ }).sort((a,b)=>String(b.created).localeCompare(String(a.created))||String(b.id).localeCompare(String(a.id)))[0];
+}
 function siteMapSlot(ctx,site){
  const {container,d,active,token}=ctx,slot=container.querySelector('[data-site-map]'),button=container.querySelector('[data-add-map]');
  const text=container.querySelector('[data-site-status]');
@@ -1506,7 +1533,21 @@ function siteMapSlot(ctx,site){
     const [files,ok]=await Promise.all([load7(d,'files'),readFarmMeta11(d)]);
     if(!ready()||sequence!==id)return;
     if(!ok)throw Error('unavailable');
-    f=activeSiteMap(site,files,entries11(d,'documentMeta'));
+    const revisions=entries11(d,'documentMeta');
+    f=activeSiteMap(site,files,revisions);
+    // Reuse the encrypted document list. Open the source file only on demand.
+    const actions=container.querySelector('.ws-site-actions');
+    if(actions&&data.units.slice(5).some(u=>u.name===site)){
+     actions.querySelector('[data-products]')?.remove();
+     const doc=activeProductList7(site,files,revisions);
+     if(doc){
+      const open=document.createElement('button');
+      open.type='button';open.className='d7-primary';open.dataset.products='';
+      open.textContent='دليل المنتجات · '+doc.products.count.toLocaleString('en-US');
+      open.onclick=()=>{if(ready())preview7(ctx,doc)};
+      actions.prepend(open);
+     }
+    }
    }
    if(!f){
     slot.innerHTML=atlas.sites.has(site)?'':upcomingSiteMap();text.textContent='';button.textContent='إضافة خريطة';return;
@@ -4378,32 +4419,76 @@ function addFile7(ctx,done,preferred,mapSite=''){
   form.querySelector('.sub').textContent='صورة PNG أو JPG أو WebP حتى 20 ميغابايت. تحفظ الخريطة الجديدة في المستندات وتظهر في هذا الموقع فقط. تبقى النسخ السابقة محفوظة.';
   submit.lastChild.textContent='حفظ وعرض الخريطة';
  }
+ let productFile,products,branch,reading=false,uploading=false;
  const updateReview=()=>{
-  const table=['xlsx','xls','xlsm','csv','tsv'].includes(suffix7(fileInput.files[0]?.name||''));
+  if(branch){
+   const linked=!!branch.value;
+   if(linked)category.value='تشغيل';
+   category.disabled=linked;
+   review.hidden=true;
+   message.textContent='';
+   return;
+  }
+  const table=['xlsx','xls','xlsm','csv','tsv'].includes(suffix7(safeName7(fileInput.files[0]?.name||'')));
   review.hidden=!table||category.value!=='جرد';
   message.textContent=!table?'':review.hidden?'لاستيراد جداول الجرد اختر تصنيف «جرد».':'المراجعة لا تغير الرصيد حتى اعتماد الجرد.';
  };
- category.onchange=fileInput.onchange=updateReview;
- dlg.oncancel=e=>{if(submit.disabled)e.preventDefault()};
+ category.onchange=updateReview;
+ fileInput.onchange=async()=>{
+  if(mapSite||uploading)return;
+  const file=fileInput.files[0];
+  category.disabled=false;
+  branch?.parentElement.remove();branch=products=productFile=null;
+  reading=submit.disabled=false;
+  if(!file||file.size>maximum||suffix7(safeName7(file.name))!=='csv')return updateReview();
+  review.hidden=true;reading=submit.disabled=true;
+  message.textContent='جار فحص الجدول…';
+  try{
+   const {readSheets}=await import(new URL('stock-import.js?v=2',deskRoot).href);
+   const [sheet]=await readSheets(new Uint8Array(await file.arrayBuffer()),'csv');
+   if(!active()||!dlg.open||file!==fileInput.files[0])return;
+   const list=productList7(sheet);
+   if(!list||data.units.length<=5)return;
+   productFile=file;products=list;
+   const label=document.createElement('label');
+   label.textContent='عرض دليل المنتجات في الفرع';
+   const hint=document.createElement('small');
+   hint.textContent=' · '+list.count.toLocaleString('en-US')+' منتج · معرف المصدر '+list.source+' · دون تغيير الرصيد';
+   branch=document.createElement('select');branch.name='productBranch';
+   branch.append(new Option('حفظ في المستندات فقط',''));
+   for(const u of data.units.slice(5))branch.append(new Option('فرع '+u.name,u.name));
+   branch.onchange=updateReview;label.append(hint,branch);
+   category.parentElement.after(label);category.value='تشغيل';
+  }catch{/* A CSV outside the catalogue format is still a normal document. */}
+  finally{
+   if(dlg.open&&file===fileInput.files[0]){reading=submit.disabled=false;updateReview()}
+  }
+ };
+ dlg.oncancel=e=>{if(uploading)e.preventDefault()};
  form.onsubmit=async e=>{
-  e.preventDefault();if(submit.disabled)return;
+  e.preventDefault();if(submit.disabled||reading||uploading)return;
   const file=form.elements.namedItem('file').files[0];if(!file)return;
   if(!file.size||file.size>maximum){message.textContent=file.size?'حجم الملف يتجاوز 20 ميغابايت.':'الملف فارغ.';return}
   const reviewNow=e.submitter===review&&!review.hidden;
-  quit.disabled=submit.disabled=review.disabled=true;message.textContent='جار حفظ الملف…';
+  uploading=quit.disabled=submit.disabled=review.disabled=true;message.textContent='جار حفظ الملف…';
   try{
    const meta={cat:formValue7(form,'category'),info:formValue7(form,'info'),expiry:formValue7(form,'expiry'),title:safeName7(file.name)};
+   if(branch?.value){
+    if(productFile!==file||!products||!data.units.slice(5).some(u=>u.name===branch.value))throw Error('catalog');
+    meta.products={...products,site:branch.value};meta.cat='تشغيل';
+    meta.info ||= 'دليل منتجات فرع '+branch.value+' · '+products.count.toLocaleString('en-US')+' منتج · معرف المصدر '+products.source;
+   }
    if(mapSite){
     if(!await validSiteImage(file).catch(()=>false)){
      message.textContent='اختر صورة صالحة بصيغة PNG أو JPG أو WebP.';
-     quit.disabled=submit.disabled=review.disabled=false;return;
+     uploading=quit.disabled=submit.disabled=review.disabled=false;return;
     }
     if(!active())return;
     meta.siteMap={version:1,site:mapSite};meta.cat='خرائط';
    }
    const result=await upload7(d,file,meta,n=>{message.textContent='جار الحفظ '+num(n*100)+'%'});
    if(!active())return;d.files.unshift(result);dlg.close();done(result,reviewNow);
-  }catch(err){message.textContent=error7(err);quit.disabled=submit.disabled=review.disabled=false}
+  }catch(err){message.textContent=error7(err);uploading=quit.disabled=submit.disabled=review.disabled=false}
  };
 }
 async function preview7(ctx,f){
