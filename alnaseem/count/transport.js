@@ -1,4 +1,4 @@
-import {as64,from64,taskKey,randomId,seal,unseal,cleanPayload,returnAddress,unpackTask,normalizeBeds} from './format.js?v=4.1.0';
+import {as64,from64,taskKey,randomId,seal,unseal,cleanPayload,returnAddress,unpackTask,normalizeBeds,applyRetailGuide} from './format.js?v=4.2.0';
 const root='projects/alnaseem-nurseries/databases/(default)/documents';
 const endpoint='https://firestore.googleapis.com/v1/'+root;
 const invalid='الرابط غير صالح أو تم إيقافه.',failStore='تعذر حفظ الجرد على الجهاز. لا تغلق الصفحة.';
@@ -88,7 +88,12 @@ async function getTemplate(){
  let data;
  try{data=unpackTask(await unseal(key,'task/'+id,box))}catch{throw Error(invalid)}
  if(!offline)await local(s=>s.put(box,slot('template')));
- if(data.retail)return {...data,id,offline};
+ if(data.retail){
+  if(!data.followUp&&!data.products.length){
+   try{applyRetailGuide(data,await hints)}catch{} // A malformed guide cannot invalidate older drafts.
+  }
+  return {...data,id,offline};
+ }
  const guide=await hints;
  applyBeds(data,guide);
  for(const k of ['plants','photos','sizes','calipers','plantLabels','hiddenPlants'])if(Array.isArray(guide?.[k]))data[k]=guide[k];
@@ -231,6 +236,18 @@ async function refresh(){
  try{
   const fresh=await getTemplate();
   if(task!==current||task.pending||task.sent||fresh.offline)return;
+  if(task.retail){
+   const upgrade=!task.followUp&&!task.products.length&&fresh.upgradedRetail;
+   if(upgrade){
+    task.products.push(...fresh.products);
+    task.upgradedRetail=true;
+   }
+   if(task.offline||upgrade){
+    task.offline=false;
+    window.dispatchEvent(new CustomEvent('count-hints'));
+   }
+   return;
+  }
   const keys=['plants','photos','sizes','calipers','plantLabels','hiddenPlants','farmBeds','legacyBeds'];
   const changed=task.offline||keys.some(k=>JSON.stringify(task[k])!==JSON.stringify(fresh[k]));
   if(changed){

@@ -142,8 +142,9 @@ test('the old forms link and the new sheet open the same inventory editor',()=>{
 });
 
 test('inventory has three primary actions and mapped counts keep site and bed together',()=>{
- const source=section('const farmRoot11=','const farmState11=')+section('function countActions11(','function countError11(');
- const {farmRoot11,countActions11,validCountScope11,countDraft11}=runInNewContext(source+';({farmRoot11,countActions11,validCountScope11,countDraft11})',{ic:()=>'',networkBar11:()=>'',visible11:(_,v)=>v});
+ const source=section('const daftraPanel11=','function bindDaftra11(')+section('const farmRoot11=','const farmState11=')+section('function countActions11(','function countError11(');
+ const {farmRoot11,countActions11,validCountScope11,countDraft11}=runInNewContext(source+';({farmRoot11,countActions11,validCountScope11,countDraft11})',{URL,deskRoot:'https://example.test/',esc7:String,ic:()=>'',networkBar11:()=>'',visible11:(_,v)=>v});
+ assert.deepEqual(Array.from(farmRoot11().matchAll(/data-daftra="(\w+)"/g),m=>m[1]),['help','export','import']);
  assert.deepEqual(Array.from((countActions11()+farmRoot11()).matchAll(/data-count-action="(\w+)"/g),m=>m[1]),['new','waiting','history']);
  const north=mod.initial();
  north.profile.site='North';north.zones=north.zones.slice(0,2);

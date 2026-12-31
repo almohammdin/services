@@ -1,4 +1,4 @@
-import {checkedBatches} from './batches.js?v=4.1.0';
+import {checkedBatches} from './batches.js?v=4.2.0';
 import * as U from './units.js?v=3.7.0';
 // Shared, versioned envelope. The URL fragment holds the task secret, never the
 // manager's workspace key. Only ciphertext and opaque identifiers go to storage.
@@ -115,6 +115,17 @@ export function retailProducts(products){
   return {productId,name,serial,barcode,...(localId?{localId,pot:line(p.pot??'',64)}:{})};
  });
 }
+// Only invitations issued without a directory may adopt the first official
+// directory for their own branch. Do not copy any other fields from the guide.
+export function applyRetailGuide(task,guide){
+ if(!task.retail||task.followUp||task.products.length||!guide)return false;
+ ensure(guide.kind==='retail-v1'&&guide.site===task.site);
+ const products=retailProducts(guide.products);
+ ensure(products.length&&products.every(p=>p.productId));
+ task.products.push(...products);
+ task.upgradedRetail=true;
+ return true;
+}
 function retailRows(task,items){
  const products=retailProducts(task.products);
  const byId=new Map(products.map(p=>[p.productId||p.localId,p]));
@@ -134,7 +145,9 @@ function retailRows(task,items){
   const identity=id?'id:'+id:'new:'+JSON.stringify([name,pot]).toLowerCase();
   ensure(!seen.has(identity));seen.add(identity);
   if(barcode){
-   if(usedBars.has(barcode)||bars.has(barcode)&&bars.get(barcode)!==id)
+   // A manual proposal may predate the directory. Keep it for review even
+   // if its barcode now matches a product. Approval still checks duplicates.
+   if(usedBars.has(barcode)||bars.has(barcode)&&bars.get(barcode)!==id&&(id||!task.upgradedRetail))
     throw Error('هذا الباركود يخص منتجا آخر. راجع الرقم.');
    usedBars.add(barcode);
   }

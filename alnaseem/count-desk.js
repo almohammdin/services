@@ -1,4 +1,4 @@
-import {randomId,taskKey,seal,unseal,line,normalizeRow,cleanPayload,returnAddress,unpackTask,normalizeBeds,retailProducts} from './count/format.js?v=4.1.0';
+import {randomId,taskKey,seal,unseal,line,normalizeRow,cleanPayload,returnAddress,unpackTask,normalizeBeds,retailProducts,applyRetailGuide} from './count/format.js?v=4.2.0';
 import {productText,exactProduct} from './count/product-match.js?v=1';
 import {mount} from './count-manager.js?v=31';
 const invalid='تحقق من بيانات الجرد.';
@@ -222,13 +222,24 @@ export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,ret
    if(priv.root===id){check();await storage.revoke(item.id)}
   }
  });
- const snapshot=guarded(async (mode='')=>{
-  const guidesOnly=mode==='photos'||mode==='beds';
+ async function officialGuide(site){
+  check();
+  const catalog=await branchCatalog(site);
+  check();
+  // A branch can contain locally approved items without a linked source.
+  // The upgrade is reserved for the official product list, never local stock.
+  if(!catalog?.source?.trim())return null;
+  const products=retailProducts(catalog.products.filter(p=>p.productId));
+  return products.length?{kind:'retail-v1',site,products}:null;
+ }
+ const snapshot=guarded(async (mode='',onlySite='')=>{
+  const retailOnly=mode==='retail',guidesOnly=retailOnly||mode==='photos'||mode==='beds';
   const {links,keys,inbox:rows,guides=[]}=await storage.list(),privateDocs=new Map(keys.map(x=>[x.id,x]));
   if(guidesOnly)assert(photosReady(),'تعذر تحديث الروابط. تحقق من الاتصال.');
   const found=new Map(),tasks=new Map(),owner=await ownerKey,history=guidesOnly?null:reviewHistory();
   const list=[],guidesById=new Map(guides.map(g=>[g.id,g]));
-  let unsynced=0;
+  const catalogs=new Map();
+  let unsynced=0,updated=0;
   for(const {id,box,active} of links){
    if(guidesOnly&&!active)continue;
    if(!privateDocs.has(id))continue;
@@ -238,9 +249,29 @@ export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,ret
    tasks.set(id,{task,key,secret,active,root:root||id,parent});
    if(task.followUp)continue;
    if(task.retail){
+    if(!task.products.length&&(!guidesOnly||retailOnly)&&(!onlySite||onlySite===task.site)){
+     const saved=guidesById.get(id);
+     try{
+      // Always read the original upgrade, even for a revoked link. Its
+      // historical submissions depend on these exact product identities.
+      if(saved){
+       applyRetailGuide(task,await unseal(key,'guide/'+id,saved.box));
+      }else if(active&&(retailOnly||mode==='')&&branchCatalog&&retailSites.includes(task.site)){
+       if(!catalogs.has(task.site))catalogs.set(task.site,officialGuide(task.site));
+       const guide=await catalogs.get(task.site);
+       if(guide){
+        const encrypted=await seal(key,'guide/'+id,guide);
+        check();assert(photosReady()&&storage.saveGuide&&encrypted.length<=700000);
+        await storage.saveGuide(id,encrypted,1);
+        applyRetailGuide(task,guide);updated++;
+       }
+      }
+     }catch{unsynced++}
+    }
     if(!guidesOnly)list.push({id,label,created,active,site:task.site,bed:task.bed,count:0,retail:true,productCount:task.products.length,url:active?url(id,secret):''});
     continue;
    }
+   if(retailOnly)continue;
    if(mode==='beds'&&(!getBeds||mapSite&&task.site!==mapSite&&!task.farmBeds?.length))continue;
    if(active&&guidesOnly&&(!storage.saveGuide||!photosReady())){unsynced++;continue}
    if(mode!=='summary'&&active&&storage.saveGuide&&photosReady()){
@@ -248,6 +279,7 @@ export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,ret
    }
    list.push({id,label,created,active,site:task.site,bed:task.bed,count:task.rows.length,url:active?url(id,secret):''});
   }
+  if(retailOnly){check();return {updated,unsynced}}
   if(guidesOnly)return {unsynced};
   for(const {id,link,box,at,state} of rows){
    const config=tasks.get(link);
@@ -300,6 +332,7 @@ export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,ret
   if(config.task.retail){
    revision.retail=true;
    revision.products=config.task.products;
+   if(config.task.upgradedRetail)revision.upgradedRetail=true;
    revision.bed=data.bed;
   }else{
    // A return is private to the submission. Do not reopen the whole site.
@@ -371,7 +404,7 @@ export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,ret
   check();await storage.decide(id,state,record?.wire,target.id);
   previews.delete(id);sub.state=state;record?.done();return true;
  });
- return {snapshot,issue,revoke,review,decide,returnCount,syncPhotos:()=>snapshot('photos'),syncBeds:()=>snapshot('beds')};
+ return {snapshot,issue,revoke,review,decide,returnCount,syncPhotos:()=>snapshot('photos'),syncBeds:()=>snapshot('beds'),syncRetail:(site='')=>snapshot('retail',site)};
 }
 export function mountDesk(params){
  return mount({...params,...service(params)});

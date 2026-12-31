@@ -1,7 +1,8 @@
 importScripts('./queue.js?v=2');
-const version='alnaseem-move-6',photoCache='alnaseem-move-photos';
+const version='alnaseem-move-7',photoCache='alnaseem-move-photos';
 const url=p=>new URL(p,self.location.href).href;
 const files=[
+ '../count/smart.js?v=4.2.0','../count/batches.js?v=4.2.0',
  '../count/field.css?v=3.7.0','../count/plants.css?v=4.1.0','../count/plants.js?v=4.1.0',
  '../count/product-match.js?v=1','../count/smart.js?v=4.1.0','../count/batches.js?v=4.1.0','../count/smart.js?v=3.7.0','../count/smart.js?v=4.0.4','../count/batches.js?v=4.0.4','../count/smart.js?v=4.0.5','../count/batches.js?v=4.0.5','../count/beds.js?v=1','../count/turf.webp','../count/grow-bags.webp','./photos.js?v=2','./photos.css?v=2',
  './','./screen.css?v=2','./mobile.js?v=3','./queue.js?v=2','./model.js?v=5','./words.js?v=2','../count/format.js?v=3.7.0','../count/units.js?v=3.7.0','../count/plant-data.js?v=3','../mark.png','../../assets/hatta/fonts/sans-bold.woff2',

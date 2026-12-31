@@ -28,7 +28,7 @@ const words={
  all:['الكل','All','سب','সব','ሁሉም'],
  units:['إجمالي الوحدات','Total units','کل یونٹ','মোট ইউনিট','ድምር'],
  need:['سجل عدد منتج لإرسال الجرد.','Count a product first.','پہلے گنتی کریں۔','আগে একটি পণ্য গুনুন।','መጀመሪያ ምርት ይቁጠሩ።'],
- manual:['لا يوجد دليل لهذا الفرع. اقترح الأصناف بالاسم ليعتمدها المشرف.','No directory for this shop. Propose products by name for approval.','فہرست نہیں ہے۔ نام درج کریں۔','তালিকা নেই। নাম দিয়ে যোগ করুন।','ዝርዝር የለም። ስም ያስገቡ።'],
+ manual:['اكتب الصنف والكمية ليراجعهما المشرف.','Enter the item and quantity for supervisor review.','نگران کی جانچ کے لیے نام اور مقدار درج کریں۔','পর্যালোচনার জন্য পণ্যের নাম ও পরিমাণ লিখুন।','ተቆጣጣሪው እንዲያየው የእቃውን ስምና መጠን ያስገቡ።'],
  how:['اختر المنتج ثم أدخل العدد واحفظه. اضغط عليه مجددا لتصحيح العدد.','Choose a product and save its quantity. Tap again to edit.','مصنوعات چنیں، تعداد محفوظ کریں۔','পণ্য বেছে সংখ্যা সংরক্ষণ করুন।','ምርት መርጠው ቁጥሩን ያስቀምጡ።']
 };
 const fold=value=>String(value??'').normalize('NFKC').toLowerCase().replace(/[ً-ْـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[\s\-_]+/g,'');
@@ -147,6 +147,9 @@ export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,s
  const clearFilter=()=>{mode='all';page=0;search.value=''};
  function draw(){
   const stats=retailStats(products,rows.values()),tabs=q('.rt-tabs');
+  const empty=!products.length&&!rows.size;
+  search.hidden=tabs.hidden=empty;
+  q('.rt-new').style.flex=empty?'1':'';
   tabs.replaceChildren();
   for(const id of ['all',...groups]){
    if(!products.length&&['positive','zero','missing'].includes(id))continue;
@@ -174,7 +177,7 @@ export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,s
    const value=node('bdi',row.qty==null?tr('qty')+' ＋':number(row.qty));
    b.append(desc,value);b.onclick=()=>edit(row);results.append(b);
   }
-  if(!matched.length&&(products.length||rows.size||search.value))results.append(node('p',t('noResults')));
+  if(!matched.length&&!empty)results.append(node('p',t('noResults')));
   q('.rt-page').hidden=pages<2;
   q('.rt-page bdi').textContent=(page+1)+' / '+pages;
   q('.rt-page [data-label=prev]').disabled=page===0;
@@ -251,7 +254,8 @@ export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,s
  };
  function finishEdit(){
   editor.close();clearFilter();draw();store();
-  search.focus({preventScroll:true});search.scrollIntoView({block:'nearest'});
+  const field=search.hidden?q('.rt-new'):search;
+  field.focus({preventScroll:true});field.scrollIntoView({block:'nearest'});
  }
  form.onsubmit=e=>{
   e.preventDefault();if(pictureBusy||sending)return;
@@ -301,7 +305,7 @@ export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,s
   if(!clean(worker.value))return warn(t('yourName'),worker);
   if(bed.value.includes('/'))return warn(tr('zoneError'),bed);
   if(!date.value||date.value>today()||!date.validity.valid)return warn(t('enterDate'),date);
-  if(!rows.size)return warn(tr('need'),search);
+  if(!rows.size)return warn(tr('need'),search.hidden?q('.rt-new'):search);
   const stats=retailStats(products,rows.values());
   q('.rt-review p').textContent=[[task.site,bed.value].filter(Boolean).join(' · '),worker.value+' · '+date.value,
    ...groups.map(k=>tr(k)+' '+number(stats[k])),tr('units')+' '+number(stats.units),stats.missing&&t('hint')].filter(Boolean).join('\n');
@@ -325,6 +329,7 @@ export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,s
   }
  };
  function language(){
+  products=task.products||[];
   document.querySelector('header h1').textContent=tr('title');
   document.title=tr('title')+' | '+t('brand');
   for(const el of root.querySelectorAll('[data-label]'))el.textContent=tr(el.dataset.label);
@@ -340,10 +345,10 @@ export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,s
   q('.rt-tip').textContent=products.length?t('hint'):tr('manual');
   draftState(status);
   if(ready)draw();
+  if(editor.open&&!known(editing)&&!pictureBusy)suggest(exactProduct(products,f('name').value,f('barcode').value,f('pot').value));
  }
  function start(draft){
   const data=draft||task.followUp?.data;
-  products=task.products||[];
   rows.clear();
   for(const row of data?.rows||[])rows.set(key(row),row);
   q('.rt-details h2').textContent=task.site;
@@ -355,6 +360,11 @@ export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,s
  }
  language();
  return {start,hide,language,visible:()=>!root.hidden,help(topic){
+  if(search.hidden){
+   const first=topic(tr('addProduct'),tr('manual'),q('.rt-new'));
+   topic(t('offline'),t('draftHelp'),save);
+   return first;
+  }
   const first=topic(tr('find'),tr('how')+' '+t('hint'),search);
   topic(tr('addProduct'),tr('notice'),q('.rt-new'));
   topic(t('offline'),t('draftHelp'),save);

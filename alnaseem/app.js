@@ -1521,7 +1521,7 @@ function activeProductList7(site,files,revisions){
  const byKey=new Map(revisions.map(r=>[r.fileKey,r]));
  return files.filter(f=>{
   const m=byKey.get('upload:'+f.id),list=f.products;
-  return f.id&&list?.version===1&&list.site===site&&Number.isSafeInteger(list.count)&&list.count>0&&
+  return f.id&&list?.version===1&&(list.site===site||Array.isArray(list.sites)&&list.sites.includes(site))&&Number.isSafeInteger(list.count)&&list.count>0&&
    !m?.archived&&(m?.cat||f.cat)==='تشغيل'&&/\.csv$/i.test(f.name);
  }).sort((a,b)=>String(b.created).localeCompare(String(a.created))||String(b.id).localeCompare(String(a.id)))[0];
 }
@@ -3806,6 +3806,7 @@ const farmRoot11=()=>`<div class="inv-home" data-farm-home>
   <button type="button" id="invReady" aria-haspopup="dialog" hidden>${ic('mapPlan')}<span>متاح للتوزيع</span><bdi></bdi>${ic('arr')}</button>
   <button type="button" id="invHistory" data-count-action="history" aria-haspopup="dialog">${ic('forms9')}<span>سجل الجرد</span>${ic('arr')}</button>
  </div>
+ ${daftraPanel11()}
 </div>`;
 const farmState11=d=>{
  const x=d.stock11;
@@ -3913,6 +3914,144 @@ function watchFarm11(ctx){
  const cleanup=token.cleanup.bind(token);
  token.cleanup=()=>{clearTimeout(timer);cleanup()};
 }
+// File exchange happens only in the signed-in supervisor's workspace.
+// The exported sheet describes a count, never a forecast, sale or live balance.
+const daftraPanel11=()=>`<section class="df-bar" aria-label="دفترة">
+ <div class="df-brand"><img src="${esc7(new URL('daftra-logo.svg',deskRoot).href)}" width="83" height="30" alt="دفترة">
+ <button type="button" data-daftra="help" aria-label="طريقة التصدير والاستيراد مع دفترة" title="طريقة التصدير والاستيراد" aria-haspopup="dialog">؟</button></div>
+ <div class="df-actions">
+  <button type="button" data-daftra="export" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 14v6h16v-6"/></svg>تصدير إلى دفترة</button>
+  <button type="button" data-daftra="import" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v13m-5-5 5 5 5-5M4 14v6h16v-6"/></svg>استيراد من دفترة</button>
+ </div></section>`;
+function bindDaftra11(ctx,ready){
+ const {d,active,token}=ctx,x=d.stock11,bar=$('#main .df-bar');
+ if(!bar)return;
+ const live=()=>active()&&desk===d&&!expire();
+ const logo=new URL('daftra-logo.svg',deskRoot).href;
+ const modal=(...args)=>modal7(ctx,...args);
+ const sites=data.units.map((u,i)=>({name:u.name,title:site(i),retail:i>=5}));
+ const records=()=>actual11(d,'count').filter(c=>!x.pending.has(c.id)&&c.rows?.length&&!c.rows.some(flow14.isTrial)&&
+  !c.rows.some(row=>row.proposal)&&!['rejected','pending','draft','returned'].includes(c.state))
+  .sort((a,b)=>b.date.localeCompare(a.date)||String(b.updated||'').localeCompare(a.updated||''));
+ const title=c=>[sites.find(s=>s.name===c.location)?.title||atlas.title(c.location||c.site),c.bed&&(c.retail?'منطقة ':'حوض ')+c.bed,c.date].filter(Boolean).join(' · ');
+ const stale='تغير الجرد أو دليل المنتجات. أعد المعاينة للتأكد من الكميات.';
+ function guard(){
+  if(!live()||!flow14||!cycle11||!x.field14||!x.loaded||x.netError||!navigator.onLine)throw Error('انتظر اكتمال مزامنة الجرد ثم حاول مجددا.');
+  if(busyStock11(d))throw Error('انتظر حفظ الجرد والحركات الحالية ثم أعد المحاولة.');
+ }
+ async function update(){
+  guard();
+  if(!await readFarmMeta11(d,'c_')||!await readFarmMeta11(d))throw Error('تعذر تحديث الجرد. تحقق من الاتصال.');
+  guard();
+ }
+ const verify=async r=>{
+  await update();
+  if(!records().some(c=>c.id===r.id&&c.rev===r.rev&&c.token===r.token))throw Error(stale);
+ };
+ async function context({site:location,bed,date}){
+  const farms=await ready(),scope=sites.find(s=>s.name===location);
+  if(!scope)throw Error('اختر موقع الجرد.');
+  guard();
+  if(!day11(date)||date>today11())throw Error('اختر تاريخ الجرد الفعلي حتى اليوم.');
+  bed=clean11(bed);
+  if(bed.length>34||/[/\x00-\x1f\u202a-\u202e]/.test(bed)||flow14.isTrial({site:location,bed}))throw Error('راجع اسم الموقع أو المنطقة.');
+  const site=[location,bed].filter(Boolean).join(' / ');
+  const catalog=scope.retail?await branchCatalog11(d,location):null;
+  if(!catalog){
+   await update();
+   if(!await readFarmMeta11(d,'m_'))throw Error('تعذرت قراءة الحركات.');
+   if(bed&&farms.getBeds(location).length&&!farms.match(location,bed))throw Error('راجع رقم الحوض.');
+  }
+  guard();
+  const digest=await crypto.subtle.digest('SHA-256',json7(['count',d.workspaceId,match11(site),date]));
+  const id=prefix11+'c_'+Array.from(new Uint8Array(digest).slice(0,20),n=>n.toString(16).padStart(2,'0')).join('');
+  const raw=x.records.get(id),prior=visible11(d,raw),plan=plan11(d);
+  const at=flow14.placeOf(site,'',plan);
+  if(at.ambiguous||prior&&(prior.kind!=='count'||prior.date!==date||match11(prior.site)!==match11(site)||flow14.isTrial(prior)))throw Error('راجع موقع الجرد وتاريخه.');
+  const known=records().filter(c=>(c.location||c.site)===location);
+  const saved=known.flatMap(c=>c.rows);
+  const balances=x.field14.current(location,date,false,false).filter(r=>r.key===at.key);
+  const items=new Map();
+  const add=r=>{
+   const k=key11(r),v=items.get(k);
+   if(!v)items.set(k,{...item11(r),name:r.name,localApproved:!!r.localApproved});
+   const target=items.get(k);
+   if(r.daftraProduct&&!target.daftraProduct)Object.assign(target,{daftraProduct:r.daftraProduct,daftraUnit:r.daftraUnit||''});
+  };
+  if(catalog){
+   for(const p of catalog.products)add({...p,retail:true});
+   for(const r of saved)if(r.retail&&items.has(key11(r)))add(r);
+  }else{
+   for(const r of [...saved,...catalogue11().items])if(!r.retail&&isPlant11(r))add(r);
+  }
+  const period=x.records.get(cycle11.cycleId)?.rev||0;
+  const signature=await hashStock11([location,bed,date,catalog?.catalogId||'',raw?.rev||0,period,
+   balances.map(r=>[key11(r.item),r.qty,r.held,r.base?.rev]).sort(),[...items.values()]]);
+  return {id,prior,base:raw?.rev||0,signature,period,site:location,place:site,title:scope.title,retail:scope.retail,
+   bed,date,unmatched:catalog?.unmatched,items:[...items.values()],key:key11,balances};
+ }
+ async function save(input,review,details){
+  const {mergeCount,inspectRows}=await import(new URL('daftra-model.js?v=1',deskRoot).href);
+  const farms=await ready(),current=await context(input);
+  const {id,prior,base,site:location,place:site,bed,date,retail,period}=current;
+  if(current.signature!==review.signature)throw Error(stale);
+  const checked=inspectRows(details.lines,current,details.choices);
+  if(!checked.ready||checked.stock.length>5000)throw Error('راجع الأصناف والكميات.');
+  const fingerprint=await hashStock11(checked.stock.map(r=>[key11(r.item),r.qty,r.unit]).sort());
+  const versions=priorVersions11(prior);
+  if(prior&&!prior.void&&versions.some(v=>v.daftraImport?.digest===fingerprint))
+   throw Error('سبق اعتماد هذه الكميات للموقع والتاريخ نفسيهما. لم يتغير الرصيد.');
+  const incoming=await Promise.all(checked.stock.map(async line=>{
+   const item=line.item,r=item11(item);
+   if(item.localApproved)r.localApproved=true;
+   if(retail&&!r.productId&&!r.localId){
+    if(!r.localApproved)throw Error('راجع الأصناف الجديدة.');
+    r.localId=await hashStock11(['approvedProduct',location,match11(r.name),match11(r.pot)]);
+   }
+   if(!retail&&!isPlant11(r)||!U.validQty(line.qty,U.area(r)))throw Error('تحقق من المقاسات والكميات.');
+   return {...r,qty:line.qty,stage:'',notes:'',daftraUnit:line.unit,daftraProduct:line.product};
+  }));
+  const placeKey=r=>JSON.stringify([key11(r),flow14.placeOf(site,r.plot,plan11(d)).key]);
+  const rows=mergeCount(prior,incoming,placeKey);
+  const record={id,kind:'count',site,location,bed,date,retail,rows,versions,...farms.stamp(location,bed,rows),
+   counted:'دفترة',checked:'مدير المنصة',source:'دفترة',english:'',token:uid7(),updated:new Date().toISOString(),
+   daftraImport:{digest:fingerprint,count:incoming.length,ignored:checked.skipped.length,added:checked.newCount}};
+  if(prior?.paperIds&&!prior.void)record.paperIds=prior.paperIds;
+  const refs=sourceRefs11(prior);if(refs.length)record.sourceRefs=refs;
+  guard();
+  if((x.records.get(id)?.rev||0)!==base||period!==(x.records.get(cycle11.cycleId)?.rev||0))throw Error(stale);
+  let saved;
+  try{saved=await write11(d,record,base)}
+  catch(e){if(e.message==='conflict')throw Error(stale);throw Error('تعذر تأكيد الحفظ. راجع سجل الجرد ثم أعد المحاولة.')}
+  if(d.alive){
+   if(!x.pending.has(id)&&(x.records.get(id)?.rev||0)<=saved.rev)x.records.set(id,saved);
+   x.lastSite=site;notify11(d);x.field14?.sync(true);
+  }
+  return incoming.length;
+ }
+ const io={modal,live,sites,selected:ctx.inventorySite,records,title,verify,context,save,key:key11,describe:label11,today:today11,
+  download:(csv,name)=>fileSave7(ctx,new TextEncoder().encode(csv),name),
+  documents:()=>switchPage(9),help:async()=>{
+   const {showHelp}=await import(new URL('daftra-help.js?v=1',deskRoot).href);if(live())showHelp(modal,logo);
+  }};
+ bar.onclick=async e=>{
+  const btn=e.target.closest('[data-daftra]');
+  if(!btn||!live()||bar.ariaBusy==='true')return;
+  bar.ariaBusy='true';btn.disabled=true;
+  try{
+   const action=btn.dataset.daftra;
+   if(action==='help')return await io.help();
+   const [farms,mod]=await Promise.all([ready(),import(new URL(action==='export'?'daftra-export.js?v=1':'daftra-import.js?v=1',deskRoot).href)]);
+   if(!live())return;
+   guard();
+   if(action==='export')mod.showExport(io);
+   else mod.showImport({...io,beds:name=>farms.getBeds(name)});
+  }catch(err){if(live())countError11(ctx,/[\u0600-\u06ff]/.test(err.message)?err.message:'تعذر فتح أدوات دفترة. أعد المحاولة.')}
+  finally{btn.disabled=false;bar.ariaBusy='false'}
+ };
+}
+
+
 function countActions11(){
  return `<div class="inv-actions" role="group" aria-label="أدوات الجرد">
   <button type="button" data-count-action="new" aria-haspopup="dialog"><span aria-hidden="true">＋</span>جرد جديد</button>
@@ -4054,6 +4193,7 @@ async function bindFarm11(){
  let loading;
  const ready=()=>loading??=Promise.all([farmContext11(d),x.ready]).then(([farms])=>farms).catch(e=>{loading=null;throw e});
  bindCountActions11(ctx,ready);
+ bindDaftra11(ctx,ready);
  const close=()=>{more.open=false};
  document.addEventListener('click',e=>{if(!more.contains(e.target))close()},{signal:events.signal});
  more.onkeydown=e=>{if(e.key==='Escape'){close();more.querySelector('summary').focus()}};
@@ -4226,7 +4366,7 @@ async function syncFarmLinks11(d,farms){
  if(x.guideRevision===revision||x.syncingBeds)return;
  x.syncingBeds=true;
  try{
-  const {service}=await import(new URL('count-desk.js?v=34',deskRoot).href);
+  const {service}=await import(new URL('count-desk.js?v=35',deskRoot).href);
   const active=()=>d.alive&&d===desk&&!expire();
   if(!active())return;
   const {unsynced}=await service({...photoService7(d),...farms,active}).syncBeds();
@@ -4330,7 +4470,7 @@ async function docs7(ctx){
     ...actual11(d,'count').flatMap(c=>c.rows.map(r=>r.name)),
     ...actual11(d,'move').map(m=>m.item?.name)];
    const resync=async()=>{
-    const {service}=await import(new URL('count-desk.js?v=34',deskRoot).href);
+    const {service}=await import(new URL('count-desk.js?v=35',deskRoot).href);
     const manager=service({...api,...await farmContext11(d),active:()=>d.alive&&d===desk&&!expire(),groups:[{rows:catalogue11().items}]});
     return manager.syncPhotos();
    };
@@ -4465,6 +4605,7 @@ function addFile7(ctx,done,preferred,mapSite=''){
    hint.textContent=' · '+list.count.toLocaleString('en-US')+' منتج · معرف المصدر '+list.source+' · دون تغيير الرصيد';
    branch=document.createElement('select');branch.name='productBranch';
    branch.append(new Option('حفظ في المستندات فقط',''));
+   if(data.units.length>6)branch.append(new Option('كل المشاتل · '+data.units.slice(5).map(u=>u.name).join(' و'),'__shops__'));
    for(const u of data.units.slice(5))branch.append(new Option('فرع '+u.name,u.name));
    branch.onchange=updateReview;label.append(hint,branch);
    category.parentElement.after(label);category.value='تشغيل';
@@ -4483,9 +4624,11 @@ function addFile7(ctx,done,preferred,mapSite=''){
   try{
    const meta={cat:formValue7(form,'category'),info:formValue7(form,'info'),expiry:formValue7(form,'expiry'),title:safeName7(file.name)};
    if(branch?.value){
-    if(productFile!==file||!products||!data.units.slice(5).some(u=>u.name===branch.value))throw Error('catalog');
-    meta.products={...products,site:branch.value};meta.cat='تشغيل';
-    meta.info ||= 'دليل منتجات فرع '+branch.value+' · '+products.count.toLocaleString('en-US')+' منتج · معرف المصدر '+products.source;
+    const allShops=branch.value==='__shops__';
+    const names=data.units.slice(5).map(u=>u.name);
+    if(productFile!==file||!products||!(allShops?names.length>1:names.includes(branch.value)))throw Error('catalog');
+    meta.products={...products,...(allShops?{sites:names}:{site:branch.value})};meta.cat='تشغيل';
+    meta.info ||= 'دليل منتجات '+(allShops?names.join(' و'):'فرع '+branch.value)+' · '+products.count.toLocaleString('en-US')+' منتج · معرف المصدر '+products.source;
    }
    if(mapSite){
     if(!await validSiteImage(file).catch(()=>false)){
@@ -4496,7 +4639,23 @@ function addFile7(ctx,done,preferred,mapSite=''){
     meta.siteMap={version:1,site:mapSite};meta.cat='خرائط';
    }
    const result=await upload7(d,file,meta,n=>{message.textContent='جار الحفظ '+num(n*100)+'%'});
-   if(!active())return;d.files.unshift(result);dlg.close();done(result,reviewNow);
+   if(!active())return;
+   d.files.unshift(result);
+   let sync;
+   if(meta.products){
+    message.textContent='جار تحديث روابط الجرد…';
+    try{sync=await syncRetail11(d,meta.products.site||'')}catch{sync={unsynced:1}}
+   }
+   if(!active())return;
+   dlg.close();done(result,reviewNow);
+   if(sync&&active()){
+    const latest=meta.products;
+    const title=(latest.sites||[latest.site]).join(' و');
+    const note=sync.unsynced?'حفظ الملف وتعذر تحديث بعض الروابط. افتح روابط الجرد لإعادة المحاولة.':
+     sync.updated?'تم تحديث '+num(sync.updated)+' من روابط الجرد. أعد فتح الرابط لظهور الأصناف.':'القائمة متاحة في روابط الجرد الجديدة.';
+    const ok=modal7(ctx,'تم ربط المنتجات','<div class="df-content"><strong>'+esc7(title)+' · '+num(latest.count)+' منتج</strong><p>'+esc7(note)+'</p><button type="button" class="df-primary">تم</button></div>','df-dialog');
+    ok.querySelector('.df-primary').onclick=()=>ok.close();
+   }
   }catch(err){message.textContent=error7(err);uploading=quit.disabled=submit.disabled=review.disabled=false}
  };
 }
@@ -4691,6 +4850,13 @@ async function branchCatalog11(d,site){
   .filter(r=>r.item.retail&&(r.qty||r.held)&&!ids.has(r.item.productId||r.item.localId)).map(r=>r.item);
  return {products,catalogId,source:list?.source||'',unmatched};
 }
+async function syncRetail11(d,site=''){
+ const {service}=await import(new URL('count-desk.js?v=35',deskRoot).href);
+ await d.stock11.ready;
+ const active=()=>d.alive&&d===desk&&!expire()&&navigator.onLine;
+ const api=service({...photoService7(d),active,retailSites:data.units.slice(5).map(u=>u.name),branchCatalog:name=>branchCatalog11(d,name)});
+ return api.syncRetail(site);
+}
 function approvalHistory11(d){
  const history=new Map();
  for(const record of savedEntries11(d,'count')){
@@ -4704,7 +4870,7 @@ function approvalHistory11(d){
 function attachCountManager11(ctx,farms,s=null,onPending=null){
  if(ctx.manager)return ctx.manager;
  const {d,active,token}=ctx;
- ctx.manager=import(new URL('count-desk.js?v=34',deskRoot).href).then(({mountDesk})=>{
+ ctx.manager=import(new URL('count-desk.js?v=35',deskRoot).href).then(({mountDesk})=>{
   if(!active())return;
   const linksHost=document.createElement('div');
   linksHost.hidden=true;

@@ -1,9 +1,9 @@
 // Exclusively the standalone guest form. No Firebase response, link or
 // authenticated dashboard document belongs in this offline cache.
-const release='4.1.0',version='alnaseem-field-v'+release,gallery='alnaseem-count-photos';
+const release='4.2.0',version='alnaseem-field-v'+release,gallery='alnaseem-count-photos';
 const root=new URL('./',self.location.href),shell=new URL('./?v='+release,root),index=new URL('./index.html',root);
 const names=['field.css','field.js','transport.js','format.js','plants.css','smart.js','plants.js','tally.js','tally-words.js','batches.js'];
-const pinned={'product-match.js':'1','retail.js':'1','retail.css':'1','units.js':'3.7.0','plant-data.js':'3','beds.js':'1'};
+const pinned={'product-match.js':'1','retail.js':'2','retail.css':'1','units.js':'3.7.0','plant-data.js':'3','beds.js':'1'};
 const file=(name,v)=>'./'+name+'?v='+v;
 const bundle=v=>names.map(name=>new URL(file(name,pinned[name]||v),root).href);
 const common=[...Object.entries(pinned).map(([name,v])=>file(name,v)),'./grow-bags.webp','./turf.webp','./credits.html','../mark.png','../../assets/hatta/fonts/sans-bold.woff2',

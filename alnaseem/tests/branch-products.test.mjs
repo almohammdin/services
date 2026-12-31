@@ -36,3 +36,13 @@ test('only the latest matching active operations document is shown in its chosen
  assert.equal(pick('شمال',docs,[...meta,{fileKey:'upload:a',cat:'جرد'}]),undefined);
  assert.equal(pick('شمال',[{...a,name:'a.jpg'}],[]),undefined);
 });
+test('a shared document serves exactly the selected shops, with independent overrides',()=>{
+ const common={id:'s',name:'shared.csv',cat:'تشغيل',created:'2026-01-01',products:{...parse(list),sites:['شمال','جنوب']}};
+ const local={...common,id:'n',created:'2026-01-02',products:{...parse(list),site:'شمال'}};
+ assert.equal(pick('شمال',[common],[]),common);
+ assert.equal(pick('جنوب',[common,local],[]),common);
+ assert.equal(pick('شمال',[common,local],[]),local);
+ assert.equal(pick('المصدر',[common],[]),undefined);
+ assert.equal(pick('مزرعة',[common],[]),undefined);
+ assert.equal(pick('جنوب',[common],[{fileKey:'upload:s',archived:true}]),undefined);
+});

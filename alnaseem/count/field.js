@@ -1,10 +1,10 @@
 import * as U from './units.js?v=3.7.0';
-import {setupSmart,containerPicker,diameterPicker,sizeIcon,canonical} from './smart.js?v=4.1.0';
-import {plantPicker,plantThumb,plantCaption,initPlants,plantMatches,guideResults,plantBreakdown} from './plants.js?v=4.1.0';
-import {openTask,loadDraft,saveDraft,clearDraft,sendCount,newCount,findReturn} from './transport.js?v=4.1.0';
-import {createTally} from './tally.js?v=4.1.0';
-import {mountRetail} from './retail.js?v=1';
-import {words as tallyWords} from './tally-words.js?v=4.1.0';
+import {setupSmart,containerPicker,diameterPicker,sizeIcon,canonical} from './smart.js?v=4.2.0';
+import {plantPicker,plantThumb,plantCaption,initPlants,plantMatches,guideResults,plantBreakdown} from './plants.js?v=4.2.0';
+import {openTask,loadDraft,saveDraft,clearDraft,sendCount,newCount,findReturn} from './transport.js?v=4.2.0';
+import {createTally} from './tally.js?v=4.2.0';
+import {mountRetail} from './retail.js?v=2';
+import {words as tallyWords} from './tally-words.js?v=4.2.0';
 // Use only the geometry included with this invitation. Older tasks keep their original keys.
 const nurseryNames=new Map([
  ['المزرعة الرئيسية','الريان المزرعة الرئيسية'],['المزرعة أ','الريان A'],
@@ -984,7 +984,12 @@ window.addEventListener('online',network);window.addEventListener('offline',netw
 // Online updates never replace an in-progress editor or a pending submission.
 let guideWaiting=false,updateWaiting=false,reloading=false;
 function applyChanges(){
-  if(task?.retail)return;
+  if(task?.retail){
+    if(guideWaiting&&retail?.visible()&&!task.pending&&!task.sent){
+      guideWaiting=false;retail.language();network();
+    }
+    return;
+  }
   if(!task||busy||task.pending||reloading||document.hidden||document.querySelector('dialog[open]'))return;
   if(pressingRow||document.activeElement?.matches('input,textarea,select,[contenteditable=true]'))return;
   if(guideWaiting&&!sheet.hidden){guideWaiting=false;renderBeds();draw();network()}

@@ -2,7 +2,7 @@
 // Public dashboard shell only. Never cache a user's navigation URL, an API
 // response, a vault, or a document. The field apps have their own workers.
 const prefix = 'alnaseem-dashboard-';
-const release = '67-places'; // Match the app.js revision in both entry points.
+const release = '68-daftra'; // Match the app.js revision in both entry points.
 const cacheName = prefix + release;
 const url = path => new URL(path, self.location.href).href;
 const pages = new Map(['./', 'market/'].flatMap(path => [
@@ -20,7 +20,7 @@ const files = new Set([
   'paper-count.css?v=4', 'account.css?v=4-tasks', 'plant-library.css?v=2',
   'farm-map.css?v=14', 'farm-overview.css?v=2', 'documents.css?v=2',
   'compact-nav.css?v=1', 'stock-ui.css?v=3', 'stock-backup.css?v=1',
-  'workspace.css?v=7', 'inventory.css?v=1', 'assistant.css?v=2',
+  'workspace.css?v=7', 'inventory.css?v=1', 'daftra.css?v=1', 'daftra-logo.svg', 'daftra-help.js?v=1', 'daftra-csv.js?v=1', 'assistant.css?v=2',
   'tables-ui.css?v=1', 'overview.css?v=2', 'surface.css?v=1',
   'entrance.css?v=2', 'canopy.css?v=2', 'journey.css?v=2',
   'experience.js?v=2', 'workspace.js?v=10', 'tables-ui.js?v=1',
