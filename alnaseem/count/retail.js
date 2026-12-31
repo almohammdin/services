@@ -5,7 +5,11 @@ const words={
  title:['جرد المشتل','Shop count','دکان کی گنتی','দোকানের গণনা','የሱቅ ቆጠራ'],
  find:['اسم المنتج أو رقمه أو التسلسلي أو الباركود','Name, product ID, serial or barcode','نام، نمبر، سیریل یا بارکوڈ','নাম, নম্বর, সিরিয়াল বা বারকোড','ስም፣ ቁጥር፣ ተከታታይ ወይም ባርኮድ'],
  example:['مثلا سدر','e.g. Sidr','مثلا بیری','যেমন কুল','ለምሳሌ ሲድር'],
- lookup:['اسم الصنف أو الباركود','Item or barcode','نام یا بارکوڈ','নাম বা বারকোড','ስም ወይም ባርኮድ'],
+ begin:['ابدأ بالبحث عن الصنف','Start by finding an item','یہاں شے تلاش کریں','এখানে পণ্য খুঁজুন','እቃ በመፈለግ ይጀምሩ'],
+ enterQty:['إدخال العدد','Enter count','تعداد لکھیں','সংখ্যা লিখুন','ቁጥር ያስገቡ'],
+ out:['إذا نفد الصنف، اكتب 0.','Enter 0 if out of stock.','اگر ختم ہو گیا ہے تو 0 لکھیں۔','স্টক না থাকলে 0 লিখুন।','ካለቀ 0 ያስገቡ።'],
+ unlisted:['إضافة صنف غير موجود في القائمة','Add an item not on the list','فہرست میں شامل نہ ہونے والی شے شامل کریں','তালিকায় নেই এমন পণ্য যোগ করুন','በዝርዝሩ ውስጥ የሌለ እቃ ያክሉ'],
+ lookup:['اسم الصنف أو رقمه أو الباركود','Item name, number or barcode','نام یا بارکوڈ','নাম বা বারকোড','ስም ወይም ባርኮድ'],
  product:['اسم الصنف','Product name','مصنوعات کا نام','পণ্যের নাম','የምርት ስም'],
  productId:['رقم المنتج','Product ID','پروڈکٹ نمبر','পণ্য নম্বর','የምርት ቁጥር'],
  serial:['الرقم التسلسلي','Serial number','سیریل نمبر','সিরিয়াল নম্বর','ተከታታይ ቁጥር'],
@@ -30,7 +34,7 @@ const words={
  all:['الكل','All','سب','সব','ሁሉም'],
  units:['إجمالي الوحدات','Total units','کل یونٹ','মোট ইউনিট','ድምር'],
  need:['سجل عدد منتج لإرسال الجرد.','Count a product first.','پہلے گنتی کریں۔','আগে একটি পণ্য গুনুন।','መጀመሪያ ምርት ይቁጠሩ።'],
- manual:['اكتب الاسم ثم اضغط «إضافة صنف» لإدخال الكمية.','Enter the item and quantity for supervisor review.','نگران کی جانچ کے لیے نام اور مقدار درج کریں۔','পর্যালোচনার জন্য পণ্যের নাম ও পরিমাণ লিখুন।','ተቆጣጣሪው እንዲያየው የእቃውን ስምና መጠን ያስገቡ።'],
+ manual:['اكتب اسم الصنف ثم اضغط الزر الأصفر لإدخال العدد.','Enter the item and quantity for supervisor review.','نگران کی جانچ کے لیے نام اور مقدار درج کریں۔','পর্যালোচনার জন্য পণ্যের নাম ও পরিমাণ লিখুন।','ተቆጣጣሪው እንዲያየው የእቃውን ስምና መጠን ያስገቡ።'],
  how:['اختر المنتج ثم أدخل العدد واحفظه. اضغط عليه مجددا لتصحيح العدد.','Choose a product and save its quantity. Tap again to edit.','مصنوعات چنیں، تعداد محفوظ کریں۔','পণ্য বেছে সংখ্যা সংরক্ষণ করুন।','ምርት መርጠው ቁጥሩን ያስቀምጡ።']
 };
 const fold=value=>String(value??'').normalize('NFKC').toLowerCase().replace(/[ً-ْـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[\s\-_]+/g,'');
@@ -92,8 +96,18 @@ export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,s
  const tr=k=>words[k]?.[locale()]??t(k);
  const root=node('section');root.id='retail';root.hidden=true;
  root.innerHTML=`<aside class="rt-note" hidden><strong></strong><p dir="auto"></p></aside>
+ <div class="rt-find">
+  <div class="rt-location">
+   <label for="rt-product" data-label="begin"></label>
+   <h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg><bdi dir="auto"></bdi></h2>
+  </div>
+  <div class="rt-lookup">
+   <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg>
+   <input id="rt-product" type="search" name="search" maxlength="128" enterkeyhint="search" autocomplete="off" autocorrect="off" data-tip="lookup" aria-controls="rt-results">
+  </div>
+ </div>
+ <p role="alert" class="rt-alert" hidden></p>
  <div class="panel rt-details">
-  <h2 dir="auto"></h2>
   <div class="rt-fields">
    <label><span data-label="worker"></span><input name="worker" dir="auto" maxlength="42" autocomplete="off"></label>
    <label><span data-label="date"></span><input name="date" type="date" dir="ltr" lang="en-GB"></label>
@@ -101,16 +115,11 @@ export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,s
   </div>
  </div>
  <div class="rt-save" role="status"></div>
- <div class="rt-find">
-  <label for="rt-product" data-label="product"></label>
-  <input id="rt-product" type="search" name="search" maxlength="128" enterkeyhint="search" autocomplete="off" autocorrect="off" data-tip="lookup">
-  <button type="button" class="rt-new" data-label="addProduct"></button>
- </div>
  <div class="rt-tabs"></div>
- <p class="rt-tip"></p>
- <p role="alert" class="rt-alert" hidden></p>
- <div class="rt-results"></div>
+ <p class="rt-tip" hidden></p>
+ <div class="rt-results" id="rt-results"></div>
  <div class="rt-page" hidden><button type="button" data-label="prev"></button><bdi dir="ltr"></bdi><button type="button" data-label="next"></button></div>
+ <button type="button" class="rt-new" data-label="unlisted"></button>
  <div class="rt-send"><span></span><button type="button" class="primary"></button></div>
  <dialog class="rt-editor" aria-labelledby="rt-title">
   <form autocomplete="off" novalidate>
@@ -118,6 +127,7 @@ export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,s
    <label><span data-label="product"></span><input name="name" maxlength="128" dir="auto"></label>
    <div class="rt-suggestions" hidden><strong data-label="similar"></strong><div></div></div>
    <label><span data-label="qty"></span><input name="qty" maxlength="9" dir="ltr" inputmode="numeric" enterkeyhint="done" required></label>
+   <p class="rt-out" data-label="out" hidden></p>
    <label><span data-label="size"></span><input name="pot" maxlength="64" dir="auto" data-tip="optional"></label>
    <label><span data-label="barcode"></span><input name="barcode" maxlength="64" dir="ltr" data-tip="optional"></label>
    <label><span data-label="photo"></span><input name="photo" type="file" accept="image/*"></label>
@@ -142,7 +152,10 @@ export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,s
  function warn(msg,field){
   const el=editor.open?q('.rt-editor [role=alert]'):alert;
   el.textContent=msg;el.hidden=!msg;
-  if(field)field.focus();
+  if(field){
+   if(q('.rt-details').contains(field))q('.rt-details').hidden=false;
+   field.focus();
+  }
   else if(msg)el.scrollIntoView({block:'nearest'});
  }
  function draftState(value){
@@ -164,7 +177,12 @@ export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,s
  const clearFilter=()=>{mode='all';page=0;search.value=''};
  function draw(){
   const stats=retailStats(products,rows.values()),tabs=q('.rt-tabs');
-  tabs.hidden=!products.length;
+  const query=clean(search.value),looking=!!query;
+  // Keep matches next to the search field, without discarding form values.
+  q('.rt-details').hidden=looking;
+  tabs.hidden=looking||!products.length;
+  q('.rt-tip').hidden=!!products.length;
+  q('.rt-location label').textContent=tr(products.length?'begin':'product');
   search.placeholder=tr(products.length?'lookup':'example');
   search.setAttribute('aria-label',tr(products.length?'find':'product'));
   tabs.replaceChildren();
@@ -176,7 +194,6 @@ export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,s
    tabs.append(tab);
   }
   const source=all().filter(r=>mode==='all'||group(r)===mode);
-  const query=clean(search.value);
   let matched=retailMatches(source,query);
   const tentative=query&&!matched.length;
   if(tentative)matched=suggestProducts(source,query);
@@ -191,7 +208,7 @@ export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,s
    const ids=badges(row);
    if(ids)desc.append(node('small',ids));
    if(!known(row))desc.append(node('em',tr('pendingApproval')));
-   const value=node('bdi',row.qty==null?tr('qty')+' ＋':number(row.qty));
+   const value=node('bdi',row.qty==null?tr('enterQty'):number(row.qty));
    b.append(desc,value);b.onclick=()=>edit(row);results.append(b);
   }
   if(!matched.length&&products.length)results.append(node('p',t('noResults')));
@@ -238,8 +255,10 @@ export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,s
   alert.hidden=true;editing=row;replaceProposal=null;form.reset();
   const manual=!known(row);
   q('.rt-notice').hidden=!manual;
+  q('.rt-out').hidden=manual;
   const ok=form.querySelector('[type=submit]');
   ok.textContent=tr(ok.dataset.label=manual&&!row?'suggest':'save');
+  ok.classList.toggle('rt-propose',manual&&!row);
   q('#rt-title').textContent=row?[row.name,row.pot].filter(Boolean).join(' · '):tr('addProduct');
   q('.rt-ids').textContent=row?badges(row):'';q('.rt-ids').hidden=manual||!badges(row);
   for(const k of ['name','pot','photo'])f(k).parentElement.hidden=!manual;
@@ -269,9 +288,14 @@ export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,s
    for(const control of form.querySelectorAll('button,input[type=file]'))control.disabled=false;
   }
  };
+ function showFirst(){
+  const top=root.getBoundingClientRect().top;
+  if(top<0)window.scrollBy(0,top);
+ }
  function finishEdit(){
   editor.close();clearFilter();draw();store();
-  search.focus({preventScroll:true});search.scrollIntoView({block:'nearest'});
+  search.focus({preventScroll:true});
+  showFirst();
  }
  form.onsubmit=e=>{
   e.preventDefault();if(pictureBusy||sending)return;
@@ -305,7 +329,11 @@ export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,s
  q('[data-label=dropPhoto]').onclick=()=>setPicture('');
  q('.rt-editor [data-label=back]').onclick=()=>editor.close();
  editor.oncancel=e=>{if(pictureBusy)e.preventDefault()};
- search.oninput=()=>{mode='all';page=0;draw()};
+ search.oninput=()=>{
+  mode='all';page=0;alert.hidden=true;draw();
+  // A scan can start halfway down a long list. Show the very first match.
+  showFirst();
+ };
  search.onkeydown=e=>{
   if(e.key!=='Enter'||e.isComposing)return;
   e.preventDefault();
@@ -361,7 +389,7 @@ export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,s
    q('.rt-note p').textContent=follow.note;
   }
   q('.rt-send button').textContent=t(follow?(follow.kind==='confirm'?'verifyCount':'resend'):'send');
-  q('.rt-tip').textContent=products.length?t('hint'):tr('manual');
+  q('.rt-tip').textContent=tr('manual');
   draftState(status);
   if(ready)draw();
   if(editor.open&&!known(editing)&&!pictureBusy)suggest(exactProduct(products,f('name').value,f('barcode').value,f('pot').value));
@@ -370,7 +398,7 @@ export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,s
   const data=draft||task.followUp?.data;
   rows.clear();
   for(const row of data?.rows||[])rows.set(key(row),row);
-  q('.rt-details h2').textContent=task.site;
+  q('.rt-location bdi').textContent=task.site;
   worker.value=data?.worker||'';date.max=today();date.value=data?.date||date.max;
   bed.value=task.bed||data?.bed||'';bed.readOnly=!!task.bed;
   document.getElementById('status').hidden=true;
@@ -381,12 +409,12 @@ export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,s
  return {start,hide,language,visible:()=>!root.hidden,help(topic){
   if(!products.length){
    const first=topic(tr('product'),tr('manual'),search);
-   topic(tr('addProduct'),tr('notice'),q('.rt-new'));
+   topic(tr('unlisted'),tr('notice'),q('.rt-new'));
    topic(t('offline'),t('draftHelp'),save);
    return first;
   }
-  const first=topic(tr('find'),tr('how')+' '+t('hint'),search);
-  topic(tr('addProduct'),tr('notice'),q('.rt-new'));
+  const first=topic(tr('begin'),tr('how')+' '+t('hint'),search);
+  topic(tr('unlisted'),tr('notice'),q('.rt-new'));
   topic(t('offline'),t('draftHelp'),save);
   return first;
  }};

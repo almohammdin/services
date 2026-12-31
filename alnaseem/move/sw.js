@@ -1,7 +1,8 @@
 importScripts('./queue.js?v=2');
-const version='alnaseem-move-8',photoCache='alnaseem-move-photos';
+const version='alnaseem-move-9',photoCache='alnaseem-move-photos';
 const url=p=>new URL(p,self.location.href).href;
 const files=[
+ '../count/smart.js?v=4.2.2','../count/batches.js?v=4.2.2',
  '../count/smart.js?v=4.2.1','../count/batches.js?v=4.2.1',
  '../count/smart.js?v=4.2.0','../count/batches.js?v=4.2.0',
  '../count/field.css?v=3.7.0','../count/plants.css?v=4.1.0','../count/plants.js?v=4.1.0',
