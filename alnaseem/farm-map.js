@@ -1,6 +1,7 @@
 export {sameFarm} from './farm-plan.js?v=7';
+import {yard} from './farm-yard.js?v=1';
 import {survey} from './farm-measures.js?v=1';
-import {summary as farmSummary,showFarm,showList,rowMatches} from './farm-overview.js?v=8';
+import {summary as farmSummary,showFarm,showList,distribute,rowMatches} from './farm-overview.js?v=9';
 import {W,H,farmPlan,isBed,outline,paths,pointString,center,validShape,clean,english,label,layers,uses,usage,sources,analyze,stats,isLive} from './farm-plan.js?v=7';
 import {example} from './farm-example.js?v=7';
 import {planDistribution} from './farm-trial.js?v=2';
@@ -114,9 +115,8 @@ export function mount(host,io){
     <div class="fm-receipt" hidden aria-live="polite"></div>
    </div>
    <div class="fm-measures" hidden></div>
-   <div class="fm-staging fs-card" hidden></div>
    <div class="fm-bed-tools"><button type="button" data-do="newBed">＋ إضافة حوض</button><button type="button" data-do="restoreBeds" hidden>المحذوفة</button></div>
-   <div class="fm-frame">
+   <div class="fm-frame"><div class="fm-canvas">
     ${planSvg}
     ${yardMark}
     <div class="fm-zoom"><button data-do="in" aria-label="تكبير">+</button><button data-do="out" aria-label="تصغير">−</button><button data-do="fit" aria-label="عرض المخطط كاملا">${fit}</button></div>
@@ -124,6 +124,11 @@ export function mount(host,io){
     <div class="fm-drawing" hidden></div>
     <button class="fm-preview" data-do="detail" hidden></button>
    </div>
+   <div class="yard-tray"><div class="fm-staging fs-card" hidden></div>
+   <div class="yard-stock" hidden>
+    <div><output aria-live="polite"></output><button data-stop type="button" hidden>إلغاء</button></div>
+    <div><button data-step="1" aria-label="الصنف السابق" type="button">›</button><div class="yard-rail"></div><button data-step="-1" aria-label="الصنف التالي" type="button">‹</button></div>
+   </div></div></div>
    <div class="fm-legend"></div>
    <p class="fm-hint">اختر رقم الحوض لعرض بياناته.</p>
   </section>
@@ -256,9 +261,20 @@ export function mount(host,io){
   const words=clean(query).split(/\s+/);
   return rows.filter(r=>rowMatches(r,words));
  }
+ function transferActions(preferredBed){
+  return {...io.actions,preferredBed,bed(id){if(active()&&!demo){reset();layer='stock';pick(id,true,true)}}};
+ }
+ const draggable=()=>!demo&&!draft&&!readOnly()&&model?.loaded&&!model.pending&&!model.offline&&!!io.actions.assign;
+ const stockDock=yard(q('.fm-frame'),(row,id)=>{
+  if(!active()||!draggable()||!model.waiting.includes(row))return;
+  const bed=model.beds.find(a=>a.z.id===id);
+  if(bed)distribute(model,transferActions(bed.z.number),row);
+  else status('اختر حوضا مرقما للتوزيع.');
+ });
  function openYard(query='',preferredBed=''){
+  stockDock.cancel();
   if(draft){status('أكمل رسم المساحة أو ألغ الرسم لفتح ساحة الانتظار.');return}
-  if(!demo)return showList(model,{...io.actions,preferredBed,bed(id){if(active()&&!demo){reset();layer='stock';pick(id,true,true)}}},'waiting',query,preferredBed?'ready':'waiting');
+  if(!demo)return showList(model,transferActions(preferredBed),'waiting',query,preferredBed?'ready':'waiting');
   if(planner?.open)return;
   planner=planDistribution({samples,zones:all.map(a=>a.z),preferred:yardItems(query)[0]?.key,modal:io.actions.modal,
    apply(entry){if(active()&&demo){trials.push(entry);replayTrial()}},undo:()=>undoTrial(false)});
@@ -299,6 +315,8 @@ export function mount(host,io){
   q('#farmMatches').textContent=shown.length+(filtered()?' / '+all.length:'');
   q('.fm-list').innerHTML=shown.map(a=>`<button data-pick="${h(a.z.id)}" aria-pressed="${selected===a.z.id}">${dot(set[a[layer]][1])}<strong>${h(label(a.z))}</strong><small>${h(summary(a))}${a.metres?'<br><bdi>'+measure(a)+'</bdi>':''}</small></button>`).join('')||'<p>لا توجد مساحة مطابقة. <button data-do="clear" class="fm-text">مسح البحث</button></p>';
   const pending=!draft&&clean(search.value)?yardItems(search.value):[];
+  const ready=(model?.waiting||[]).filter(r=>!r.unconfirmed&&r.available>0);
+  stockDock.update(pending.length?ready.filter(r=>pending.includes(r)):ready,draggable());
   const yard=q(demo?'.fm-yard':'.fm-staging .yard-card');
   if(!demo){
    let badge=yard.querySelector('.yard-match');
@@ -355,7 +373,7 @@ export function mount(host,io){
    const received=demo&&trials.at(-1)?.parts.find(p=>p.number===z.number);
    const desc=h(label(z)+' · '+summary(a)+(a.metres?' · '+measure(a):'')+(received?' · من الساحة '+received.qty+' شتلة':''));
    const points=pointString(z.points);
-   return `<g data-zone="${h(z.id)}" role="button" tabindex="${hit&&!draft?'0':'-1'}" aria-label="${desc}" aria-pressed="${on}" class="fm-zone${hit?'':' dim'}${received&&hit&&layer==='stock'?' fm-received':''}">
+   return `<g data-zone="${h(z.id)}" ${isBed(z)?'data-bed="'+h(z.number)+'"':''} role="button" tabindex="${hit&&!draft?'0':'-1'}" aria-label="${desc}" aria-pressed="${on}" class="fm-zone${hit?'':' dim'}${received&&hit&&layer==='stock'?' fm-received':''}">
     <title>${desc}</title>
     <polygon points="${points}" fill="${color}" class="fm-shape"></polygon>
     <polygon points="${points}" fill="url(#${a.use==='water'?'fmWater':a.use==='shade'?'fmGlass':a.use==='grow'||a.use==='prop'?'fmDot':'fmRow'})" stroke="none"></polygon>
@@ -632,6 +650,7 @@ export function mount(host,io){
   }catch(e){if(active())status(reason(e))}finally{removing=false}
  }
  function begin(newZone,bed=false){
+  stockDock.cancel();
   if(!canEdit())return;
   const z=newZone?null:get()?.z;
   draft={bed,id:z?.id,points:z?z.points.map(p=>[...p]):[],snapshot:base(),rev:plan.rev||0,busy:false,stack:[]};
@@ -725,7 +744,7 @@ export function mount(host,io){
     const p=coords(e);if(p[0]<0||p[0]>W||p[1]<0||p[1]>H)return;
     draft.stack.push([...draft.points]);draft.points.push(local(p));drawHandles();
    }
-  }else if(d.zone)pick(d.zone);
+  }else if(!stockDock.drop(d.zone)&&d.zone)pick(d.zone);
  }
  svg.onpointerup=svg.onpointercancel=svg.onlostpointercapture=end;
  svg.addEventListener('wheel',e=>{
@@ -735,7 +754,7 @@ export function mount(host,io){
  svg.onkeydown=e=>{
   const zone=e.target.closest('[data-zone]');
   if(!zone||draft||!['Enter',' '].includes(e.key))return;
-  e.preventDefault();pick(zone.dataset.zone);detail.focus();
+  e.preventDefault();if(stockDock.drop(zone.dataset.zone))return;pick(zone.dataset.zone);detail.focus();
  };
  function selectLayer(k,filterBy=''){
   if(focusPlant&&layer!==k)reset();
@@ -802,5 +821,5 @@ export function mount(host,io){
  };
  update();
  if(io.focusBed&&!demo&&all.some(a=>a.z.id===io.focusBed)){layer='stock';pick(io.focusBed,true,true)}
- return {update,remove(){removed=true;clearTimeout(timer);pointers.clear()}};
+ return {update,remove(){stockDock.cancel();removed=true;clearTimeout(timer);pointers.clear()}};
 }

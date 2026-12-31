@@ -1,6 +1,6 @@
 import {clean,english,label,stock,sameFarm,farmPlan,farmStock,sources,workbookRows,bedMatch} from './farm-plan.js?v=7';
 import {esc as h,isTrial,placeOf} from './move/model.js?v=4';
-import {fmt,totalLabel,area as isArea} from './count/units.js?v=3.7.0';
+import {validQty,fmt,totalLabel,area as isArea} from './count/units.js?v=3.7.0';
 
 const valid=r=>r.qty>0&&!r.unconfirmed;
 const total=rows=>totalLabel(rows.filter(valid));
@@ -208,34 +208,41 @@ function place(m,io,row,parent){
   catch(err){error.textContent=err.message;select.disabled=submit.disabled=close.disabled=false}
  };
 }
-function distribute(m,io,row,parent){
+export function distribute(m,io,row,parent){
+ const direct=!parent;
  const box=io.modal('توزيع على حوض · '+window.NurseryAtlas.title(m.plan.profile.site),`<form class="fs-pick">
   <strong>${h(row.name)} · ${h(row.spec)}</strong>
   <span>المتاح ${unit(row.available,row.area)}${row.held?' · المحجوز '+fmt(row.held):''}</span>
   <label>الحوض<select required><option value="">اختر الحوض</option>${m.beds.map(a=>`<option value="${h(a.z.number)}">${h(label(a.z))}</option>`).join('')}</select></label>
-  <label>${row.area?'المساحة بالمتر المربع':'العدد'}<input dir="ltr" required inputmode="${row.area?'decimal':'numeric'}" value="${row.available}"></label>
+  <label>${row.area?'كم متر مربع تريد نقله؟':'كم شتلة تريد نقلها؟'}<input dir="ltr" required inputmode="${row.area?'decimal':'numeric'}" placeholder="0" value="${direct?'':row.available}"></label>
+  <button type="button" class="yard-all">نقل الكل · ${unit(row.available,row.area)}</button>
   <div class="yard-split"><progress max="100" value="100"></progress><output aria-live="polite"></output></div>
   <small>تسجل حركة نقل داخلية في ${h(window.NurseryAtlas.title(m.plan.profile.site))}. يبقى المحجوز في الساحة.</small>
   <span role="alert"></span><button class="d7-primary" type="submit">تأكيد التوزيع</button>
  </form>`,'fs-dialog');
- const form=box.querySelector('form'),submit=form.querySelector('button'),close=box.querySelector('.d7-close'),error=form.querySelector('[role=alert]');
+ const form=box.querySelector('form'),submit=form.querySelector('[type=submit]'),close=box.querySelector('.d7-close'),error=form.querySelector('[role=alert]');
  if(io.preferredBed)form.querySelector('select').value=io.preferredBed;
  const amountBox=form.querySelector('input'),meter=form.querySelector('progress'),preview=form.querySelector('output');
  function project(){
-  const n=Number(english(amountBox.value).replace('٫','.')),ok=n>0&&n<=row.available&&(row.area||Number.isInteger(n));
+  const value=english(amountBox.value).replace('٫','.'),n=Number(value),ok=validQty(value,row.area)&&n>0&&n<=row.available;
+  submit.disabled=!ok;
   meter.value=ok?100*n/row.available:0;
-  preview.textContent=ok?'للحوض '+unit(n,row.area)+' · المتبقي في الساحة '+unit(row.qty-n,row.area):'أدخل كمية ضمن المتاح';
+  preview.textContent=ok?'للحوض '+unit(n,row.area)+' · المتبقي في الساحة '+unit(row.qty-n,row.area):value?'أدخل كمية ضمن المتاح':'المتبقي في الساحة '+unit(row.qty,row.area);
  }
+ const takeAll=form.querySelector('.yard-all');
+ takeAll.onclick=()=>{amountBox.value=row.available;project()};
  amountBox.oninput=project;project();
- box.oncancel=e=>{if(submit.disabled)e.preventDefault()};
+ if(direct)amountBox.focus();
+ box.oncancel=e=>{if(close.disabled)e.preventDefault()};
  form.onsubmit=async e=>{
   e.preventDefault();if(submit.disabled)return;
   const qty=english(form.querySelector('input').value).replace('٫','.'),number=form.querySelector('select').value;
-  submit.disabled=close.disabled=true;error.textContent='';
+  const lock=value=>{submit.disabled=close.disabled=takeAll.disabled=amountBox.disabled=form.querySelector('select').disabled=value};
+  lock(true);error.textContent='';
   try{
    await io.assign({row,number,qty,rev:m.plan.rev||0});
-   box.close();parent.close();
+   box.close();parent?.close();
    io.bed(m.beds.find(a=>a.z.number===number).z.id);
-  }catch(err){error.textContent=err.message;submit.disabled=close.disabled=false}
+  }catch(err){error.textContent=err.message;lock(false)}
  };
 }
