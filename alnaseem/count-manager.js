@@ -450,7 +450,6 @@ export function mount({host,active,modal,sites=[],retailSites=[],branchCatalog,g
    <div class="cm-beds" aria-label="أحواض بجرد سابق"></div>
    <section class="cm-shop-guide" hidden>
     <p class="cm-map-hint" role="status"></p>
-    <label hidden><input type="checkbox" name="manual">إصدار رابط للإدخال اليدوي دون دليل</label>
     <button type="button" hidden>إعادة المحاولة</button>
    </section>
    <div class="cm-agriculture">
@@ -469,12 +468,12 @@ export function mount({host,active,modal,sites=[],retailSites=[],branchCatalog,g
    <p>لإضافة نبات أو تعديل اسمه وصورته افتح <a href="${esc(new URL('./?section=documents&library=plants',import.meta.url).href)}" target="_blank" rel="noopener noreferrer">المستندات والصور ← أسماء النباتات وصورها</a>.</p>
    </div>
    <label>اسم الرابط للإدارة فقط (اختياري)<input name="label" maxlength="42" placeholder="فريق الصباح"></label>
-   <p>كل من يملك الرابط يستطيع إرسال الجرد ${fixed?'لهذا الحوض فقط':'لهذا الموقع'}. لا تتغير الأرصدة حتى تعتمد الطلب.</p>
+   <p class="cm-access-hint">كل من يملك الرابط يستطيع إرسال الجرد ${fixed?'لهذا الحوض فقط':'لهذا الموقع'}. لا تتغير الأرصدة حتى تعتمد الطلب.</p>
    ${alertBox}<button type="submit" class="d7-primary">إصدار الرابط</button></form>`);
   const form=dialog.querySelector('form'),{site,bed,mappedBed,label,source,plant}=form.elements;
   const pick=form.querySelector('.cm-choose-map'),mapHint=form.querySelector('#cm-map-hint');
   const submit=form.querySelector('button[type=submit]'),latest=form.querySelector('.cm-latest'),beds=form.querySelector('.cm-beds');
-  const guide=form.querySelector('.cm-shop-guide'),shopNote=guide.querySelector('p'),manual=guide.querySelector('input'),retry=guide.querySelector('button');
+  const guide=form.querySelector('.cm-shop-guide'),shopNote=guide.querySelector('p'),retry=guide.querySelector('button');
   const farmOptions=form.querySelector('.cm-agriculture');
   const shopButtons=form.querySelectorAll('[data-shop]');
   const selectedShop=()=>shops.find(s=>norm(s)===norm(site.value).replace(/^(?:فرع|مشتل)\s+/,''))||'';
@@ -482,25 +481,23 @@ export function mount({host,active,modal,sites=[],retailSites=[],branchCatalog,g
   async function loadShop(name){
    const ticket=++request;
    catalogId='';
-   submit.disabled=true;manual.checked=false;manual.parentElement.hidden=retry.hidden=true;
-   shopNote.textContent='جار تحميل دليل الفرع…';
+   submit.disabled=true;retry.hidden=true;
+   shopNote.textContent='جار تجهيز أصناف الفرع…';
    try{
-    const {products,source,catalogId:id}=await branchCatalog(name);
+    const {products,catalogId:id}=await branchCatalog(name);
     if(!live(dialog)||request!==ticket)return;
-    if(!products.length){
-     shopNote.textContent='لم يربط دليل منتجات بهذا الفرع. يمكنك ربط ملف الفرع عند رفعه في المستندات.';
-     manual.parentElement.hidden=false;
-    }else{
-     shopNote.textContent='دليل فرع '+name+' · '+number(products.length)+' منتج'+(source?' · المصدر '+source:'')+'. يمكن البحث بالاسم ورقم المنتج والرقم التسلسلي والباركود. أي صنف جديد يحتاج موافقة المشرف.';
-     catalogId=id;submit.disabled=false;
-    }
+    if(!Array.isArray(products)||!id)throw Error('تعذر تحميل أصناف الفرع.');
+    shopNote.textContent=products.length
+     ?number(products.length)+' منتج متاح للبحث. تراجع الأصناف الجديدة قبل الاعتماد.'
+     :'يكتب العامل الأصناف والكميات وتراجعها قبل الاعتماد.';
+    catalogId=id;
+    submit.disabled=false;
    }catch(e){
     if(!live(dialog)||request!==ticket)return;
     shopNote.textContent=errText(e);retry.hidden=false;
    }
   }
   retry.onclick=()=>loadShop(shop);
-  manual.onchange=()=>{if(shop&&!manual.parentElement.hidden)submit.disabled=!manual.checked};
   for(const b of shopButtons)b.onclick=()=>{site.value=shops[Number(b.dataset.shop)];suggest()};
   const rows=()=>sources[+source.value].rows.filter(r=>!plant.value||r.name===plant.value);
   const gauge=form.querySelector('.cm-gauge'),gaugeInfo=form.querySelector('.cm-gauge-info');
@@ -536,6 +533,7 @@ export function mount({host,active,modal,sites=[],retailSites=[],branchCatalog,g
     for(const b of shopButtons)b.setAttribute('aria-pressed',String(shops[Number(b.dataset.shop)]===shop));
     form.querySelector('.cm-area-name').textContent=shop?'منطقة الجرد (اختياري)':'الحوض أو القسم (اختياري)';
     farmOptions.hidden=!!shop;guide.hidden=!shop;
+    form.querySelector('.cm-access-hint').hidden=!!shop;
     if(shop){
      if(pick)pick.hidden=true;
      mappedBed.disabled=mappedBed.parentElement.hidden=mapHint.hidden=true;
@@ -611,7 +609,7 @@ export function mount({host,active,modal,sites=[],retailSites=[],branchCatalog,g
    if(!fixed&&!site.value.trim()){setMessage(dialog,'أدخل الموقع.');site.focus();return}
    const target=fixed||{site:atlas.key(site.value.trim()),bed:mappedBed.disabled?bed.value.trim():mappedBed.value};
    if(selectedShop()!==shop){suggest();return}
-   const data=shop?{site:shop,bed:bed.value.trim(),label:label.value.trim(),rows:[],retail:true,manual:manual.checked,...(catalogId?{catalogId}:{})}:
+   const data=shop?{site:shop,bed:bed.value.trim(),label:label.value.trim(),rows:[],retail:true,catalogId}:
     {...target,label:label.value.trim(),rows:rows()};
    const restore=busy(dialog);setMessage(dialog,'');submit.textContent='جار إصدار الرابط…';
    try{
@@ -619,7 +617,7 @@ export function mount({host,active,modal,sites=[],retailSites=[],branchCatalog,g
     if(!live(dialog))return;
     form.outerHTML=`<div class="cm-done"><h3>صدر رابط الجرد</h3><strong>${safe(displayPlace(data))}</strong>
      ${fixed||mapHint.hidden?'':'<p class="cm-map-hint">'+esc(mapHint.textContent)+'</p>'}
-     <p>${shop?(manual.checked?'هذا الرابط للإدخال اليدوي.':'يرتبط هذا الرابط بدليل منتجات الفرع وقت الإصدار.'):'أرسل الرابط للعامل. تصله تحديثات النموذج على الرابط نفسه.'} يمكنك إيقافه من «روابط الجرد والطلبات».</p>
+     <p>${shop?'شارك الرابط مع فريق الجرد فقط.':'أرسل الرابط للعامل. تصله تحديثات النموذج على الرابط نفسه.'} يمكنك إيقافه من «روابط الجرد والطلبات».</p>
      <button class="d7-primary cm-copy" type="button">${icons.copy}نسخ الرابط</button><div class="cm-status" role="status"></div></div>`;
     const copy=dialog.querySelector('.cm-copy');
     copy.onclick=()=>copyUrl(result.url,dialog.querySelector('.cm-status'));
@@ -660,7 +658,7 @@ export function mount({host,active,modal,sites=[],retailSites=[],branchCatalog,g
   return `<article class="cm-card" data-link="${i}">
    <div class="cm-line"><strong>${safe(link.label||displayPlace(link))}</strong><span class="cm-tag ${link.active?'cm-ok':''}">${link.active?'نشط':'متوقف'}</span></div>
    ${link.label?'<div>'+safe(displayPlace(link))+'</div>':''}
-   <div class="cm-meta">صدر ${iso(stamp(link.created))} · ${link.retail?(link.productCount?'دليل المنتجات · '+number(link.productCount):'جرد يدوي دون دليل'):link.count?'البنود '+number(link.count):'نموذج فارغ'}</div>
+   <div class="cm-meta">صدر ${iso(stamp(link.created))} · ${link.retail?(link.productCount?number(link.productCount)+' منتج':'أصناف يكتبها العامل'):link.count?'البنود '+number(link.count):'نموذج فارغ'}</div>
    <div class="cm-actions">
     ${link.active&&link.url?'<button class="cm-copy" type="button">'+icons.copy+'نسخ الرابط</button>':''}
     <button class="cm-history" type="button">الطلبات (${number(n)})</button>

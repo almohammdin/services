@@ -83,7 +83,7 @@ test('supervisor decides each proposal, retaining a rejected prior balance and a
 
 test('wrong site, stale catalog, forged product references and serials cannot bypass review',async()=>{
  const {invite,api,writes}=setup();
- for(const p of [{retail:false},{site:'آخر'},{catalogId:'other'},{manual:true}])await assert.rejects(invite(p));
+ for(const p of [{retail:false},{site:'آخر'},{catalogId:'other'},{catalogId:undefined}])await assert.rejects(invite(p));
  const form=await invite();
  for(const row of [{...first,productId:'02'},{...first,name:'آخر'},{...first,serial:'03'},{...proposal,serial:'unknown'},{...proposal,localId:'a'.repeat(32)}]){
   const r=await form.send([row]);assert.equal(r.invalid,true);await assert.rejects(api.review(r.id));
@@ -116,11 +116,10 @@ test('stale invitation cannot change a newer barcode or erase it with a blank',a
  }
 });
 
-test('a returned farm proposal and a manual retail proposal both stay unapproved until reviewed',async()=>{
+test('a returned farm proposal and an empty-catalog retail proposal both stay unapproved until reviewed',async()=>{
  for(const shopping of [false,true]){
   const {invite,api,open,writes}=setup([]);
-  await assert.rejects(invite());
-  const form=await invite(shopping?{manual:true}:{site:'مزرعة',retail:false});
+  const form=await invite(shopping?{}:{site:'مزرعة',retail:false});
   const row={...proposal,height:'',diameter:'',barcode:'',pot:'مركن 12'};
   const first=await form.send([row]);
   assert.equal(first.rows[0].proposal,true);
@@ -143,4 +142,13 @@ test('a source entry may not duplicate active local stock after a file replaceme
  const {confirmToken}=await api.review(r.id);
  await assert.rejects(api.decide(r.id,'approved',confirmToken),/رصيد سابق/);
  assert.equal(writes.length,0);
+});
+
+test('an empty branch uses the same issue action, never a fallback for a missing or outdated lookup',async()=>{
+ const {invite,api}=setup([]);
+ const {task}=await invite();
+ assert.deepEqual(task.products,[]);
+ assert.equal(task.retail,true);
+ for(const catalogId of [undefined,'','stale'])await assert.rejects(invite({catalogId}),/تغيرت أصناف/);
+ assert.equal((await api.snapshot()).links.length,1);
 });

@@ -1,6 +1,6 @@
 import {randomId,taskKey,seal,unseal,line,normalizeRow,cleanPayload,returnAddress,unpackTask,normalizeBeds,retailProducts} from './count/format.js?v=4.1.0';
 import {productText,exactProduct} from './count/product-match.js?v=1';
-import {mount} from './count-manager.js?v=29';
+import {mount} from './count-manager.js?v=30';
 const invalid='تحقق من بيانات الجرد.';
 function assert(ok,msg=invalid){if(!ok)throw Error(msg)}
 function accessible(e){
@@ -173,7 +173,7 @@ export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,ret
   }
   return guide;
  }
- const issue=guarded(async ({site,bed,label,rows,retail=false,manual=false,catalogId})=>{
+ const issue=guarded(async ({site,bed,label,rows,retail=false,catalogId})=>{
   assert(photosReady(),'انتظر تحديث بيانات الجرد أو أعد المحاولة عند الاتصال.');
   const id=randomId(),secret=randomId(),key=await taskKey(secret);
   const task={site:line(site,42,true),bed:line(bed||'',34),rows:[]};
@@ -184,8 +184,10 @@ export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,ret
    assert(!task.bed.includes('/'),'اكتب اسم المنطقة دون علامة /');
    assert(!rows?.length&&branchCatalog);
    const catalog=await branchCatalog(shop);check();
-   assert(catalog.products.length?(!manual&&catalogId===catalog.catalogId):manual,
-    'تغير دليل الفرع. افتح نموذج الرابط مجددا.');
+   // A verified empty branch is ready for proposals. Never issue a link
+   // on a failed lookup or with another branch's product list.
+   assert(catalogId&&catalogId===catalog.catalogId,
+    'تغيرت أصناف الفرع. افتح نموذج الرابط مجددا.');
    // Only this branch’s item references travel with its invitation, frozen at issue.
    task.site=shop;task.retail=true;
    task.products=retailProducts(catalog.products);

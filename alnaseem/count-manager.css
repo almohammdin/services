@@ -93,8 +93,6 @@
 .cm-agriculture,.cm-shop-guide{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
 .cm-branches,.cm-branch-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
 .cm-branches button[aria-pressed=true],.cm-branch-filters button[aria-pressed=true]{color:white;background:var(--pine)}
-.cm-shop-guide label{display:flex;gap:8px;align-items:center;min-height:44px;cursor:pointer}
-.cm-shop-guide input[type=checkbox]{width:19px;height:19px;min-height:0;flex-shrink:0;accent-color:var(--pine)}
 .cm-wrap .cm-branch-filters button{flex-direction:column;font-size:14px;line-height:1.4;gap:3px;min-width:0;padding:7px 3px}
 .cm-branch-filters b{font-size:19px}
 .cm-branch-filters{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:10px}
