@@ -1291,7 +1291,7 @@ function renderSitePlants(host,rows,site,onPlant){
 
 // Operational scope is kept separate from the financial period and filters.
 function locationViews(idx){
- if(idx===14&&desk)return '<div class="ns-locations"><label for="nsSitePick">'+ic('pin')+'<span>الموقع</span><select id="nsSitePick" disabled aria-label="اختيار الموقع"><option>جار تحميل المواقع…</option></select></label><button id="nsSiteReport" type="button" hidden>الأداء المالي '+ic('arr')+'</button></div><div id="nsPlantInfo" hidden></div>';
+ if(idx===14&&desk)return '<div class="ns-locations"><label for="nsSitePick">'+ic('pin')+'<span>الموقع</span><select id="nsSitePick" disabled aria-label="اختيار الموقع"><option>جار تحميل المواقع…</option></select></label><button id="nsSiteYard" type="button" hidden>ساحة الانتظار</button><button id="nsSiteReport" type="button" hidden>الأداء المالي '+ic('arr')+'</button></div><div id="nsPlantInfo" hidden></div>';
  if(idx!==0&&idx!==1)return '';
  const control=(id,label,icon)=>'<button type="button" data-tab="'+id+'" aria-pressed="'+(id===idx)+'"'+(id===idx?' disabled':'')+'>'+ic(icon)+label+'</button>';
  return '<div class="ns-locations"><div role="group" aria-label="عرض المالية">'+control(0,'الملخص المالي','bars')+control(1,'أداء المواقع','pin')+'</div>'+
@@ -1484,7 +1484,7 @@ function showUnmappedLocation(ctx,scope,farms){
  };
  d.refresh11();
  watchFarm11(ctx);
- if(unit>=0&&unit<5)import(new URL('farm-overview.js?v=7',deskRoot).href).then(ui=>{
+ if(unit>=0&&unit<5)import(new URL('farm-overview.js?v=8',deskRoot).href).then(ui=>{
   if(!active())return;
   const b=container.querySelector('[data-site-book]');
   b.hidden=false;b.textContent='بنود أوراق الجرد';
@@ -3636,7 +3636,7 @@ function farmActions11(ctx,view,snapshotForSite=()=>farmState11(ctx.d)){
    d.fromWorkbook=row;switchPage(11);return true;
   },
   async located(site){
-   const ui=await import(new URL('farm-overview.js?v=7',deskRoot).href);
+   const ui=await import(new URL('farm-overview.js?v=8',deskRoot).href);
    if(!active())return;
    const model=ui.summary(snapshotForSite(),farmIO11());
    if(site===model.plan.profile.site)ui.showList(model,this,'waiting','','staged');
@@ -3831,7 +3831,7 @@ async function bindFarm11(idx,v){
  }
  const prior=d.refresh11;
  try{
-  const [ui]=await Promise.all([import(new URL('farm-overview.js?v=7',deskRoot).href),d.stock11.ready]);
+  const [ui]=await Promise.all([import(new URL('farm-overview.js?v=8',deskRoot).href),d.stock11.ready]);
   if(!active())return;
   const actions=farmActions11(ctx,idx===6?'inventory':'sites');
   const tools=$('#manageStock11');
@@ -3867,7 +3867,7 @@ async function bindFarm11(idx,v){
 async function farmMap(ctx){
  const {container,d,active,token}=ctx,x=d.stock11;
  const [mod,library,farms]=await Promise.all([
-  import(new URL('farm-map.js?v=15',deskRoot).href),
+  import(new URL('farm-map.js?v=16',deskRoot).href),
   import(new URL('plant-library.js?v=3',deskRoot).href).catch(()=>null),
   farmContext11(d),x.ready
  ]);
@@ -3879,7 +3879,15 @@ async function farmMap(ctx){
  const stored=()=>x.records.get(doc);
  const state=()=>({...farmState11(d),plan:farms.plan(site)}),focusBed=d.focusBed;d.focusBed='';
  const map=mod.mount(container,{
-  siteReport(_name,trial){scope.update(trial)},
+  siteReport(_name,trial,pending,openYard){
+   scope.update(trial);
+   const b=$('#nsSiteYard');
+   if(!b)return;
+   b.hidden=trial;
+   b.textContent='ساحة الانتظار'+(pending==null?'':' · '+num(pending));
+   b.title='ساحة الانتظار · '+atlas.title(site);
+   b.onclick=()=>{if(active()&&!trial)openYard()};
+  },
   sketch,actions:farmActions11(ctx,'map',state),focusBed,sampleHistory:d.mapTrials??=[],
   suggestion:typeof pinSuggestion==='string'?pinSuggestion:'',
   clearSuggestion(){pinSuggestion=''},

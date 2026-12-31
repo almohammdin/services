@@ -96,7 +96,7 @@ export function showFarm(el,m,io){
  return `<button type="button" data-fs-bed="${h(a.z.id)}" class="${tone(a)}" aria-label="${tip}" title="${tip}">${h(a.z.number)}</button>`;
  }).join('')}</div>
  <div class="fs-legend"><span>داخل الأحواض${value(assigned,ready||assigned.length)}</span><span>أخضر · رصيد</span><span>رمادي · بلا جرد</span>${problems?'<span>للمراجعة · '+fmt(problems)+'</span>':''}</div></div>
- <div class="yard-card" data-empty="${!waiting.length&&!staged.length}"><button type="button" data-fs="waiting" class="fs-wait"><span>${waitingIcon} ساحة الانتظار <span>←</span></span>${value(waiting,waiting.length)}<small>${loaded?(waiting.length||staged.length?fmt(waiting.length+staged.length)+' بند دون حوض'+(staged.length?' · '+fmt(staged.length)+' بانتظار العد':''):'لا توجد بنود معلقة'):'بانتظار المزامنة'}${extra?' · '+extra+' خارج الرصيد':''}</small></button><div>${path('متاح للتوزيع · '+fmt(readyRows.length),'ready')}${path('بانتظار العد · '+fmt(staged.length),'staged')}</div></div>
+ <div class="yard-card" data-empty="${!waiting.length&&!staged.length}"><button type="button" data-fs="waiting" class="fs-wait"><span>${waitingIcon} ساحة الانتظار · ${h(window.NurseryAtlas.title(plan.profile.site))} <span>←</span></span>${value(waiting,true)}<small>${loaded?(waiting.length||staged.length?fmt(waiting.length+staged.length)+' بند دون حوض'+(staged.length?' · '+fmt(staged.length)+' بانتظار العد':''):'لا توجد بنود معلقة'):'بانتظار المزامنة'}${extra?' · '+extra+' خارج الرصيد':''}</small></button><div>${path('متاح للتوزيع · '+fmt(readyRows.length),'ready')}${path('بانتظار العد · '+fmt(staged.length),'staged')}</div></div>
  </div>
  <div class="fs-source fs-workbook">${path('بانتظار تحديد المزرعة'+(loaded?' · '+fmt(open.length):''),'book')}<span>أوراق الجرد الحالية · جميع المزارع</span>${path('كل البنود · '+fmt(book.length)+' ←','all')}</div>
  ${m.pending||m.offline?'<small class="fs-warning">تظهر آخر أرصدة متزامنة. تحديث التوزيع متاح عند اكتمال المزامنة.</small>':''}`;
@@ -106,6 +106,7 @@ export function showFarm(el,m,io){
   const b=e.target.closest('button');if(!b)return;
   const {fs,fsBed}=b.dataset;
   if(fsBed)io.bed(fsBed);
+  else if(fs==='waiting'&&io.searchYard)io.searchYard();
   else if(fs==='ready'||fs==='staged')showList(m,io,'waiting','',fs);
   else if(fs==='all')showList(m,io,'book','','all');
   else if(fs==='waiting'||fs==='book')showList(m,io,fs);
@@ -148,7 +149,7 @@ export function showList(m,io,mode,query='',initial='',exactRef=''){
    const from=r.original?[r.book,r.cell,r.linked?'معتمد · '+r.linked:r.site?location+' · بانتظار العد':'دون موقع محدد']:k==='archive'?[r.book,title(r)]:[title(r),r.date||r.last,r.held&&!r.unconfirmed?'محجوز '+unit(r.held,r.area):'',r.unconfirmed?'يحتاج مراجعة الرصيد':''];
    const ok=(k==='waiting'||k==='ready')&&!r.unconfirmed&&r.available>0&&m.loaded&&!m.pending&&!m.offline;
    const trace=!!(io.balance&&io.key&&r.item&&(!r.original||r.linked));
-   const act=r.original?(r.linked?'عرض الجرد':r.site?'جرد البند':''):ok?'توزيع':!trace&&k==='waiting'?'الحركة':'';
+   const act=r.original?(r.linked?'عرض الجرد':r.site?'جرد البند':''):ok?(io.preferredBed?'توزيع للحوض '+h(io.preferredBed):'توزيع'):!trace&&k==='waiting'?'الحركة':'';
    return `<div class="fs-item"><div><strong>${h(r.name)}</strong> <small>${h(r.spec||'')}</small>
     <small>${h(from.filter(Boolean).join(' · '))}</small></div><bdi>${h(amount(r))}</bdi>
     ${trace?path('من أين جاء الرقم؟','src'+i):''}
@@ -208,7 +209,7 @@ function place(m,io,row,parent){
  };
 }
 function distribute(m,io,row,parent){
- const box=io.modal('توزيع على حوض',`<form class="fs-pick">
+ const box=io.modal('توزيع على حوض · '+window.NurseryAtlas.title(m.plan.profile.site),`<form class="fs-pick">
   <strong>${h(row.name)} · ${h(row.spec)}</strong>
   <span>المتاح ${unit(row.available,row.area)}${row.held?' · المحجوز '+fmt(row.held):''}</span>
   <label>الحوض<select required><option value="">اختر الحوض</option>${m.beds.map(a=>`<option value="${h(a.z.number)}">${h(label(a.z))}</option>`).join('')}</select></label>
@@ -218,6 +219,7 @@ function distribute(m,io,row,parent){
   <span role="alert"></span><button class="d7-primary" type="submit">تأكيد التوزيع</button>
  </form>`,'fs-dialog');
  const form=box.querySelector('form'),submit=form.querySelector('button'),close=box.querySelector('.d7-close'),error=form.querySelector('[role=alert]');
+ if(io.preferredBed)form.querySelector('select').value=io.preferredBed;
  const amountBox=form.querySelector('input'),meter=form.querySelector('progress'),preview=form.querySelector('output');
  function project(){
   const n=Number(english(amountBox.value).replace('٫','.')),ok=n>0&&n<=row.available&&(row.area||Number.isInteger(n));

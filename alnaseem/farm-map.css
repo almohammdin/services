@@ -372,3 +372,25 @@
 @media(max-width:650px){.fm-secondary .fm-frame{height:clamp(420px,128vw,610px)}.fm.is-drawing .fm-frame{margin-bottom:160px}}
 .fm-secondary .fm-zone[aria-pressed=true] .fm-tag text{fill:#14372b}
 .fm-secondary .fm-tag text{font-size:25px!important}
+
+#app .fm .fm-overview .fs-main{grid-template-columns:minmax(0,1fr)}
+#app .fm .fm-staging{display:block;margin:6px 10px;padding:0;min-width:0;border:none;box-shadow:none;background:none}
+#app .fm .fm-staging[hidden],#app .fm.is-drawing .fm-staging{display:none}
+#app .fm-staging .yard-card{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:center;border-inline-start:5px solid #cf871e}
+#app .fm-staging .yard-card[data-empty=true]{background:#fffbef;border-color:#e9c580}
+#app .fm-staging .yard-card>div{padding:7px}
+#app .fm-staging .fs-wait{display:flex;flex-flow:row wrap;align-items:center;gap:3px 12px;justify-content:space-between;white-space:normal}
+#app .fm-staging .fs-wait small{width:100%;text-align:start}
+#app .fm-staging .yard-card.has-hit{border-color:#cd7c02;background:#fff0bd}
+#app .fm-staging .yard-match:empty{display:none}
+#app .fm .yard-allocate{width:100%;font:700 15px Hatta,Arial,sans-serif;color:#704208;background:#fff1ce;border:1px solid #dfbb71;border-radius:10px;min-height:43px}
+@media(max-width:720px){#app .fm-staging .yard-card{grid-template-columns:minmax(0,1fr)}}
+#app .fm-measures:not([hidden]){display:flex;align-items:center;flex-wrap:wrap;gap:5px 18px;padding:10px 14px;color:#395548;font-size:14px}
+#app .fm-measures span{display:flex;gap:5px;align-items:center}
+#app .fm-measures bdi{font-weight:700;color:#164431}
+#app .fm-measures small{flex-basis:100%;color:#596d64;font-size:12px}
+#app .fm-list bdi{font-weight:700;color:#184938}
+#main #nsSiteYard{background:#fff1ca;border:1px solid #edcc84;color:#704208;font-size:14px;padding:6px 11px;white-space:nowrap}
+#main #nsSiteYard[hidden]{display:none}
+#main #nsSiteYard:is(:hover,:focus-visible){background:#ffdf8b}
+@media(max-width:720px){#main .ns-locations:has(#nsSiteYard:not([hidden])) label{flex-basis:100%}}
