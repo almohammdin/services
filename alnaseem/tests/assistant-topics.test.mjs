@@ -17,6 +17,7 @@ test('guidance follows the current tab, includes all controls and does not mutat
  }
  all[0].steps.length=0;
  assert(topics(opts)[0].steps.length);
+ assert.match(first('كيف احول التسجيل الصوتي الى نص').steps.join(' '),/تحويل إلى نص/);
  assert.match(first('كيف اعدل اسم الحوض').steps.join(' '),/اسم الحوض/);
 });
 test('guest cannot search privileged topics or resolve private bed details',()=>{

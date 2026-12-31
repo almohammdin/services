@@ -2,7 +2,7 @@
 // Public dashboard shell only. Never cache a user's navigation URL, an API
 // response, a vault, or a document. The field apps have their own workers.
 const prefix = 'alnaseem-dashboard-';
-const release = '62-inbox'; // Match the app.js revision in both entry points.
+const release = '63-voice'; // Match the app.js revision in both entry points.
 const cacheName = prefix + release;
 const url = path => new URL(path, self.location.href).href;
 const pages = new Map(['./', 'market/'].flatMap(path => [
@@ -10,7 +10,8 @@ const pages = new Map(['./', 'market/'].flatMap(path => [
 ]));
 const files = new Set([
   'app.js?v=' + release, 'device.js?v=1', 'device.css?v=1', 'access.js?v=20-tasks',
-  'task-chat.css?v=2', 'task-writer.js?v=1', 'task-voice.js?v=1', 'task-chat.js?v=2', 'task-owner.css?v=1', 'task-owner.js?v=1',
+  'task-wave.css?v=1', 'task-wave.js?v=1', 'task-transcribe.js?v=1', 'task-transcribe-worker.js?v=1',
+  'task-chat.css?v=3', 'task-writer.js?v=1', 'task-voice.js?v=2', 'task-chat.js?v=3', 'task-owner.css?v=1', 'task-owner.js?v=1',
   'offline.js?v=1', 'offline.css?v=1', 'count/beds.js',
   'config.json', 'brand.svg', 'mark.png?v=2', 'manifest.webmanifest',
   'icon-180.png', 'icon-192.png', 'icon-512.png',

@@ -33,7 +33,19 @@ window.NaseemTaskChat=(()=>{
  const filesText=m=>m?.files?.some(f=>f.type.startsWith('audio/'))?'تسجيل صوتي':'صورة';
  const avatar=t=>t.state==='note'?'summary':/ري |سقي|الري|المياه|مضخ|تسرب/.test(t.work)?'drop':/نبات|حوض|نقل|زراع|شتل/.test(t.work)?'leaf':t.state==='done'?'check':'chat';
  const editorTools=()=>button('image','image','إضافة صورة')+'<input hidden type="file" class="nt-picker" multiple accept="image/*">'+button('mic','mic','تسجيل صوتي');
- const tray='<div class="nt-tray"></div><div class="nt-msg" role="status"></div>';
+ const tray='<div class="nt-tray"></div><div class="nt-wave" hidden></div><div class="nt-msg" role="status"></div>'+
+  '<div class="nt-asr" hidden><span role="status"></span>'+button('skip',null,'تخطي التحويل','','تخطي')+'</div>';
+ const titleFor=text=>text.length<=180?text:text.slice(0,179).replace(/\s+\S*$/u,'').trimEnd()+'…';
+ const progressText=({type,value})=>type==='loading'?'تجهيز الكتابة على جهازك · '+value+'% · نحو 102 ميغابايت أول مرة':
+  type==='writing'?'جار تحويل الصوت إلى نص…':'جار قراءة التسجيل…';
+ const failure=e=>({
+  quiet:'لم نلتقط كلاما كافيا. قرب الميكروفون وأعد التسجيل.',
+  unsupported:'التحويل غير متاح في هذا المتصفح.',
+  format:'تعذرت قراءة هذا التسجيل للتحويل.',
+  load:'تعذر تحميل أداة الكتابة. تحقق من الاتصال وأعد المحاولة.',
+  timeout:'استغرق التحويل وقتا طويلا. أعد المحاولة.',
+  cancel:'تم تخطي التحويل.'
+ })[e.message]||'تعذر تحويل الصوت إلى نص.';
  const close=button('close','close','إغلاق المهام');
  const writer=window.NaseemTaskWriter;
  const maxSize=5*1024*1024;
@@ -82,6 +94,8 @@ window.NaseemTaskChat=(()=>{
   const small=()=>matchMedia('(max-width:760px)').matches;
   const drafts=new Map(),media=new Set(),sources=new Map(),notes=new Map();
   let releaseOwner,notesError=false;
+  const speech=window.NaseemTranscribe?.create();
+  const transcript=m=>m?.files?.map(f=>f.transcript).filter(Boolean).join(' ');
   let id='',filter='',turn=0,dead=false,loading=false,saving=false,composer,formMedia,timer,version,resize;
   const live=()=>!dead&&io.live();
   const active=()=>live()&&dlg.open;
@@ -94,11 +108,11 @@ window.NaseemTaskChat=(()=>{
   const late=t=>writer.late(t,today());
   const status=(note='')=>{$('.nt-notice').textContent=note};
   const draft=()=>{if(!drafts.has(id))drafts.set(id,{text:'',files:[]});return drafts.get(id)};
-  const hint=m=>m?.event||m?.text||(m?.files?.length?filesText(m):'');
+  const hint=m=>m?.event||m?.text||transcript(m)||(m?.files?.length?filesText(m):'');
   function rows(){
    const all=list(),q=fold(search.value);
    const out=all.filter(t=>(!filter||filter==='mine'&&t.owner===me||filter==='late'&&late(t)||filter==='done'&&t.state==='done'||filter==='feedback'&&!!t.note)&&
-    (!q||fold([t.work,t.owner,t.due,notes.get(t.note)?.search,...(t.messages||[]).map(m=>m.text)].join(' ')).includes(q)));
+    (!q||fold([t.work,t.owner,t.due,notes.get(t.note)?.search,...(t.messages||[]).flatMap(m=>[m.text,transcript(m)])].join(' ')).includes(q)));
    $('.nt-tabs').innerHTML=[['','الكل'],['mine','مهامي'],['late','متأخرة'],['done','مكتملة'],['feedback','التطوير']].map(([k,label])=>
     `<button type="button" data-tabkey="${k}" aria-pressed="${filter===k}">${label}</button>`).join('');
    const n=all.filter(late).length;
@@ -124,6 +138,7 @@ window.NaseemTaskChat=(()=>{
   }
   function dismiss(){
    if(saving)return;
+   speech?.cancel();
    releaseOwner?.();releaseOwner=null;
    formMedia?.dispose();formMedia=null;
    panel.close();panel.replaceChildren();reflect();
@@ -136,11 +151,16 @@ window.NaseemTaskChat=(()=>{
   function compose(container,model){
    const q=s=>container.querySelector(s),pick=q('.nt-picker'),voiceBtn=q('[data-act=mic]'),urls=new Set();
    const info=q('.nt-msg'),send=q('[type=submit]'),tiles=q('.nt-tray');
+   const wave=window.NaseemTaskWave?.mount({container:q('.nt-wave')});
+   const field=q('textarea'),bar=q('.nt-asr'),skip=q('[data-act=skip]');
+   model.spoken ||= new Set();
    let disposed=false,busy=false,processing=false;
+   skip.onclick=()=>speech?.cancel();
    function update(){
     send.disabled=busy||processing||saving;
     pick.disabled=voiceBtn.disabled=saving||processing;
     q('[data-act=image]').disabled=saving||busy||processing;
+    for(const remove of tiles.querySelectorAll('button'))remove.disabled=saving||busy||processing;
    }
    function draw(){
     revoke(urls);tiles.replaceChildren();
@@ -150,7 +170,7 @@ window.NaseemTaskChat=(()=>{
      if(audio)el.controls=true;else el.alt='صورة مرفقة';
      el.src=object(file,urls);
      item.innerHTML=button('remove','close',audio?'إزالة التسجيل':'إزالة الصورة');
-     item.firstChild.onclick=()=>{if(!saving){model.op=null;model.files.splice(i,1);info.textContent='';draw()}};
+     item.firstChild.onclick=()=>{if(!saving&&!processing&&!busy){model.op=null;model.spoken.delete(file);model.files.splice(i,1);info.textContent='';draw()}};
      item.prepend(el);tiles.append(item);
     });
    }
@@ -159,9 +179,31 @@ window.NaseemTaskChat=(()=>{
     if(model.files.length>=5||file.size+model.files.reduce((s,f)=>s+f.size,0)>maxSize){
      info.textContent='حد المرفقات 5 ملفات بمجموع 5 ميغابايت.';return;
     }
-    model.op=null;model.files.push(file);draw();
+    model.op=null;model.files.push(file);draw();return true;
    }
-   const voice=window.NaseemTaskVoice.mount({button:voiceBtn,onFile:add,onStatus:t=>info.textContent=t,onBusy:b=>{busy=b;update()}});
+   async function attachVoice(file){
+    if(!add(file)||!speech)return;
+    info.textContent='';processing=true;bar.hidden=false;update();
+    try{
+     const written=await speech.run(file,state=>{bar.firstChild.textContent=progressText(state)});
+     if(disposed||!live())return;
+     const full=[field.value.trimEnd(),written].filter(Boolean).join('\n');
+     if(full.length>field.maxLength){
+      info.textContent='النص طويل. احفظ التسجيل ثم اختر «تحويل إلى نص» من المحادثة.';return;
+     }
+     field.value=full;model.spoken.add(file);
+     field.dispatchEvent(new Event('input',{bubbles:true}));
+     if(field.name==='work')field.rows=Math.min(6,Math.max(2,Math.ceil(full.length/30)));
+     info.textContent='راجع النص وعدله عند الحاجة.';
+    }catch(e){
+     if(!disposed)info.textContent=failure(e)+' يمكنك كتابة المطلوب أو حفظ الصوت.';
+    }finally{
+     if(!disposed){processing=false;bar.hidden=true;update()}
+    }
+   }
+   const voice=window.NaseemTaskVoice.mount({button:voiceBtn,wave,onFile:attachVoice,onStatus:t=>{
+    info.setAttribute('aria-live',voiceBtn.dataset.recording?'off':'polite');info.textContent=t;
+   },onBusy:b=>{busy=b;update()}});
    q('[data-act=image]').onclick=()=>pick.click();
    pick.onchange=async()=>{
     const files=[...pick.files];pick.value='';info.textContent='';
@@ -173,7 +215,7 @@ window.NaseemTaskChat=(()=>{
     processing=false;update();
    };
    draw();update();
-   return {update,get busy(){return processing||busy},dispose(){disposed=true;voice.dispose();revoke(urls)}};
+   return {update,get busy(){return processing||busy},dispose(){disposed=true;if(!bar.hidden)speech?.cancel();voice.dispose();revoke(urls)}};
   }
   function showMedia(btn,file){
    btn.onclick=async()=>{
@@ -198,12 +240,51 @@ window.NaseemTaskChat=(()=>{
     }catch{btn.textContent='تعذر الفتح · أعد المحاولة';btn.disabled=false}
    };
   }
+  // Old audio stays in the original encrypted record. Only an approved text is persisted.
+  async function writeExisting(i,j){
+   const t=current(),file=t?.messages?.[i]?.files?.[j];
+   if(!speech||!file?.type.startsWith('audio/')||file.transcript||saving||composer?.busy||panel.open)return;
+   showSheet('نص التسجيل',`<form class="nt-share nt-transcript">
+    <span role="status">جار فتح التسجيل…</span>
+    <textarea aria-label="نص التسجيل" dir="auto" rows="5" required maxlength="5000" hidden></textarea>
+    <button type="submit" class="nt-green" hidden>حفظ النص</button></form>`);
+   const form=p('form'),status=p('[role=status]'),text=p('textarea'),save=p('[type=submit]');
+   const visible=()=>active()&&panel.open&&form.isConnected;
+   try{
+    const bytes=await io.readFile(file);
+    if(!visible())return;
+    const result=await speech.run(new Blob([bytes],{type:file.type}),state=>{status.textContent=progressText(state)});
+    if(!visible())return;
+    const rename=i===0&&t.work==='تكليف صوتي';
+    status.textContent=rename?'راجع النص. سيصبح عنوان المهمة عند الحفظ.':'راجع النص وعدله عند الحاجة.';
+    text.value=result;text.hidden=save.hidden=false;
+    const model={};
+    text.oninput=()=>model.op=null;
+    form.onsubmit=e=>{
+     e.preventDefault();
+     const value=text.value.trim();
+     if(!visible()||saving||!value)return;
+     const record=update(t,rename?{work:titleFor(value)}:{},[]);
+     const m=record.messages[i],files=[...m.files];
+     files[j]={...file,transcript:value,transcribedBy:me};
+     record.messages[i]={...m,files};
+     commit(record,[],model,status,()=>{dismiss();select(t.id)});
+    };
+   }catch(e){if(visible())status.textContent=failure(e)+' التسجيل الأصلي محفوظ.'}
+  }
+  function attachment(m,i,j,file){
+   const audio=file.type.startsWith('audio/');
+   let html=`<button type="button" class="nt-file" data-i="${i}" data-j="${j}">${audio?icon('mic')+'تشغيل التسجيل':icon('image')+'فتح الصورة'}</button>`;
+   if(audio&&file.transcript)html+='<p dir="auto">'+esc(file.transcript)+'</p>';
+   else if(audio&&speech&&!m.spoken?.includes(j))html+=`<button type="button" class="nt-convert-audio" data-act="transcribe" data-i="${i}" data-j="${j}">${icon('spark')}تحويل إلى نص</button>`;
+   return html;
+  }
   function bubble(m,i){
    const own=m.by===me;
    return `<article class="nt-bubble ${own?'nt-own':''}"><b>${esc(m.by)}</b>
     ${m.quote?'<blockquote>'+esc(m.quote)+'</blockquote>':''}
     ${m.text?'<p dir="auto">'+esc(m.text)+'</p>':''}
-    ${(m.files||[]).map((file,j)=>`<button type="button" class="nt-file" data-i="${i}" data-j="${j}">${file.type.startsWith('audio/')?icon('mic')+'تشغيل التسجيل':icon('image')+'فتح الصورة'}</button>`).join('')}
+    ${(m.files||[]).map((file,j)=>attachment(m,i,j,file)).join('')}
     <div class="nt-time"><time>${clock(Date.parse(m.at))}</time>${button('reply','reply','رد على التعليق').replace('<button','<button data-index="'+i+'"')}</div></article>`;
   }
   function source(t){
@@ -350,11 +431,12 @@ window.NaseemTaskChat=(()=>{
    $('.nt-meta select').value=t.state;
    commit(update(t,{state},[m]),[],{},$('.nt-msg'),()=>select(id));
   }
+  const spoken=model=>model.files.flatMap((file,i)=>model.spoken?.has(file)?[i]:[]);
   function sendComment(){
    const t=current(),model=draft(),error=$('.nt-msg');
    if(!t||saving||composer?.busy)return;
    if(!model.text.trim()&&!model.files.length){error.textContent='اكتب تعليقا أو أرفق صورة أو تسجيلا.';return}
-   const msg={by:me,at:new Date().toISOString(),text:model.text.trim(),quote:model.quote||'',op:model.op ||= uid()};
+   const msg={by:me,at:new Date().toISOString(),text:model.text.trim(),spoken:model.text.trim()?spoken(model):[],quote:model.quote||'',op:model.op ||= uid()};
    commit(update(t,{},[msg]),model.files,model,error,()=>{drafts.delete(id);select(id)});
   }
   function editor(t=null,note=null,focus='work'){
@@ -362,7 +444,7 @@ window.NaseemTaskChat=(()=>{
    const model={files:[]};
    showSheet(t?'تعديل المهمة':note?'إسناد كمهمة':'مهمة جديدة',`<form class="nt-editor">
     ${note?.text.length>180?'<p class="nt-parent">'+esc(note.text)+'</p>':''}
-    <div><label for="ntWork">المطلوب</label><div class="nt-field"><textarea id="ntWork" dir="auto" name="work" maxlength="180" rows="2" placeholder="${t?'اكتب المهمة':'اكتب المهمة أو سجلها بصوتك'}"></textarea>${t?'':editorTools()}</div></div>
+    <div><label for="ntWork">المطلوب</label><div class="nt-field"><textarea id="ntWork" dir="auto" name="work" maxlength="${t?180:5000}" rows="2" placeholder="${t?'اكتب المهمة':'اكتب المهمة أو سجلها بصوتك'}"></textarea>${t?'':editorTools()}</div></div>
     ${tray}
     <div class="nt-owner"><label for="ntOwner">المسؤول</label><input id="ntOwner" name="owner" required maxlength="80" placeholder="اختر من الفريق أو اكتب اسما" autocomplete="off"></div>
     <div class="nt-split"><label>موعد الإنجاز<input type="date" name="due" min="1900-01-01" max="9999-12-31"></label>
@@ -385,7 +467,9 @@ window.NaseemTaskChat=(()=>{
     e.preventDefault();
     if(saving||!live()||formMedia?.busy)return;
     const owner=f('owner').value.trim(),due=f('due').value,state=f('stage').value;
-    const work=f('work').value.trim()||(model.files.length?(model.files.some(file=>file.type.startsWith('audio/'))?'تكليف صوتي':'مهمة بالصور'):'');
+    const full=f('work').value.trim();
+    if(full.length>180&&!model.files.some(f=>f.type.startsWith('audio/'))){error.textContent='اختصر المطلوب إلى 180 حرفا.';return}
+    const work=titleFor(full)||(model.files.length?(model.files.some(file=>file.type.startsWith('audio/'))?'تكليف صوتي':'مهمة بالصور'):'');
     if(!work||!owner){error.textContent=work?'اختر المسؤول أو اكتب اسمه.':'اكتب المطلوب أو أرفق تسجيلا أو صورة.';return}
     const at=new Date().toISOString(),patch={work,owner,due,state};
     let record;
@@ -403,7 +487,7 @@ window.NaseemTaskChat=(()=>{
      if(!live()||!form.isConnected||saving)return;
      const origin=me+' · إسناد إلى '+owner+(due?' · '+date(noon(due)):'')+(state==='open'?'':' · '+states[state]);
      record={id:key,kind:note?'developmentTask':'teamTask',note:note?.id,...patch,origin,created:at,updated:at,by:me,
-      messages:model.files.length?[{by:me,at,text:''}]:[]};
+      messages:model.files.length?[{by:me,at,text:full.length>180||model.spoken?.size?full:'',spoken:full?spoken(model):[]}]:[]};
     }
     await commit(record,model.files,model,error,()=>{
      dismiss();filter='';search.value='';
@@ -552,6 +636,7 @@ window.NaseemTaskChat=(()=>{
     case 'due':return editor(current(),null,'due');
     case 'done':return change('done');
     case 'again':return change('open');
+    case 'transcribe':return writeExisting(Number(b.dataset.i),Number(b.dataset.j));
     case 'share':return share(current());
     case 'digest':return share(null);
     case 'reply':{
@@ -567,7 +652,7 @@ window.NaseemTaskChat=(()=>{
    if(!active())return;
    notes.set(note.id,note);filter='';search.value='';inbox.scrollTop=0;select(noteKey(note.id));
   },dispose(){
-   dead=true;io.onRefresh?.(null);saving=false;dismiss();clear();drafts.clear();
+   dead=true;speech?.dispose();io.onRefresh?.(null);saving=false;dismiss();clear();drafts.clear();
    trigger.onclick=null;trigger.hidden=true;panel.remove();dlg.remove();
   }};
  }

@@ -205,3 +205,12 @@ body:has(.nt-chat[open],.nt-panel[open]){overflow:hidden}
  .nt-list>.nt-head :is([data-act=new],#feedbackBtn){padding-inline:7px}
  .nt-chat .nt-tabs button{font-size:12px;padding-inline:3px}
 }
+
+:is(.nt-chat,.nt-panel) .nt-asr[hidden],.nt-transcript [hidden]{display:none}
+.nt-asr:not([hidden]){display:flex;gap:8px;align-items:center;justify-content:space-between;min-width:0;background:#eaf6f1;color:#075945;border-radius:10px;padding:4px 12px;font-size:14px}
+.nt-compose .nt-asr{margin:4px 10px}
+.nt-asr button{flex:none;font-weight:600;text-decoration:underline}
+.nt-bubble .nt-convert-audio{font-size:14px;color:#075945;min-height:38px;gap:5px}
+.nt-transcript [role=status]{font-size:15px;line-height:1.65;color:#36564a}
+.nt-transcript .nt-green{padding:9px 12px}
+.nt-editor #ntWork{max-height:26dvh}

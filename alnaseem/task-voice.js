@@ -6,7 +6,7 @@ window.NaseemTaskVoice=(()=>{
  const formats=['audio/mp4;codecs=mp4a.40.2','audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'];
  const release=stream=>stream?.getTracks().forEach(track=>track.stop());
 
- function mount({button,onFile,onStatus,onBusy}){
+ function mount({button,wave,onFile,onStatus,onBusy}){
   const Recorder=window.MediaRecorder;
   let pickerOnly=!Recorder||!navigator.mediaDevices?.getUserMedia;
   let active=null,disposed=false;
@@ -34,6 +34,7 @@ window.NaseemTaskVoice=(()=>{
    if(!job||job!==active)return;
    active=null;
    clearTimeout(job.limit);clearInterval(job.tick);
+   wave?.stop();
    job.unload?.();
    if(job.recorder?.state==='recording')try{job.recorder.stop()}catch{}
    release(job.stream);
@@ -46,6 +47,7 @@ window.NaseemTaskVoice=(()=>{
    if(!job||job.finishing)return;
    if(!job.recorder)return cancel();
    job.finishing=true;
+   wave?.stop();
    clearTimeout(job.limit);clearInterval(job.tick);
    display('finishing');onStatus('جار تجهيز التسجيل…');
    try{
@@ -64,6 +66,7 @@ window.NaseemTaskVoice=(()=>{
    if(active)return stop();
    if(pickerOnly){picker.click();return}
    const job=begin('request');
+   wave?.prepare();
    onStatus('اسمح باستخدام الميكروفون لبدء التسجيل.');
    try{
     const stream=await navigator.mediaDevices.getUserMedia({audio:true});
@@ -87,6 +90,7 @@ window.NaseemTaskVoice=(()=>{
      finish(job,'',new File(chunks,'تسجيل-'+Date.now()+'.'+ext,{type}));
     };
     recorder.start(1000);
+    wave?.start(stream);
     display('recording');
     const started=Date.now();
     function tick(){
@@ -119,7 +123,7 @@ window.NaseemTaskVoice=(()=>{
   };
   function visibility(){if(document.hidden&&active&&!active.finishing)stop()}
   function dispose(){
-   disposed=true;cancel();
+   disposed=true;cancel();wave?.dispose();
    button.removeEventListener('click',toggle);
    document.removeEventListener('visibilitychange',visibility);
    window.removeEventListener('pagehide',cancel);
