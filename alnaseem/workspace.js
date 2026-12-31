@@ -60,12 +60,6 @@
     slot.replaceWith(guide);
    };
   }
-  const feedback=account.querySelector('#feedbackBtn');
-  if(feedback){
-   feedback.setAttribute('aria-label','ملاحظات التطوير');
-   feedback.title='ملاحظات التطوير';
-   identity.prepend(feedback);
-  }
   const tasks=account.querySelector('#tasksBtn');
   if(tasks)identity.prepend(tasks);
   identity.append(profile);
@@ -251,7 +245,6 @@
    if(panel.open)panel.close();
    document.body.classList.remove('ns-focus');
    if(tasks)account.append(tasks);
-   if(feedback)account.append(feedback);
    restoreGuide?.();
    if(date)account.prepend(date);
    mast.classList.remove('ws-ready');mast.insertBefore(account,$('#tabs'));mast.append(logout);

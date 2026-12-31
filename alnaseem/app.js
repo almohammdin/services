@@ -2788,8 +2788,7 @@ function installAccount(grant) {
  const alive=()=>!events.signal.aborted && currentId===grant.uid && isOpen;
  area.innerHTML='<div class="who">'+glyph('ContactRound')+'<bdi></bdi><span role="status" class="connection"></span></div>'+
   '<time class="today-strip" title="بتوقيت الرياض"><strong></strong><span class="hijri"></span><span class="gregorian"></span></time>'+
-  (desk?'<button type="button" id="tasksBtn" aria-haspopup="dialog" aria-label="المهام" title="المهام" hidden>'+ic('steps')+'<span>المهام</span></button>'+
-   '<button type="button" id="feedbackBtn" aria-haspopup="dialog">'+ic('steps')+'<span>ملاحظات التطوير</span></button>':'')+
+  (desk?'<button type="button" id="tasksBtn" aria-haspopup="dialog" aria-label="المهام" title="المهام" hidden>'+ic('steps')+'<span>المهام</span></button>':'')+
   '<button type="button" id="openGuide" aria-label="دليل الاستخدام" title="دليل الاستخدام" aria-haspopup="dialog">'+ic('info')+'<span>الدليل</span></button>';
  device?.mount(area);
  const name=area.querySelector('bdi'),date=area.querySelector('time'),net=area.querySelector('.connection');
@@ -2815,7 +2814,7 @@ function installAccount(grant) {
  let assistant;
  const team=desk;
  // The existing tour stays usable if the extra module cannot be loaded.
- import(new URL('assistant.js?v=5',rootURL).href).then(({mountAssistant})=>{
+ import(new URL('assistant.js?v=6',rootURL).href).then(({mountAssistant})=>{
   if(!alive())return;
   assistant=mountAssistant({
    trigger:$('#openGuide'),tour:guide.start,admin:!!team,tab:()=>state.tab,
@@ -2891,7 +2890,7 @@ function usageGuide(grant,store,alive,opts){
    ['راجع حركة المخزون','اختر «تفاصيل الرصيد» من «الأرصدة» لمراجعة الجرد والحركات. الأرصدة التجريبية في «تجريبي سابق».',12],
    ['استيراد الجرد','عند رفع جدول اختر تصنيف «جرد». راجع الفرق واختر إعادة العد أو إضافة دفعة مستقلة. يتغير الرصيد بعد الاعتماد والمزامنة.',9],
    ['إدارة البيانات','من «الجرد» افتح «المزيد» بجوار «جرد جديد» ثم «إدارة البيانات» لتصدير الجداول أو استعادة نسخة. تحفظ نسخة يومية عند فتح المنصة ومزامنتها. تصفير التجريبي مستقل عن الفعلي.',6],
-   ['ملاحظات التطوير','اكتب اقتراحك، وأرفق صورة أو ملفا عند الحاجة. يمكنك لصق لقطة شاشة في مربع الكتابة. اضغط «إضافة الملاحظة» لحفظها مع اسمك والقسم والتاريخ.',null],
+   ['المهام والتطوير','افتح «المهام» ثم اختر «مهمة» أو «ملاحظة». افتح الملاحظة واضغط «إسناد كمهمة» عند الحاجة. اختر المسؤول من فريق العمل أو اكتب اسما آخر.',null],
    ['راجع ملاحظات الفريق','افتح «المزيد» ثم «المراجعة». في «ملاحظات التطوير» ابحث بالنص أو باسم الكاتب أو الملف. اضغط اسم المرفق لمعاينته أو تحميله. يراها مديرو المنصة.',8],
    ['أسماء النباتات وصورها','افتح «المستندات والصور». من «أسماء النباتات وصورها» أضف نباتا، أو عدل اسمه وصورته. يمكنك استعادة ما حذفته من «المحذوفة». على الجوال افتح «المزيد» لبقية الأقسام.',9]
   ]:[])
@@ -2910,7 +2909,7 @@ function usageGuide(grant,store,alive,opts){
  const remember='alnaseem.guide.1.'+grant.uid;
  function position(){
   if(!guide.open)return;
-  const id=steps[index][2],target=id===null?$('#feedbackBtn'):$('#tabs [data-tab="'+id+'"]');
+  const id=steps[index][2],target=id===null?$('#tasksBtn'):$('#tabs [data-tab="'+id+'"]');
   const marker=id==='more'||target?.closest('[hidden]')?$('#tabs .s6-more-nav'):target;
   const r=marker?.getBoundingClientRect();
   ring.hidden=!r||!r.width||r.top<0||r.bottom+guide.offsetHeight+32>innerHeight;
@@ -3015,37 +3014,39 @@ async function packNoteFiles(files,key,live){
  return {attachments,blocks};
 }
 function developmentNotes(grant,workspace,alive){
- const button=$('#feedbackBtn'),dialog=document.createElement('dialog');
+ const dialog=document.createElement('dialog');
  dialog.className='personal-dialog feedback';
  dialog.setAttribute('aria-labelledby','feedbackTitle');
- dialog.innerHTML='<div class="tour-top"><h2 id="feedbackTitle">ملاحظات التطوير</h2><button type="button" class="done">إغلاق</button></div>'+
+ dialog.innerHTML='<div class="tour-top"><h2 id="feedbackTitle">ملاحظة تطوير</h2><button type="button" class="done">إغلاق</button></div>'+
   '<form><label for="suggestion"></label><textarea id="suggestion" required maxlength="1600" placeholder="ما الذي تقترح تحسينه؟"></textarea>'+
   '<div class="note-upload"><input type="file" hidden multiple aria-label="اختيار المرفقات">'+
   '<button type="button" class="note-add" aria-describedby="noteLimit">'+paperclip+'إرفاق صورة أو ملف</button>'+
   '<small id="noteLimit">اختياري · حتى '+noteMaxFiles+' ملفات بإجمالي 5 ميغابايت</small></div>'+
   '<div class="note-pending" aria-live="polite"></div><div class="note-error" role="alert"></div>'+
-  '<div class="tour-end"><button type="submit" class="next" disabled>إضافة الملاحظة</button><span role="status"></span></div></form>'+
-  '<div class="feedback-tools"><input type="search" autocomplete="off" aria-label="ابحث في ملاحظات التطوير" placeholder="بحث في الملاحظات"><button type="button" class="go-review">فتح المراجعة '+ic('arr')+'</button></div>'+feedbackTable();
+  '<div class="tour-end"><button type="submit" class="next" disabled>إضافة الملاحظة</button><span role="status"></span></div></form>';
  document.body.append(dialog);
  const el=q=>dialog.querySelector(q),field=el('textarea'),send=el('[type=submit]'),status=el('[role=status]');
  const api=workspace.storage.feedback;
  const choose=el('.note-add'),picker=el('[type=file]'),pending=el('.note-pending'),problem=el('.note-error');
  const draft=[],viewer=document.createElement('div');
  viewer.className='d7 note-viewer';$('#app').append(viewer);
- const search=el('[type=search]');
+ const cache=new Map();
  const date=new Intl.DateTimeFormat('en-GB',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:'Asia/Riyadh'});
  let section=0,entry='',posting=false,sequence=0,items=null;
  const live=()=>alive()&&workspace.alive;
  const preview={container:viewer,active:live,d:workspace,token:{urls:new Set()}};
  const context=()=>{el('label').textContent=grant.name+' · '+tabs[section]};
- const views=()=>[dialog.open?dialog:null,$('#reviewFeedback')].filter(Boolean);
+ const views=()=>[$('#reviewFeedback')].filter(Boolean);
  const states={open:'جديدة',doing:'قيد التنفيذ',blocked:'متعثرة',done:'مكتملة'};
  let tasksReady=false;
  const late=t=>t?.due&&t.state!=='done'&&t.due<today11();
  const taskButton=$('#tasksBtn');
  const tasks=window.NaseemTaskChat?.mount({
   button:taskButton,me:grant.name,live,today:today11,uid:uid7,
-  names:()=>[...(items||[]).map(r=>r.author),...(data.people?.sites||[]).flatMap(s=>s.rows||[]).filter(w=>w.named).map(w=>w.display)],
+  people:()=> (data.people?.sites||[]).map(s=>({site:s.site,rows:(s.rows||[]).filter(r=>r.named&&r.display)
+   .map(({display,role,site})=>({named:true,display,role,site}))})),
+  names:()=>[...cache.values()].map(n=>n.author),
+  addNote,readNotes:readPosts,
   records:()=>[...workspace.stock11.records.values()].filter(t=>t.kind==='developmentTask'||t.kind==='teamTask'),
   async read(){
    if(!live()||!navigator.onLine||!await readFarmMeta11(workspace)||!live())throw Error('offline');
@@ -3062,11 +3063,9 @@ function developmentNotes(grant,workspace,alive){
   },
   async source(id){
    if(!live())throw Error('lock');
-   const cached=items?.find(n=>n.id===id);
-   if(cached)return cached;
-   const row=(await api.list()).find(r=>r.id===id);
-   if(!row||!live())throw Error('missing');
-   return decodeNote(await workspace.key,row);
+   const note=cache.get(id)||(await readPosts()).find(item=>item.id===id);
+   if(!note)throw Error('missing');
+   return note;
   },
   sourceFile:file=>live()&&preview7(preview,file),
   readFile(file){
@@ -3134,7 +3133,7 @@ function developmentNotes(grant,workspace,alive){
   stamp.dir='ltr';stamp.textContent=item.date;stamp.dateTime=item.iso;
   cell('').append(stamp);
   const task=item.task,action=document.createElement('button');
-  action.type='button';action.className='task-link';action.disabled=!tasksReady||!tasks;
+  action.type='button';action.className='task-link';action.disabled=!tasksReady||!tasks||(!task&&item.unavailable);
   action.dataset.state=late(task)?'late':task?.state||'none';
   action.textContent=!tasksReady?'تعذر تحميل المهام':task?states[task.state]+' · '+task.owner:'+ مهمة';
   action.onclick=()=>taskEditor(item);
@@ -3146,10 +3145,10 @@ function developmentNotes(grant,workspace,alive){
   }
   return tr;
  }
- // One encrypted source, two table views. Retain expanded notes during a refresh.
+ // The review table reuses the same read-only notes as the task inbox.
  function draw(panel){
   if(!items||!live()||!panel)return;
-  const popup=panel===dialog,q=plain(popup?search.value:reviewQuery);
+  const q=plain(reviewQuery);
   const selector=panel.querySelector('.task-filter');
   selector.onchange=()=>draw(panel);
   const k=selector.value;
@@ -3159,19 +3158,27 @@ function developmentNotes(grant,workspace,alive){
    return !q||item.search.includes(q)||t&&plain([t.owner,t.work,states[t.state],t.due].join(' ')).includes(q);
   });
   const count=q||k?num(shown.length)+' من '+num(items.length):num(items.length);
-  if(!popup){
-   panel.querySelector('bdi').textContent=count;
-   if(q&&shown.length)panel.open=true;
-  }
+  panel.querySelector('bdi').textContent=count;
+  if(q&&shown.length)panel.open=true;
   const table=panel.querySelector('.feedback-table'),body=table.querySelector('tbody');
-  const rows=shown.map(item=>popup?(item.popup??=noteRow(item)):(item.review??=noteRow(item)));
+  const rows=shown.map(item=>item.review??=noteRow(item));
   if(rows.length!==body.children.length||rows.some((r,i)=>r!==body.children[i]))body.replaceChildren(...rows);
   table.hidden=!rows.length;
   panel.querySelector('.feed-empty').textContent=rows.length?'':items.length?'لا توجد ملاحظات تطوير مطابقة.':'لا توجد ملاحظات تطوير حتى الآن.';
-  panel.querySelector('.feed-info').textContent=(popup?count+' · ':'')+'الأحدث أولا';
+  panel.querySelector('.feed-info').textContent='الأحدث أولا';
  }
  const filter=()=>draw($('#reviewFeedback'));
- search.oninput=()=>draw(dialog);
+ async function readPosts(){
+  const key=await workspace.key,rows=await api.list();
+  if(!live())throw Error('lock');
+  await Promise.all(rows.map(async row=>{
+   if(cache.has(row.id))return;
+   const item=await decodeNote(key,row);
+   if(live())cache.set(item.id,item);
+  }));
+  if(!live())throw Error('lock');
+  return [...cache.values()].sort((a,b)=>b.iso.localeCompare(a.iso));
+ }
  async function decodeNote(key,row){
     const item={id:row.id,author:row.author,zone:'',attachments:[],date:date.format(row.at).replace(',',''),iso:new Date(row.at).toISOString()};
     try{
@@ -3179,7 +3186,7 @@ function developmentNotes(grant,workspace,alive){
      item.zone=note.section===10?'ملاحظة سابقة':tabs[note.section]||'المنصة';
      item.text=String(note.text||'');
      item.attachments=noteFiles(note.attachments);
-    }catch{item.text='تعذر فتح هذه الملاحظة.'}
+    }catch{item.unavailable=true;item.text='تعذر فتح هذه الملاحظة.'}
     item.search=plain([item.author,item.date,item.zone,item.text,...item.attachments.map(f=>f.name)].join(' '));
     return item;
  }
@@ -3193,15 +3200,12 @@ function developmentNotes(grant,workspace,alive){
   }
   try{
    if(!navigator.onLine)throw Error('offline');
-   const key=await workspace.key,[rows,ok]=await Promise.all([api.list(),readFarmMeta11(workspace)]);
-   // Posts are write-once. Keep their rendered state within this signed-in session.
-   const prior=new Map((items||[]).map(item=>[item.id,item]));
-   const loaded=await Promise.all(rows.map(row=>prior.get(row.id)||decodeNote(key,row)));
+   const [loaded,ok]=await Promise.all([readPosts(),readFarmMeta11(workspace)]);
    if(!live()||ticket!==sequence)return;
    const byNote=new Map([...workspace.stock11.records.values()].filter(r=>r.kind==='developmentTask').map(t=>[t.note,t]));
    for(const item of loaded){
     const task=byNote.get(item.id);
-    if(tasksReady!==ok||task?.rev!==item.task?.rev)item.popup=item.review=null;
+    if(tasksReady!==ok||task?.rev!==item.task?.rev)item.review=null;
     item.task=task;
    }
    tasksReady=ok;items=loaded;
@@ -3212,7 +3216,7 @@ function developmentNotes(grant,workspace,alive){
   }catch{
    if(!live()||ticket!==sequence)return;
    for(const panel of views()){
-    if(!items&&panel!==dialog)panel.querySelector('bdi').textContent='تعذر التحميل';
+    if(!items)panel.querySelector('bdi').textContent='تعذر التحميل';
     panel.querySelector('.feed-info').textContent='تعذر التحديث. تحقق من الاتصال.';
     panel.querySelector('.refresh').textContent='إعادة المحاولة';
    }
@@ -3220,14 +3224,6 @@ function developmentNotes(grant,workspace,alive){
    if(live()&&ticket===sequence)for(const panel of views())panel.querySelector('.refresh').disabled=false;
   }
  }
- el('.refresh').onclick=refresh;
- el('.go-review').onclick=()=>{
-  dialog.close();
-  reviewGroup='all';reviewQuery='';switchPage(8);
-  const panel=$('#reviewFeedback');
-  panel.open=true;panel.querySelector('summary').focus({preventScroll:true});
-  panel.scrollIntoView({block:'start'});
- };
  const hint='تظهر الملاحظة ومرفقاتها لمديري المنصة';
  function clearFiles(){
   for(const item of draft)if(item.url)URL.revokeObjectURL(item.url);
@@ -3271,10 +3267,12 @@ function developmentNotes(grant,workspace,alive){
  const form=el('form');
  form.ondragover=e=>{if(e.dataTransfer?.types.includes('Files'))e.preventDefault()};
  form.ondrop=e=>{if(e.dataTransfer?.files.length){e.preventDefault();addFiles(e.dataTransfer.files)}};
- button.onclick=()=>{
-  if(!field.value.trim()&&!draft.length&&!posting){section=state.tab;status.textContent=hint}
-  context();search.value='';el('.task-filter').value='';dialog.showModal();field.focus();refresh();
- };
+ function addNote(){
+  if(!live()||posting||dialog.open)return;
+  if(!field.value.trim()&&!draft.length){section=state.tab;status.textContent=hint}
+  context();dialog.showModal();field.focus();
+ }
+ dialog.oncancel=e=>{if(posting)e.preventDefault()};
  field.oninput=()=>{entry='';send.disabled=!field.value.trim();status.textContent=hint};
  form.onsubmit=async event=>{
   event.preventDefault();
@@ -3294,20 +3292,23 @@ function developmentNotes(grant,workspace,alive){
    if(!live())return;
    await api.post(entry,box,grant.uid,grant.name,blocks);
    if(!live())return;
+   const saved=await decodeNote(key,{id:entry,author:grant.name,at:new Date(),box});
+   if(!live())return;
+   cache.set(saved.id,saved);
    clearFiles();entry=field.value='';section=state.tab;context();
    status.textContent=attachments.length?'تم حفظ الملاحظة ومرفقاتها':'تم حفظ الملاحظة';
    const panel=$('#reviewFeedback');
    if(panel)panel.open=true;
-   search.value='';el('.task-filter').value='';refresh();
+   dialog.close();tasks?.posted(saved);refresh();
   }catch(err){if(live())status.textContent=err.code?error7(err):'لم تتأكد الإضافة. أعد المحاولة.'}
   finally{
    posting=field.readOnly=choose.disabled=picker.disabled=false;send.disabled=!field.value.trim();
    for(const b of pending.querySelectorAll('button'))b.disabled=false;
   }
  };
- el('.done').onclick=()=>dialog.close();
+ el('.done').onclick=()=>{if(!posting)dialog.close()};
  return {refresh,filter,remove(){
-  sequence++;items=null;clearFiles();tasks?.dispose();
+  sequence++;items=null;cache.clear();clearFiles();tasks?.dispose();
   viewer.querySelectorAll('dialog[open]').forEach(d=>d.close());
   for(const url of preview.token.urls)URL.revokeObjectURL(url);
   preview.token.urls.clear();viewer.remove();dialog.remove();

@@ -31,7 +31,7 @@ window.NaseemTaskChat=(()=>{
  const noon=d=>Date.parse(d+'T12:00:00+03:00');
  const fold=s=>s.normalize('NFKC').toLowerCase().replace(/[َ-ْـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').trim();
  const filesText=m=>m?.files?.some(f=>f.type.startsWith('audio/'))?'تسجيل صوتي':'صورة';
- const avatar=t=>/ري |سقي|الري|المياه|مضخ|تسرب/.test(t.work)?'drop':/نبات|حوض|نقل|زراع|شتل/.test(t.work)?'leaf':t.state==='done'?'check':'chat';
+ const avatar=t=>t.state==='note'?'summary':/ري |سقي|الري|المياه|مضخ|تسرب/.test(t.work)?'drop':/نبات|حوض|نقل|زراع|شتل/.test(t.work)?'leaf':t.state==='done'?'check':'chat';
  const editorTools=()=>button('image','image','إضافة صورة')+'<input hidden type="file" class="nt-picker" multiple accept="image/*">'+button('mic','mic','تسجيل صوتي');
  const tray='<div class="nt-tray"></div><div class="nt-msg" role="status"></div>';
  const close=button('close','close','إغلاق المهام');
@@ -52,6 +52,15 @@ window.NaseemTaskChat=(()=>{
    return new File([blob],'صورة-'+Date.now()+'.jpg',{type:blob.type});
   }finally{URL.revokeObjectURL(src)}
  }
+ // An unassigned note is only a view. Never persist it as a second task.
+ const noteKey=id=>'note-'+id;
+ function inboxItems(records,notes){
+  const linked=new Set(records.map(t=>t.note).filter(Boolean));
+  const open=notes.filter(n=>!linked.has(n.id)).map(n=>({
+   id:noteKey(n.id),note:n.id,source:n,work:n.text,by:n.author,state:'note',updated:n.iso,rev:0
+  }));
+  return [...records,...open].sort((a,b)=>b.updated.localeCompare(a.updated));
+ }
  function mount(io){
   const {button:trigger,me,today,uid}=io;
   if(!trigger||!writer||!window.NaseemTaskVoice)return;
@@ -60,10 +69,10 @@ window.NaseemTaskChat=(()=>{
   dlg.setAttribute('aria-label','مهام النسيم');panel.setAttribute('aria-labelledby','ntTitle');
   trigger.innerHTML=icon('chat')+'<span>المهام</span>';trigger.hidden=false;
   dlg.innerHTML=`<aside class="nt-list">
-    <div class="nt-head">${close}<h2>المهام</h2>${button('reload','refresh','تحديث المهام')}${button('new','add','مهمة جديدة','nt-green','مهمة جديدة')}</div>
-    <label class="nt-search">${icon('search')}<input type="search" placeholder="ابحث عن مهمة أو مسؤول" aria-label="بحث في المهام" autocomplete="off"></label>
+    <div class="nt-head">${close}<h2>المهام</h2>${button('reload','refresh','تحديث المهام')}<button type="button" id="feedbackBtn" data-act="note" aria-haspopup="dialog" aria-label="ملاحظة تطوير جديدة">${icon('add')}ملاحظة</button>${button('new','add','مهمة جديدة','nt-green','مهمة')}</div>
+    <label class="nt-search">${icon('search')}<input type="search" placeholder="ابحث عن مهمة أو ملاحظة أو مسؤول" aria-label="بحث في المهام" autocomplete="off"></label>
     <div class="nt-tabs" role="group" aria-label="تصفية المهام"></div>
-    <div class="nt-notice" role="status"></div>
+    <div class="nt-notice" role="status"></div><div hidden class="nt-post-error" role="status">تعذر تحديث الملاحظات. أعد المحاولة من زر التحديث.</div>
     <div class="nt-inbox"></div>
     <button class="nt-digest" data-act="digest">${icon('summary')}ملخص اليوم<span></span></button>
    </aside><section class="nt-thread" aria-label="محادثة المهمة"></section>`;
@@ -71,14 +80,15 @@ window.NaseemTaskChat=(()=>{
   const $=s=>dlg.querySelector(s),p=s=>panel.querySelector(s);
   const thread=$('.nt-thread'),search=$('input[type=search]'),inbox=$('.nt-inbox');
   const small=()=>matchMedia('(max-width:760px)').matches;
-  const drafts=new Map(),media=new Set(),sources=new Map();
+  const drafts=new Map(),media=new Set(),sources=new Map(),notes=new Map();
+  let releaseOwner,notesError=false;
   let id='',filter='',turn=0,dead=false,loading=false,saving=false,composer,formMedia,timer,version,resize;
   const live=()=>!dead&&io.live();
   const active=()=>live()&&dlg.open;
   // Reconcile already committed records when the dashboard rechecks on visibility changes.
   io.onRefresh?.(reflect);
-  const list=()=>io.records().sort((a,b)=>b.updated.localeCompare(a.updated));
-  const get=k=>io.records().find(t=>t.id===k);
+  const list=()=>inboxItems(io.records(),[...notes.values()]);
+  const get=k=>k?.startsWith('note-')?list().find(t=>t.id===k||t.note===k.slice(5)):io.records().find(t=>t.id===k);
   const current=()=>get(id);
   const when=d=>!d?'دون موعد':d===today()?'اليوم':date(noon(d));
   const late=t=>writer.late(t,today());
@@ -87,21 +97,23 @@ window.NaseemTaskChat=(()=>{
   const hint=m=>m?.event||m?.text||(m?.files?.length?filesText(m):'');
   function rows(){
    const all=list(),q=fold(search.value);
-   const out=all.filter(t=>(!filter||filter==='mine'&&t.owner===me||filter==='late'&&late(t)||filter==='done'&&t.state==='done')&&
-    (!q||fold([t.work,t.owner,t.due,...(t.messages||[]).map(m=>m.text)].join(' ')).includes(q)));
-   $('.nt-tabs').innerHTML=[['','الكل'],['mine','مهامي'],['late','متأخرة'],['done','مكتملة']].map(([k,label])=>
+   const out=all.filter(t=>(!filter||filter==='mine'&&t.owner===me||filter==='late'&&late(t)||filter==='done'&&t.state==='done'||filter==='feedback'&&!!t.note)&&
+    (!q||fold([t.work,t.owner,t.due,notes.get(t.note)?.search,...(t.messages||[]).map(m=>m.text)].join(' ')).includes(q)));
+   $('.nt-tabs').innerHTML=[['','الكل'],['mine','مهامي'],['late','متأخرة'],['done','مكتملة'],['feedback','التطوير']].map(([k,label])=>
     `<button type="button" data-tabkey="${k}" aria-pressed="${filter===k}">${label}</button>`).join('');
    const n=all.filter(late).length;
    $('.nt-digest span').textContent=n?n+' متأخرة':'لا توجد متأخرات';
+   $('.nt-post-error').hidden=!notesError;
    inbox.innerHTML=out.map(t=>{
-    const last=t.messages?.at(-1),kind=avatar(t);
+    const last=t.messages?.at(-1),kind=avatar(t),n=t.source;
+    const info=n?n.zone+(n.attachments.length?' · مرفقات '+n.attachments.length:''):drafts.get(t.id)?.text?'مسودة · '+drafts.get(t.id).text:hint(last)||(t.note?'من ملاحظات التطوير':'أسندها '+t.by);
     return `<button class="nt-row" data-task="${esc(t.id)}" aria-current="${t.id===id}">
      <span class="nt-avatar nt-kind-${kind}">${icon(kind)}</span><span class="nt-lines">
       <span><b>${esc(t.work)}</b><time>${day(t.updated)===today()?clock(Date.parse(t.updated)):when(day(t.updated))}</time></span>
-      <span class="nt-last">${esc(drafts.get(t.id)?.text?'مسودة · '+drafts.get(t.id).text:hint(last)||(t.note?'من ملاحظات التطوير':'أسندها '+t.by))}</span>
-      <span><small>${esc(t.owner)} · ${when(t.due)}</small><em data-tone="${late(t)?'late':esc(t.state)}">${late(t)?'متأخرة':states[t.state]}</em></span>
+      <span class="nt-last">${esc(info)}</span>
+      <span><small>${n?esc(n.author):esc(t.owner)+' · '+when(t.due)}</small><em data-tone="${late(t)?'late':esc(t.state)}">${n?'ملاحظة':late(t)?'متأخرة':states[t.state]}</em></span>
      </span></button>`;
-   }).join('')||`<div class="nt-empty">${icon(all.length?'search':'leaf')}<b>${all.length?'لا توجد مهام مطابقة':loading?'جار تحميل المهام…':'لا توجد مهام بعد'}</b>${all.length||loading?'':button('new','add','أضف أول مهمة','nt-green','أضف أول مهمة')}</div>`;
+   }).join('')||`<div class="nt-empty">${icon(all.length?'search':'leaf')}<b>${all.length?'لا توجد نتائج مطابقة':loading?'جار تحميل المهام…':'لا توجد مهام أو ملاحظات بعد'}</b>${all.length||loading?'':button('new','add','أضف أول مهمة','nt-green','أضف أول مهمة')}</div>`;
   }
   function revoke(set){for(const url of set)URL.revokeObjectURL(url);set.clear()}
   function object(file,set){const url=URL.createObjectURL(file);set.add(url);return url}
@@ -112,6 +124,7 @@ window.NaseemTaskChat=(()=>{
   }
   function dismiss(){
    if(saving)return;
+   releaseOwner?.();releaseOwner=null;
    formMedia?.dispose();formMedia=null;
    panel.close();panel.replaceChildren();reflect();
   }
@@ -207,6 +220,19 @@ window.NaseemTaskChat=(()=>{
     }
    }).catch(()=>{sources.delete(note);holder.textContent='تعذر تحميل الملاحظة الأصلية.'});
   }
+  function showNote(n){
+   thread.innerHTML=`<div class="nt-head">${button('back','back','قائمة المهام','nt-back')}
+     <span class="nt-avatar nt-kind-summary">${icon('summary')}</span><strong class="nt-heading">ملاحظة تطوير</strong>${close}</div>
+    <div class="nt-log"><div class="nt-day">${date(Date.parse(n.iso))} · ${hijri(Date.parse(n.iso))}</div>
+    <article class="nt-bubble ${n.author===me?'nt-own':''}"><b>${esc(n.author)} · ${esc(n.zone)}</b>
+     <p dir="auto">${esc(n.text)}</p><div class="nt-note-files"></div>
+     <div class="nt-time">${clock(Date.parse(n.iso))}</div></article>
+    </div><div class="nt-actions nt-convert">${n.unavailable?'تعذر فتح الملاحظة':button('convert','user','إسناد كمهمة','nt-green','إسناد كمهمة')}</div>`;
+   for(const file of n.attachments){
+    const btn=document.createElement('button');btn.type='button';btn.textContent=file.name;
+    btn.onclick=()=>io.sourceFile(file);$('.nt-note-files').append(btn);
+   }
+  }
   function drawThread(){
    const t=current();
    composer?.dispose();composer=null;revoke(media);
@@ -216,6 +242,7 @@ window.NaseemTaskChat=(()=>{
     return;
    }
    version=t.rev;
+   if(t.source)return showNote(t.source);
    const pending=drafts.get(t.id);
    if(pending?.op&&t.messages?.some(m=>m.op===pending.op))drafts.delete(t.id);
    const messages=t.messages||[],model=draft(),kind=avatar(t);
@@ -333,12 +360,11 @@ window.NaseemTaskChat=(()=>{
   function editor(t=null,note=null,focus='work'){
    if(!live()||panel.open||saving||composer?.busy)return;
    const model={files:[]};
-   showSheet(t?'تعديل المهمة':'مهمة جديدة',`<form class="nt-editor">
-    ${note?'<p class="nt-parent">'+esc(note.text)+'</p>':''}
+   showSheet(t?'تعديل المهمة':note?'إسناد كمهمة':'مهمة جديدة',`<form class="nt-editor">
+    ${note?.text.length>180?'<p class="nt-parent">'+esc(note.text)+'</p>':''}
     <div><label for="ntWork">المطلوب</label><div class="nt-field"><textarea id="ntWork" dir="auto" name="work" maxlength="180" rows="2" placeholder="${t?'اكتب المهمة':'اكتب المهمة أو سجلها بصوتك'}"></textarea>${t?'':editorTools()}</div></div>
     ${tray}
-    <label>المسؤول<input name="owner" list="ntNames" required maxlength="80" placeholder="اختر أو اكتب اسما" autocomplete="off"></label>
-    <datalist id="ntNames"></datalist>
+    <div class="nt-owner"><label for="ntOwner">المسؤول</label><input id="ntOwner" name="owner" required maxlength="80" placeholder="اختر من الفريق أو اكتب اسما" autocomplete="off"></div>
     <div class="nt-split"><label>موعد الإنجاز<input type="date" name="due" min="1900-01-01" max="9999-12-31"></label>
     <label>الحالة<select name="stage">${options(t?.state)}</select></label></div>
     <div class="nt-quick">${button('today',null,'اليوم','','اليوم')}${button('tomorrow',null,'غدا','','غدا')}${button('nodate',null,'دون موعد','','دون موعد')}</div>
@@ -347,12 +373,11 @@ window.NaseemTaskChat=(()=>{
    const form=p('form'),f=k=>form.elements.namedItem(k),error=p('.nt-msg');
    form.oninput=()=>model.op=null;
    const names=[...new Set([me,...list().flatMap(r=>[r.owner,r.by]),note?.author,...io.names()].filter(Boolean))];
-   p('datalist').replaceChildren(...names.map(n=>new Option(n,n)));
    f('work').value=t?.work||note?.text.slice(0,180)||'';
    f('owner').value=t?t.owner:note?'':me;f('due').value=t?.due||'';
+   releaseOwner=window.NaseemTaskOwner?.mount({input:f('owner'),people:io.people(),other:names,me});
    if(!t)formMedia=compose(form,model);
-   if(t||!small()){f(focus).focus();if(focus==='owner')f('owner').select()}
-   f('owner').onfocus=()=>f('owner').select();
+   if(t||note||!small())f(focus).focus();
    for(const kind of ['today','tomorrow','nodate'])p('[data-act='+kind+']').onclick=()=>{
     model.op=null;f('due').value=kind==='today'?today():kind==='tomorrow'?new Date(noon(today())+86400000).toISOString().slice(0,10):'';
    };
@@ -431,6 +456,7 @@ window.NaseemTaskChat=(()=>{
   }
   function reflect(){
    if(!active()||saving||loading||panel.open||composer?.busy)return;
+   if(id.startsWith('note-'))id=current()?.id||'';
    rows();
    if(current()?.rev!==version&&id){
     const writing=document.activeElement===$('textarea');
@@ -444,8 +470,11 @@ window.NaseemTaskChat=(()=>{
    loading=true;status('جار تحديث المهام…');
    $('.nt-digest').disabled=true;
    try{
-    await io.read();
+    const [main,posts]=await Promise.allSettled([io.read(),io.readNotes()]);
     if(!active()||ticket!==turn)return;
+    notesError=posts.status==='rejected';
+    if(!notesError)for(const note of posts.value)notes.set(note.id,note);
+    if(main.status==='rejected')throw main.reason;
     status('');
    }catch{
     if(active()&&ticket===turn)status('تعذر التحديث. تحقق من الاتصال واضغط زر التحديث.');
@@ -465,7 +494,6 @@ window.NaseemTaskChat=(()=>{
    id=filter=search.value='';turn++;loading=false;
    dlg.showModal();
    if(requested&&get(requested))id=requested;
-   else if(!small())id=list()[0]?.id||'';
    load(requested);rows();drawThread();
    resize=()=>{
     if(!active()||!window.visualViewport)return;
@@ -490,7 +518,7 @@ window.NaseemTaskChat=(()=>{
     window.visualViewport?.removeEventListener('scroll',resize);
    }
    composer?.dispose();composer=null;revoke(media);id='';version=null;
-   thread.replaceChildren();inbox.replaceChildren();sources.clear();
+   thread.replaceChildren();inbox.replaceChildren();sources.clear();notes.clear();
    if(dlg.open)dlg.close();
   }
   function closeChat(){
@@ -510,6 +538,13 @@ window.NaseemTaskChat=(()=>{
    switch(act){
     case 'close':return closeChat();
     case 'reload':return load();
+    case 'note':if(!composer?.busy)io.addNote();return;
+    case 'convert':{
+     const t=current();
+     if(t?.source)return editor(null,t.source,'owner');
+     if(t)select(t.id);
+     return;
+    }
     case 'new':return editor();
     case 'back':select('');return load();
     case 'edit':return editor(current());
@@ -528,10 +563,13 @@ window.NaseemTaskChat=(()=>{
   };
   search.oninput=rows;
   trigger.onclick=()=>open();
-  return {open,create:note=>editor(null,note),reflect,dispose(){
+  return {open,create:note=>editor(null,note,'owner'),reflect,posted(note){
+   if(!active())return;
+   notes.set(note.id,note);filter='';search.value='';inbox.scrollTop=0;select(noteKey(note.id));
+  },dispose(){
    dead=true;io.onRefresh?.(null);saving=false;dismiss();clear();drafts.clear();
    trigger.onclick=null;trigger.hidden=true;panel.remove();dlg.remove();
   }};
  }
- return {mount};
+ return {mount,inboxItems};
 })();

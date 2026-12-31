@@ -2,21 +2,15 @@
 #app #tasksBtn:not([hidden]){display:inline-flex;align-items:center;justify-content:center;gap:5px;flex:none;min-height:40px;padding:5px 11px;border-radius:12px;background:#08664e;color:white;font-size:14px;font-weight:600}
 #app #tasksBtn:hover{background:#064b36}
 #app #tasksBtn svg,.nt-chat svg,.nt-panel svg{display:block;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round;flex:none}
-@media(max-width:1320px){#app #tasksBtn svg{display:none}}
-@media(max-width:960px),(max-width:380px){
- #app #tasksBtn:not([hidden]){padding:5px;width:40px}
- #app #tasksBtn span{display:none}
- #app #tasksBtn svg{display:block}
-}
-@media(min-width:390px) and (max-width:559px){
- #app #tasksBtn:not([hidden]){padding-inline:8px;width:auto}
- #app #tasksBtn span{display:block}#app #tasksBtn svg{display:none}
+@media(max-width:1120px){
+ #app #tasksBtn svg{display:none}
+ #app #tasksBtn:not([hidden]){padding-inline:9px}
 }
 @media(max-width:389px){
  #app .mast.ws-ready:has(#tasksBtn) .ws-tools .ws-tool{width:34px;min-width:34px;padding-inline:4px}
  #app header .mast.ws-ready:has(#tasksBtn){grid-template-columns:106px minmax(0,1fr)}
  #app .mast.ws-ready:has(#tasksBtn) .brand img.brand-name{width:71px}
- #app .mast.ws-ready:has(#tasksBtn) .ws-identity :is(#tasksBtn,#openGuide,#feedbackBtn){width:36px;padding-inline:1px}
+ #app .mast.ws-ready:has(#tasksBtn) .ws-identity :is(#openGuide){width:36px;padding-inline:1px}
  #app .mast.ws-ready:has(#tasksBtn) .ws-profile>summary{gap:3px;padding-inline:3px}
 }
 body:has(.nt-chat[open],.nt-panel[open]){overflow:hidden}
@@ -188,13 +182,26 @@ body:has(.nt-chat[open],.nt-panel[open]){overflow:hidden}
 .nt-field textarea:placeholder-shown{direction:rtl;text-align:right}
 .nt-editor #ntWork{margin:0}
 .nt-editor label[for=ntWork]{margin-bottom:5px}
-@media(min-width:1251px){
- #app .ws-identity:has(#tasksBtn) #feedbackBtn span{display:none}
- #app .ws-identity:has(#tasksBtn) #feedbackBtn{width:40px;padding:0}
-}
-
 .nt-chat>.na-tip.na-inside{position:absolute;inset:70px 10px auto;max-width:360px;margin:0;box-shadow:0 3px 20px #073c3020}
 .nt-thread .nt-head .nt-heading{min-width:0}
 .nt-panel .nt-share-links a{text-align:center}
 .nt-chat .nt-inbox .nt-empty{padding-top:54px}
 .nt-chat .nt-log:has(.nt-file:disabled){cursor:progress}
+
+.nt-list>.nt-head{gap:3px}
+.nt-list>.nt-head h2{font-size:18px}
+.nt-list>.nt-head :is([data-act=new],#feedbackBtn){padding:6px 9px;gap:4px;font-size:14px;white-space:nowrap}
+.nt-list>.nt-head :is([data-act=new],#feedbackBtn) svg{width:16px;height:16px}
+.nt-chat #feedbackBtn,.nt-chat .nt-kind-summary,.nt-chat [data-tone=note]{background:#f0ecff;color:#593e95}
+.nt-chat #feedbackBtn:hover{background:#e4dcff}
+.nt-chat .nt-tabs{padding-inline:9px;gap:4px}
+.nt-chat .nt-tabs button{font-size:13px;padding-inline:5px}
+.nt-chat .nt-convert{padding:12px 18px calc(12px + env(safe-area-inset-bottom,0px));justify-content:center}
+.nt-chat .nt-convert button{min-width:min(100%,230px);min-height:46px;font-size:16px}
+.nt-chat .nt-note-files button,.nt-chat .nt-source button{display:flex;background:#ffffffad;padding:4px 9px;margin:6px 0;white-space:normal;word-break:break-word;font-size:14px}
+.nt-chat .nt-post-error{color:#794713;font-size:13px;background:#fff7dd;padding:6px 10px}
+.personal-dialog.feedback:has(#suggestion){width:min(490px,94vw)}
+@media(max-width:360px),(min-width:761px) and (max-width:1020px){
+ .nt-list>.nt-head :is([data-act=new],#feedbackBtn){padding-inline:7px}
+ .nt-chat .nt-tabs button{font-size:12px;padding-inline:3px}
+}
