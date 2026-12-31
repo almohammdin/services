@@ -135,16 +135,16 @@ test('the old forms link and the new sheet open the same inventory editor',()=>{
  const state={tab:11};
  const save=(s,title,url)=>{location.href=url.href};
  const navigate=runInNewContext(code+';let visit=0,seq=0;'+section('function switchPage(','if(\'scrollRestoration\'')+';switchPage',
-  {rootURL,location,state,URL,URLSearchParams,history:{pushState:save,replaceState:save},rememberView(){},render(){},isOpen:true});
+  {rootURL,location,state,desk:null,URL,URLSearchParams,history:{pushState:save,replaceState:save},rememberView(){},render(){},isOpen:true});
  navigate(6);assert.equal(location.search,'?section=inventory');
  navigate(11);assert.equal(location.search,'?section=inventory&view=sheet');
  navigate(6);assert.equal(location.search,'?section=inventory');
 });
 
 test('inventory has three primary actions and mapped counts keep site and bed together',()=>{
- const source=section('function countActions11(','function countError11(');
- const {countActions11,validCountScope11,countDraft11}=runInNewContext(source+';({countActions11,validCountScope11,countDraft11})',{ic:()=>'',visible11:(_,v)=>v});
- assert.deepEqual(Array.from(countActions11().matchAll(/data-count-action="(\w+)"/g),m=>m[1]),['new','waiting','history']);
+ const source=section('const farmRoot11=','const farmState11=')+section('function countActions11(','function countError11(');
+ const {farmRoot11,countActions11,validCountScope11,countDraft11}=runInNewContext(source+';({farmRoot11,countActions11,validCountScope11,countDraft11})',{ic:()=>'',networkBar11:()=>'',visible11:(_,v)=>v});
+ assert.deepEqual(Array.from((countActions11()+farmRoot11()).matchAll(/data-count-action="(\w+)"/g),m=>m[1]),['new','waiting','history']);
  const north=mod.initial();
  north.profile.site='North';north.zones=north.zones.slice(0,2);
  const farms=runInNewContext(section('const plan=site=>{\n  const source=atlas.sites.get','return {plan,get mapSite()')+';({match})',{

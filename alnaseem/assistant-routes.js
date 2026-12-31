@@ -4,7 +4,8 @@ const stop=(selector,hint)=>({selector,hint,stop:true});
 const step=(selector,hint)=>({selector,hint});
 const dialog='dialog[open]';
 const choose=step('[data-count-action="new"]','اضغط «جرد جديد» لاختيار الطريقة.');
-const wait=step('[data-count-action="waiting"]','افتح «طلبات الاعتماد».');
+const wait=step(dialog+' .cm-tabs [data-view="waiting"]','اختر «للمراجعة» لعرض طلبات الاعتماد.');
+const more=step('#invMore>summary','افتح «المزيد» بجوار «جرد جديد».');
 const log=step('[data-count-action="history"]','افتح «سجل الجرد».');
 const tools=step('#manageStock11','افتح «إدارة البيانات» لمراجعة خيارات النسخ والتصدير.');
 const files=step('[aria-controls="projectFiles"]','اختر «مستندات المشروع».');
@@ -32,7 +33,7 @@ export function route(id,bed){
    stop(dialog+(mapped?' .cm-form select[name="source"]':' .cm-form input[name="site"]'),mapped?'راجع بيانات الحوض ومحتوى النموذج. يصدر الرابط عند تأكيدك فقط.':'حدد المزرعة ثم الحوض أو اترك اختياره للعامل.'));
   case 'paper':return prepare('تجهيز الورقة',option('paper','اختر «جرد ورقي».'),stop(dialog+' #pcSource','اختر محتوى الورقة وراجع الحوض والتاريخ قبل الطباعة.'));
   case 'manual':return prepare('فتح ورقة الجرد',option('manual','اختر «إدخال يدوي».'),stop('#count9 [data-input9="site"]','راجع الموقع والحوض والتاريخ. استخدم صفا لكل صنف ومقاس.'));
-  case 'approvals':case 'missingCount':return page(6,'فتح طلبات الاعتماد',wait,linkTab);
+  case 'approvals':case 'missingCount':return page(6,'فتح طلبات الاعتماد',log,wait,linkTab);
   case 'history':return page(6,'فتح سجل الجرد',log,stop(dialog+' .cm-records','اضغط «كل سجلات الجرد» للاطلاع على الجرد اليدوي والورقي أيضا.'));
   case 'links':return page(6,'فتح الروابط السابقة',log,step(dialog+' .cm-tabs [data-view="links"]','اختر «الروابط».'),stop(dialog+' .cm-tabs [data-view="links"]','اختر الرابط من القائمة. الإيقاف والنسخ بيدك.'));
   case 'plantLibrary':return page(9,'فتح أسماء النباتات وصورها',step('[aria-controls="plantFiles"]','افتح «أسماء النباتات وصورها».'),stop('#plantFiles [data-add]','أضف نباتا، أو ابحث عن نبات موجود لتعديل صورته.'));
@@ -42,8 +43,8 @@ export function route(id,bed){
   case 'movements':return page(12,'فتح حركة المخزون',stop('#links14 [data-record]','سجل حركة جديدة هنا، أو افتح «السجل» لمراجعة الحركات.'));
   case 'balance':return page(12,'عرض الأرصدة',step('[data-mode11="balance"]','اختر «الأرصدة».'),stop('.mv11-list summary','افتح البحث والتصفية لتحديد الموقع أو الصنف.'));
   case 'trial':return page(14,'فتح خيارات الخريطة',stop('.fm-data [data-do="toggle-demo"],.fm-line [data-do="profile"]','بدّل العرض من هنا. إذا سبق حذف المثال، راجع بيانات المزرعة لاستعادته.'));
-  case 'backup':return page(6,'فتح إدارة البيانات',tools,stop(dialog+' .sb h3','اختر ما تريد تصديره أو راجع النسخ المحفوظة.'));
-  case 'trialReset':return page(6,'مراجعة خيارات التصفير',tools,stop(dialog+' .sb-reset summary','راجع خيارات التصفير بعناية. اختر «تصفير التجريبي» فقط إذا أردت إبقاء الجرد الفعلي.'));
+  case 'backup':return page(6,'فتح إدارة البيانات',more,tools,stop(dialog+' .sb h3','اختر ما تريد تصديره أو راجع النسخ المحفوظة.'));
+  case 'trialReset':return page(6,'مراجعة خيارات التصفير',more,tools,stop(dialog+' .sb-reset summary','راجع خيارات التصفير بعناية. اختر «تصفير التجريبي» فقط إذا أردت إبقاء الجرد الفعلي.'));
   case 'feedback':return page(null,'فتح ملاحظات التطوير',step('.ws-profile>summary','افتح قائمة الحساب.'),step('#feedbackBtn','اختر «ملاحظات التطوير».'),stop('#suggestion','اكتب الملاحظة وراجعها قبل إضافتها.'));
   case 'search':case 'favorites':return page(null,'فتح البحث',find,stop('.ws-dialog[open] input[type="search"]',id==='favorites'?'ابحث عن قسم ثم اضغط النجمة بجواره.':'اكتب اسم نبات أو موقع أو قسم.'));
   case 'finance':return page(0,'فتح المالية',stop('#main [data-key="yr"],#main .pagehead h1','حدد السنة والفترة والموقع لعرض المقارنة.'));
@@ -131,6 +132,7 @@ export function navigatorFor(io){
    return false;
   }
   for(const [i,s] of path.entries()){
+   if(s===more&&document.querySelector('#invMore[open]'))continue;
    const el=await waitFor(s,signal);
    if(!ok())return false;
    if(!el||!io.allowed(topic))return fail();

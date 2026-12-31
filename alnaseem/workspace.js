@@ -10,6 +10,8 @@
   star:'<path d="m12 2 3 6.4 7 1-5 5 1.2 7-6.2-3.3-6.2 3.3 1.2-7-5-5 7-1Z"/>',
   back:'<path d="m9 5-6 6 6 6M3 11h12a5 5 0 0 1 5 5v3"/>',
   sync:'<path d="M4 11a8 8 0 0 1 14-5l2 2m0-5v5h-5M20 13a8 8 0 0 1-14 5l-2-2m0 5v-5h5"/>',
+  files:'<path d="M10 3h7l4 4v10H10zM17 3v5h4M6 7H3v14h13"/>',
+  chart:'<path d="M4 3v17h17M9 15v-4m5 4V6m5 9V9"/>',
   user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 7 0 0 1 16 0"/>'
  };
  const svg=k=>'<svg aria-hidden="true" class="ws-icon" viewBox="0 0 24 24">'+icons[k]+'</svg>';
@@ -203,17 +205,27 @@
   function page(id,reset){
    if(reset&&document.body.classList.contains('ns-focus'))focus(false);
    if(reset)blurProfile();
-   // Keep the active filters and links in place. The historical analysis can be expanded independently.
+   // Reuse the live controls so the original filters, barcode editing and links still work.
+   if(id!==6)sessionView.source=sessionView.analysis=false;
    if(id===6&&admin){
-    const graph=main.querySelector('.iv-compare'),head=main.querySelector('.iv6-head');
-    if(head&&graph&&!head.closest('#wsSources')){
-     const wrap=document.createElement('details');
+    const graph=main.querySelector('.iv-compare'),head=main.querySelector('.iv6-head'),rows=main.querySelector('#stockRows');
+    const index=main.querySelector('details.fold [data-sheet]')?.closest('details.fold');
+    if(head&&graph&&rows&&!head.closest('#wsSources')){
+     const wrap=document.createElement('details'),analysis=document.createElement('details');
+     const count=head.querySelector('#sheetFile').options.length;
      wrap.id='wsSources';wrap.className='ws-secondary';
-     wrap.innerHTML='<summary>تحليل ورقة الجرد <small></small></summary>';
-     head.before(wrap);wrap.append(head,graph);
-     wrap.querySelector('small').textContent=main.querySelector('#sheetFile')?.selectedOptions[0]?.textContent||'';
+     wrap.innerHTML='<summary>'+svg('files')+'أوراق الجرد المستوردة <small></small></summary>';
+     wrap.querySelector('small').textContent=count===2?'ورقتان':count+(count>=3&&count<=10?' أوراق':' ورقة');
+     analysis.id='wsAnalysis';
+     analysis.innerHTML='<summary>'+svg('chart')+'تحليل ورقة الجرد</summary>';
+     head.before(wrap);
+     analysis.append(graph);
+     wrap.append(head,analysis,rows);
+     if(index){index.id='wsSheetIndex';wrap.append(index)}
      wrap.open=!!sessionView.source;
+     analysis.open=!!sessionView.analysis;
      wrap.ontoggle=()=>{if(wrap.isConnected)sessionView.source=wrap.open};
+     analysis.ontoggle=()=>{if(analysis.isConnected)sessionView.analysis=analysis.open};
     }
    }
    if(id===4)$('#nsPresent')?.addEventListener('click',()=>{if(document.body.classList.contains('ns-focus'))focus(false);toast.hidden=true});
