@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {inviteHeading,inviteText,inviteUrl} from '../count-invite.js';
+import {inviteHeading,inviteText,inviteUrl,shareUrl} from '../count-invite.js';
 import {randomId,taskKey,unseal,unpackTask} from '../count/format.js';
 import {service} from '../count-desk.js';
 
@@ -38,7 +38,7 @@ test('general inventory is scoped to its assigned farm, beds and branch zones re
  assert.match(inviteHeading({site,retail:true,bed:'الصالة'}).ar,/فرع جدة \/ الصالة/);
  assert.doesNotMatch(text({site,retail:true,label,review:true,shareTitle,worker:'موظف',note:'سري'},'URL'),/موظف|سري|خاص|نهاية السنة/);
 });
-test('public preview paths depend only on scope, private data never enters the path or query',()=>{
+test('direct form paths depend only on scope, private data never enters the path or query',()=>{
  const id=randomId(),secret=randomId(),unique=new Set();
  for(const [page,task] of [['branch',{retail:true}],['general',{}],['section',{bed:'2'}],['review',{followUp:{}}]]){
   const url=new URL(inviteUrl(base,id,secret,{...task,site,label,shareTitle}));
@@ -49,6 +49,33 @@ test('public preview paths depend only on scope, private data never enters the p
   assert.doesNotMatch(html,/جدة|خاص بالإدارة|نهاية السنة/);
  }
  assert.equal(unique.size,4);
+});
+test('different team descriptions for the same branch have distinct public preview URLs',()=>{
+ const site='الخيف',retail=true,id=randomId(),secret=randomId();
+ const direct=inviteUrl(base,id,secret,{site,retail});
+ const paths=new Set();
+ for(const caption of ['فرع الخيف / مشتل الخيف كاملا جرد بداية السنة','جرد نهاية الشهر','فريق 2 & "الورد" 🌱']){
+  const heading=inviteHeading({site,retail,label,shareTitle:caption,note:'سري',quantity:731});
+  const link=new URL(shareUrl(direct,heading));
+  assert.equal(link.hash,'#'+id+'.'+secret);
+  assert.equal(link.origin,'https://alnaseem-count.almohammdin.chatgpt.site');
+  assert.equal(link.search,'');
+  assert.match(link.pathname,/^\/i\/[a-zA-Z0-9_-]+$/);
+  const payload=Buffer.from(link.pathname.slice(3),'base64url').toString('utf8');
+  assert.deepEqual(JSON.parse(payload),[heading.ar,heading.en]);
+  assert.ok(heading.ar.includes(caption));
+  for(const value of [id,secret,label,'سري','731'])assert.ok(!payload.includes(value));
+  paths.add(link.pathname);
+ }
+ assert.equal(paths.size,3);
+});
+test('missing descriptions, reviews and malformed fragments stay on the direct form',()=>{
+ const direct=inviteUrl(base,randomId(),randomId(),{site});
+ for(const item of [{site,label},{site,shareTitle:'  '},{site,review:true,shareTitle}]){
+  assert.equal(shareUrl(direct,inviteHeading(item)),direct);
+ }
+ const invalid=base+'count/#incomplete';
+ assert.equal(shareUrl(invalid,inviteHeading({site,shareTitle})),invalid);
 });
 test('the public caption survives an encrypted invitation and history round trip while the private label remains separate',async()=>{
  const {api,read}=fixture();
@@ -62,6 +89,8 @@ test('the public caption survives an encrypted invitation and history round trip
   const item=(await api.snapshot()).links.find(r=>r.url===url);
   assert.equal(item.label,label);
   assert.equal(text(item,url),text(task,url));
+  assert.equal(shareUrl(item.url,inviteHeading(item)),shareUrl(url,inviteHeading(task)));
+  assert.notEqual(shareUrl(item.url,inviteHeading(item)),url);
   assert.ok(!text(item,url).includes(label));
  }
 });

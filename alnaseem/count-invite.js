@@ -1,5 +1,5 @@
 import {previewFile} from './count/format.js?v=4.2.4';
-// Compose the caption locally. Only prebuilt public pages can precede the fragment.
+// Compose the caption locally. Only the displayed headings are public.
 const tidy=value=>String(value??'').normalize('NFC').replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069\u2028\u2029]/g,' ').replace(/\s+/g,' ').trim();
 const englishNames=new Map([
  ['المزرعة الرئيسية','Al Rayyan Main Farm'],['المزرعة أ','Al Rayyan A'],['المزرعة ب','Al Rayyan B'],
@@ -44,11 +44,23 @@ export function inviteHeading(item,siteTitle=item.site,sectionTitle=item.bed){
  const suggested=suggestion(caption,branch);
  const scopeEn=general?['General inventory',whereEn].filter(Boolean).join(' / '):whereEn;
  const en=tidy(item.shareEnglish)||[scopeEn,suggested||(!general?'Inventory':'')].filter(Boolean).join(' / ');
- return {ar,en,bn:'গাছ গুনুন',suggested};
+ return {ar,en,bn:'গাছ গুনুন',suggested,custom:!!tidy(item.shareTitle)};
 }
 export function inviteText(heading,url){
  return [heading.ar,heading.en,heading.bn,url].join('\n');
 }
 export function inviteUrl(base,id,secret,task){
  return new URL('count/'+previewFile(task)+'#'+id+'.'+secret,base).href;
+}
+
+// The form keeps its direct URL. Only explicitly described invitations need
+// a unique server-rendered card. Never send the fragment to the preview server.
+export function shareUrl(direct,heading){
+ if(!heading.custom)return direct;
+ const {hash}=new URL(direct);
+ if(!/^#[a-f0-9]{64}\.[a-f0-9]{64}$/.test(hash))return direct;
+ const bytes=new TextEncoder().encode(JSON.stringify([heading.ar,heading.en]));
+ if(bytes.length>1800||heading.ar.length>480||heading.en.length>480)return direct;
+ const slug=btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+ return 'https://alnaseem-count.almohammdin.chatgpt.site/i/'+slug+hash;
 }

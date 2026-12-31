@@ -1,7 +1,7 @@
 import {randomId,taskKey,seal,unseal,line,normalizeRow,cleanPayload,returnAddress,unpackTask,normalizeBeds,retailProducts,applyRetailGuide} from './count/format.js?v=4.2.4';
 import {productText,exactProduct} from './count/product-match.js?v=1';
-import {mount} from './count-manager.js?v=33';
-import {inviteUrl} from './count-invite.js?v=2';
+import {mount} from './count-manager.js?v=34';
+import {inviteUrl} from './count-invite.js?v=3';
 const invalid='تحقق من بيانات الجرد.';
 function assert(ok,msg=invalid){if(!ok)throw Error(msg)}
 function accessible(e){

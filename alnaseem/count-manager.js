@@ -1,4 +1,4 @@
-import {inviteHeading,inviteText} from './count-invite.js?v=2';
+import {inviteHeading,inviteText,shareUrl} from './count-invite.js?v=3';
 import * as U from './count/units.js?v=3.7.0';
 import {inScope} from './move/model.js?v=5';
 // Only managers see this module. A worker's submission is untrusted until reviewed.
@@ -313,6 +313,7 @@ function inviteButtons(){
 }
 async function shareInvite(button,url,heading,target){
  if(!url||!button||button.disabled)return;
+ url=shareUrl(url,heading);
  const plain=button.classList.contains('cm-plain'),text=plain?url:inviteText(heading,url);
  target.textContent='';
  if(button.classList.contains('cm-share')){
@@ -512,6 +513,7 @@ export function mount({host,active,modal,sites=[],farmSites=[],retailSites=[],br
    </div>
    <section class="cm-invite">
     <label>وصف الجرد للفريق (اختياري)<input name="shareTitle" dir="auto" maxlength="120" placeholder="مثلا جرد بداية السنة"></label>
+    <span class="cm-meta">يظهر الوصف في معاينة الرابط لكل من يصله.</span>
     <div class="cm-preview" aria-label="معاينة رسالة المشاركة"></div>
     <details><summary>تعديل الإنجليزية والاسم الداخلي</summary>
      <label>العنوان بالإنجليزية<input name="shareEnglish" lang="en" dir="ltr" maxlength="280" placeholder="Inventory"></label>
