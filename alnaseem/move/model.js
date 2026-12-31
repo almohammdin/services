@@ -11,8 +11,8 @@ export const mainSite='المزرعة الرئيسية';
 const mainAliases=new Set(['الرئيسيه','المزرعه الرئيسيه','المزرعه الرئيسه']);
 const siteKey=s=>mainAliases.has(clean(s))?clean(mainSite):clean(s);
 export const sameFarm=(a,b)=>!!a&&!!b&&siteKey(a)===siteKey(b);
-const standardBeds=mainBeds(),mappedIds=new Set(standardBeds.map(b=>b.id));
-export const isBed=z=>!!z&&mappedIds.has(z.id)&&z.id==='main-'+z.number;
+const standardBeds=mainBeds();
+export const isBed=z=>!!z&&/^[1-9]\d{0,7}$/.test(z.number)&&z.id==='main-'+z.number;
 export const numberKey=value=>clean(value)
  .replace(/^(?:(?:رقم\s+)?(?:الحوض|حوض|bed)(?:\s+(?:رقم|no\.?|number))?)\s*[-#:]?\s*/,'')
  .replace(/^0+(?=\d)/,'');

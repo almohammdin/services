@@ -1,5 +1,5 @@
-import {clean,english,label,stock,sameFarm,farmPlan,farmStock,sources,workbookRows,bedMatch} from './farm-plan.js?v=6';
-import {esc as h,isTrial,placeOf} from './move/model.js?v=3';
+import {clean,english,label,stock,sameFarm,farmPlan,farmStock,sources,workbookRows,bedMatch} from './farm-plan.js?v=7';
+import {esc as h,isTrial,placeOf} from './move/model.js?v=4';
 import {fmt,totalLabel,area as isArea} from './count/units.js?v=3.7.0';
 
 const valid=r=>r.qty>0&&!r.unconfirmed;
@@ -57,7 +57,7 @@ function sourceBook(s,io,plan,sites){
    const item=direct.get(ref)||c.rows.find(row=>!isTrial(row)&&io.key(row)===io.key(r.original));
    const pos=placeOf(c.site,item?.plot,plan,c);
    r.linked=pos.site||c.site;r.date=c.date;r.item=item;
-   r.traceSite=sameFarm(pos.location,plan.profile.site)&&(pos.ambiguous||!pos.section&&!pos.plot)?'__yard__':pos.site;
+   r.traceSite=!window.NurseryAtlas.sites.has(plan.profile.site)&&sameFarm(pos.location,plan.profile.site)&&(pos.ambiguous||!pos.section&&!pos.plot)?'__yard__':pos.site;
   }
  }
  return book;
@@ -81,6 +81,7 @@ export function showFarm(el,m,io){
  const caption=list=>!loaded?'':list.some(valid)?total(list):list.some(r=>r.unconfirmed)?'للمراجعة':'0';
  const value=(list,known)=>loaded&&known?'<b>'+caption(list)+'</b>':'';
  const open=book.filter(r=>!r.linked&&!r.site),staged=m.staged;
+ const readyRows=waiting.filter(r=>!r.unconfirmed&&r.available>0);
  const extra=[trial.length&&fmt(trial.length)+' بنود تجريبية',archive.length&&fmt(archive.length)+' من الجرد السابق'].filter(Boolean).join(' · ');
  const tone=a=>!loaded?'':a.stock==='live'?'live':a.stock==='check'?'review':a.stock==='zero'?'zero':'';
  const tools=io.view==='inventory'?[['map','الخريطة'],['sites','أداء المواقع'],['files','ملف الجرد']]:[['inventory','الجرد'],['files','ملف الجرد']];
@@ -95,7 +96,7 @@ export function showFarm(el,m,io){
  return `<button type="button" data-fs-bed="${h(a.z.id)}" class="${tone(a)}" aria-label="${tip}" title="${tip}">${h(a.z.number)}</button>`;
  }).join('')}</div>
  <div class="fs-legend"><span>داخل الأحواض${value(assigned,ready||assigned.length)}</span><span>أخضر · رصيد</span><span>رمادي · بلا جرد</span>${problems?'<span>للمراجعة · '+fmt(problems)+'</span>':''}</div></div>
- ${path(`<span>${waitingIcon} ساحة الانتظار <span>←</span></span>${value(waiting,waiting.length)}<small>${loaded?(waiting.length||staged.length?fmt(waiting.length+staged.length)+' بند دون حوض'+(staged.length?' · '+fmt(staged.length)+' بانتظار العد':''):'لا توجد بنود معلقة'):'بانتظار المزامنة'}${extra?' · '+extra+' خارج الرصيد':''}</small>`,'waiting','fs-wait')}
+ <div class="yard-card" data-empty="${!waiting.length&&!staged.length}"><button type="button" data-fs="waiting" class="fs-wait"><span>${waitingIcon} ساحة الانتظار <span>←</span></span>${value(waiting,waiting.length)}<small>${loaded?(waiting.length||staged.length?fmt(waiting.length+staged.length)+' بند دون حوض'+(staged.length?' · '+fmt(staged.length)+' بانتظار العد':''):'لا توجد بنود معلقة'):'بانتظار المزامنة'}${extra?' · '+extra+' خارج الرصيد':''}</small></button><div>${path('متاح للتوزيع · '+fmt(readyRows.length),'ready')}${path('بانتظار العد · '+fmt(staged.length),'staged')}</div></div>
  </div>
  <div class="fs-source fs-workbook">${path('بانتظار تحديد المزرعة'+(loaded?' · '+fmt(open.length):''),'book')}<span>أوراق الجرد الحالية · جميع المزارع</span>${path('كل البنود · '+fmt(book.length)+' ←','all')}</div>
  ${m.pending||m.offline?'<small class="fs-warning">تظهر آخر أرصدة متزامنة. تحديث التوزيع متاح عند اكتمال المزامنة.</small>':''}`;
@@ -105,6 +106,7 @@ export function showFarm(el,m,io){
   const b=e.target.closest('button');if(!b)return;
   const {fs,fsBed}=b.dataset;
   if(fsBed)io.bed(fsBed);
+  else if(fs==='ready'||fs==='staged')showList(m,io,'waiting','',fs);
   else if(fs==='all')showList(m,io,'book','','all');
   else if(fs==='waiting'||fs==='book')showList(m,io,fs);
   else if(fs)io.go(fs);
@@ -119,12 +121,12 @@ export function showList(m,io,mode,query='',initial='',exactRef=''){
  const paper=mode==='book',matches=paper?m.book:[...m.waiting,...m.staged];
  const unplaced=m.book.filter(r=>!r.linked&&!r.site).length;
  const originals=paper?[...new Set(m.book.filter(r=>!r.imported&&Number.isInteger(r.index)).map(r=>r.index))]:[];
- const box=io.modal(paper?'أوراق الجرد الحالية':'ساحة الانتظار · '+m.plan.profile.site,`
+ const box=io.modal(paper?'أوراق الجرد الحالية':'ساحة الانتظار · '+window.NurseryAtlas.title(m.plan.profile.site),`
   <div class="fs-list">
    <p>${paper?'اختر المزرعة للبند ثم تحقق من الكمية في الموقع. الرمز ∞ يعني كمية غير محددة، وعلامة + تعني حدا أدنى. تدخل الكمية في الرصيد بعد اعتماد الجرد.':'التوزيع يحافظ على إجمالي رصيد المزرعة. بنود المستندات بانتظار العد لا تدخل في الرصيد حتى اعتماد الجرد.'}</p>
    <div class="fs-tools"><input type="search" aria-label="بحث في البنود" placeholder="الصنف، المقاس أو الباركود" value="${h(query)}"><select aria-label="تصفية البنود">
    ${paper?'<option value="open">بانتظار تحديد المزرعة</option><option value="placed">بانتظار العد</option><option value="exact">كمية محددة</option><option value="plus">كمية بعلامة +</option><option value="infinite">كمية غير محددة ∞</option><option value="unknown">كمية تحتاج تحقق</option><option value="linked">مرتبط بجرد معتمد</option><option value="all">كل البنود</option>'+m.sites.map((site,i)=>'<option value="site'+i+'">'+h(window.NurseryAtlas.title(site))+'</option>').join(''):
-    '<option value="waiting">دون حوض ('+fmt(matches.length)+')</option><option value="staged">بانتظار العد ('+fmt(m.staged.length)+')</option>'+(m.trial.length?'<option value="trial">سجلات تجريبية ('+fmt(m.trial.length)+')</option>':'')+(m.archive.length?'<option value="archive">جرد سابق ('+fmt(m.archive.length)+')</option>':'')}
+    '<option value="waiting">دون حوض ('+fmt(matches.length)+')</option><option value="ready">متاح للتوزيع</option><option value="staged">بانتظار العد ('+fmt(m.staged.length)+')</option>'+(m.trial.length?'<option value="trial">سجلات تجريبية ('+fmt(m.trial.length)+')</option>':'')+(m.archive.length?'<option value="archive">جرد سابق ('+fmt(m.archive.length)+')</option>':'')}
    </select></div>
    ${originals.length?'<div class="fs-source">'+originals.map(i=>path((i?'الشتلات':'الشجيرات')+' · '+h(m.book.find(r=>r.index===i).stamp),'sheet'+i)).join('')+'</div>':''}
    <div class="fs-count" role="status"></div><div class="fs-items"></div><div class="fs-pager"></div>
@@ -134,7 +136,7 @@ export function showList(m,io,mode,query='',initial='',exactRef=''){
  let shown=[],limit=25;
  function draw(){
   const k=filter.value,words=clean(search.value).split(/\s+/);
-  const base=paper||k==='waiting'?matches:m[k];
+  const base=paper||k==='waiting'?matches:k==='ready'?m.waiting.filter(r=>r.available>0&&!r.unconfirmed):m[k];
   const include=r=>!paper||k==='all'||(k==='linked'?!!r.linked:k==='open'?!r.linked&&!r.site:
    k==='placed'?!!r.site&&!r.linked:k.startsWith('site')?sameFarm(r.site,m.sites[+k.slice(4)]):r.kind===k);
   shown=base.filter(r=>(!exactRef||r.ref===exactRef)&&include(r)&&rowMatches(r,words));
@@ -144,14 +146,14 @@ export function showList(m,io,mode,query='',initial='',exactRef=''){
   items.innerHTML=shown.slice(0,limit).map((r,i)=>{
    const location=[window.NurseryAtlas.title(r.site),r.bed].filter(Boolean).join(' / ');
    const from=r.original?[r.book,r.cell,r.linked?'معتمد · '+r.linked:r.site?location+' · بانتظار العد':'دون موقع محدد']:k==='archive'?[r.book,title(r)]:[title(r),r.date||r.last,r.held&&!r.unconfirmed?'محجوز '+unit(r.held,r.area):'',r.unconfirmed?'يحتاج مراجعة الرصيد':''];
-   const ok=k==='waiting'&&!r.unconfirmed&&r.available>0&&m.loaded&&!m.pending&&!m.offline;
+   const ok=(k==='waiting'||k==='ready')&&!r.unconfirmed&&r.available>0&&m.loaded&&!m.pending&&!m.offline;
    const trace=!!(io.balance&&io.key&&r.item&&(!r.original||r.linked));
    const act=r.original?(r.linked?'عرض الجرد':r.site?'جرد البند':''):ok?'توزيع':!trace&&k==='waiting'?'الحركة':'';
    return `<div class="fs-item"><div><strong>${h(r.name)}</strong> <small>${h(r.spec||'')}</small>
     <small>${h(from.filter(Boolean).join(' · '))}</small></div><bdi>${h(amount(r))}</bdi>
     ${trace?path('من أين جاء الرقم؟','src'+i):''}
     ${r.original&&!r.linked?path(r.site?'تغيير الموقع':'تحديد المزرعة','loc'+i):''}${act?path(act,'row'+i):''}</div>`;
-  }).join('')||'<p>'+(!m.loaded?'بانتظار تحميل الأرصدة.':search.value?'لا توجد بنود مطابقة.':k==='waiting'?'الساحة فارغة. تظهر هنا نباتات المزرعة الرئيسية التي لم يحدد لها حوض.':'لا توجد بنود بهذه الحالة.')+'</p>';
+  }).join('')||'<p>'+(!m.loaded?'بانتظار تحميل الأرصدة.':search.value?'لا توجد بنود مطابقة.':k==='waiting'?'الساحة فارغة. تظهر هنا نباتات هذه المزرعة التي لم يحدد لها حوض.':'لا توجد بنود بهذه الحالة.')+'</p>';
   q('.fs-pager').innerHTML=(shown.length>limit?path('عرض المزيد','more'):'')+(paper?path('فتح مستند الجرد','files'):path(m.loaded&&unplaced?'بانتظار تحديد المزرعة · '+fmt(unplaced):'أوراق الجرد الحالية','book'));
  }
  search.oninput=filter.onchange=()=>{limit=25;exactRef='';draw()};
@@ -164,7 +166,7 @@ export function showList(m,io,mode,query='',initial='',exactRef=''){
   const r=shown[+k.slice(3)];if(!r)return;
   if(k.startsWith('loc'))return place(m,io,r,box);
   if(k.startsWith('src')&&r.item){
-   const site=filter.value==='waiting'?'__yard__':r.traceSite||r.site||m.plan.profile.site;
+   const site=['waiting','ready'].includes(filter.value)&&!window.NurseryAtlas.sites.has(m.plan.profile.site)?'__yard__':r.traceSite||r.site||m.plan.profile.site;
    box.close();return io.balance(site,r.item.name||r.name,io.key(r.item),!!r.trial);
   }
   if(r.original){
@@ -211,10 +213,18 @@ function distribute(m,io,row,parent){
   <span>المتاح ${unit(row.available,row.area)}${row.held?' · المحجوز '+fmt(row.held):''}</span>
   <label>الحوض<select required><option value="">اختر الحوض</option>${m.beds.map(a=>`<option value="${h(a.z.number)}">${h(label(a.z))}</option>`).join('')}</select></label>
   <label>${row.area?'المساحة بالمتر المربع':'العدد'}<input dir="ltr" required inputmode="${row.area?'decimal':'numeric'}" value="${row.available}"></label>
-  <small>تسجل حركة نقل داخلية. تبقى الكمية غير الموزعة في ساحة الانتظار.</small>
+  <div class="yard-split"><progress max="100" value="100"></progress><output aria-live="polite"></output></div>
+  <small>تسجل حركة نقل داخلية في ${h(window.NurseryAtlas.title(m.plan.profile.site))}. يبقى المحجوز في الساحة.</small>
   <span role="alert"></span><button class="d7-primary" type="submit">تأكيد التوزيع</button>
  </form>`,'fs-dialog');
  const form=box.querySelector('form'),submit=form.querySelector('button'),close=box.querySelector('.d7-close'),error=form.querySelector('[role=alert]');
+ const amountBox=form.querySelector('input'),meter=form.querySelector('progress'),preview=form.querySelector('output');
+ function project(){
+  const n=Number(english(amountBox.value).replace('٫','.')),ok=n>0&&n<=row.available&&(row.area||Number.isInteger(n));
+  meter.value=ok?100*n/row.available:0;
+  preview.textContent=ok?'للحوض '+unit(n,row.area)+' · المتبقي في الساحة '+unit(row.qty-n,row.area):'أدخل كمية ضمن المتاح';
+ }
+ amountBox.oninput=project;project();
  box.oncancel=e=>{if(submit.disabled)e.preventDefault()};
  form.onsubmit=async e=>{
   e.preventDefault();if(submit.disabled)return;

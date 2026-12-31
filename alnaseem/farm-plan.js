@@ -3,7 +3,7 @@
 import {W,H,mainBeds} from './count/beds.js?v=1';
 export {W,H,outline,paths,workerSvg} from './count/beds.js?v=1';
 import * as U from './count/units.js?v=3.7.0';
-import {balances,fold,clean,mainSite,isBed,numberKey,sameFarm,bedMatch,isTrial,placeOf,legs,affects} from './move/model.js?v=3';
+import {balances,fold,clean,mainSite,isBed,numberKey,sameFarm,bedMatch,isTrial,placeOf,legs,affects} from './move/model.js?v=4';
 export {clean,mainSite,isBed,sameFarm,bedMatch};
 export const uses={
  '?':['غير محدد','#d8e5df'],plants:['نباتات مسجلة','#77bda8'],grow:['زراعة وإنتاج','#6bb594'],prop:['إكثار','#b3cf73'],
@@ -54,7 +54,7 @@ export function validShape(p){
  let total=0;
  for(let i=0;i<p.length;i++){
   const a=p[i],b=p[(i+1)%p.length];
-  if(Math.hypot(a[0]-b[0],a[1]-b[1])<5)return false;
+  if(Math.hypot(a[0]-b[0],a[1]-b[1])<2)return false;
   total+=cross([0,0],a,b);
   for(let j=i+2;j<p.length;j++){
    if(i===0&&j===p.length-1)continue;
@@ -63,7 +63,7 @@ export function validShape(p){
       [0,1].every(k=>Math.max(Math.min(a[k],b[k]),Math.min(c[k],d[k]))<=Math.min(Math.max(a[k],b[k]),Math.max(c[k],d[k]))))return false;
   }
  }
- return Math.abs(total)>400;
+ return Math.abs(total)>60;
 }
 const id=(...parts)=>JSON.stringify(parts.map(fold));
 export const isLive=g=>g?.kind==='live';

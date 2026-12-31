@@ -1,9 +1,9 @@
-export {sameFarm} from './farm-plan.js?v=6';
-import {summary as farmSummary,showFarm,showList,rowMatches} from './farm-overview.js?v=6';
-import {W,H,farmPlan,isBed,outline,paths,pointString,center,validShape,clean,english,label,layers,uses,usage,sources,analyze,stats,isLive} from './farm-plan.js?v=6';
+export {sameFarm} from './farm-plan.js?v=7';
+import {summary as farmSummary,showFarm,showList,rowMatches} from './farm-overview.js?v=7';
+import {W,H,farmPlan,isBed,outline,paths,pointString,center,validShape,clean,english,label,layers,uses,usage,sources,analyze,stats,isLive} from './farm-plan.js?v=7';
 import {example} from './farm-example.js?v=7';
 import {planDistribution} from './farm-trial.js?v=2';
-import {esc as h,fold} from './move/model.js?v=3';
+import {esc as h,fold} from './move/model.js?v=4';
 import {fmt} from './count/units.js?v=3.7.0';
 const layersAr={use:'الأحواض والمرافق',stock:'أماكن النباتات',space:'المساحات المتاحة',plan:'خطة التوزيع'};
 const hints={
@@ -72,8 +72,30 @@ const planSvg=`<svg class="fm-svg" viewBox="0 0 ${W} ${H}" dir="ltr" role="group
   <g class="fm-shapes"></g><g class="fm-captions" aria-hidden="true" pointer-events="none"></g><g class="fm-handles"></g>
  </g>
 </svg>`;
+const turn=(a,b,p)=>(b[0]-a[0])*(p[1]-a[1])-(p[0]-a[0])*(b[1]-a[1]);
+function within(p,ring){
+ let inside=false;
+ for(let i=0;i<ring.length;i++){
+  const a=ring[i],b=ring[(i+1)%ring.length];
+  if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])inside=!inside;
+ }
+ return inside;
+}
+function intersectsEdges(p,q){
+ return p.some((a,i)=>q.some((c,j)=>{
+  const b=p[(i+1)%p.length],d=q[(j+1)%q.length];
+  return turn(a,b,c)*turn(a,b,d)<0&&turn(c,d,a)*turn(c,d,b)<0;
+ }));
+}
+function crossesBed(points,zones){
+ return zones.some(z=>isBed(z)&&(intersectsEdges(points,z.points)||points.some(p=>within(p,z.points))||z.points.some(p=>within(p,points))));
+}
 export function mount(host,io){
  const el=document.createElement('div');el.className='fm';
+ const sketch=io.sketch,layout=sketch&&window.NurseryAtlas.layout[sketch.site];
+ const [ox,oy,w,hgt]=sketch?.box||[0,0,840,600],unit=sketch?Math.min(810/w,580/hgt):1;
+ const W=sketch?w*unit+20:840,H=sketch?hgt*unit+20:600;
+ const project=([x,y])=>[10+(x-ox)*unit,10+(y-oy)*unit];
  host.replaceChildren(el);
  el.innerHTML=`<section class="fm-title panel">
   <div class="fm-identity"><span>خرائط المزارع</span><h1 id="farmTitle"></h1><p class="fm-desc"></p></div>
@@ -90,6 +112,7 @@ export function mount(host,io){
     </div>
     <div class="fm-receipt" hidden aria-live="polite"></div>
    </div>
+   <div class="fm-bed-tools"><button type="button" data-do="newBed">＋ إضافة حوض</button><button type="button" data-do="restoreBeds" hidden>المحذوفة</button></div>
    <div class="fm-frame">
     ${planSvg}
     ${yardMark}
@@ -113,10 +136,17 @@ export function mount(host,io){
  <div class="fm-message" role="status" aria-live="polite"></div>`;
  const q=s=>el.querySelector(s),svg=q('.fm-svg'),world=q('.fm-world'),shapes=q('.fm-shapes'),handles=q('.fm-handles'),detail=q('.fm-detail'),report=q('.fm-report');
  const filter=q('.fm-filter'),search=q('input'),notice=q('.fm-message'),drawing=q('.fm-drawing');
+ if(sketch){
+  el.classList.add('fm-secondary');
+  svg.setAttribute('viewBox','0 0 '+W+' '+H);
+  const ground=q('.fm-ground');
+  ground.setAttribute('transform','translate('+(10-ox*unit)+' '+(10-oy*unit)+') scale('+unit+')');
+  ground.innerHTML=`<polygon points="${sketch.border}" fill="#eee5d1" stroke="#a39b7c" stroke-width="${2/unit}"/><path d="${sketch.roads}" fill="none" stroke="#fffdf5" stroke-width="${layout.radius*.42}" stroke-linecap="round"/><g fill="#c5b99c">${sketch.other}${window.NurseryAtlas.surroundings(sketch)}</g>`;
+ }
  let current,plan,groups,all,model,shown=[],layer='use',selected='',draft=null,timer,removed=false;
  const trials=io.sampleHistory||[];
  let samples=trials.at(-1)?.after||example(),planner;
- let demo=new URL(location.href).searchParams.get('sample')==='1',focusPlant='',pin=mapUrl(io.suggestion),removing=false;
+ let demo=!sketch&&new URL(location.href).searchParams.get('sample')==='1',focusPlant='',pin=mapUrl(io.suggestion),removing=false;
  function modeUrl(){
   if(typeof history==='undefined'||!active())return;
   const url=new URL(location.href);
@@ -178,8 +208,12 @@ export function mount(host,io){
   }
   el.classList.toggle('fm-demo',demo);
   const exampleAction=demo&&!readOnly()?'<button data-do="delete-example">حذف البيانات الافتراضية</button>':'';
-  const switchMode=plan.exampleRemoved?'':`<div><button data-do="toggle-demo">${demo?'عرض البيانات الفعلية':'تجربة بيانات افتراضية'} ‹</button>${exampleAction}</div>`;
+  const switchMode=sketch||plan.exampleRemoved?'':`<div><button data-do="toggle-demo">${demo?'عرض البيانات الفعلية':'تجربة بيانات افتراضية'} ‹</button>${exampleAction}</div>`;
   const count=all.filter(a=>isBed(a.z)).length;
+  q('.fm-bed-tools').hidden=demo||readOnly();
+  const restore=q('[data-do=restoreBeds]');
+  restore.hidden=!plan.retired?.length;
+  restore.textContent='المحذوفة ('+(plan.retired?.length||0)+')';
   q('.fm-data').innerHTML=`<span>${demo?'<strong>بيانات افتراضية</strong> '+count+' حالة مستقلة عن الجرد الفعلي.':'يتحدث رصيد كل حوض بعد اعتماد الجرد ومزامنته.'}</span>${switchMode}`;
   q('.fm-line > [data-do=profile]').hidden=demo||readOnly();
   q('.fm-picker [data-do=draw]').hidden=demo||readOnly();
@@ -259,6 +293,7 @@ export function mount(host,io){
   return layers[layer][a[layer]][0];
  }
  function captions(){
+  if(sketch)return;
   const result=[];
   const slots=[[8,369,85],[4,527,179],[2,688,302],[10,98,386],[12,200,506],[14,618,548]];
   const short=(v,n)=>v.length>n?v.slice(0,n-1)+'…':v;
@@ -285,6 +320,9 @@ export function mount(host,io){
   const order=all.filter(a=>a.z.id!==draft?.id);
   const tiles=order.map(a=>{
    const z=a.z,k=a[layer],color=layers[layer][k][1],on=selected===z.id,hit=shown.includes(a),[x,y]=center(z.points);
+   const pos=Number(z.number)-1,anchor=layout?.anchors&&layout.labels[pos];
+   const [lx,ly]=anchor?project(anchor):[x,y];
+   const tagScale=sketch?Math.min(1,layout.radius*unit/21):1;
    const code=z.number||z.code,unverified=!z.number,wide=Math.min(86,Math.max(41,code.length*15+10));
    const received=demo&&trials.at(-1)?.parts.find(p=>p.number===z.number);
    const desc=h(label(z)+' · '+layers[layer][k][0]+(received?' · من الساحة '+received.qty+' شتلة':''));
@@ -293,7 +331,8 @@ export function mount(host,io){
     <title>${desc}</title>
     <polygon points="${points}" fill="${color}" class="fm-shape"></polygon>
     <polygon points="${points}" fill="url(#${a.use==='water'?'fmWater':a.use==='shade'?'fmGlass':a.use==='grow'||a.use==='prop'?'fmDot':'fmRow'})" stroke="none"></polygon>
-    <g transform="translate(${x} ${y})" class="fm-tag"><rect x="${-wide/2}" y="-20" width="${wide}" height="40" rx="18" ${unverified?'stroke-dasharray="3 2"':''}></rect>
+    ${anchor?`<path d="M${x} ${y}L${lx} ${ly}" fill="none" stroke="#245c49" stroke-width="1.2" pointer-events="none"/><circle cx="${x}" cy="${y}" r="2.2" fill="#245c49"/>`:''}
+    <g transform="translate(${lx} ${ly}) scale(${tagScale})" class="fm-tag"><rect x="${-wide/2}" y="-20" width="${wide}" height="40" rx="18" ${unverified?'stroke-dasharray="3 2"':''}></rect>
     <text text-anchor="middle" y="9" font-size="${code.length>5?16:25}" font-weight="700">${h(code)}</text></g>
    </g>`;
   });
@@ -336,7 +375,7 @@ export function mount(host,io){
    return `<div>${src?'<img alt="" loading="lazy" src="'+h(src)+'">':''}<span>${h(r.name)}<small>${h(r.spec)}${r.held&&!r.unconfirmed?' · محجوز '+fmt(r.held):''}</small>${trace}</span><bdi>${r.unconfirmed?'للمراجعة':r.qty==null?a.stock==='waiting'?'بانتظار الاعتماد':'غير محدد':r.area?area(r.qty):fmt(r.qty)}</bdi></div>`;
   }).join('')}</div>`:''}
   ${!bed&&countable?'<button type="button" class="fm-text" data-do="count">فتح نموذج الجرد ←</button>':''}
-  ${editable?`<div class="fm-actions">${bed?'':'<button type="button" data-do="edit" class="fm-green">'+edit+(z.changed?' تعديل البيانات':' تعريف المساحة')+'</button>'}<button type="button" data-do="shape">تعديل الحدود</button></div>`:''}
+  ${editable?`<div class="fm-actions">${bed?'':'<button type="button" data-do="edit" class="fm-green">'+edit+(z.changed?' تعديل البيانات':' تعريف المساحة')+'</button>'}${bed?'<button type="button" data-do="edit">اسم الحوض وبياناته</button>':''}<button type="button" data-do="shape">تعديل الحدود</button>${bed?'<button type="button" data-do="retire" class="fm-delete">حذف الحوض</button>':''}</div>`:''}
   ${z.changed?'<small>آخر تعديل للمساحة · '+h(z.changed)+'</small>':''}`;
  }
  function paintStats(){
@@ -385,7 +424,7 @@ export function mount(host,io){
  function summarySpace(a){return remaining(a)!=null?area(remaining(a)):usage[a.space][0]}
 
  const field=(t,name,value='',opts='')=>`<label>${t}<input name="${name}" value="${h(value)}" ${opts}></label>`;
- const base=()=>({version:2,profile:plan.profile,zones:plan.zones,...(plan.exampleRemoved?{exampleRemoved:true}:{}),...(plan.previousLayout?{previousLayout:plan.previousLayout}:{})});
+ const base=()=>({version:2,profile:plan.profile,zones:plan.zones,retired:plan.retired||[],...(plan.exampleRemoved?{exampleRemoved:true}:{}),...(plan.previousLayout?{previousLayout:plan.previousLayout}:{})});
  async function deleteExample(button){
   if(!demo||removing||!canEdit())return;
   if(!confirm('حذف البيانات الافتراضية من خريطة الفريق؟ تبقى الأحواض والجرد والحركات الفعلية محفوظة. يمكن استعادة المثال من بيانات المزرعة.'))return;
@@ -435,7 +474,7 @@ export function mount(host,io){
   ${field('المساحة الكلية بالمتر المربع','area',p.area,'type="number" min="0.01" max="100000000" step="0.01"')}
   ${field('رابط الموقع في خرائط Google','mapUrl',p.mapUrl||pin||'','type="url" maxlength="1200" dir="ltr" placeholder="https://maps.app.goo.gl/…"')}
   ${field('وصف الوصول إلى المزرعة','entry',p.entry,'maxlength="150" placeholder="الطريق والبوابة أو أقرب معلم"')}
-  <label>موقع المزرعة في الجرد<select name="site">${sites.map(m=>opt(m,window.NurseryAtlas.title(m),p.site)).join('')}</select></label>
+  <label>موقع المزرعة في الجرد<select name="site" disabled>${sites.map(m=>opt(m,window.NurseryAtlas.title(m),p.site)).join('')}</select></label>
   ${plan.exampleRemoved?'<label>البيانات الافتراضية<select name="restore"><option value="">محذوفة</option><option value="yes">استعادة المثال عند الحفظ</option></select></label>':''}
   <small>هذا هو اسم الموقع في نموذج العامل. يربط اعتماده النباتات برقم الحوض تلقائيا.</small>`,async val=>{
    if(!val('title'))return 'اكتب اسم المزرعة.';
@@ -538,14 +577,36 @@ export function mount(host,io){
   else if(scroll&&a&&focus)q('.fm-board').scrollIntoView({block:'start',behavior:'smooth'});
  }
  // Edit a separate geometry draft. No changes reach the workspace until Save.
- function begin(newZone){
+ function restoreBed(){
+  if(!canEdit()||!plan.retired?.length)return;
+  const original=base(),rev=plan.rev||0;
+  editor('استعادة حوض',`<label>الحوض المحذوف<select name="restore">${original.retired.map(z=>opt(z.id,label(z),'')).join('')}</select></label>`,async val=>{
+   const z=original.retired.find(z=>z.id===val('restore'));
+   if(!z||original.zones.some(r=>r.id===z.id||r.number===z.number))return 'رقم الحوض مستخدم.';
+   if(crossesBed(z.points,original.zones))return 'تشغل حدود حوض آخر جزءا من هذه المساحة. عدلها أولا.';
+   await io.save({...original,zones:[...original.zones,z],retired:original.retired.filter(v=>v.id!==z.id)},rev);
+   if(active())pick(z.id,true);
+  });
+ }
+ async function retireBed(){
+  const a=get();
+  if(!canEdit()||!isBed(a?.z)||a.z.readOnly||demo||removing)return;
+  if(a.rows.some(r=>r.qty||r.held||r.unconfirmed)||a.z.link||model.pending)return status('راجع الرصيد والربط وأكمل نقل الكميات والمزامنة قبل حذف الحوض.');
+  if(!confirm('حذف '+label(a.z)+' من الخريطة والجرد الجديد؟ يبقى السجل السابق ويمكن استعادة الحوض برقمه.'))return;
+  const next=base();removing=true;
+  try{
+   await io.save({...next,zones:next.zones.filter(z=>z.id!==a.z.id),retired:[...next.retired,a.z]},plan.rev||0);
+   if(active()){selected='';transform(1,0,0);render();status('حذف الحوض. يمكنك استعادته من المحذوفة.')}
+  }catch(e){if(active())status(reason(e))}finally{removing=false}
+ }
+ function begin(newZone,bed=false){
   if(!canEdit())return;
   const z=newZone?null:get()?.z;
-  draft={id:z?.id,points:z?z.points.map(p=>[...p]):[],snapshot:base(),rev:plan.rev||0,busy:false,stack:[]};
+  draft={bed,id:z?.id,points:z?z.points.map(p=>[...p]):[],snapshot:base(),rev:plan.rev||0,busy:false,stack:[]};
   if(z){const [x,y]=center(z.points);transform(2.6,W/2-2.6*x,H/2-2.6*y)}
   selected='';drawing.hidden=false;
   el.classList.add('is-drawing');q('.fm-preview').hidden=true;
-  drawing.innerHTML=`<span>${z?'اسحب النقاط لضبط الحدود.':'حدد الزوايا بالترتيب على الرسم.'}</span>
+  drawing.innerHTML=`<span>${z?'اسحب النقاط لضبط الحدود.':bed?'حدد زوايا الحوض على الخريطة ثم احفظ.':'حدد الزوايا بالترتيب على الرسم.'}</span>
    <button data-do="save" class="fm-green">حفظ</button><button data-do="undo">تراجع</button><button data-do="cancel">إلغاء</button>${z&&!isBed(z)?'<button class="fm-remove" data-do="remove">إزالة الرسم</button>':''}`;
   for(const node of [q('.fm-top'),q('.fm-side'),q('.fm-legend'),q('.fm-title'),q('.fm-overview')])node.inert=true;
   drawShapes();drawHandles();q('.fm-board').scrollIntoView({block:'start'});
@@ -563,11 +624,21 @@ export function mount(host,io){
   if(!draft||draft.busy)return;
   const {id,snapshot,points,rev}=draft;
   if(!remove&&!validShape(points))return status('حدد 3 زوايا على الأقل دون تقاطع الأضلاع أو تلاصق النقاط.');
+  if(!remove&&(draft.bed||isBed(snapshot.zones.find(z=>z.id===id)))){
+   if(crossesBed(points,snapshot.zones.filter(z=>z.id!==id)))return status('يتداخل الرسم مع حوض آخر. عدل الحدود ثم احفظ.');
+   const fence=(sketch?.border||outline).split(' ').map(pair=>pair.split(',').map(Number)).map(p=>sketch?project(p):p);
+   if(points.some(p=>!within(p,fence))||intersectsEdges(points,fence))return status('حدد حدود الحوض داخل المزرعة.');
+  }
   if(remove&&(!id||isBed(snapshot.zones.find(z=>z.id===id))||!confirm('إزالة هذه المساحة وبياناتها من الرسم؟ تبقى سجلات الجرد والحركات محفوظة.')))return;
   let next=id,zones=snapshot.zones;
   if(remove)zones=zones.filter(z=>z.id!==id);
   else if(id)zones=zones.map(z=>z.id!==id?z:{...z,points});
-  else{
+  else if(draft.bed){
+   const number=String(Math.max(0,...[...zones,...snapshot.retired].map(z=>Number(z.number)||0))+1);
+   if(number.length>8)return status('تعذر تخصيص رقم جديد.');
+   next='main-'+number;
+   zones=[...zones,{id:next,number,code:number,name:'',points}];
+  }else{
    next=crypto.randomUUID();const code=String(Math.max(0,...zones.map(z=>+z.code))+1);
    zones=[...zones,{id:next,code,points}];
   }
@@ -659,6 +730,9 @@ export function mount(host,io){
   }
   if(demo&&['profile','save-pin','refresh','forms'].includes(d.do))return;
   if(d.do==='save-pin')return savePin(b);
+  if(!demo&&d.do==='newBed')return begin(true,true);
+  if(!demo&&d.do==='restoreBeds')return restoreBed();
+  if(!demo&&d.do==='retire')return retireBed();
   if(demo&&['link','shape','draw','edit','count'].includes(d.do))return;
   if(d.plant){
    const off=focusPlant===d.plant;reset();focusPlant=search.value=off?'':d.plant;

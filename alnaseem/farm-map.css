@@ -347,3 +347,28 @@
 .fm .fm-head .fm-rename{width:44px;height:44px;min-width:44px;background:#eaf5ef;color:#07553c;border-radius:12px;justify-content:center;padding:0}
 .fm .fm-head .fm-rename:hover{background:#d6eee2}
 .fm .fm-rename .i{width:20px;height:20px}
+.fm-bed-tools{display:flex;gap:8px;align-items:center;padding:6px 12px 10px}
+.fm-bed-tools[hidden],.fm .fm-bed-tools button[hidden],.fm.is-drawing .fm-bed-tools{display:none}
+.fm .fm-bed-tools button{background:#e1f2e8;color:#105840;padding:5px 12px}
+.fm .fm-bed-tools [data-do=newBed]{background:#07553c;color:white}
+.fm .fm-actions .fm-delete{color:#933326;background:#fff1e9}
+.fm-secondary .fm-frame{aspect-ratio:auto;height:clamp(520px,72vh,780px)}
+.fm-secondary .fm-zone .fm-tag{pointer-events:all;cursor:pointer}
+.fm-secondary .fm-zone .fm-shape{stroke-width:1}
+.fm-secondary .fm-zone[aria-pressed=true] .fm-tag rect{fill:#ffdf8f;stroke:#60491d}
+.fm-secondary .fm-zone.dim .fm-tag,.fm.is-drawing .fm-zone .fm-tag{pointer-events:none}
+.fm.is-drawing .fm-zone .fm-tag{display:none}
+.fm-secondary .fm-tag text{font-size:25px}
+.fm:not(.fm-demo) .fm-yard{display:none}
+.fm.is-drawing .fm-frame{margin-bottom:136px}
+#app .yard-card{display:grid;align-content:center;border:1px solid #ebca85;background:#fff7df;border-radius:14px;overflow:hidden;min-width:0}
+#app .yard-card[data-empty=true]{background:#f4f8f6;border-color:#d3e2d8}
+#app .fs-card .yard-card button.fs-wait{background:transparent;border:none;border-radius:0;width:100%;padding:10px 12px}
+#app .yard-card>div{display:flex;flex-wrap:wrap;gap:5px;padding:0 9px 9px}
+#app .yard-card>div button{background:white;border:1px solid #ead6a8;flex:auto;color:#624519;font:600 13px Hatta,Arial,sans-serif;min-height:38px;padding:4px 7px;border-radius:9px}
+#app .yard-card>div button:is(:hover,:focus-visible),#app .fs-card .yard-card button.fs-wait:hover{background:#ffedbb}
+.yard-split{display:grid;gap:6px;background:#eff7f1;border-radius:10px;padding:12px;color:#175237}
+.yard-split progress{width:100%;height:9px;accent-color:#14644e}
+@media(max-width:650px){.fm-secondary .fm-frame{height:clamp(420px,128vw,610px)}.fm.is-drawing .fm-frame{margin-bottom:160px}}
+.fm-secondary .fm-zone[aria-pressed=true] .fm-tag text{fill:#14372b}
+.fm-secondary .fm-tag text{font-size:25px!important}

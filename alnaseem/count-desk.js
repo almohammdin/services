@@ -164,7 +164,7 @@ export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,gro
    const key=await taskKey(secret),task=unpackTask(await unseal(key,'task/'+id,box));
    tasks.set(id,{task,key,secret,active,root:root||id,parent});
    if(task.followUp)continue;
-   if(mode==='beds'&&(!getBeds||mapSite&&task.site!==mapSite))continue;
+   if(mode==='beds'&&(!getBeds||mapSite&&task.site!==mapSite&&!task.farmBeds?.length))continue;
    if(active&&guidesOnly&&(!storage.saveGuide||!photosReady())){unsynced++;continue}
    if(mode!=='summary'&&active&&storage.saveGuide&&photosReady()){
     try{await updateGuide(id,key,task,guidesById.get(id),mode)}catch{unsynced++}

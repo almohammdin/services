@@ -121,20 +121,24 @@ function svg(a,selected='',allowed=a.guide,live=new Set()){
  const edge=r*.088,available=new Set(allowed.map(b=>b.number));
  const defs=[],fields=[],leaders=[],labels=[];
  const marker=(n,on)=>`data-bed-number="${n}" cursor="pointer" aria-pressed="${on}"`;
- a.shapes.forEach(({number:n,points,cx,cy},i)=>{
+ const [ox,oy,w,h]=a.box,scale=Math.min(810/w,580/h);
+ allowed.forEach(({number:n,points:stored})=>{
+  const i=Number(n)-1,origin=a.shapes[i],same=origin&&JSON.stringify(stored)===JSON.stringify(a.guide[i].points);
+  const points=same?origin.points:stored.map(([x,y])=>[(x-10)/scale+ox,(y-10)/scale+oy]);
+  const [cx,cy]=same?[origin.cx,origin.cy]:[0,1].map(k=>points.reduce((sum,p)=>sum+p[k],0)/points.length);
   const use=available.has(n),on=n===selected,pattern=id+'p'+i;
   const fill=!use?'#dddccc':on?'#095447':live.has(n)?'#348567':'#8dbd94';
   const outline=on?'#003e31':use?'#27664d':'#a29e8a';
   const pitch=r*.38;
-  defs.push(`<pattern id="${pattern}" width="${pitch}" height="${pitch}" patternUnits="userSpaceOnUse" patternTransform="rotate(${config.angles[i]})">
+  defs.push(`<pattern id="${pattern}" width="${pitch}" height="${pitch}" patternUnits="userSpaceOnUse" patternTransform="rotate(${config.angles[i]||0})">
    <rect width="${pitch}" height="${pitch}" fill="${fill}"/>
    <path d="M0 0V${pitch}" stroke="#154c35" stroke-opacity=".32" stroke-width="${pitch*.65}"/>
    <path d="M${pitch*.4} 0V${pitch}" stroke="white" stroke-opacity=".19" stroke-width="${pitch*.18}"/>
   </pattern>`);
   fields.push(`<polygon ${use?marker(n,on)+' role="button" tabindex="0" aria-label="حوض '+n+'"':''} points="${points.join(' ')}" fill="url(#${pattern})" stroke="${outline}" stroke-width="${on?edge*1.8:edge}" stroke-linejoin="round"/>`);
   if(!use)return;
-  const [x,y]=config.anchors?.[i]||[cx,cy];
-  const [lx,ly]=config.labels?.[i]||[cx,cy];
+  const [x,y]=same&&config.anchors?.[i]||[cx,cy];
+  const [lx,ly]=config.anchors&&config.labels?.[i]||[cx,cy];
   const color=on?'#093c32':'#195c4b';
   if(config.anchors){
    const sign=lx<x?1:-1;
@@ -228,5 +232,5 @@ function mount(host,a,count){
   live=next;render();
  };
 }
-window.NurseryAtlas={sites,key,title,svg,mount};
+window.NurseryAtlas={sites,key,title,svg,mount,layout,surroundings};
 })();
