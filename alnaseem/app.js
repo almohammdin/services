@@ -284,7 +284,13 @@ const originalButton=go.innerHTML;
 const activityKey='alnaseem.activity.v1',idleLimit=30*60*1000;
 const idleMessage='أغلقت اللوحة بعد 30 دقيقة من عدم النشاط.';
 let preparing=false,retired=false,reconnecting=false,persistedAction=0;
-// Firebase owns its session. The dashboard remembers only when the user interacted.
+// Firebase owns the login. The device preference only affects inactivity
+// for the matching account, never membership checks or server permissions.
+const device=window.NaseemDevice?.({
+ root:rootURL,client:()=>authClient,activity:rememberAction,
+ logout:()=>$('#logout').click(),retry:()=>openDashboard(),resync:()=>saveDeviceCopy(desk),
+ onLost(){lock('انتهت الجلسة على هذا الجهاز.',false);location.reload()}
+});
 function rememberAction(){
  lastAction=Date.now();
  if(lastAction-persistedAction<1000)return;
@@ -298,6 +304,7 @@ function readAction(){
  try{return Number(sessionStorage.getItem(activityKey))||0}catch{return 0}
 }
 function expired(at){
+ if(device?.trusted())return false;
  const elapsed=Date.now()-at;
  return !Number.isFinite(at)||at<=0||elapsed<0||elapsed>=idleLimit;
 }
@@ -316,6 +323,7 @@ function agreementGate13(){
 }
 agreementGate13();
 const waiting=busy=>{
+ device?.busy(busy);
  go.disabled=busy||!authClient;
  go.setAttribute('aria-busy',busy?'true':'false');
  if(busy)go.textContent='جار التحقق من الحساب…';
@@ -324,7 +332,8 @@ const waiting=busy=>{
 };
 function lock(reason='',signOut=true){
  document.body.classList.remove('ns-meeting');
- if(signOut){reconnecting=false;forgetAction()}
+ if(signOut){reconnecting=false;forgetAction();device?.forget()}
+ else device?.suspend(reconnecting);
  workspace?.close();workspace=null;visits.clear();visit=0;
  accountBar?.close();accountBar=null;
  if(isOpen)pinSuggestion='';
@@ -367,13 +376,15 @@ function expire(){
  return false;
 }
 async function verify(){
- if(expire()||!isOpen||checking||document.hidden||!navigator.onLine||Date.now()-lastCheck<180000)return;
+ if(expire()||checking||document.hidden||!navigator.onLine)return;
+ if(reconnecting&&device?.trusted()&&!opening){openDashboard();return}
+ if(!isOpen||Date.now()-lastCheck<180000)return;
  const current=epoch;
  checking=true;
  try{
   await authClient.check(currentId);
   if(epoch===current){lastCheck=Date.now();accountBar?.connected(true)}
- }catch(error){if(epoch===current){if(retry11(error)||!navigator.onLine){accountBar?.connected(false);if(desk){desk.stock11.netError=true;status11(desk)}}else lock(explain(error))}}
+ }catch(error){if(epoch===current){if(retry11(error)||(!navigator.onLine&&!error?.code)){accountBar?.connected(false);if(desk){desk.stock11.netError=true;status11(desk)}}else lock(explain(error))}}
  finally{if(epoch===current)checking=false}
 }
 // Programmatic scrolling while rendering a restored view is not user activity.
@@ -395,7 +406,10 @@ window.addEventListener('online',()=>{
 $('#login').onsubmit=e=>{e.preventDefault();openDashboard()};
 async function openDashboard(){
  if(!authClient||opening||isOpen||retired)return;
- const restoring=authClient.hasSession();
+ const restoring=authClient.hasSession(),personal=!restoring&&device?.selected();
+ if(!navigator.onLine&&!restoring){
+  message.textContent='يتطلب تسجيل الدخول لأول مرة اتصالا بالإنترنت.';return;
+ }
  if(restoring){
   lastAction=readAction();
   if(expired(lastAction)){lock(idleMessage);return}
@@ -405,11 +419,14 @@ async function openDashboard(){
  opening=true;waiting(true);message.textContent='';
  controller=new AbortController();
  try{
+  if(restoring&&!navigator.onLine)throw {code:'unavailable'};
   const grant=await (restoring?authClient.resume():authClient.login());
   if(!still())return;
   if(!grant?.uid||!grant.active||!grant.key||!grant.noteSecret)throw {code:'permission-denied'};
   if(!restoring)rememberAction();
   currentId=grant.uid;
+  const persisted=await device?.accept(grant,personal);
+  if(!still())return;
   const response=await fetch(new URL('vault.json?v=5',rootURL).href,{cache:'no-store',referrerPolicy:'no-referrer',signal:controller.signal});
   if(!response.ok)throw Object.assign(Error('fetch'),{code:'unavailable'});
   const v=await response.json();
@@ -430,12 +447,15 @@ async function openDashboard(){
   if(expired(lastAction)){lock(idleMessage);return}
   oldFragment='';
   data=parsed;for(const s of data.stock.sheets)for(const r of s.rows)r.barcode=String(r.barcode??'');startDesk(grant);
+  device?.clearView();
   isOpen=true;opening=false;lastCheck=Date.now();$('#gate').hidden=true;$('#app').hidden=false;
   render(true);
   accountBar=installAccount(grant);
   visit=++seq;history.replaceState({section:state.tab,visit},'',location.href);
   workspace=installWorkspace(grant);
   if(desk)status11(desk);
+  else saveDeviceCopy(null);
+  if(persisted===false)device?.warn();
  }catch(err){
   if(!still())return;
   if(authClient.hasSession()&&!expired(lastAction)&&(retry11(err)||(!navigator.onLine&&!err?.code))){
@@ -444,6 +464,7 @@ async function openDashboard(){
    const exit=document.createElement('button');
    exit.type='button';exit.textContent='تسجيل الخروج';exit.className='action';exit.onclick=$('#logout').onclick;
    message.append(exit);
+   if(device?.trusted())await device.showOffline();
   }else lock(explain(err));
  }finally{if(still()){waiting(false);opening=false}}
 }
@@ -454,13 +475,19 @@ async function prepare(){
  }
  preparing=true;
  try{
-  const adapter=await import(new URL('access.js?v=18-attachments',rootURL).href);
+  const adapter=await import(new URL('access.js?v=19-device',rootURL).href);
   authClient=await adapter.ready(uid=>{
-   if(currentId&&currentId!==uid)lock('انتهت جلسة الدخول.');
-  });
+   if((currentId&&currentId!==uid)||(device?.owner()&&device.owner()!==uid)){
+    lock('انتهت جلسة الدخول.');
+   }
+  },device?.owner());
   if(retired)return;
   if(authClient.hasSession())await openDashboard();
-  else{forgetAction();waiting(false)}
+  else{
+   if(device?.owner())device.forget();
+   forgetAction();waiting(false);
+   if(!navigator.onLine)message.textContent='اتصل بالإنترنت وسجل الدخول لحفظ النسخة على هذا الجهاز.';
+  }
  }catch{message.textContent='تعذر تجهيز تسجيل الدخول. تحقق من الاتصال ثم حدث الصفحة.'}
  finally{preparing=false}
 }
@@ -2763,6 +2790,7 @@ function installAccount(grant) {
   '<time class="today-strip" title="بتوقيت الرياض"><strong></strong><span class="hijri"></span><span class="gregorian"></span></time>'+
   (desk?'<button type="button" id="feedbackBtn" aria-haspopup="dialog">'+ic('steps')+'<span>ملاحظات التطوير</span></button>':'')+
   '<button type="button" id="openGuide" aria-label="دليل الاستخدام" title="دليل الاستخدام" aria-haspopup="dialog">'+ic('info')+'<span>الدليل</span></button>';
+ device?.mount(area);
  const name=area.querySelector('bdi'),date=area.querySelector('time'),net=area.querySelector('.connection');
  name.title=name.textContent=grant.name;
  const zone={timeZone:'Asia/Riyadh',numberingSystem:'latn'};
@@ -6006,7 +6034,7 @@ async function daily11(d){
  }catch{x.backupError=true;x.backupFailure=Date.now()}
  finally{x.savingBackup=false;if(d.alive&&desk===d)inventoryNotices11(d)}
 }
-const retry11=e=>['unavailable','deadline-exceeded','unknown','cancelled','aborted','internal','auth/network-request-failed'].includes(e?.code)||e?.message==='Failed to fetch';
+const retry11=e=>['unavailable','deadline-exceeded','unknown','cancelled','aborted','internal','auth/network-request-failed'].includes(e?.code)||e?.message==='Failed to fetch'||(e?.name==='TypeError'&&/Load failed|importing a module script failed|failed to fetch dynamically imported module/i.test(e.message));
 function networkBar11(){
  return '<button type="button" class="sync11" data-sync11 aria-live="polite" title="تحديث ومزامنة">'+glyph('RotateCcw')+'<span>جار التحقق…</span></button>';
 }
@@ -6025,9 +6053,36 @@ function status11(d){
   b.onclick=()=>{if(conflict&&state.tab!==12)switchPage(12);else refresh11(d)};
  }
 }
+// Project only locations, confirmed stock and bed geometry. No members,
+// document links, sales, grants, financial reports or pending edits.
+function saveDeviceCopy(d){
+ if(!isOpen||!data||!device?.trusted()||desk!==d)return;
+ const x=d?.stock11;
+ if(d&&(!d.alive||!navigator.onLine||!x.loaded||!x.lastSync||x.lastSync===device.savedAt||
+  !x.field14||x.reading||x.netError||x.failed14||x.failedLocal||x.badLocal||busyStock11(d)))return;
+ try{
+  const snapshot={sites:data.units.map(u=>u.name),at:x?.lastSync||new Date().toISOString(),inventory:!!d};
+  if(d){
+   const plan=plan11(d);
+   snapshot.mainSite=plan.profile.site;
+   snapshot.beds=plan.zones.filter(z=>z.number&&z.id==='main-'+z.number&&!z.demo&&!z.readOnly)
+    .map(({number,name,points})=>({number,name:name||'',points}));
+   const balances=x.field14.current('',today11(),false,false);
+   snapshot.review=0;snapshot.rows=[];
+   for(const r of balances){
+    if(r.trial)continue;
+    if(!r.confirmed||r.ambiguous||!r.item?.name||!Number.isFinite(r.qty)){snapshot.review++;continue}
+    snapshot.rows.push({site:r.location||r.site,bed:[r.section,r.plot].filter(Boolean).join(' / '),
+     name:r.item.name,spec:label11(r.item),qty:r.qty,held:r.held,area:U.area(r.item)});
+   }
+  }
+  device.save(snapshot);
+ }catch{/* A local copy cannot block the live stock workflow. */}
+}
 function notify11(d,redraw=true){
  if(!d.alive||desk!==d)return;
  status11(d);
+ saveDeviceCopy(d);
  if(redraw)d.refresh11?.();
 }
 function start11(d){

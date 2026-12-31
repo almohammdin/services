@@ -1,0 +1,39 @@
+#gate #login .ns-personal,.ns-device-dialog .ns-personal {
+ display:flex;align-items:center;gap:12px;cursor:pointer;padding:11px 16px;margin:16px 0 0;
+ border-radius:14px;text-align:start;font-size:15px;line-height:1.5;background:#083627d9;color:#fff
+}
+#gate #login .ns-personal{border:1px solid #ffffff40}
+#gate #login .ns-personal input,.ns-device-dialog .ns-personal input{
+ width:21px;height:21px;appearance:auto;accent-color:#08764d;flex:none;margin:0;padding:0
+}
+.ns-personal small{display:block;color:inherit;opacity:.9;font-size:13px}
+#gate #login .ns-install{font-size:14px;text-decoration:underline;text-underline-offset:4px;min-height:44px;
+ margin-top:6px;padding:4px 16px;color:white;text-shadow:0 1px 5px #052417}
+#gate #login #message:empty{display:none}
+#gate #login .ns-personal:focus-within,#gate #login .ns-install:focus-visible{outline:3px solid white;outline-offset:3px}
+#gate #login #message button{display:block;color:#fff;text-decoration:underline;margin:8px auto 0}
+#app .ws-menu #account .ns-device-link{background:#eff7f1;color:#075039;font-weight:600}
+.ns-device-link img,.ns-device-head img{border-radius:22%;flex:none}
+dialog.ns-device-dialog{border:none;border-radius:22px;margin:auto;padding:22px;width:min(420px,92vw);max-height:86dvh;
+ overflow:auto;color:var(--ink);background:#fff;box-shadow:0 12px 55px #022b2160;text-align:start}
+.ns-device-dialog::backdrop{background:#082c22a8}
+.ns-device-head{display:flex;align-items:center;gap:12px}
+.ns-device-head h2{font-size:22px}
+.ns-device-head button{margin-inline-start:auto;font-size:26px;width:44px;height:44px;line-height:1;border-radius:100%;background:#f3f6f2}
+.ns-device-dialog h3{margin:20px 0 6px}
+.ns-device-dialog p{font-size:15px;color:#40564c;margin-top:10px;line-height:1.7}
+.ns-device-dialog [data-device-state]{font-weight:600;color:#08613d}
+.ns-device-dialog .ns-device-error{color:#963c26}
+.ns-device-dialog .ns-device-error:empty{display:none}
+.ns-device-dialog .ns-personal{background:#edf6ee;color:#144e3d}
+@media(display-mode:standalone){
+ #app>header{padding-top:env(safe-area-inset-top)}
+ #gate{padding-top:max(var(--ns-gutter,18px),env(safe-area-inset-top))}
+}
+@media(max-height:720px){
+ #gate .access{gap:18px}
+ #gate .access>.brand{width:min(65vw,29svh)}
+}
+.ns-device-toast{position:fixed;z-index:2000;bottom:calc(90px + env(safe-area-inset-bottom));max-width:94vw;
+ left:50%;transform:translateX(-50%);width:max-content;text-align:center;background:#074832;color:#fff;
+ border-radius:13px;padding:10px 18px;font-weight:600;font-size:14px;box-shadow:0 5px 20px #183c252b;pointer-events:none}

@@ -1,0 +1,43 @@
+#nsOffline {
+  max-width: 1050px;
+  margin: auto;
+  padding: max(15px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(36px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  color: var(--ink);
+  font: 16px/1.55 Hatta,Tahoma,Arial,sans-serif;
+  overflow-wrap: anywhere;
+}
+#nsOffline .ns-off-top, #nsOffline .ns-off-status, #nsOffline .ns-off-totals,
+#nsOffline .ns-off-lines > div {display:flex;align-items:center;gap:10px}
+#nsOffline .ns-off-top img {width:42px;height:42px;object-fit:contain}
+#nsOffline h1 {font-size:21px;color:var(--pine)}
+#nsOffline h2 {font-size:19px;margin:22px 0 10px}
+#nsOffline small {display:block;font-size:13px;color:var(--muted)}
+#nsOffline button {min-height:44px;padding:6px 10px;border-radius:10px;color:var(--pine);font:700 14px Hatta,Tahoma,sans-serif;white-space:nowrap}
+#nsOffline .ns-off-top button {margin-inline-start:auto}
+#nsOffline .ns-off-status {background:#fff5df;border:1px solid #ead7ae;color:#704b13;border-radius:15px;justify-content:space-between;margin-top:16px;padding:12px;flex-wrap:wrap}
+#nsOffline .ns-off-status small {color:#73592e}
+#nsOffline .ns-off-status button {background:var(--pine);color:white}
+#nsOffline ul, #nsOffline .ns-off-filters {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:0;gap:9px;list-style:none}
+#nsOffline li, #nsOffline input, #nsOffline select {font:inherit;width:100%;min-width:0;padding:9px 11px;min-height:46px;border:1px solid #b9cec2;border-radius:11px;background:white;text-overflow:ellipsis}
+#nsOffline input {grid-column:1/-1}
+#nsOffline input:focus-visible {outline:3px solid #78bd98}
+#nsOffline .ns-off-body {margin-top:14px;display:flex;gap:14px;flex-direction:column;align-items:start}
+#nsOffline .ns-off-body > div {min-width:0;width:100%;border:1px solid var(--line);border-radius:16px;background:white;overflow:hidden}
+#nsOffline .ns-off-map svg {display:block;width:100%;max-height:280px}
+#nsOffline .ns-off-map [aria-pressed=true] polygon {fill:var(--green);stroke:var(--pine);stroke-width:5}
+#nsOffline .ns-off-map [aria-pressed=true] rect {fill:#ffda80}
+#nsOffline .ns-off-map [role=button]:focus-visible polygon {stroke:#835414;stroke-width:6}
+#nsOffline .ns-off-totals {flex-wrap:wrap;gap:6px 22px;background:var(--pale);color:var(--pine);padding:12px 14px;font-size:18px}
+#nsOffline .ns-off-totals p {font-size:15px;color:var(--pine)}
+#nsOffline .ns-off-lines > div {padding:10px 14px;border-top:1px solid var(--line);justify-content:space-between}
+#nsOffline .ns-off-lines span {margin-inline-start:7px;color:var(--muted);font-size:14px}
+#nsOffline .ns-off-lines > div > div:last-child {text-align:end;color:var(--pine);flex-shrink:0;max-width:45%}
+#nsOffline .ns-off-body button {width:100%;border-top:1px solid var(--line)}
+@media (min-width:650px) {
+  #nsOffline .ns-off-filters {grid-template-columns:1fr 1fr 1.3fr}
+  #nsOffline input {grid-column:auto}
+  #nsOffline ul {grid-template-columns:repeat(3,minmax(0,1fr))}
+  #nsOffline .ns-off-body {flex-direction:row}
+  #nsOffline .ns-off-map {flex:0 0 42%;position:sticky;top:16px}
+  #nsOffline .ns-off-map svg {max-height:none}
+}

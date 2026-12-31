@@ -27,7 +27,41 @@ function mu({currentUser:n,open:e,read:t,close:r}){
   if(!user)return null;
   return issued=await o(user,user.uid,i,true);
  }
- async function o(u,g,y,w){let S=()=>{(!g||!u||u.uid!==g||u!==n()||i!==y)&&Dt()};S(),(!u.emailVerified||!u.email||u.email.includes("/"))&&Dt();let T=u.email.toLowerCase(),v=await u.getIdTokenResult(w);S(),(v.signInProvider!=="google.com"||v.claims.email_verified!==!0||v.claims.email?.toLowerCase()!==T||v.claims.sub!==g)&&Dt();let A=await t(T);S(),(!A.exists()||A.id!==T)&&Dt();let C=A.data();return(C.active!==!0||C.uid!==void 0&&C.uid!==g||!pu(C.key)||!pu(C.noteSecret))&&Dt(),{uid:g,name:String(C.name||u.displayName||T.split("@")[0]).trim().slice(0,80),active:!0,key:C.key,noteSecret:C.noteSecret,...deskGrant(C,g)}}async function a(){let u=++i;try{let{providerId:g,user:y}=await e();return g!=="google.com"&&Dt(),issued=await o(y,y?.uid,u,!1)}catch(g){throw u===i&&await s().catch(()=>{}),g}}async function c(u){const refreshed=await o(n(),u,i,!0);if(!sameDesk(issued,refreshed))Dt()}return{login:a,check:c,logout:s,resume,suspend,hasSession:()=>!!n(),deskId(actor){if(!issued?.canImport||issued.uid!==actor||n()?.uid!==actor)Dt();return issued.workspaceId}}}async function ng(n){let e=await fetch(new URL("config.json",import.meta.url),{cache:"no-store",redirect:"error",credentials:"omit",referrerPolicy:"no-referrer"});if(!e.ok)throw new Error("Configuration unavailable");let{apiKey:t,appId:r,authDomain:i,projectId:s}=await e.json();if(!t||!r||!/^[a-z][a-z0-9-]{4,28}[a-z0-9]$/.test(s)||i!==s+".firebaseapp.com")throw new Error("Invalid configuration");let o=Ni({apiKey:t,appId:r,authDomain:i,projectId:s},"alnaseem"),a=_o(o,{persistence:cu,popupRedirectResolver:To});a.languageCode="ar";let c=Ss(o),u=new Qe;return u.setCustomParameters({prompt:"select_account"}),await a.authStateReady(),yo(a,y=>n(y?.uid||""),()=>n("")),((session)=>({login:session.login,check:session.check,logout:session.logout,resume:session.resume,suspend:session.suspend,hasSession:session.hasSession,firstVisit:actor=>firstVisit(c,a,actor),workspace:y=>wc(c,a,y,session.deskId(y))}))(mu({currentUser:()=>a.currentUser,open:()=>wo(a,u),read:y=>un($e(c,"members",y)),close:()=>Io(a)}))}export{ng as ready};
+ async function o(u,g,y,w){let S=()=>{(!g||!u||u.uid!==g||u!==n()||i!==y)&&Dt()};S(),(!u.emailVerified||!u.email||u.email.includes("/"))&&Dt();let T=u.email.toLowerCase(),v=await u.getIdTokenResult(w);S(),(v.signInProvider!=="google.com"||v.claims.email_verified!==!0||v.claims.email?.toLowerCase()!==T||v.claims.sub!==g)&&Dt();let A=await t(T);S(),(!A.exists()||A.id!==T)&&Dt();let C=A.data();return(C.active!==!0||C.uid!==void 0&&C.uid!==g||!pu(C.key)||!pu(C.noteSecret))&&Dt(),{uid:g,name:String(C.name||u.displayName||T.split("@")[0]).trim().slice(0,80),active:!0,key:C.key,noteSecret:C.noteSecret,...deskGrant(C,g)}}async function a(){let u=++i;try{let{providerId:g,user:y}=await e();return g!=="google.com"&&Dt(),issued=await o(y,y?.uid,u,!1)}catch(g){throw u===i&&await s().catch(()=>{}),g}}async function c(u){const refreshed=await o(n(),u,i,!0);if(!sameDesk(issued,refreshed))Dt()}return{login:a,check:c,logout:s,resume,suspend,hasSession:()=>!!n(),deskId(actor){if(!issued?.canImport||issued.uid!==actor||n()?.uid!==actor)Dt();return issued.workspaceId}}}
+// cu = Firebase browserSessionPersistence, so = indexedDBLocalPersistence.
+// Use the popup resolver only when needed on a remembered device. On iOS
+// initializing it eagerly can wait for a remote iframe on an offline launch.
+async function ng(notify, rememberedUid=''){
+ const response=await fetch(new URL("config.json",import.meta.url),{cache:"no-store",redirect:"error",credentials:"omit",referrerPolicy:"no-referrer"});
+ if(!response.ok)throw new Error("Configuration unavailable");
+ const {apiKey,appId,authDomain,projectId}=await response.json();
+ if(!apiKey||!appId||!/^[a-z][a-z0-9-]{4,28}[a-z0-9]$/.test(projectId)||authDomain!==projectId+".firebaseapp.com")throw new Error("Invalid configuration");
+ const app=Ni({apiKey,appId,authDomain,projectId},"alnaseem");
+ const auth=_o(app,{persistence:rememberedUid?so:cu,...(!rememberedUid&&navigator.onLine?{popupRedirectResolver:To}:{})});
+ auth.languageCode="ar";
+ const db=Ss(app),provider=new Qe;
+ provider.setCustomParameters({prompt:"select_account"});
+ await auth.authStateReady();
+ const uid=()=>auth.currentUser?.uid||"";
+ if(rememberedUid&&uid()!==rememberedUid){
+  await Io(auth);
+  await auth.setPersistence(cu);
+ }
+ yo(auth,user=>notify(user?.uid||""),()=>notify(""));
+ const session=mu({
+  currentUser:()=>auth.currentUser,open:()=>wo(auth,provider,To),
+  read:email=>un($e(db,"members",email)),close:()=>Io(auth)
+ });
+ return {
+  uid,login:session.login,check:session.check,resume:session.resume,
+  suspend:session.suspend,hasSession:session.hasSession,
+  persist:enabled=>auth.setPersistence(enabled?so:cu),
+  async logout(){await session.logout();await auth.setPersistence(cu)},
+  firstVisit:actor=>firstVisit(db,auth,actor),
+  workspace:actor=>wc(db,auth,actor,session.deskId(actor))
+ };
+}
+export{ng as ready};
 /*! Bundled license information:
 
 @firebase/util/dist/postinstall.mjs:
