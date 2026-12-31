@@ -2,7 +2,7 @@
 // Public dashboard shell only. Never cache a user's navigation URL, an API
 // response, a vault, or a document. The field apps have their own workers.
 const prefix = 'alnaseem-dashboard-';
-const release = '68-daftra'; // Match the app.js revision in both entry points.
+const release = '69-invites'; // Match the app.js revision in both entry points.
 const cacheName = prefix + release;
 const url = path => new URL(path, self.location.href).href;
 const pages = new Map(['./', 'market/'].flatMap(path => [
@@ -11,12 +11,12 @@ const pages = new Map(['./', 'market/'].flatMap(path => [
 const files = new Set([
   'app.js?v=' + release, 'device.js?v=1', 'device.css?v=1', 'access.js?v=20-tasks',
   'task-wave.css?v=1', 'task-wave.js?v=1', 'task-transcribe.js?v=1', 'task-transcribe-worker.js?v=1',
-  'task-chat.css?v=3', 'task-writer.js?v=1', 'task-voice.js?v=2', 'task-chat.js?v=3', 'task-owner.css?v=1', 'task-owner.js?v=1',
+  'task-chat.css?v=4', 'task-writer.js?v=1', 'task-voice.js?v=2', 'task-chat.js?v=4', 'task-owner.css?v=1', 'task-owner.js?v=1',
   'offline.js?v=1', 'offline.css?v=1', 'count/beds.js',
   'config.json', 'brand.svg', 'mark.png?v=2', 'manifest.webmanifest',
   'icon-180.png', 'icon-192.png', 'icon-512.png',
   'style.css?v=14-account', 'move/desk.css?v=2', 'move/photos.css?v=2',
-  'count-manager.css?v=18', 'sheet-language.css?v=12', 'agreement.css?v=6-annex',
+  'count-manager.css?v=19', 'sheet-language.css?v=12', 'agreement.css?v=6-annex',
   'paper-count.css?v=4', 'account.css?v=4-tasks', 'plant-library.css?v=2',
   'farm-map.css?v=14', 'farm-overview.css?v=2', 'documents.css?v=2',
   'compact-nav.css?v=1', 'stock-ui.css?v=3', 'stock-backup.css?v=1',

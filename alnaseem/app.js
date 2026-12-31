@@ -2862,7 +2862,7 @@ function installAccount(grant) {
  let assistant;
  const team=desk;
  // The existing tour stays usable if the extra module cannot be loaded.
- import(new URL('assistant.js?v=7',rootURL).href).then(({mountAssistant})=>{
+ import(new URL('assistant.js?v=8',rootURL).href).then(({mountAssistant})=>{
   if(!alive())return;
   assistant=mountAssistant({
    trigger:$('#openGuide'),tour:guide.start,admin:!!team,tab:()=>state.tab,
@@ -3061,6 +3061,53 @@ async function packNoteFiles(files,key,live){
  }
  return {attachments,blocks};
 }
+function taskChanges(grant,workspace,live,refresh){
+ const records=workspace.stock11.records;
+ const active=t=>t?.kind==='developmentTask'||t?.kind==='teamTask';
+ function guard(){
+  if(!live()||grant.canImport!==true)throw Error('lock');
+  if(!navigator.onLine)throw Error('offline');
+ }
+ async function write(task,blocks){
+  guard();
+  const saved=await write11(workspace,task,task.rev||0,blocks);
+  if(!live())throw Error('lock');
+  if((records.get(saved.id)?.rev||0)<saved.rev)records.set(saved.id,saved);
+  if(saved.note)refresh();
+  return saved;
+ }
+ async function removeTask(task){
+  guard();
+  const current=records.get(task?.id);
+  if(!active(current)||current.id!==task.id||current.kind!==task.kind||current.note!==task.note||
+     !Number.isSafeInteger(current.rev)||current.rev<1||current.rev!==task.rev)throw Error('conflict');
+  // Keep a higher revision at the same key so stale clients cannot resurrect the thread.
+  // The source note lives separately in feedback and can be assigned again.
+  return write({id:current.id,rev:current.rev,kind:'deletedTask',note:current.note,
+   by:grant.name,updated:new Date().toISOString()},[]);
+ }
+ return {
+  records:()=>[...records.values()].filter(active),
+  removeTask:grant.canImport===true?removeTask:undefined,
+  removedRev(id){
+   const t=records.get(id);
+   return t?.kind==='deletedTask'?t.rev:0;
+  },
+  async save(task,files){
+   guard();
+   const previous=records.get(task.id);
+   // Only reassigning the original note can reuse a deleted task's deterministic key.
+   const reassign=previous?.kind==='deletedTask'&&task.kind==='developmentTask'&&task.note;
+   if(!active(task)||(previous?.rev||0)!==(task.rev||0))throw Error('conflict');
+   if(previous&&(previous.note!==task.note||previous.kind!==task.kind&&!reassign))throw Error('conflict');
+   const {attachments,blocks}=await packNoteFiles(files,await workspace.key,live);
+   if(attachments.length){
+    task.messages.at(-1).files=attachments.map((f,i)=>({...f,type:files[i].type.split(';')[0]}));
+   }
+   return write(task,blocks);
+  }
+ };
+}
 function developmentNotes(grant,workspace,alive){
  const dialog=document.createElement('dialog');
  dialog.className='personal-dialog feedback';
@@ -3095,7 +3142,7 @@ function developmentNotes(grant,workspace,alive){
    .map(({display,role,site})=>({named:true,display,role,site}))})),
   names:()=>[...cache.values()].map(n=>n.author),
   addNote,readNotes:readPosts,
-  records:()=>[...workspace.stock11.records.values()].filter(t=>t.kind==='developmentTask'||t.kind==='teamTask'),
+  ...taskChanges(grant,workspace,live,refresh),
   async read(){
    if(!live()||!navigator.onLine||!await readFarmMeta11(workspace)||!live())throw Error('offline');
   },
@@ -3123,20 +3170,6 @@ function developmentNotes(grant,workspace,alive){
   },
   async idFor(note){
    return prefix11+'b_'+(note?await hashStock11(['developmentTask',workspace.workspaceId,note]):uid7());
-  },
-  async save(task,files){
-   if(!live()||!navigator.onLine)throw Error('offline');
-   const {attachments,blocks}=await packNoteFiles(files,await workspace.key,live);
-   if(attachments.length){
-    task.messages.at(-1).files=attachments.map((f,i)=>({...f,type:files[i].type.split(';')[0]}));
-   }
-   if(!live()||!navigator.onLine)throw Error('offline');
-   const saved=await write11(workspace,task,task.rev||0,blocks);
-   if(!live())throw Error('lock');
-   const records=workspace.stock11.records;
-   if((records.get(saved.id)?.rev||0)<saved.rev)records.set(saved.id,saved);
-   if(saved.note)refresh();
-   return saved;
   }
  });
  if(tasks&&new URLSearchParams(location.search).get('section')==='tasks')tasks.open();
@@ -4366,7 +4399,7 @@ async function syncFarmLinks11(d,farms){
  if(x.guideRevision===revision||x.syncingBeds)return;
  x.syncingBeds=true;
  try{
-  const {service}=await import(new URL('count-desk.js?v=35',deskRoot).href);
+  const {service}=await import(new URL('count-desk.js?v=36',deskRoot).href);
   const active=()=>d.alive&&d===desk&&!expire();
   if(!active())return;
   const {unsynced}=await service({...photoService7(d),...farms,active}).syncBeds();
@@ -4470,7 +4503,7 @@ async function docs7(ctx){
     ...actual11(d,'count').flatMap(c=>c.rows.map(r=>r.name)),
     ...actual11(d,'move').map(m=>m.item?.name)];
    const resync=async()=>{
-    const {service}=await import(new URL('count-desk.js?v=35',deskRoot).href);
+    const {service}=await import(new URL('count-desk.js?v=36',deskRoot).href);
     const manager=service({...api,...await farmContext11(d),active:()=>d.alive&&d===desk&&!expire(),groups:[{rows:catalogue11().items}]});
     return manager.syncPhotos();
    };
@@ -4851,7 +4884,7 @@ async function branchCatalog11(d,site){
  return {products,catalogId,source:list?.source||'',unmatched};
 }
 async function syncRetail11(d,site=''){
- const {service}=await import(new URL('count-desk.js?v=35',deskRoot).href);
+ const {service}=await import(new URL('count-desk.js?v=36',deskRoot).href);
  await d.stock11.ready;
  const active=()=>d.alive&&d===desk&&!expire()&&navigator.onLine;
  const api=service({...photoService7(d),active,retailSites:data.units.slice(5).map(u=>u.name),branchCatalog:name=>branchCatalog11(d,name)});
@@ -4870,7 +4903,7 @@ function approvalHistory11(d){
 function attachCountManager11(ctx,farms,s=null,onPending=null){
  if(ctx.manager)return ctx.manager;
  const {d,active,token}=ctx;
- ctx.manager=import(new URL('count-desk.js?v=35',deskRoot).href).then(({mountDesk})=>{
+ ctx.manager=import(new URL('count-desk.js?v=36',deskRoot).href).then(({mountDesk})=>{
   if(!active())return;
   const linksHost=document.createElement('div');
   linksHost.hidden=true;

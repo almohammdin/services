@@ -214,3 +214,19 @@ body:has(.nt-chat[open],.nt-panel[open]){overflow:hidden}
 .nt-transcript [role=status]{font-size:15px;line-height:1.65;color:#36564a}
 .nt-transcript .nt-green{padding:9px 12px}
 .nt-editor #ntWork{max-height:26dvh}
+
+/* Keep destructive actions out of the conversation toolbar. */
+.nt-tools{position:relative;flex:none}
+.nt-tools [data-act=more] svg{stroke-width:3.6}
+.nt-tools [aria-expanded=true]{background:#e4f3ec}
+.nt-menu:not([hidden]){display:grid;position:absolute;inset-inline-end:0;top:calc(100% + 5px);z-index:5;min-width:172px;padding:5px;background:#fff;border:1px solid var(--nt-line);border-radius:15px;box-shadow:0 9px 28px #082d231f}
+.nt-chat .nt-menu button{justify-content:flex-start;min-height:46px;padding-inline:12px;gap:10px;font-size:15px}
+.nt-chat .nt-menu [data-act=delete]{color:#b3222c}
+.nt-chat .nt-menu [data-act=delete]:hover:not(:disabled){background:#fff1f1}
+.nt-remove{padding:18px 20px 20px;overflow-wrap:anywhere;line-height:1.7}
+.nt-remove p{font-size:15px;color:#4b5d56;margin-top:8px}
+.nt-remove .nt-footer{margin-top:20px;gap:12px}
+.nt-remove .nt-footer button{background:#eef3f0;font-size:16px;min-height:46px;flex:1}
+.nt-panel .nt-remove [data-act=confirm-delete]{color:white;background:#b3222c;flex:1.35}
+.nt-panel .nt-remove [data-act=confirm-delete]:hover:not(:disabled){background:#971b26}
+.nt-feedback:not(:empty){color:#06513e;background:#e3f7ef;padding:7px 12px;font-size:14px;text-align:center;border-radius:9px;margin:4px 10px}

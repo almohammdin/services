@@ -379,7 +379,6 @@ export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,s
  function language(){
   products=task.products||[];
   document.querySelector('header h1').textContent=tr('title');
-  document.title=tr('title')+' | '+t('brand');
   for(const el of root.querySelectorAll('[data-label]'))el.textContent=tr(el.dataset.label);
   for(const el of root.querySelectorAll('[data-tip]'))el.placeholder=tr(el.dataset.tip);
   const follow=task.followUp;
@@ -398,7 +397,7 @@ export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,s
   const data=draft||task.followUp?.data;
   rows.clear();
   for(const row of data?.rows||[])rows.set(key(row),row);
-  q('.rt-location bdi').textContent=task.site;
+  q('.rt-location bdi').textContent=[task.site,task.bed].filter(Boolean).join(' · ');
   worker.value=data?.worker||'';date.max=today();date.value=data?.date||date.max;
   bed.value=task.bed||data?.bed||'';bed.readOnly=!!task.bed;
   document.getElementById('status').hidden=true;

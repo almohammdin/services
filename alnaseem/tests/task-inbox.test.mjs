@@ -38,3 +38,11 @@ test('the shared dashboard entry leads to both actions and preserves review acce
  assert.equal(route('feedback').steps[1].selector,'#feedbackBtn');
  assert.match(read('task-chat.js'),/id="feedbackBtn" data-act="note"/);
 });
+test('a removed assignment leaves the standalone note visible and never appears in a digest',()=>{
+ const removed={kind:'deletedTask',id:'t1',rev:4,note:note.id,updated:'2027-01-04T00:00:00Z'};
+ const display=inboxItems([removed],[note]);
+ assert.equal(display.length,1);
+ assert.equal(display[0].source,note);
+ assert.equal(display[0].state,'note');
+ assert.equal(window.NaseemTaskWriter.digest(display,'2027-01-04'),window.NaseemTaskWriter.digest([],'2027-01-04'));
+});

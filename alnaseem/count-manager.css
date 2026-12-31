@@ -150,3 +150,14 @@
 .cm-proposal-vote label:has([value=accept]:checked){background:var(--pale);border-color:var(--pine);color:var(--pine)}
 .cm-proposal-vote label:has([value=reject]:checked){background:#fff3f0;border-color:#93301f;color:#93301f}
 .cm-proposal-vote input[value=reject]{accent-color:#93301f}
+
+.cm-invite,.cm-preview{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.cm-form.cm-await-place>.cm-invite{display:none}
+.cm-invite summary{cursor:pointer;color:var(--pine);font-size:14px;padding:5px 0}
+.cm-invite details label{margin-top:10px}
+.cm-preview{border-radius:14px;padding:13px 15px;gap:4px;background:#ecf6ef;color:#194936;overflow-wrap:anywhere}
+.cm-preview strong{font-size:17px;line-height:1.6}
+.cm-preview [lang=en],.cm-preview [lang=bn]{font-size:15px;text-align:left;line-height:1.5}
+.cm-preview [lang=bn]{font-family:system-ui,sans-serif;color:#486557}
+.cm-wrap .cm-actions button.cm-plain{background:transparent;font-size:14px;text-decoration:underline;text-underline-offset:4px}
+.cm-status textarea{display:block;width:100%;max-width:100%;min-width:0;padding:10px;font-size:16px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}

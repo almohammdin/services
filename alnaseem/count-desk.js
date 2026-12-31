@@ -1,6 +1,7 @@
-import {randomId,taskKey,seal,unseal,line,normalizeRow,cleanPayload,returnAddress,unpackTask,normalizeBeds,retailProducts,applyRetailGuide} from './count/format.js?v=4.2.0';
+import {randomId,taskKey,seal,unseal,line,normalizeRow,cleanPayload,returnAddress,unpackTask,normalizeBeds,retailProducts,applyRetailGuide} from './count/format.js?v=4.2.3';
 import {productText,exactProduct} from './count/product-match.js?v=1';
-import {mount} from './count-manager.js?v=31';
+import {mount} from './count-manager.js?v=32';
+import {inviteUrl} from './count-invite.js?v=1';
 const invalid='تحقق من بيانات الجرد.';
 function assert(ok,msg=invalid){if(!ok)throw Error(msg)}
 function accessible(e){
@@ -71,7 +72,7 @@ export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,ret
  function guarded(fn){return async(...a)=>{
   try{check();return await fn(...a)}catch(e){throw accessible(e)}
  }}
- const url=(id,secret)=>new URL('count/#'+id+'.'+secret,baseURL).href;
+ const url=(id,secret,task)=>inviteUrl(baseURL,id,secret,task);
  // Never send another site's plan, stock, usage or profile. Locked invitations
  // and private returns carry only the geometry of their assigned bed.
  const siteBeds=site=>getBeds?normalizeBeds(getBeds(site)):[];
@@ -173,10 +174,12 @@ export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,ret
   }
   return guide;
  }
- const issue=guarded(async ({site,bed,label,rows,retail=false,catalogId})=>{
+ const issue=guarded(async ({site,bed,label,shareTitle,shareEnglish,rows,retail=false,catalogId})=>{
   assert(photosReady(),'انتظر تحديث بيانات الجرد أو أعد المحاولة عند الاتصال.');
   const id=randomId(),secret=randomId(),key=await taskKey(secret);
   const task={site:line(site,42,true),bed:line(bed||'',34),rows:[]};
+  if(shareTitle)task.shareTitle=line(shareTitle,120);
+  if(shareEnglish)task.shareEnglish=line(shareEnglish,280);
   const norm=v=>v.normalize('NFC').trim().replace(/^فرع\s+/,'').replace(/\s+/g,' ').toLowerCase();
   const shop=retailSites.find(name=>norm(name)===norm(task.site));
   assert(!!shop===retail,'اختر الموقع من القائمة لتحديد نوع الجرد.');
@@ -209,7 +212,7 @@ export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,ret
   }
   const priv=await seal(await ownerKey,'manager/'+id,{label:line(label||'',42),secret,created:new Date().toISOString()});
   assert(body.length<=700000,'حجم النموذج كبير. اختر مجموعة أصغر من الأصناف والصور.');
-  check();await storage.issue(id,body,priv);check();return {url:url(id,secret)};
+  check();await storage.issue(id,body,priv);check();return {url:url(id,secret,task)};
  });
  const revoke=guarded(async id=>{
   await storage.revoke(id);check();
@@ -268,7 +271,7 @@ export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,ret
       }
      }catch{unsynced++}
     }
-    if(!guidesOnly)list.push({id,label,created,active,site:task.site,bed:task.bed,count:0,retail:true,productCount:task.products.length,url:active?url(id,secret):''});
+    if(!guidesOnly)list.push({id,label,created,active,shareTitle:task.shareTitle,shareEnglish:task.shareEnglish,site:task.site,bed:task.bed,count:0,retail:true,productCount:task.products.length,url:active?url(id,secret,task):''});
     continue;
    }
    if(retailOnly)continue;
@@ -277,7 +280,7 @@ export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,ret
    if(mode!=='summary'&&active&&storage.saveGuide&&photosReady()){
     try{await updateGuide(id,key,task,guidesById.get(id),mode)}catch{unsynced++}
    }
-   list.push({id,label,created,active,site:task.site,bed:task.bed,count:task.rows.length,url:active?url(id,secret):''});
+   list.push({id,label,created,active,shareTitle:task.shareTitle,shareEnglish:task.shareEnglish,site:task.site,bed:task.bed,count:task.rows.length,url:active?url(id,secret,task):''});
   }
   if(retailOnly){check();return {updated,unsynced}}
   if(guidesOnly)return {unsynced};
@@ -309,7 +312,7 @@ export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,ret
    const answered=found.get(f.responseId)?.reply?.parent===parent.id;
    parent.state='returned';
    parent.returned={kind:f.kind,note:f.note,response:answered?f.responseId:'',
-    url:!answered&&config.active&&tasks.get(config.root)?.active?url(id,config.secret):''};
+    url:!answered&&config.active&&tasks.get(config.root)?.active?url(id,config.secret,config.task):''};
   }
   check();inbox.clear();assignments.clear();
   for(const [id,r] of found)inbox.set(id,r);
@@ -363,7 +366,7 @@ export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,ret
   });
   check();await storage.returnCount(id,config.link,config.root,target.id,body,priv);check();
   previews.delete(id);sub.state='returned';
-  return {url:url(target.id,target.secret)};
+  return {url:url(target.id,target.secret,revision)};
  });
  const review=guarded(async id=>{
   const sub=pending(id);assert(!sub.invalid);

@@ -1,3 +1,4 @@
+import {inviteHeading,inviteText} from './count-invite.js?v=1';
 import * as U from './count/units.js?v=3.7.0';
 import {inScope} from './move/model.js?v=5';
 // Only managers see this module. A worker's submission is untrusted until reviewed.
@@ -302,15 +303,30 @@ function busy(dialog){
   for(const b of buttons)b.disabled=false;
  };
 }
-async function copyUrl(url,target){
+function previewText(h){
+ return `<strong dir="rtl" lang="ar">${esc(h.ar)}</strong><span dir="ltr" lang="en">${esc(h.en)}</span><span dir="ltr" lang="bn">${esc(h.bn)}</span>`;
+}
+function inviteButtons(){
+ return `<button class="d7-primary cm-copy" type="button">${icons.copy}نسخ مع العنوان</button>
+  ${typeof navigator!=='undefined'&&navigator.share?'<button class="cm-share" type="button">مشاركة</button>':''}
+  <button class="cm-plain" type="button">الرابط فقط</button>`;
+}
+async function shareInvite(button,url,heading,target){
+ if(!url||!button||button.disabled)return;
+ const plain=button.classList.contains('cm-plain'),text=plain?url:inviteText(heading,url);
  target.textContent='';
+ if(button.classList.contains('cm-share')){
+  // A single text payload keeps the caption and URL together on mobile.
+  try{await navigator.share({title:heading.ar,text});return}
+  catch(e){if(e.name==='AbortError')return}
+ }
  try{
-  await navigator.clipboard.writeText(url);
-  target.textContent='تم نسخ الرابط';
+  await navigator.clipboard.writeText(text);
+  target.textContent=plain?'تم نسخ الرابط':'تم نسخ العنوان والرابط';
  }catch{
-  target.textContent='حدد الرابط وانسخه يدويا.';
-  const input=document.createElement('input');
-  input.readOnly=true;input.dir='ltr';input.value=url;input.setAttribute('aria-label','رابط الجرد');
+  target.textContent='حدد النص وانسخه يدويا.';
+  const input=document.createElement('textarea');
+  input.readOnly=true;input.dir='auto';input.rows=plain?3:7;input.value=text;input.setAttribute('aria-label','رسالة الجرد');
   input.onclick=()=>input.select();
   target.append(input);input.focus();input.select();
  }
@@ -369,6 +385,10 @@ export function mount({host,active,modal,sites=[],farmSites=[],retailSites=[],br
   const bed=r.bed&&bedsAt(r.site).find(b=>b.number===r.bed);
   return bed?[atlas.title(r.site),bedTitle(bed)].join(' / '):place(r);
  };
+ function heading(r){
+  const bed=!r.retail&&r.bed&&bedsAt(r.site).find(b=>b.number===r.bed);
+  return inviteHeading(r,atlas.title(r.site),bed?bedTitle(bed):r.bed);
+ }
  host.hidden=compact;
  host.innerHTML='<div class="cm-tools" dir="rtl">'+addBtn+'<button type="button" class="cm-open">'+icons.inbox+'روابط الجرد والطلبات <span class="cm-badge" aria-live="polite">…</span></button>'+refreshBtn+alertBox+'</div>';
  const tools=host.querySelector('.cm-tools'),badge=tools.querySelector('.cm-badge'),error=tools.querySelector('.cm-error');
@@ -490,7 +510,14 @@ export function mount({host,active,modal,sites=[],farmSites=[],retailSites=[],br
    </details>
    <p>لإضافة نبات أو تعديل اسمه وصورته افتح <a href="${esc(new URL('./?section=documents&library=plants',import.meta.url).href)}" target="_blank" rel="noopener noreferrer">المستندات والصور ← أسماء النباتات وصورها</a>.</p>
    </div>
-   <label>اسم الرابط للإدارة فقط (اختياري)<input name="label" maxlength="42" placeholder="فريق الصباح"></label>
+   <section class="cm-invite">
+    <label>وصف الجرد للفريق (اختياري)<input name="shareTitle" dir="auto" maxlength="120" placeholder="مثلا جرد بداية السنة"></label>
+    <div class="cm-preview" aria-label="معاينة رسالة المشاركة"></div>
+    <details><summary>تعديل الإنجليزية والاسم الداخلي</summary>
+     <label>العنوان بالإنجليزية<input name="shareEnglish" lang="en" dir="ltr" maxlength="280" placeholder="Inventory"></label>
+     <label>اسم الرابط للإدارة فقط (اختياري)<input name="label" maxlength="42" placeholder="فريق الصباح"></label>
+    </details>
+   </section>
    <p class="cm-access-hint">كل من يملك الرابط يستطيع إرسال الجرد ${fixed?'لهذا الحوض فقط':'لهذا الموقع'}. لا تتغير الأرصدة حتى تعتمد الطلب.</p>
    ${alertBox}<button type="submit" class="d7-primary">إصدار الرابط</button></form>`);
   const form=dialog.querySelector('form'),{site,bed,mappedBed,label,source,plant}=form.elements;
@@ -501,6 +528,24 @@ export function mount({host,active,modal,sites=[],farmSites=[],retailSites=[],br
   const shopButtons=form.querySelectorAll('[data-shop]'),farmButtons=form.querySelectorAll('[data-farm]');
   const selectedShop=()=>shops.find(s=>norm(s)===norm(site.value).replace(/^(?:فرع|مشتل)\s+/,''))||'';
   let shop='',request=0,catalogId='';
+  const {shareTitle,shareEnglish}=form.elements,preview=form.querySelector('.cm-preview');
+  const invitation=()=>shop?{site:shop,bed:bed.value.trim(),retail:true}:fixed||{site:atlas.key(site.value.trim()),bed:mappedBed.disabled?bed.value.trim():mappedBed.value};
+  let lastScope='',automatic='';
+  function previewInvite(){
+   const item=invitation(),scope=JSON.stringify([item.site,item.bed,item.retail]);
+   const h=heading({...item,shareTitle:shareTitle.value});
+   if(scope!==lastScope||shareEnglish.value===automatic){
+    shareEnglish.value=h.en;
+   }
+   lastScope=scope;automatic=h.en;
+   const manual=shareEnglish.value.trim();
+   preview.innerHTML=previewText({...h,en:manual||h.en});
+   const custom=shareTitle.value.trim()&&!h.suggested&&(!manual||manual===automatic);
+   const summary=form.querySelector('.cm-invite summary');
+   summary.textContent=custom?'أضف ترجمة الوصف بالإنجليزية أو اسما داخليا':'تعديل الإنجليزية والاسم الداخلي';
+  }
+  shareTitle.oninput=shareEnglish.oninput=previewInvite;
+  shareEnglish.onblur=()=>{if(!shareEnglish.value.trim())shareEnglish.value=automatic};
   async function loadShop(name){
    const ticket=++request;
    catalogId='';
@@ -548,6 +593,9 @@ export function mount({host,active,modal,sites=[],farmSites=[],retailSites=[],br
    summary();
   }
   function suggest(){
+   updatePlace();previewInvite();
+  }
+  function updatePlace(){
    if(fixed)return;
    const branch=selectedShop(),value=norm(atlas.key(site.value.trim()));
    form.classList.toggle('cm-await-place',!value);
@@ -623,28 +671,29 @@ export function mount({host,active,modal,sites=[],farmSites=[],retailSites=[],br
    site.disabled=bed.disabled=true;
    mapHint.hidden=false;mapHint.textContent='رابط مخصص · '+displayPlace(fixed);
    source.innerHTML=sources.map((s,i)=>i===0||s.rows.length?'<option value="'+i+'">'+esc(s.title)+'</option>':'').join('');
-   source.value='0';plantOptions();
+   source.value='0';plantOptions();previewInvite();
   }else suggest();
   form.onsubmit=async e=>{
    e.preventDefault();
    if(!live(dialog)||submit.disabled)return;
    if(fixed&&!assigned()){setMessage(dialog,stale);return}
    if(!fixed&&!site.value.trim()){setMessage(dialog,'أدخل الموقع.');site.focus();return}
-   const target=fixed||{site:atlas.key(site.value.trim()),bed:mappedBed.disabled?bed.value.trim():mappedBed.value};
    if(selectedShop()!==shop){suggest();return}
-   const data=shop?{site:shop,bed:bed.value.trim(),label:label.value.trim(),rows:[],retail:true,catalogId}:
-    {...target,label:label.value.trim(),rows:rows()};
+   previewInvite();
+   const data={...invitation(),label:label.value.trim(),shareTitle:shareTitle.value.trim(),rows:shop?[]:rows()};
+   if(shop)data.catalogId=catalogId;
+   if(data.shareTitle||shareEnglish.value.trim()!==automatic)data.shareEnglish=shareEnglish.value.trim()||automatic;
    const restore=busy(dialog);setMessage(dialog,'');submit.textContent='جار إصدار الرابط…';
    try{
     const result=await issue(data);
     if(!live(dialog))return;
-    form.outerHTML=`<div class="cm-done"><h3>صدر رابط الجرد</h3><strong>${safe(displayPlace(data))}</strong>
-     ${fixed||mapHint.hidden?'':'<p class="cm-map-hint">'+esc(mapHint.textContent)+'</p>'}
-     <p>${shop?'شارك الرابط مع فريق الجرد فقط.':'أرسل الرابط للعامل. تصله تحديثات النموذج على الرابط نفسه.'} يمكنك إيقافه من «روابط الجرد والطلبات».</p>
-     <button class="d7-primary cm-copy" type="button">${icons.copy}نسخ الرابط</button><div class="cm-status" role="status"></div></div>`;
-    const copy=dialog.querySelector('.cm-copy');
-    copy.onclick=()=>copyUrl(result.url,dialog.querySelector('.cm-status'));
-    copy.focus();
+    const h=heading(data);
+    form.outerHTML=`<div class="cm-done"><h3>صدر رابط الجرد</h3>
+     <div class="cm-preview">${previewText(h)}</div>
+     <div class="cm-actions">${inviteButtons()}</div><div class="cm-status" role="status"></div>
+     <p class="cm-meta">شارك الرابط مع فريق الجرد فقط. يمكنك إيقافه من سجل الروابط.</p></div>`;
+    dialog.querySelector('.cm-actions').onclick=e=>shareInvite(e.target.closest('button'),result.url,h,dialog.querySelector('.cm-status'));
+    dialog.querySelector('.cm-copy').focus();
     if(live(hub)){
      if(!inSite(hubSite())(data))allInHub=true;
      tab='links';selected='';
@@ -679,11 +728,11 @@ export function mount({host,active,modal,sites=[],farmSites=[],retailSites=[],br
  function linkCard(link,i){
   const n=requests.filter(s=>s.link===link.id).length;
   return `<article class="cm-card" data-link="${i}">
-   <div class="cm-line"><strong>${safe(link.label||displayPlace(link))}</strong><span class="cm-tag ${link.active?'cm-ok':''}">${link.active?'نشط':'متوقف'}</span></div>
-   ${link.label?'<div>'+safe(displayPlace(link))+'</div>':''}
+   <div class="cm-line"><strong>${safe(heading(link).ar)}</strong><span class="cm-tag ${link.active?'cm-ok':''}">${link.active?'نشط':'متوقف'}</span></div>
+   ${link.label?'<div class="cm-meta">للإدارة فقط · '+safe(link.label)+'</div>':''}
    <div class="cm-meta">صدر ${iso(stamp(link.created))} · ${link.retail?(link.productCount?number(link.productCount)+' منتج':'أصناف يكتبها العامل'):link.count?'البنود '+number(link.count):'نموذج فارغ'}</div>
    <div class="cm-actions">
-    ${link.active&&link.url?'<button class="cm-copy" type="button">'+icons.copy+'نسخ الرابط</button>':''}
+    ${link.active&&link.url?inviteButtons():''}
     <button class="cm-history" type="button">الطلبات (${number(n)})</button>
     ${link.active?'<button class="cm-danger cm-stop" type="button">إيقاف الرابط</button>':''}
    </div><div class="cm-status" role="status"></div></article>`;
@@ -734,7 +783,7 @@ export function mount({host,active,modal,sites=[],farmSites=[],retailSites=[],br
    if(b.classList.contains('cm-back')){selected='';tab='links';drawHub();return}
    const card=b.closest('[data-link]');if(!card)return;
    const l=links[+card.dataset.link];
-   if(b.classList.contains('cm-copy'))copyUrl(l.url,card.querySelector('.cm-status'));
+   if(l.active&&b.matches('.cm-copy,.cm-plain,.cm-share'))shareInvite(b,l.url,heading(l),card.querySelector('.cm-status'));
    if(b.classList.contains('cm-history')){tab='history';selected=l.id;drawHub()}
    if(b.classList.contains('cm-stop'))confirmAction('إيقاف رابط الجرد','سيتوقف استقبال طلبات جديدة عبر رابط «'+(l.label||displayPlace(l))+'». تبقى الطلبات السابقة في السجل.','تأكيد الإيقاف',()=>revoke(l.id),'تم إيقاف الرابط.',null,true);
   };
@@ -795,7 +844,7 @@ export function mount({host,active,modal,sites=[],farmSites=[],retailSites=[],br
      <p>اطلب من ${safe(r.worker)} فتح رابط الجرد على جهاز الإرسال. إذا بدأ جردا جديدا أو غير جهازه، أرسل له رابط المراجعة الخاص به.</p>
      <button type="button" class="cm-copy d7-primary">${icons.copy}نسخ رابط المراجعة</button><div class="cm-status" role="status"></div>
      <button type="button" class="cm-close">تم</button></div>`;
-    dialog.querySelector('.cm-copy').onclick=()=>copyUrl(result.url,dialog.querySelector('.cm-status'));
+    dialog.querySelector('.cm-copy').onclick=e=>shareInvite(e.currentTarget,result.url,heading({...r,review:true}),dialog.querySelector('.cm-status'));
     dialog.querySelector('.cm-close').onclick=()=>dialog.close();
     reload(true);
    }catch(err){restore();submit.textContent='إرجاع الطلب';setMessage(dialog,errText(err))}
@@ -823,7 +872,7 @@ export function mount({host,active,modal,sites=[],farmSites=[],retailSites=[],br
    <div class="cm-impact" role="status"></div>
    <div class="cm-rows"></div>${alertBox}
    ${pending(r)?'<div class="cm-foot cm-actions">'+(canReview?'<button type="button" class="d7-primary cm-approve" disabled>اعتماد الجرد</button>':'')+(canReturn?'<button type="button" class="cm-return">إرجاع للمرسل</button>':'')+'<button type="button" class="cm-danger cm-reject">رفض الطلب</button></div>':''}`,true);
-  if(r.returned?.url)box.querySelector('.cm-copy-return').onclick=()=>copyUrl(r.returned.url,box.querySelector('.cm-status'));
+  if(r.returned?.url)box.querySelector('.cm-copy-return').onclick=e=>shareInvite(e.currentTarget,r.returned.url,heading({...r,review:true}),box.querySelector('.cm-status'));
   if(hasBatches){
    const details=box.querySelector('.cm-batches'),list=details.querySelector('.cm-list');
    details.ontoggle=()=>{if(details.open&&!list.hasChildNodes())list.innerHTML=breakdown(rows,r.batches)};

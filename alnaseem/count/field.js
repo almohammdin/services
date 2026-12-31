@@ -1,10 +1,10 @@
 import * as U from './units.js?v=3.7.0';
-import {setupSmart,containerPicker,diameterPicker,sizeIcon,canonical} from './smart.js?v=4.2.2';
-import {plantPicker,plantThumb,plantCaption,initPlants,plantMatches,guideResults,plantBreakdown} from './plants.js?v=4.2.2';
-import {openTask,loadDraft,saveDraft,clearDraft,sendCount,newCount,findReturn} from './transport.js?v=4.2.2';
-import {createTally} from './tally.js?v=4.2.2';
-import {mountRetail} from './retail.js?v=4';
-import {words as tallyWords} from './tally-words.js?v=4.2.2';
+import {setupSmart,containerPicker,diameterPicker,sizeIcon,canonical} from './smart.js?v=4.2.3';
+import {plantPicker,plantThumb,plantCaption,initPlants,plantMatches,guideResults,plantBreakdown} from './plants.js?v=4.2.3';
+import {openTask,loadDraft,saveDraft,clearDraft,sendCount,newCount,findReturn} from './transport.js?v=4.2.3';
+import {createTally} from './tally.js?v=4.2.3';
+import {mountRetail} from './retail.js?v=5';
+import {words as tallyWords} from './tally-words.js?v=4.2.3';
 // Use only the geometry included with this invitation. Older tasks keep their original keys.
 const nurseryNames=new Map([
  ['المزرعة الرئيسية','الريان المزرعة الرئيسية'],['المزرعة أ','الريان A'],
@@ -168,6 +168,29 @@ const initial=(name='')=>({name,pot:'',height:'',diameter:'',spec:'',barcode:'',
 const presets=()=>task.rows.map(r=>({...initial(),...r,qty:''}));
 let choices=[],legacyDraft=false;
 const bedText=b=>[t('plotLabel',b.number),b.name].filter(Boolean).join(' · ');
+// Both forms use the decrypted invitation. Keep its heading outside collapsible details.
+function invitationTitle(){
+ const site=nurseryNames.get(task?.site)||task?.site;
+ const heading=document.querySelector('header h1').textContent;
+ if(!site){document.title=heading+' | '+t('brand');return}
+ const branch=task.retail?'فرع '+site.replace(/^(?:فرع|مشتل)\s+/,''):site;
+ const fixed=task.farmBeds?.find(b=>b.number===task.bed);
+ const place=[branch,fixed?bedText(fixed):task.bed].filter(Boolean).join(' / ');
+ const english=langs[locale]==='en'&&typeof task.shareEnglish==='string'&&task.shareEnglish.trim();
+ const title=english||(typeof task.shareTitle==='string'?task.shareTitle.trim():'');
+ // A manager can also paste the complete "location / assignment" caption.
+ let detail=title;
+ for(const prefix of [place,branch,site,task.site]){
+  if(title===prefix){detail='';break}
+  if(!title.startsWith(prefix))continue;
+  const rest=title.slice(prefix.length);
+  if(/^[\s/·:–—،-]/.test(rest)){detail=rest.replace(/^[\s/·:–—،-]+/,'');break}
+ }
+ const line=byId('shareTitle');
+ line.textContent=detail;line.hidden=!detail;
+ const caption=english||[place,detail].filter(Boolean).join(' / ');
+ document.title=[caption,!title&&heading,t('brand')].filter(Boolean).join(' | ');
+}
 const chosenBed=()=>choices.find(b=>b.number===bed.value);
 function selectBed(number){
  if(busy||task.bed||!choices.some(b=>b.number===number)||bed.value===number)return;
@@ -355,7 +378,6 @@ function language(code){
   locale=Math.max(0,langs.indexOf(code));code=langs[locale];
   const root=document.documentElement;
   root.lang=code;root.dir=code==='ar'||code==='ur'?'rtl':'ltr';
-  document.title=t('title')+' | '+t('brand');
   languageSelect.value=code;
   for(const {button,flag,label,option} of languageButtons){
     const choice=option.value===code?languageSelect.options[0]:option;
@@ -370,6 +392,7 @@ function language(code){
   network();renderMessage();showError();updateUndo();
   byId('memory').textContent=t(draftKey);
   retail?.language();
+  invitationTitle();
   if(!sheet.hidden){
     renderBeds();
     const unfolded=Array.from(list.querySelectorAll('details[open]'),el=>el.closest('article').dataset.row);
@@ -971,7 +994,7 @@ byId('restart').onclick=async()=>{
   busy=true;
   try{
     const sameWorker=worker.value;
-    await newCount(task);
+    await newCount(task);invitationTitle();
     if(retail){returnOffer=null;retail.start(null);return}
     start(null);
     if(!task.bed&&choices.length){worker.value=sameWorker;byId('bedPicker').scrollIntoView({block:'start'})}
@@ -1015,10 +1038,12 @@ async function open(){
     task=await openTask();network();
     if(task.retail){
       retail=mountRetail({task,t,locale:()=>locale,today,clean,digits,number,saveDraft,sendCount,syncState,getError});
+      invitationTitle();
       if(task.pending||task.sent)return syncState({queued:!!task.pending});
       retail.start(await loadDraft(task));
       return;
     }
+    invitationTitle();
     if(navigator.serviceWorker?.ready&&navigator.onLine){
       navigator.serviceWorker.ready.then(reg=>reg.active?.postMessage('cache-plant-photos')).catch(()=>{});
     }

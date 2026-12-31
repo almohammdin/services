@@ -9,6 +9,7 @@ const access=read('access.js'),app=read('app.js');
 const snippet=(first,last)=>app.slice(app.indexOf(first),app.indexOf(last,app.indexOf(first)));
 function fixture(){
  const rows=new Map();
+ const navigator={onLine:true};
  let live=true;
  const storage=runInNewContext(access.slice(access.indexOf('function feedbackStore('))+';feedbackStore',{
   $e:(kind,id)=>kind+'/'+id,Z:{fromUint8Array:b=>b.slice()},
@@ -26,13 +27,15 @@ function fixture(){
   snippet("const blockId=",'async function packed7')+
   snippet("async function bytes7(",'async function upload7')+
   snippet("async function zip11(",'async function hashStock11')+
-  ';({read11,write11,bytes7,fileBlock7,uid7})',{
+  snippet("async function packNoteFiles(",'function developmentNotes(')+
+  ';({read11,write11,bytes7,fileBlock7,uid7,taskChanges})',{
+   navigator,
    window:{CompressionStream},crypto:webcrypto,encoder:new TextEncoder(),decoder:new TextDecoder(),
    CompressionStream,DecompressionStream,Blob,Response,Uint8Array,list:n=>Array.from({length:n},(_,i)=>i)
   });
  const d={alive:true,key:webcrypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']),
-  storage:{feedback:storage,read:async id=>rows.get('blocks/'+id).box}};
- return {io,d,rows,lock(){live=false}};
+  storage:{feedback:storage,read:async id=>rows.get('blocks/'+id).box},stock11:{records:new Map()}};
+ return {io,d,rows,navigator,lock(){live=false}};
 }
 
 test('task, long thread and media are committed together and decoded with the workspace key',async()=>{
@@ -68,6 +71,79 @@ test('conflict and revoked access never write attachments or replace another rev
  const row=rows.get('decisions/'+task.id);
  assert.equal(row.rev,1);
  assert.equal((await io.read11(d,{...row,id:task.id})).work,task.work);
+});
+
+test('only a live manager can remove an active task, never a note or inventory record',async()=>{
+ const {io,d,rows,navigator,lock}=fixture();
+ const grant={canImport:true,name:'مدير'};
+ const api=io.taskChanges(grant,d,()=>d.alive,()=>{});
+ for(const canImport of [false,'true',undefined]){
+  assert.equal(io.taskChanges({canImport},d,()=>true,()=>{}).removeTask,undefined);
+ }
+ const id='z_n11_b_'+io.uid7(),task=await api.save({id,kind:'teamTask',work:'طلب تجريبي'},[]);
+ const other={id:'z_n11_b_'+io.uid7(),kind:'count',rev:1};
+ d.stock11.records.set(other.id,other);
+ await assert.rejects(api.removeTask({...other,kind:'teamTask'}),/conflict/);
+ await assert.rejects(api.removeTask({id:'note-'+io.uid7(),state:'note'}),/conflict/);
+ await assert.rejects(api.save({...task,kind:'deletedTask'},[]),/conflict/);
+ grant.canImport=false;
+ await assert.rejects(api.removeTask(task),/lock/);
+ grant.canImport=true;
+ navigator.onLine=false;
+ await assert.rejects(api.removeTask(task),/offline/);
+ navigator.onLine=true;
+ lock();
+ await assert.rejects(api.removeTask(task),/lock/);
+ assert.equal(rows.size,1);
+ assert.equal(rows.get('decisions/'+id).rev,1);
+ assert.equal(api.records()[0],task);
+});
+
+test('a deleted assignment leaves its source and attachments intact and can be assigned again',async()=>{
+ const {io,d,rows}=fixture();
+ let refreshes=0;
+ const api=io.taskChanges({canImport:true,name:'مدير'},d,()=>d.alive,()=>refreshes++);
+ const id='z_n11_b_'+io.uid7(),note=io.uid7();
+ const media=await io.fileBlock7(await d.key,io.uid7(),new Blob(['photo']),0);
+ await d.storage.feedback.post(note,new Uint8Array([1,2,3]),'user','كاتب',[media]);
+ const source=rows.get('feedback/'+note),block=rows.get('blocks/'+media.id);
+ const task=await api.save({id,note,kind:'developmentTask',work:'متابعة',messages:[{text:'تعليق'}]},[]);
+ assert.equal(api.removedRev(id),0);
+ await api.removeTask(task);
+ assert.equal(api.records().length,0);
+ assert.equal(api.removedRev(id),2);
+ const deleted=await io.read11(d,{id,...rows.get('decisions/'+id)});
+ assert.equal(deleted.kind,'deletedTask');
+ assert.equal(deleted.note,note);
+ assert.equal(deleted.work,undefined);
+ assert.equal(deleted.messages,undefined);
+ assert.equal(rows.get('feedback/'+note),source);
+ assert.equal(rows.get('blocks/'+media.id),block);
+ assert.equal(refreshes,2);
+ await assert.rejects(api.removeTask(task),/conflict/);
+ await assert.rejects(api.save(task,[]),/conflict/);
+ await assert.rejects(api.save({...task,note:io.uid7(),rev:2},[]),/conflict/);
+ const reassigned=await api.save({id,note,kind:'developmentTask',work:'إسناد جديد',rev:api.removedRev(id)},[]);
+ assert.equal(reassigned.rev,3);
+ assert.equal(api.removedRev(id),0);
+ assert.equal(api.records()[0],reassigned);
+ assert.equal(refreshes,3);
+});
+
+test('deletion checks the confirmed revision on the server and blocks stale writes afterwards',async()=>{
+ const {io,d,rows}=fixture();
+ const api=io.taskChanges({canImport:true,name:'مدير'},d,()=>d.alive,()=>{});
+ const id='z_n11_b_'+io.uid7(),task=await api.save({id,kind:'teamTask',work:'طلب'},[]);
+ const changed=await io.write11(d,{...task,work:'تحديث'},task.rev,[]);
+ await assert.rejects(api.removeTask(task),/conflict/);
+ assert.equal(rows.get('decisions/'+id).rev,2);
+ d.stock11.records.set(id,changed);
+ await assert.rejects(api.removeTask(task),/conflict/);
+ await api.removeTask(changed);
+ await assert.rejects(io.write11(d,changed,changed.rev,[]),/conflict/);
+ await assert.rejects(api.save({...changed,rev:3},[]),/conflict/);
+ assert.equal(api.removedRev(id),3);
+ assert.equal(api.records().length,0);
 });
 
 test('task entry points stay inside the existing desk and media playback is local',()=>{

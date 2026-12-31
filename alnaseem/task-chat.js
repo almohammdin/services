@@ -10,6 +10,7 @@ window.NaseemTaskChat=(()=>{
   clock:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM12 7v5l3 2',
   user:'M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM4 21v-2a6 5 0 0 1 6-5h4a6 5 0 0 1 6 5v2',
   edit:'m14 6 4 4M4 20l1-5L17 3q1-1 2 0l2 2q1 1 0 2L9 19z',
+  more:'M5 12h.2M12 12h.2M19 12h.2',trash:'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7',
   mic:'M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0zM5 10v1a7 7 0 0 0 14 0v-1M12 18v4',
   image:'M3 4h18v16H3zM3 17l6-6 5 5 3-3 4 4M17 8a1 1 0 1 1-2 0 1 1 0 1 1 2 0Z',
   send:'m3 12 18-9-4 9 4 9zM3 12h14',
@@ -67,6 +68,7 @@ window.NaseemTaskChat=(()=>{
  // An unassigned note is only a view. Never persist it as a second task.
  const noteKey=id=>'note-'+id;
  function inboxItems(records,notes){
+  records=records.filter(t=>t.kind!=='deletedTask');
   const linked=new Set(records.map(t=>t.note).filter(Boolean));
   const open=notes.filter(n=>!linked.has(n.id)).map(n=>({
    id:noteKey(n.id),note:n.id,source:n,work:n.text,by:n.author,state:'note',updated:n.iso,rev:0
@@ -85,7 +87,7 @@ window.NaseemTaskChat=(()=>{
     <label class="nt-search">${icon('search')}<input type="search" placeholder="ابحث عن مهمة أو ملاحظة أو مسؤول" aria-label="بحث في المهام" autocomplete="off"></label>
     <div class="nt-tabs" role="group" aria-label="تصفية المهام"></div>
     <div class="nt-notice" role="status"></div><div hidden class="nt-post-error" role="status">تعذر تحديث الملاحظات. أعد المحاولة من زر التحديث.</div>
-    <div class="nt-inbox"></div>
+    <div class="nt-feedback" role="status"></div><div class="nt-inbox"></div>
     <button class="nt-digest" data-act="digest">${icon('summary')}ملخص اليوم<span></span></button>
    </aside><section class="nt-thread" aria-label="محادثة المهمة"></section>`;
   document.body.append(dlg,panel);
@@ -93,7 +95,7 @@ window.NaseemTaskChat=(()=>{
   const thread=$('.nt-thread'),search=$('input[type=search]'),inbox=$('.nt-inbox');
   const small=()=>matchMedia('(max-width:760px)').matches;
   const drafts=new Map(),media=new Set(),sources=new Map(),notes=new Map();
-  let releaseOwner,notesError=false;
+  let releaseOwner,notesError=false,feedbackTimer;
   const speech=window.NaseemTranscribe?.create();
   const transcript=m=>m?.files?.map(f=>f.transcript).filter(Boolean).join(' ');
   let id='',filter='',turn=0,dead=false,loading=false,saving=false,composer,formMedia,timer,version,resize;
@@ -110,6 +112,7 @@ window.NaseemTaskChat=(()=>{
   const draft=()=>{if(!drafts.has(id))drafts.set(id,{text:'',files:[]});return drafts.get(id)};
   const hint=m=>m?.event||m?.text||transcript(m)||(m?.files?.length?filesText(m):'');
   function rows(){
+   for(const key of drafts.keys())if(io.removedRev?.(key))drafts.delete(key);
    const all=list(),q=fold(search.value);
    const out=all.filter(t=>(!filter||filter==='mine'&&t.owner===me||filter==='late'&&late(t)||filter==='done'&&t.state==='done'||filter==='feedback'&&!!t.note)&&
     (!q||fold([t.work,t.owner,t.due,notes.get(t.note)?.search,...(t.messages||[]).flatMap(m=>[m.text,transcript(m)])].join(' ')).includes(q)));
@@ -314,6 +317,63 @@ window.NaseemTaskChat=(()=>{
     btn.onclick=()=>io.sourceFile(file);$('.nt-note-files').append(btn);
    }
   }
+  function taskMenu(){
+   if(!io.removeTask)return button('edit','edit','تعديل المهمة');
+   return `<div class="nt-tools">
+    <button type="button" data-act="more" aria-label="خيارات المهمة" title="خيارات المهمة" aria-expanded="false" aria-controls="ntMenu">${icon('more')}</button>
+    <div class="nt-menu" id="ntMenu" hidden>
+     ${button('edit','edit','تعديل المهمة','','تعديل المهمة')}
+     ${button('delete','trash','حذف المهمة','','حذف المهمة')}
+    </div></div>`;
+  }
+  function menu(open){
+   const box=$('.nt-menu');
+   if(!box)return;
+   box.hidden=!open;
+   $('[data-act=more]').setAttribute('aria-expanded',String(open));
+  }
+  function askDelete(t){
+   if(!active()||!io.removeTask||!t||t.source||panel.open||saving)return;
+   if(composer?.busy){$('.nt-msg').textContent='أنهِ التسجيل أو تجهيز المرفقات أولا.';return}
+   if(loading||t.rev!==version){reflect();return}
+   const rev=t.rev;
+   showSheet('حذف المهمة؟',`<div class="nt-remove">
+    <strong dir="auto">${esc(t.work)}</strong>
+    <p>ستختفي المهمة ومحادثتها من قائمة الفريق.${t.note?' تبقى ملاحظة التطوير الأصلية ومرفقاتها.':''}</p>
+    <div class="nt-msg" role="alert"></div>
+    <div class="nt-footer">${button('cancel-delete',null,'إلغاء','','إلغاء')}${button('confirm-delete','trash','حذف المهمة','','حذف المهمة')}</div></div>`);
+   const cancel=p('[data-act=cancel-delete]'),confirm=p('[data-act=confirm-delete]'),error=p('.nt-msg');
+   cancel.onclick=dismiss;cancel.focus();
+   confirm.onclick=async()=>{
+    if(!active()||saving||!confirm.isConnected||confirm.disabled)return;
+    let removed=false,conflict=false;
+    error.textContent='جار الحذف…';lockForms(true);
+    try{
+     if(id!==t.id||current()?.rev!==rev||t.rev!==rev)throw Error('conflict');
+     await io.removeTask(t);removed=true;
+    }catch(e){
+     if(!active())return;
+     if(navigator.onLine&&e.message!=='lock'){
+      try{if(io.readCurrent)await io.readCurrent(t.id);else await io.read()}catch{}
+     }
+     removed=io.removedRev?.(t.id)>rev;
+     conflict=e.message==='conflict'||current()?.rev!==rev;
+     error.textContent=conflict?'تغيرت المهمة. راجع آخر تحديث ثم أعد المحاولة.':
+      e.message==='lock'?'انتهت صلاحية الحذف.':!navigator.onLine||e.message==='offline'?'لا يوجد اتصال. أعد المحاولة عند عودة الإنترنت.':'تعذر تأكيد الحذف. أعد المحاولة.';
+    }finally{
+     if(active()){
+      lockForms(false);$('.nt-digest').disabled=loading||!!$('.nt-notice').textContent;
+      if(removed){
+       drafts.delete(t.id);id='';version=null;dismiss();select('');
+       const msg=$('.nt-feedback');
+       msg.textContent='تم حذف المهمة';clearTimeout(feedbackTimer);
+       feedbackTimer=setTimeout(()=>{msg.textContent=''},3000);
+       ($('.nt-inbox button')||$('.nt-list [data-act=reload]')).focus({preventScroll:true});
+      }else if(conflict){confirm.disabled=true;cancel.focus()}
+     }
+    }
+   };
+  }
   function drawThread(){
    const t=current();
    composer?.dispose();composer=null;revoke(media);
@@ -340,7 +400,7 @@ window.NaseemTaskChat=(()=>{
     messages.map((m,i)=>divider(m.at)+(m.event?`<div class="nt-event">${esc(m.event)} · ${clock(Date.parse(m.at))}</div>`:bubble(m,i))).join('');
    thread.innerHTML=`<div class="nt-head">${button('back','back','قائمة المهام','nt-back')}
      <span class="nt-avatar nt-kind-${kind}">${icon(kind)}</span><button class="nt-heading" data-act="edit"><strong>${esc(t.work)}</strong></button>
-     ${button('edit','edit','تعديل المهمة')}${close}</div>
+     ${taskMenu()}${close}</div>
     <div class="nt-meta">${button('assign','user','إسناد المهمة','',t.owner)}
     ${button('due','calendar','تاريخ الإنجاز',late(t)?'nt-late':'',(late(t)?'متأخرة · ':'')+when(t.due))}
     <select aria-label="حالة المهمة" data-tone="${esc(t.state)}">${options(t.state)}</select></div>
@@ -398,7 +458,7 @@ window.NaseemTaskChat=(()=>{
     if(accepted()){saved=true;return}
     if(!navigator.onLine)throw Error('offline');
     const before=get(record.id);
-    if((before?.rev||0)!==(record.rev||0))throw Error('conflict');
+    if((before?.rev||io.removedRev?.(record.id)||0)!==(record.rev||0))throw Error('conflict');
     await io.save(record,files);saved=true;
    }catch(e){
     if(!live())return;
@@ -488,6 +548,10 @@ window.NaseemTaskChat=(()=>{
      const origin=me+' · إسناد إلى '+owner+(due?' · '+date(noon(due)):'')+(state==='open'?'':' · '+states[state]);
      record={id:key,kind:note?'developmentTask':'teamTask',note:note?.id,...patch,origin,created:at,updated:at,by:me,
       messages:model.files.length?[{by:me,at,text:full.length>180||model.spoken?.size?full:'',spoken:full?spoken(model):[]}]:[]};
+     if(note){
+      model.baseRev??=io.removedRev?.(key)||0;
+      record.rev=model.baseRev;
+     }
     }
     await commit(record,model.files,model,error,()=>{
      dismiss();filter='';search.value='';
@@ -540,6 +604,7 @@ window.NaseemTaskChat=(()=>{
   }
   function reflect(){
    if(!active()||saving||loading||panel.open||composer?.busy)return;
+   if(id&&!current()){drafts.delete(id);id='';version=null;drawThread()}
    if(id.startsWith('note-'))id=current()?.id||'';
    rows();
    if(current()?.rev!==version&&id){
@@ -597,6 +662,7 @@ window.NaseemTaskChat=(()=>{
   }
   function clear(){
    turn++;loading=false;clearInterval(timer);
+   clearTimeout(feedbackTimer);$('.nt-feedback').textContent='';
    if(resize){
     window.visualViewport?.removeEventListener('resize',resize);
     window.visualViewport?.removeEventListener('scroll',resize);
@@ -610,11 +676,17 @@ window.NaseemTaskChat=(()=>{
    if(composer?.busy)composer.dispose();
    clear();
   }
-  dlg.oncancel=e=>{e.preventDefault();closeChat()};
+  dlg.oncancel=e=>{
+   e.preventDefault();
+   if($('.nt-menu:not([hidden])')){menu(false);$('[data-act=more]').focus();return}
+   closeChat();
+  };
   panel.oncancel=e=>{e.preventDefault();dismiss()};
   panel.onclick=e=>{if(e.target.closest('[data-act=dismiss]'))dismiss()};
   dlg.onclick=e=>{
    const b=e.target.closest('button');
+   if(!saving&&b?.dataset.act==='more'&&$('.nt-menu'))return menu($('.nt-menu').hidden);
+   menu(false);
    if(!b||saving)return;
    const {act,tabkey,task}=b.dataset;
    if(tabkey!=null){filter=tabkey;rows();return}
@@ -632,6 +704,7 @@ window.NaseemTaskChat=(()=>{
     case 'new':return editor();
     case 'back':select('');return load();
     case 'edit':return editor(current());
+    case 'delete':return askDelete(current());
     case 'assign':return editor(current(),null,'owner');
     case 'due':return editor(current(),null,'due');
     case 'done':return change('done');

@@ -1,4 +1,4 @@
-import {topics,search} from './assistant-topics.js?v=7';
+import {topics,search} from './assistant-topics.js?v=8';
 import {route,navigatorFor} from './assistant-routes.js?v=6';
 
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
