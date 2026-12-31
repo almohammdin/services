@@ -72,7 +72,29 @@ export const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 export const spec=r=>[r.pot,r.diameter&&r.diameter+'″',r.height&&r.height+' cm',r.plot].filter(Boolean).join(' · ');
 export const openQty=r=>U.round(+r.qty-(r.receipts||[]).reduce((s,a)=>s+Number(a.qty),0));
 function check(x){if(!x)throw Error('invalid')}
-function cleanItem(item){
+// Only these fields can travel with a balance or an approved movement.
+export function slim({name,pot,diameter,height,barcode,retail,productId,serial,localId}){
+ return {name,pot,diameter,height,barcode,...(retail?{retail:true,productId,serial,...(localId?{localId}:{})}:{})};
+}
+function cleanItem(item,items=[]){
+ // Public submissions identify a candidate. Only the site's approved stock
+ // supplies product identifiers. Older links sent a grade and barcode alone.
+ const branch=items.filter(a=>a.retail);
+ if(item.retail||branch.length){
+  const same=a=>['name','pot','diameter','height'].every(k=>fold(a[k])===fold(item[k]));
+  const grades=items.filter(same);
+  if(item.retail||grades.some(a=>a.retail)||item.barcode&&branch.some(a=>a.barcode===item.barcode)){
+   const hits=grades.filter(a=>(!item.barcode||a.barcode===item.barcode)&&(!item.retail||
+    a.retail&&a.productId===item.productId&&(a.localId||'')===(item.localId||'')&&a.serial===item.serial&&a.barcode===item.barcode));
+   check(hits.length>0);
+   if(hits.some(a=>a.retail)){
+    const a=hits[0];
+    check(hits.every(b=>b.retail&&a.productId===b.productId&&a.localId===b.localId&&a.serial===b.serial&&a.barcode===b.barcode));
+    return slim(a);
+   }
+  }
+ }
+
  const name=line(item.name,96,true),pot=line(item.pot,64),diameter=line(item.diameter||'',24),height=line(item.height||'',24),barcode=line(item.barcode||'',64);
  check(!U.invalidProduction(pot));
  const a=U.area({pot});
@@ -110,9 +132,10 @@ export function normalize(task,p,now=new Date()){
   check(/^z_n11_m_[0-9a-f]{32}$/.test(p.transfer));
   return {...m,transfer:p.transfer};
  }
- m.item=cleanItem(p.item);
+ m.item=cleanItem(p.item,task.initial?.items);
  check(U.validQty(String(m.qty),U.area(m.item)));
  if(type==='growth'||type==='repot'){
+  check(!m.item.retail);
   m.toItem=cleanItem(p.toItem);checkChange(type,m.item,m.toItem);
  }
  if(type==='loss'||type==='issue')check(m.note);

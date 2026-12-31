@@ -1,9 +1,10 @@
 import * as U from './units.js?v=3.7.0';
-import {setupSmart,containerPicker,diameterPicker,sizeIcon,canonical} from './smart.js?v=4.0.5';
-import {plantPicker,plantThumb,plantCaption,initPlants,plantMatches,guideResults,plantBreakdown} from './plants.js?v=4.0.5';
-import {openTask,loadDraft,saveDraft,clearDraft,sendCount,newCount,findReturn} from './transport.js?v=4.0.5';
-import {createTally} from './tally.js?v=4.0.5';
-import {words as tallyWords} from './tally-words.js?v=4.0.5';
+import {setupSmart,containerPicker,diameterPicker,sizeIcon,canonical} from './smart.js?v=4.1.0';
+import {plantPicker,plantThumb,plantCaption,initPlants,plantMatches,guideResults,plantBreakdown} from './plants.js?v=4.1.0';
+import {openTask,loadDraft,saveDraft,clearDraft,sendCount,newCount,findReturn} from './transport.js?v=4.1.0';
+import {createTally} from './tally.js?v=4.1.0';
+import {mountRetail} from './retail.js?v=1';
+import {words as tallyWords} from './tally-words.js?v=4.1.0';
 // Use only the geometry included with this invitation. Older tasks keep their original keys.
 const nurseryNames=new Map([
  ['المزرعة الرئيسية','الريان المزرعة الرئيسية'],['المزرعة أ','الريان A'],
@@ -17,7 +18,7 @@ const date=byId('date'),worker=byId('worker'),bed=byId('bed'),search=byId('searc
 const PAGE=35,MAX=1500;
 // Public practice mode never opens a worker link, reads storage or sends data.
 const practice=!location.hash&&new URLSearchParams(location.search).get('sample')==='1';
-let task,rows=[],page=0,visible=[],saving=Promise.resolve(),timer,busy=false,version=0,payload;
+let task,retail,rows=[],page=0,visible=[],saving=Promise.resolve(),timer,busy=false,version=0,payload;
 const langs=['ar','en','ur','bn','am'];
 const words={
  help:['مساعد النسيم','Al Naseem help','النسیم رہنما','আল নাসিম সহায়তা','የአል ነሲም እገዛ'],
@@ -293,6 +294,7 @@ window.addEventListener('online',checkReturn);
 window.addEventListener('focus',checkReturn);
 setInterval(()=>{if(navigator.onLine&&!returnOffer)checkReturn()},60000);
 function message(...args){
+  retail?.hide();
   lastMessage=args;sheet.hidden=true;byId('status').hidden=false;renderMessage();
 }
 function syncState({queued,error}){
@@ -367,6 +369,7 @@ function language(code){
   for(const e of document.querySelectorAll('[data-aria]'))e.setAttribute('aria-label',t(e.dataset.aria));
   network();renderMessage();showError();updateUndo();
   byId('memory').textContent=t(draftKey);
+  retail?.language();
   if(!sheet.hidden){
     renderBeds();
     const unfolded=Array.from(list.querySelectorAll('details[open]'),el=>el.closest('article').dataset.row);
@@ -403,7 +406,9 @@ byId('fieldHelp').onclick=()=>{
   topics.append(box);return box;
  }
  let first;
- if(!sheet.hidden){
+ if(retail?.visible()){
+  first=retail.help(topic);
+ }else if(!sheet.hidden){
   const folded=byId('fieldDetails').hidden;
   const bedHelp=topic(t(task.bed?'fixedBed':'plot'),(folded?t('showDetails')+' · ':'')+
     t(task.bed?'bedLocked':choices.length?'bedHelp':'bedFree'),
@@ -966,7 +971,9 @@ byId('restart').onclick=async()=>{
   busy=true;
   try{
     const sameWorker=worker.value;
-    await newCount(task);start(null);
+    await newCount(task);
+    if(retail){returnOffer=null;retail.start(null);return}
+    start(null);
     if(!task.bed&&choices.length){worker.value=sameWorker;byId('bedPicker').scrollIntoView({block:'start'})}
   }
   catch(e){message('restartFailed',getError(e),'!','retry')}
@@ -977,6 +984,7 @@ window.addEventListener('online',network);window.addEventListener('offline',netw
 // Online updates never replace an in-progress editor or a pending submission.
 let guideWaiting=false,updateWaiting=false,reloading=false;
 function applyChanges(){
+  if(task?.retail)return;
   if(!task||busy||task.pending||reloading||document.hidden||document.querySelector('dialog[open]'))return;
   if(pressingRow||document.activeElement?.matches('input,textarea,select,[contenteditable=true]'))return;
   if(guideWaiting&&!sheet.hidden){guideWaiting=false;renderBeds();draw();network()}
@@ -1000,6 +1008,12 @@ async function open(){
       start();worker.value='تجربة';bed.value='2';renderBeds();detailsOpen(false);draftStatus('practice');return;
     }
     task=await openTask();network();
+    if(task.retail){
+      retail=mountRetail({task,t,locale:()=>locale,today,clean,digits,number,saveDraft,sendCount,syncState,getError});
+      if(task.pending||task.sent)return syncState({queued:!!task.pending});
+      retail.start(await loadDraft(task));
+      return;
+    }
     if(navigator.serviceWorker?.ready&&navigator.onLine){
       navigator.serviceWorker.ready.then(reg=>reg.active?.postMessage('cache-plant-photos')).catch(()=>{});
     }

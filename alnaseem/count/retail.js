@@ -1,0 +1,363 @@
+import {suggestProducts,exactProduct} from './product-match.js?v=1';
+// Retail invitations carry only the selected branch's product directory.
+// Missing entries are absent from the submitted rows, never inferred as zero.
+const words={
+ title:['جرد المشتل','Shop count','دکان کی گنتی','দোকানের গণনা','የሱቅ ቆጠራ'],
+ find:['اسم المنتج أو رقمه أو التسلسلي أو الباركود','Name, product ID, serial or barcode','نام، نمبر، سیریل یا بارکوڈ','নাম, নম্বর, সিরিয়াল বা বারকোড','ስም፣ ቁጥር፣ ተከታታይ ወይም ባርኮድ'],
+ product:['اسم المنتج','Product name','مصنوعات کا نام','পণ্যের নাম','የምርት ስም'],
+ productId:['رقم المنتج','Product ID','پروڈکٹ نمبر','পণ্য নম্বর','የምርት ቁጥር'],
+ serial:['الرقم التسلسلي','Serial number','سیریل نمبر','সিরিয়াল নম্বর','ተከታታይ ቁጥር'],
+ zone:['المنطقة','Zone','حصہ','এলাকা','ዞን'],
+ zoneError:['اكتب اسم المنطقة دون علامة /','Enter the zone without /','حصے میں / نہ لکھیں','এলাকায় / লিখবেন না','ዞን ያለ / ያስገቡ'],
+ unknown:['اقتراح','Proposed','نیا برائے جائزہ','নতুন যাচাই বাকি','አዲስ ለግምገማ'],
+ pendingApproval:['ينتظر موافقة المشرف','Pending supervisor approval','نگران کی منظوری کا انتظار','অনুমোদনের অপেক্ষায়','ማጽደቅ ይጠበቃል'],
+ suggest:['إرسال اقتراح للمشرف','Propose to supervisor','نگران کو تجویز دیں','প্রস্তাব পাঠান','ለተቆጣጣሪ ይላኩ'],
+ notice:['يرسل الاقتراح مع الجرد وينتظر موافقة المشرف.','Sent with the count for supervisor approval.','تجویز گنتی کے ساتھ بھیجی جائے گی۔','প্রস্তাব গণনার সঙ্গে পাঠানো হবে।','ከቆጠራ ጋር ይላካል።'],
+ similar:['هل تقصد؟','Did you mean?','کیا آپ کا مطلب ہے؟','আপনি কি এটি খুঁজছেন?','ይህን ይፈልጋሉ?'],
+ size:['المقاس','Size','سائز','মাপ','መጠን'],
+ missing:['لم يجرد','Not counted','باقی','গণনা হয়নি','ያልተቆጠረ'],
+ positive:['متوفر','In stock','موجود','মজুত আছে','ያለ'],
+ zero:['رصيده صفر','Zero','صفر','শূন্য','ዜሮ'],
+ addProduct:['اقتراح صنف','Suggest item','نئی چیز','নতুন পণ্য','አዲስ ምርት'],
+ save:['حفظ العدد','Save quantity','تعداد محفوظ کریں','সংখ্যা সংরক্ষণ','ቁጥር ያስቀምጡ'],
+ photo:['صورة المنتج','Photo','تصویر','ছবি','ፎቶ'],
+ noPhoto:['تعذر إرفاق الصورة. اختر صورة أصغر أو تابع دونها.','Cannot attach photo. Try a smaller one or skip it.','چھوٹی تصویر چنیں یا چھوڑ دیں۔','ছোট ছবি বেছে নিন বা এড়িয়ে যান।','ትንሽ ፎቶ ይምረጡ ወይም ይዝለሉ።'],
+ dropPhoto:['إزالة الصورة','Remove photo','تصویر ہٹائیں','ছবি সরান','ፎቶ አስወግድ'],
+ duplicate:['الصنف أو الباركود موجود. ابحث عنه لتعديل العدد.','Product or barcode already exists. Search to edit it.','یہ پہلے سے موجود ہے۔ تلاش کریں۔','ইতিমধ্যেই আছে। খুঁজুন।','አስቀድሞ አለ። ይፈልጉ።'],
+ amount:['أدخل عددا صحيحا من 0 إلى 999999999.','Enter a whole number from 0 to 999999999.','0 سے 999999999 تک عدد لکھیں۔','0 থেকে 999999999 পর্যন্ত সংখ্যা লিখুন।','ከ0 እስከ 999999999 ቁጥር ያስገቡ።'],
+ all:['الكل','All','سب','সব','ሁሉም'],
+ units:['إجمالي الوحدات','Total units','کل یونٹ','মোট ইউনিট','ድምር'],
+ need:['سجل عدد منتج لإرسال الجرد.','Count a product first.','پہلے گنتی کریں۔','আগে একটি পণ্য গুনুন।','መጀመሪያ ምርት ይቁጠሩ።'],
+ manual:['لا يوجد دليل لهذا الفرع. اقترح الأصناف بالاسم ليعتمدها المشرف.','No directory for this shop. Propose products by name for approval.','فہرست نہیں ہے۔ نام درج کریں۔','তালিকা নেই। নাম দিয়ে যোগ করুন।','ዝርዝር የለም። ስም ያስገቡ።'],
+ how:['اختر المنتج ثم أدخل العدد واحفظه. اضغط عليه مجددا لتصحيح العدد.','Choose a product and save its quantity. Tap again to edit.','مصنوعات چنیں، تعداد محفوظ کریں۔','পণ্য বেছে সংখ্যা সংরক্ষণ করুন।','ምርት መርጠው ቁጥሩን ያስቀምጡ።']
+};
+const fold=value=>String(value??'').normalize('NFKC').toLowerCase().replace(/[ً-ْـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[\s\-_]+/g,'');
+const known=r=>r?.productId||r?.localId;
+const key=r=>r.productId?'id:'+r.productId:r.localId?'local:'+r.localId:'added:'+JSON.stringify([fold(r.name),fold(r.pot)]);
+const group=r=>!known(r)?'unknown':r.qty==null?'missing':Number(r.qty)>0?'positive':'zero';
+const groups=['positive','zero','unknown','missing'];
+export function retailStats(products,rows){
+ const totals={positive:0,zero:0,unknown:0,units:0};
+ for(const r of rows){totals[group(r)]++;totals.units+=Number(r.qty)}
+ totals.missing=products.length-totals.positive-totals.zero;
+ return totals;
+}
+export function retailMatches(rows,q){
+ const query=fold(q);
+ if(!query)return rows;
+ const ranked=[];
+ for(const row of rows){
+  const ids=[row.productId,row.serial,row.barcode].filter(Boolean).map(fold);
+  const name=fold(row.name+' '+(row.pot||''));
+  const score=ids.includes(query)?0:name===query?1:name.startsWith(query)?2:
+   name.includes(query)||ids.some(id=>id.includes(query))?3:4;
+  if(score<4)ranked.push({row,score});
+ }
+ return ranked.sort((a,b)=>a.score-b.score).map(x=>x.row);
+}
+// Decode and re-encode locally. Keep only a small JPEG without camera metadata.
+async function thumbnail(file){
+ if(!/^image\/(jpeg|png|webp|avif|heic|heif)$/i.test(file.type)||file.size>20*1024*1024)throw Error();
+ const image=new Image(),reader=new FileReader();
+ image.src=await new Promise((resolve,reject)=>{
+  reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file);
+ });
+ await image.decode();
+ const canvas=document.createElement('canvas');
+ for(const max of [480,320,200]){
+  const scale=Math.min(1,max/Math.max(image.width,image.height));
+  canvas.width=Math.max(1,Math.round(image.width*scale));canvas.height=Math.max(1,Math.round(image.height*scale));
+  canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
+  const jpeg=canvas.toDataURL('image/jpeg',.68);
+  if(jpeg.startsWith('data:image/jpeg;base64,')&&jpeg.length<=40000)return jpeg;
+ }
+ throw Error();
+}
+const node=(tag,text)=>{const el=document.createElement(tag);if(text!=null)el.textContent=text;return el};
+export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,sendCount,syncState,getError}){
+ const tr=k=>words[k]?.[locale()]??t(k);
+ const root=node('section');root.id='retail';root.hidden=true;
+ root.innerHTML=`<aside class="rt-note" hidden><strong></strong><p dir="auto"></p></aside>
+ <div class="panel rt-details">
+  <h2 dir="auto"></h2>
+  <div class="rt-fields">
+   <label><span data-label="worker"></span><input name="worker" dir="auto" maxlength="42" autocomplete="off"></label>
+   <label><span data-label="date"></span><input name="date" type="date" dir="ltr"></label>
+   <label><span data-label="zone"></span><input name="bed" dir="auto" maxlength="34" data-tip="optional"></label>
+  </div>
+ </div>
+ <div class="rt-save" role="status"></div>
+ <div class="rt-tabs"></div>
+ <div class="rt-find"><input type="search" name="search" enterkeyhint="search" autocomplete="off" data-tip="find">
+  <button type="button" class="rt-new" data-label="addProduct"></button></div>
+ <p class="rt-tip"></p>
+ <p role="alert" class="rt-alert" hidden></p>
+ <div class="rt-results"></div>
+ <div class="rt-page" hidden><button type="button" data-label="prev"></button><bdi dir="ltr"></bdi><button type="button" data-label="next"></button></div>
+ <div class="rt-send"><span></span><button type="button" class="primary"></button></div>
+ <dialog class="rt-editor" aria-labelledby="rt-title">
+  <form autocomplete="off" novalidate>
+   <h2 id="rt-title" dir="auto"></h2><p class="rt-ids"></p>
+   <label><span data-label="product"></span><input name="name" maxlength="128" dir="auto"></label>
+   <div class="rt-suggestions" hidden><strong data-label="similar"></strong><div></div></div>
+   <label><span data-label="size"></span><input name="pot" maxlength="64" dir="auto" data-tip="optional"></label>
+   <label><span data-label="qty"></span><input name="qty" maxlength="9" dir="ltr" inputmode="numeric" enterkeyhint="done" required></label>
+   <label><span data-label="barcode"></span><input name="barcode" maxlength="64" dir="ltr" data-tip="optional"></label>
+   <label><span data-label="photo"></span><input name="photo" type="file" accept="image/*"></label>
+   <div class="rt-photo" hidden><img alt="" width="60" height="60"><button type="button" data-label="dropPhoto"></button></div>
+   <p role="alert" hidden></p>
+   <p class="rt-notice" data-label="notice" hidden></p>
+   <div class="actions"><button type="submit" data-label="save" class="primary"></button><button type="button" data-label="back"></button></div>
+   <button type="button" class="rt-remove" data-label="remove" hidden></button>
+  </form>
+ </dialog>
+ <dialog class="rt-review" aria-labelledby="rt-question">
+  <h2 id="rt-question" data-label="confirmQuestion"></h2><p></p>
+  <div class="actions"><button type="button" class="primary" data-label="confirm"></button><button type="button" data-label="back"></button></div>
+ </dialog>`;
+ document.querySelector('#status').after(root);
+ const q=s=>root.querySelector(s),form=q('form'),f=name=>form.elements.namedItem(name);
+ const editor=q('.rt-editor'),review=q('.rt-review'),worker=q('[name=worker]'),date=q('[name=date]'),bed=q('[name=bed]');
+ const search=q('[name=search]'),results=q('.rt-results'),save=q('.rt-save'),alert=q('.rt-alert'),confirmBtn=q('.rt-review .primary');
+ const rows=new Map();
+ let products=[],editing=null,image='',pictureBusy=false,sending=false,page=0,mode='all',status='',saving=Promise.resolve(),revision=0,ready=false;
+ function hide(){root.hidden=true;editor.close();review.close()}
+ function warn(msg,field){
+  const el=editor.open?q('.rt-editor [role=alert]'):alert;
+  el.textContent=msg;el.hidden=!msg;
+  if(field)field.focus();
+  else if(msg)el.scrollIntoView({block:'nearest'});
+ }
+ function draftState(value){
+  status=value;save.textContent=value?t(value):'';save.classList.toggle('rt-bad',value==='saveFailed');
+ }
+ function snapshot(){
+  return {site:task.site,bed:task.bed||clean(bed.value),date:date.value,worker:clean(worker.value),rows:[...rows.values()]};
+ }
+ function store(){
+  if(!ready||task.sent||task.pending)return saving;
+  const rev=++revision,data=snapshot();
+  draftState('saving');
+  saving=saving.then(()=>saveDraft(task,data)).then(()=>{if(rev===revision)draftState('saved')})
+   .catch(()=>{if(rev===revision)draftState('saveFailed')});
+  return saving;
+ }
+ const all=()=>[...[...rows.values()].reverse(),...products.filter(r=>!rows.has(key(r)))];
+ const badges=r=>['productId','serial','barcode'].filter(k=>r[k]).map(k=>tr(k)+' \u2066'+r[k]+'\u2069').join(' · ');
+ const clearFilter=()=>{mode='all';page=0;search.value=''};
+ function draw(){
+  const stats=retailStats(products,rows.values()),tabs=q('.rt-tabs');
+  tabs.replaceChildren();
+  for(const id of ['all',...groups]){
+   if(!products.length&&['positive','zero','missing'].includes(id))continue;
+   const tab=node('button');tab.type='button';tab.dataset.filter=id;tab.setAttribute('aria-pressed',String(mode===id));
+   tab.append(node('bdi',number(id==='all'?products.length+stats.unknown:stats[id])),node('span',tr(id)));
+   tab.onclick=()=>{mode=id;page=0;search.value='';draw()};
+   tabs.append(tab);
+  }
+  const source=all().filter(r=>mode==='all'||group(r)===mode);
+  const query=clean(search.value);
+  let matched=retailMatches(source,query);
+  const tentative=query&&!matched.length;
+  if(tentative)matched=suggestProducts(source,query);
+  const size=25,pages=Math.ceil(matched.length/size);
+  page=Math.min(Math.max(0,page),Math.max(0,pages-1));
+  results.replaceChildren();
+  if(query&&matched.length&&(tentative||matched.length>1))results.append(node('strong',tr('similar')));
+  for(const row of matched.slice(page*size,(page+1)*size)){
+   const b=node('button');b.type='button';b.dataset.group=group(row);
+   const desc=node('span'),title=node('strong',row.name+(row.pot?' · '+row.pot:''));
+   title.dir='auto';desc.append(title);
+   const ids=badges(row);
+   if(ids)desc.append(node('small',ids));
+   if(!known(row))desc.append(node('em',tr('pendingApproval')));
+   const value=node('bdi',row.qty==null?tr('qty')+' ＋':number(row.qty));
+   b.append(desc,value);b.onclick=()=>edit(row);results.append(b);
+  }
+  if(!matched.length&&(products.length||rows.size||search.value))results.append(node('p',t('noResults')));
+  q('.rt-page').hidden=pages<2;
+  q('.rt-page bdi').textContent=(page+1)+' / '+pages;
+  q('.rt-page [data-label=prev]').disabled=page===0;
+  q('.rt-page [data-label=next]').disabled=page+1>=pages;
+  q('.rt-send span').textContent=t('review',number(rows.size))+' · '+tr('units')+' '+number(stats.units);
+ }
+ function setPicture(value){
+  image=value||'';q('.rt-photo').hidden=!image;
+  if(image)q('.rt-photo img').src=image;else q('.rt-photo img').removeAttribute('src');
+ }
+ let replaceProposal=null;
+ function suggest(exact){
+  const panel=q('.rt-suggestions'),holder=q('.rt-suggestions div');
+  holder.replaceChildren();
+  const query=clean(f('name').value);
+  const list=query?suggestProducts(products,query):[];
+  const items=exact?[exact,...list.filter(r=>key(r)!==key(exact))]:list;
+  panel.hidden=!items.length;
+  for(const r of items){
+   const button=node('button');button.type='button';
+   button.append(node('strong',[r.name,r.pot].filter(Boolean).join(' · ')),node('small',badges(r)));
+   button.onclick=()=>{
+    if(pictureBusy)return;
+    if(rows.has(key(r)))return warn(tr('duplicate')+' '+r.name);
+    const qty=f('qty').value,barcode=f('barcode').value,prior=editing;
+    editor.close();edit(r);
+    replaceProposal=prior;
+    f('qty').value=qty;
+    if(!r.barcode)f('barcode').value=barcode;
+    f('qty').focus();f('qty').select();
+   };
+   holder.append(button);
+  }
+ }
+ f('name').oninput=f('pot').oninput=f('barcode').oninput=()=>{
+  warn('');
+  if(!known(editing))suggest(exactProduct(products,f('name').value,f('barcode').value,f('pot').value));
+ };
+ function edit(row){
+  if(sending||editor.open)return;
+  alert.hidden=true;editing=row;replaceProposal=null;form.reset();
+  const manual=!known(row);
+  q('.rt-notice').hidden=!manual;
+  const ok=form.querySelector('[type=submit]');
+  ok.textContent=tr(ok.dataset.label=manual?'suggest':'save');
+  q('#rt-title').textContent=row?[row.name,row.pot].filter(Boolean).join(' · '):tr('addProduct');
+  q('.rt-ids').textContent=row?badges(row):'';q('.rt-ids').hidden=manual||!badges(row);
+  for(const k of ['name','pot','photo'])f(k).parentElement.hidden=!manual;
+  f('name').value=row?.name||clean(search.value).slice(0,128);f('pot').value=row?.pot||'';
+  f('qty').value=row?.qty??'';f('barcode').value=row?.barcode||'';
+  f('barcode').readOnly=!!known(row)&&!!products.find(p=>key(p)===key(row))?.barcode;
+  setPicture(row?.photo);
+  q('.rt-suggestions').hidden=true;
+  if(manual)suggest();
+  q('.rt-remove').hidden=row?.qty==null;q('.rt-editor [role=alert]').hidden=true;
+  editor.showModal();
+  const focus=f(manual&&!f('name').value?'name':'qty');
+  focus.focus();focus.select();
+ }
+ f('photo').onchange=async()=>{
+  const file=f('photo').files[0];if(!file)return;
+  pictureBusy=true;
+  for(const control of form.querySelectorAll('button,input[type=file]'))control.disabled=true;
+  try{
+   const jpeg=await thumbnail(file);
+   const used=[...rows.values()].reduce((n,r)=>n+(r!==editing&&r.photo?.length||0),0);
+   if(jpeg.length+used>250000)throw Error();
+   setPicture(jpeg);warn('');
+  }catch{warn(tr('noPhoto'))}
+  finally{
+   pictureBusy=false;f('photo').value='';
+   for(const control of form.querySelectorAll('button,input[type=file]'))control.disabled=false;
+  }
+ };
+ function finishEdit(){
+  editor.close();clearFilter();draw();store();
+  search.focus({preventScroll:true});search.scrollIntoView({block:'nearest'});
+ }
+ form.onsubmit=e=>{
+  e.preventDefault();if(pictureBusy||sending)return;
+  const row={productId:editing?.productId||'',serial:editing?.serial||'',
+   ...(editing?.localId?{localId:editing.localId}:{}),
+   name:known(editing)?editing.name:clean(f('name').value),pot:known(editing)?editing.pot||'':clean(f('pot').value),
+   qty:digits(f('qty').value.trim()),barcode:f('barcode').readOnly?editing.barcode:clean(f('barcode').value),...(image?{photo:image}:{})};
+  if(!row.name)return warn(tr('product'),f('name'));
+  if(!known(row)){
+   const exact=exactProduct(products,row.name,row.barcode,row.pot);
+   if(exact){
+    suggest(exact);
+    warn(tr('duplicate')+' '+exact.name);
+    q('.rt-suggestions button').focus();
+    return;
+   }
+  }
+  if(!/^\d{1,9}$/.test(row.qty))return warn(tr('amount'),f('qty'));
+  row.qty=String(Number(row.qty));
+  if(rows.size>=1500&&editing?.qty==null&&!replaceProposal)return warn(t('tooMany',number(1500)));
+  const match=all().find(r=>r!==editing&&r!==replaceProposal&&(key(r)===key(row)||
+   (row.barcode&&r.barcode&&r.barcode.toLowerCase()===row.barcode.toLowerCase())));
+  if(match)return warn(tr('duplicate')+' '+match.name,f(match.barcode&&row.barcode===match.barcode?'barcode':'name'));
+  if(replaceProposal)rows.delete(key(replaceProposal));
+  if(editing)rows.delete(key(editing));
+  rows.set(key(row),row);finishEdit();
+ };
+ q('.rt-remove').onclick=()=>{
+  if(editing&&!pictureBusy&&confirm(t('deleteQuestion'))){rows.delete(key(editing));finishEdit()}
+ };
+ q('[data-label=dropPhoto]').onclick=()=>setPicture('');
+ q('.rt-editor [data-label=back]').onclick=()=>editor.close();
+ editor.oncancel=e=>{if(pictureBusy)e.preventDefault()};
+ search.oninput=()=>{mode='all';page=0;draw()};
+ search.onkeydown=e=>{
+  if(e.key!=='Enter'||e.isComposing)return;
+  e.preventDefault();const first=results.querySelector('button');
+  if(first&&!first.nextElementSibling&&!first.previousElementSibling)first.click();else search.blur();
+ };
+ q('.rt-new').onclick=()=>edit(null);
+ for(const [k,step] of [['prev',-1],['next',1]])q('.rt-page [data-label='+k+']').onclick=()=>{
+  page+=step;draw();search.scrollIntoView({block:'start'});
+ };
+ for(const el of [worker,date,bed])el.oninput=()=>{alert.hidden=true;store()};
+ q('.rt-send button').onclick=()=>{
+  if(sending)return;
+  if(!clean(worker.value))return warn(t('yourName'),worker);
+  if(bed.value.includes('/'))return warn(tr('zoneError'),bed);
+  if(!date.value||date.value>today()||!date.validity.valid)return warn(t('enterDate'),date);
+  if(!rows.size)return warn(tr('need'),search);
+  const stats=retailStats(products,rows.values());
+  q('.rt-review p').textContent=[[task.site,bed.value].filter(Boolean).join(' · '),worker.value+' · '+date.value,
+   ...groups.map(k=>tr(k)+' '+number(stats[k])),tr('units')+' '+number(stats.units),stats.missing&&t('hint')].filter(Boolean).join('\n');
+  alert.hidden=true;review.showModal();
+ };
+ q('.rt-review [data-label=back]').onclick=()=>review.close();
+ review.oncancel=e=>{if(sending)e.preventDefault()};
+ confirmBtn.onclick=async()=>{
+  if(sending)return;
+  sending=true;confirmBtn.textContent=t('sending');
+  for(const btn of review.querySelectorAll('button'))btn.disabled=true;
+  try{
+   await store();
+   const result=await sendCount(task,snapshot());syncState(result);
+  }catch(e){
+   review.close();
+   if(task.pending)syncState({error:e.message});else warn(t(getError(e)));
+  }finally{
+   sending=false;confirmBtn.textContent=t('confirm');
+   for(const btn of review.querySelectorAll('button'))btn.disabled=false;
+  }
+ };
+ function language(){
+  document.querySelector('header h1').textContent=tr('title');
+  document.title=tr('title')+' | '+t('brand');
+  for(const el of root.querySelectorAll('[data-label]'))el.textContent=tr(el.dataset.label);
+  for(const el of root.querySelectorAll('[data-tip]'))el.placeholder=tr(el.dataset.tip);
+  search.setAttribute('aria-label',tr('find'));
+  const follow=task.followUp;
+  q('.rt-note').hidden=!follow?.data;
+  if(follow?.data){
+   q('.rt-note strong').textContent=t(follow.kind==='confirm'?'confirmRequest':'editRequest');
+   q('.rt-note p').textContent=follow.note;
+  }
+  q('.rt-send button').textContent=t(follow?(follow.kind==='confirm'?'verifyCount':'resend'):'send');
+  q('.rt-tip').textContent=products.length?t('hint'):tr('manual');
+  draftState(status);
+  if(ready)draw();
+ }
+ function start(draft){
+  const data=draft||task.followUp?.data;
+  products=task.products||[];
+  rows.clear();
+  for(const row of data?.rows||[])rows.set(key(row),row);
+  q('.rt-details h2').textContent=task.site;
+  worker.value=data?.worker||'';date.max=today();date.value=data?.date||date.max;
+  bed.value=task.bed||data?.bed||'';bed.readOnly=!!task.bed;
+  document.getElementById('status').hidden=true;
+  ready=true;root.hidden=false;clearFilter();alert.hidden=true;
+  draftState(draft?'restored':'');language();
+ }
+ language();
+ return {start,hide,language,visible:()=>!root.hidden,help(topic){
+  const first=topic(tr('find'),tr('how')+' '+t('hint'),search);
+  topic(tr('addProduct'),tr('notice'),q('.rt-new'));
+  topic(t('offline'),t('draftHelp'),save);
+  return first;
+ }};
+}

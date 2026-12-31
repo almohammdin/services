@@ -88,3 +88,39 @@
  .cm-wrap .cm-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
  .cm-wrap .cm-tabs button{min-width:0;overflow-wrap:anywhere}
 }
+
+/* A shop link contains a product directory, never the farm form controls. */
+.cm-agriculture,.cm-shop-guide{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.cm-branches,.cm-branch-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.cm-branches button[aria-pressed=true],.cm-branch-filters button[aria-pressed=true]{color:white;background:var(--pine)}
+.cm-shop-guide label{display:flex;gap:8px;align-items:center;min-height:44px;cursor:pointer}
+.cm-shop-guide input[type=checkbox]{width:19px;height:19px;min-height:0;flex-shrink:0;accent-color:var(--pine)}
+.cm-wrap .cm-branch-filters button{flex-direction:column;font-size:14px;line-height:1.4;gap:3px;min-width:0;padding:7px 3px}
+.cm-branch-filters b{font-size:19px}
+.cm-branch-filters{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:10px}
+.cm-branch-filters+input{margin-bottom:8px}
+.cm-wrap .cm-branch-reset{font-size:14px;padding:6px 10px}
+.cm-branch-items{margin:8px 0}
+.cm-branch-item{display:grid;gap:6px;grid-template-columns:minmax(0,1fr);border-top:1px solid var(--line);padding:10px 0}
+.cm-branch-item .cm-warn{font-size:14px;padding:3px 8px}
+.cm-branch-item details img{display:block;width:min(300px,100%);height:auto;border-radius:12px;margin-top:7px}
+.cm-branch-item summary{cursor:pointer;color:var(--pine);padding:6px 0}
+.cm-references{display:flex;gap:4px 16px;flex-wrap:wrap;font-size:14px;color:#4d6559}
+.cm-references bdi{color:var(--ink);font-weight:600;overflow-wrap:anywhere}
+.cm-references span{min-width:0}
+@media(max-width:520px){
+ .cm-branch-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .cm-wrap .cm-branch-filters button{gap:6px;flex-direction:row;font-size:13px;padding:4px}
+ .cm-branch-filters b{font-size:16px}
+}
+.cm-proposals{display:grid;gap:8px;grid-template-columns:minmax(0,1fr);border-radius:14px;background:#fffaed;padding:12px}
+.cm-proposals fieldset{border:1px solid #e2d8b8;background:#fff;min-width:0;margin:0;padding:10px;border-radius:12px}
+.cm-proposals legend{max-width:100%;font-weight:600;background:#fff;border-radius:7px;padding:0 4px}
+.cm-proposals summary{cursor:pointer;padding:6px 0;color:var(--pine)}
+.cm-proposals img{width:min(300px,100%);display:block;border-radius:10px}
+.cm-proposal-vote{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:8px}
+.cm-proposal-vote label{display:flex;align-items:center;justify-content:center;min-height:44px;gap:6px;background:white;border:1px solid var(--line);border-radius:9px;font-weight:600;cursor:pointer;font-size:14px}
+.cm-proposal-vote input[type=radio]{width:16px;height:16px;min-height:0;margin:0;padding:0;accent-color:var(--pine)}
+.cm-proposal-vote label:has([value=accept]:checked){background:var(--pale);border-color:var(--pine);color:var(--pine)}
+.cm-proposal-vote label:has([value=reject]:checked){background:#fff3f0;border-color:#93301f;color:#93301f}
+.cm-proposal-vote input[value=reject]{accent-color:#93301f}

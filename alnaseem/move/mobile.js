@@ -1,11 +1,11 @@
 import './queue.js?v=2';
-import {actions,digits,fold,esc as h,spec,normalize,prefix} from './model.js?v=1';
+import {actions,digits,fold,esc as h,spec,normalize,slim,prefix} from './model.js?v=5';
 import {formWords,dictionary,paths} from './words.js?v=2';
 import * as U from '../count/units.js?v=3.7.0';
 import {randomId,taskKey,seal,unseal,as64,from64} from '../count/format.js?v=3.7.0';
 
-import {setupSmart,containerPicker,diameterPicker,sizeIcon,canonical} from '../count/smart.js?v=3.7.0';
-import {plantPicker,initPlants} from '../count/plants.js?v=3.7.1';
+import {setupSmart,containerPicker,diameterPicker,sizeIcon,canonical} from '../count/smart.js?v=4.1.0';
+import {plantPicker,initPlants} from '../count/plants.js?v=4.1.0';
 import {choosePhotos} from './photos.js?v=2';
 const q=s=>document.querySelector(s),Q=self.moveQueue,dialog=q('dialog');
 const creds=/^#([a-f0-9]{64})\.([a-f0-9]{64})$/.exec(location.hash),link=creds?.[1];
@@ -76,12 +76,12 @@ function paint(){
  const incoming=guide?.incoming||[];
  q('#incoming').innerHTML=!incoming.length?'':'<h2>'+t('incoming')+'</h2>'+incoming.map((v,i)=>{
   const waiting=history.some(r=>r.data.transfer===v.id&&r.data.version===v.version&&decision(r)?.[1]!=='rejected');
-  return '<button class="line" data-in="'+i+'" '+(waiting?'disabled':'')+'><span>'+h(v.item.name)+' · '+qty(v.qty,v.item)+'<small>'+h(v.site)+' · '+h(spec(v.item))+'</small></span><b>'+t(waiting?'review':'receive')+'</b></button>';
+  return '<button class="line" data-in="'+i+'" '+(waiting?'disabled':'')+'><span>'+h(v.item.retail?branchLabel(v.item):v.item.name)+' · '+qty(v.qty,v.item)+'<small>'+h(v.site)+' · '+h(spec(v.item))+'</small></span><b>'+t(waiting?'review':'receive')+'</b></button>';
  }).join('');
  q('#recent').hidden=!!kind||!history.length;
  q('#recent div').innerHTML=history.filter((r,i)=>i<12||r.state!=='sent').map(r=>{
   const a=r.data,n=decision(r)?.[2]??a.qty;
-  return '<div class="line"><span>'+t(a.type)+' · '+h(a.item?.name||a.label)+'<small>'+time(a.at)+'</small></span><b>'+(n?qty(n,a.item):'')+'<small>'+stateName(r)+'</small></b></div>';
+  return '<div class="line"><span>'+t(a.type)+' · '+h(a.item?.retail?branchLabel(a.item):a.item?.name||a.label)+'<small>'+time(a.at)+'</small></span><b>'+(n?qty(n,a.item):'')+'<small>'+stateName(r)+'</small></b></div>';
  }).join('');
 }
 async function recent(){
@@ -148,6 +148,7 @@ function setUnit(r,area){
   delete r.pickKind;delete r.otherType;delete r.sizeQuery;
   if(area)r.name=U.turf;
 }
+const branchLabel=a=>[a.name,a.pot,a.productId,a.serial,a.barcode,a.plot].filter(Boolean).join(' · ');
 const initial=(name='')=>({name,pot:'',height:'',diameter:'',spec:'',barcode:'',plot:'',qty:''});
 function node(tag,cls,text){
   const e=document.createElement(tag);if(cls)e.className=cls;
@@ -159,7 +160,7 @@ function button(cls,text,fn){
 const draftKey=linkKey('draft');
 const fresh=()=>({...initial(),photos:[],note:'',target:{pot:'',name:''}});
 const context={sheet,getRows:()=>rows,getLang:()=>codes[lang],go,dirty,draw,
- getTask:()=>({rows:[],hiddenPlants:guide?.hiddenPlants,plantLabels:guide?.plantLabels,plants:[...new Set([...(guide?.items||[]),...(guide?.catalog||[])].map(a=>a.name))]})};
+ getTask:()=>({rows:[],hiddenPlants:guide?.hiddenPlants,plantLabels:guide?.plantLabels,plants:[...new Set([...(guide?.items||[]),...(guide?.catalog||[])].filter(a=>!a.retail).map(a=>a.name))]})};
 initPlants(context);setupSmart(context);
 function dirty(){
  if(!kind||sending)return;
@@ -216,7 +217,7 @@ function card(r,i,sizes){
  if(i!==editing){
   item.className='done is-compact';
   const compact=button('row-compact','',()=>{editing=i;draw()});
-  const brief=node('span','brief',r.name);
+  const brief=node('span','brief',r.retail?branchLabel(r):r.name);
   brief.append(node('small','',spec(r)));
   compact.append(number,brief,node('bdi','',qty(r.qty,r)),node('span','brief-edit',t('editRow')));
   item.append(compact);return item;
@@ -232,9 +233,37 @@ function card(r,i,sizes){
  const quantity=field(r,i,'qty',15),plot=field(r,i,'plot',34);
  const line=node('div','plot-line'),details=node('details'),dims=node('div','dims');
  item.append(head,fields,split,line,extra);
- if(kind==='receive'){
+ // Keep branch SKUs separate from the plant/grade chooser. A retail
+ // product can have no pot, or share a name with another product.
+ const products=(guide.items||[]).filter(a=>a.retail);
+ if(kind!=='receive'&&!r.retail&&products.length&&!['growth','repot'].includes(kind)){
+  const panel=node('details'),search=node('input'),results=node('div','plant-options');
+  const caption=t('name')+' / '+t('barcode');
+  panel.open=!r.name&&products.length===guide.items.length;
+  search.type='search';search.placeholder=caption;search.setAttribute('aria-label',caption);
+  const show=()=>{
+   const query=fold(search.value);
+   const matches=products.filter(a=>fold(branchLabel(a)).includes(query));
+   results.replaceChildren(...matches.slice(0,12).map(a=>button('plant-size',branchLabel(a),()=>{
+    Object.assign(r,initial(),slim(a),{plot:a.plot||''});
+    draw();dirty();go(i);
+   })));
+   if(!matches.length)results.append(node('span','',t('enterName')));
+  };
+  panel.ontoggle=()=>{if(panel.open)show()};
+  search.oninput=show;
+  panel.append(node('summary','',caption),search,results);fields.append(panel);
+  if(panel.open)show();
+ }
+ if(kind==='receive'||r.retail){
   item.dataset.stage=4;
-  fields.append(node('strong','',special.item.name+' · '+spec(special.item)),node('small','',special.site+' · '+t('remaining')+' '+qty(special.qty,r)));
+  if(r.retail&&kind!=='receive'){
+   fields.append(node('strong','',branchLabel(r)),button('plant-change',t('change'),()=>{
+    delete r.retail;delete r.productId;delete r.serial;delete r.localId;
+    Object.assign(r,initial());draw();dirty();
+   }));
+  }else
+  fields.append(node('strong','',special.item.retail?branchLabel(special.item):special.item.name+' · '+spec(special.item)),node('small','',special.site+' · '+t('remaining')+' '+qty(special.qty,r)));
   split.append(quantity);
  }else{
   const newVessel=()=>containerPicker({...opts,onPick(){
@@ -245,7 +274,7 @@ function card(r,i,sizes){
   function shortcuts(){
    hints.replaceChildren();hints.hidden=true;
    if(!r.name||r.pot||U.area(r))return;
-   const available=[...(guide.items||[]),...(guide.catalog||[])].filter(a=>a.pot&&fold(a.name)===fold(r.name));
+   const available=[...(guide.items||[]),...(guide.catalog||[])].filter(a=>!a.retail&&a.pot&&fold(a.name)===fold(r.name));
    for(const a of available.slice(0,4)){
     hints.hidden=false;
     const b=button('plant-size','',()=>{
@@ -365,16 +394,16 @@ function prepare(r,i){
  }
  if(kind==='photoReply')return {type:kind,at,ticket:special.ticket,parent:special.id,label:special.name,photos:r.photos,unavailable:!r.photos.length};
  if(!r.name.trim())fail('name','enterName');
- if(!r.pot&&kind!=='receive')fail('pot','enterPot');
+ if(!r.retail&&!r.pot&&kind!=='receive')fail('pot','enterPot');
  if(!U.validQty(r.qty,U.area(r))||+r.qty<=0)fail('qty',U.area(r)?'enterArea':'enterQty');
  if(['loss','issue'].includes(kind)&&!r.note.trim())fail('note','reason');
  if(kind==='transfer'&&!r.toSite)fail('toSite','toSite');
  if(kind==='receive'&&+r.qty>special.qty)fail('qty');
- const item={name:r.name,pot:r.pot,barcode:r.barcode,diameter:measure(r.diameter),height:measure(r.height)};
+ const item=r.retail?slim(r):{name:r.name,pot:r.pot,barcode:r.barcode,diameter:measure(r.diameter),height:measure(r.height)};
  const sameGrade=a=>['name','pot','diameter','height'].every(k=>fold(item[k])===fold(a[k]));
- const options=[...(guide.items||[]),...(guide.catalog||[])],tracked=options.filter(sameGrade);
- if(r.barcode&&options.some(a=>a.barcode===r.barcode&&!sameGrade(a)))item.barcode='';
- if(!item.barcode&&tracked.length===1)item.barcode=tracked[0].barcode||'';
+ const options=[...(guide.items||[]),...(guide.catalog||[])].filter(a=>!a.retail),tracked=options.filter(sameGrade);
+ if(!r.retail&&r.barcode&&options.some(a=>a.barcode===r.barcode&&!sameGrade(a)))item.barcode='';
+ if(!r.retail&&!item.barcode&&tracked.length===1)item.barcode=tracked[0].barcode||'';
  const p={type:kind,at,item,qty:+r.qty,plot:r.plot,note:r.note};
  if(kind==='transfer')Object.assign(p,{toSite:r.toSite,toPlot:r.toPlot});
  if(kind==='receive')p.transfer=special.id;
@@ -383,7 +412,7 @@ function prepare(r,i){
  let data;
  try{
   for(const v of [item.diameter,item.height])if(v&&!/^\d+(\.\d+)?(–\d+(\.\d+)?)?$/.test(v))throw Error();
-  data=normalize(task,p);
+  data=normalize({...task,initial:guide},p);
  }catch{fail(kind==='growth'?'newDia':kind==='transfer'?'toPlot':'qty')}
  if(kind==='receive')Object.assign(data,{version:special.version,label:item.name});
  return {...data,photos:r.photos};
@@ -404,7 +433,7 @@ sheet.onsubmit=e=>{
  for(const a of pending){if(seen.has(id(a)))duplicate=true;seen.add(id(a))}
  if(duplicate&&!confirm(t('repeat')))return;
  dialog.querySelector('h2').textContent=q('#send').textContent+'؟';
- q('#summary').innerHTML=pending.map((a,i)=>'<p>'+t(kind)+' · '+h(a.item?.name||a.label)+(a.qty?' · '+qty(a.qty,rows[i]):'')+(a.toSite?' ← '+h(a.toSite):'')+'</p>').join('');
+ q('#summary').innerHTML=pending.map((a,i)=>'<p>'+t(kind)+' · '+h(a.item?.retail?branchLabel(a.item):a.item?.name||a.label)+(a.qty?' · '+qty(a.qty,rows[i]):'')+(a.toSite?' ← '+h(a.toSite):'')+'</p>').join('');
  dialog.showModal();
 };
 q('#cancel').onclick=()=>dialog.close();

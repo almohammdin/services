@@ -1,4 +1,4 @@
-import {as64,from64,taskKey,randomId,seal,unseal,cleanPayload,returnAddress,unpackTask,normalizeBeds} from './format.js?v=4.0.5';
+import {as64,from64,taskKey,randomId,seal,unseal,cleanPayload,returnAddress,unpackTask,normalizeBeds} from './format.js?v=4.1.0';
 const root='projects/alnaseem-nurseries/databases/(default)/documents';
 const endpoint='https://firestore.googleapis.com/v1/'+root;
 const invalid='الرابط غير صالح أو تم إيقافه.',failStore='تعذر حفظ الجرد على الجهاز. لا تغلق الصفحة.';
@@ -88,6 +88,7 @@ async function getTemplate(){
  let data;
  try{data=unpackTask(await unseal(key,'task/'+id,box))}catch{throw Error(invalid)}
  if(!offline)await local(s=>s.put(box,slot('template')));
+ if(data.retail)return {...data,id,offline};
  const guide=await hints;
  applyBeds(data,guide);
  for(const k of ['plants','photos','sizes','calipers','plantLabels','hiddenPlants'])if(Array.isArray(guide?.[k]))data[k]=guide[k];
@@ -151,7 +152,7 @@ export async function openTask(){
  let pending;
  try{pending=await read('outbox')}catch{throw Error(failStore)}
  if(pending&&!pending.sent){
-  current={id,pending:true,offline:!navigator.onLine,followUp:!!pending.followUp};waiting=true;
+  current={id,pending:true,retail:!!pending.retail,offline:!navigator.onLine,followUp:!!pending.followUp};waiting=true;
   setTimeout(sync,50);
  }else{
   current=await getTemplate();current.sent=!!pending?.sent;current.completedId=pending?.rid;
@@ -252,7 +253,7 @@ export async function sendCount(task,data){
  const payload=cleanPayload(task,data),rid=task.followUp?.responseId||randomId();
  const box=await seal(key,'count/'+id+'/'+rid,payload);
  if(box.length>700000)throw Error('حجم الجرد كبير. قلل عدد البنود.');
- const pending=await seal(key,slot('outbox'),{rid,box:as64(box),followUp:!!task.followUp});
+ const pending=await seal(key,slot('outbox'),{rid,box:as64(box),retail:!!task.retail,followUp:!!task.followUp});
  let exists=false;
  await local(s=>{
   const check=s.get(slot('outbox'));

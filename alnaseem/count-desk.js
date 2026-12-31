@@ -1,5 +1,6 @@
-import {randomId,taskKey,seal,unseal,line,normalizeRow,cleanPayload,returnAddress,unpackTask,normalizeBeds} from './count/format.js?v=4.0.0';
-import {mount} from './count-manager.js?v=28';
+import {randomId,taskKey,seal,unseal,line,normalizeRow,cleanPayload,returnAddress,unpackTask,normalizeBeds,retailProducts} from './count/format.js?v=4.1.0';
+import {productText,exactProduct} from './count/product-match.js?v=1';
+import {mount} from './count-manager.js?v=29';
 const invalid='تحقق من بيانات الجرد.';
 function assert(ok,msg=invalid){if(!ok)throw Error(msg)}
 function accessible(e){
@@ -9,7 +10,62 @@ function accessible(e){
  if(e?.code==='permission-denied')return Error('إدارة روابط الجرد متاحة لحساب المدير فقط.');
  return Error('تعذر الاتصال بالمنصة. تحقق من الإنترنت ثم حدث القائمة.');
 }
-export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,groups=[],getBeds,mapSite='',directory=()=>({id:n=>n,active:n=>n,rows:v=>v,hints:()=>({})}),getSales=()=>[],getPhotos=()=>[],guidePhotos=()=>[],listedNames=()=>[],photosReady=()=>true}){
+// Only manager-side data may decide which names need a separate approval.
+// Read the root assignment on private returns, not its worker-provided text.
+export function markProposals(task,rows){
+ if(task.retail){
+  for(const row of rows)if(!row.productId&&!row.localId)row.proposal=true;
+  return;
+ }
+ const known=new Set([...(task.plants||[]),...task.rows.map(r=>r.name),'إنجيلة'].map(productText));
+ for(const row of rows)if(!known.has(productText(row.name)))row.proposal=true;
+}
+export function reviewedRows(sub,decisions={}){
+ const accepted=[],reviewed={};
+ sub.rows.forEach((r,i)=>{
+  if(!r.proposal){accepted.push(r);return}
+  const decision=decisions?.[i];
+  assert(decision==='accept'||decision==='reject','حدد قبول أو رفض كل صنف مقترح.');
+  reviewed[i]=decision;
+  if(decision==='accept'){
+   accepted.push({...r,localApproved:true});
+  }
+ });
+ assert(accepted.length,'لا توجد بنود مقبولة. ارفض الطلب أو أعده للتصحيح.');
+ return {rows:accepted,decisions:reviewed};
+}
+// An older link can still be in use when the supervisor approves a second
+// request or replaces the source file. Never merge by approximate name.
+function validateDirectory(sub,accepted,current,unmatched=[]){
+ const changed='تغير دليل الفرع. راجع الصنف وأصدر رابطا محدثا عند الحاجة.';
+ const byId=new Map(current.map(p=>[p.productId||p.localId,p]));
+ const barKey=s=>s.toLowerCase().replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)&15));
+ const bars=new Map(current.filter(p=>p.barcode).map(p=>[barKey(p.barcode),p.productId||p.localId]));
+ const proposals=[];
+ return accepted.map(row=>{
+  const id=row.productId||row.localId;
+  const existing=byId.get(id);
+  if(id){
+   assert(existing&&existing.productId===row.productId&&existing.serial===row.serial&&
+    existing.name===row.name&&(existing.pot||'')===row.pot,changed);
+   assert(!row.barcode||!existing.barcode||existing.barcode===row.barcode,changed);
+  }else{
+   assert(![sub.products,current,proposals].some(list=>exactProduct(list,row.name,row.barcode,row.pot)),
+    'يوجد منتج مطابق. ارفض المقترح المكرر أو أعد الطلب لاختيار المنتج من الدليل.');
+   proposals.push(row);
+  }
+  const barcode=row.barcode||existing?.barcode||'';
+  assert(!exactProduct(unmatched,row.name,barcode,row.pot),
+   'للصنف '+row.name+' رصيد سابق بمعرف مختلف. راجع رصيده قبل اعتماده بالمعرف الجديد.');
+  if(barcode){
+   const k=barKey(barcode);
+   assert(!bars.has(k)||id&&bars.get(k)===id,'الباركود يخص منتجا آخر. راجع الصنف.');
+   bars.set(k,id);
+  }
+  return {...row,barcode};
+ });
+}
+export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,retailSites=[],branchCatalog,reviewHistory=()=>new Map(),localFarmNames=()=>[],groups=[],getBeds,mapSite='',directory=()=>({id:n=>n,active:n=>n,rows:v=>v,hints:()=>({})}),getSales=()=>[],getPhotos=()=>[],guidePhotos=()=>[],listedNames=()=>[],photosReady=()=>true}){
  const inbox=new Map(),previews=new Map(),assignments=new Map();
  const check=()=>assert(active(),'أعد فتح قسم الجرد.');
  function guarded(fn){return async(...a)=>{
@@ -38,7 +94,7 @@ export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,gro
   const source=fixed?task.rows:index.rows(groups.flatMap(g=>g.rows));
   const photos=new Map(available.filter(p=>p.src&&index.active(p.name)).map(p=>[index.id(p.name),p.src]));
   task.plants=[...new Set(source.map(r=>line(r.name,96,true)))];
-  if(!fixed)for(const value of [...photos.keys(),...listedNames()]){
+  if(!fixed)for(const value of [...photos.keys(),...listedNames(),...localFarmNames(site)]){
    const name=index.active(value);
    if(name&&!task.plants.includes(name))task.plants.push(name);
   }
@@ -117,19 +173,34 @@ export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,gro
   }
   return guide;
  }
- const issue=guarded(async ({site,bed,label,rows})=>{
+ const issue=guarded(async ({site,bed,label,rows,retail=false,manual=false,catalogId})=>{
   assert(photosReady(),'انتظر تحديث بيانات الجرد أو أعد المحاولة عند الاتصال.');
   const id=randomId(),secret=randomId(),key=await taskKey(secret);
-  const current=directory().rows(rows);
-  assert(current.length===rows.length,'تغيرت قائمة النباتات. افتح نموذج الرابط مجددا.');
-  const task={site:line(site,42,true),bed:line(bed||'',34),rows:current.map(r=>normalizeRow(r,true))};
-  assert(task.rows.length<=1500,'اختر أصنافا أقل. الحد 1,500 بند لكل رابط.');
-  const beds=siteBeds(task.site);
-  if(beds.length){
-   task.farmBeds=task.bed?beds.filter(b=>b.number===task.bed):beds;
-   assert(task.farmBeds.length,'اختر رقم الحوض من قائمة المزرعة.');
+  const task={site:line(site,42,true),bed:line(bed||'',34),rows:[]};
+  const norm=v=>v.normalize('NFC').trim().replace(/^فرع\s+/,'').replace(/\s+/g,' ').toLowerCase();
+  const shop=retailSites.find(name=>norm(name)===norm(task.site));
+  assert(!!shop===retail,'اختر الموقع من القائمة لتحديد نوع الجرد.');
+  if(shop){
+   assert(!task.bed.includes('/'),'اكتب اسم المنطقة دون علامة /');
+   assert(!rows?.length&&branchCatalog);
+   const catalog=await branchCatalog(shop);check();
+   assert(catalog.products.length?(!manual&&catalogId===catalog.catalogId):manual,
+    'تغير دليل الفرع. افتح نموذج الرابط مجددا.');
+   // Only this branch’s item references travel with its invitation, frozen at issue.
+   task.site=shop;task.retail=true;
+   task.products=retailProducts(catalog.products);
+  }else{
+   const current=directory().rows(rows);
+   assert(current.length===rows.length,'تغيرت قائمة النباتات. افتح نموذج الرابط مجددا.');
+   task.rows=current.map(r=>normalizeRow(r,true));
+   assert(task.rows.length<=1500,'اختر أصنافا أقل. الحد 1,500 بند لكل رابط.');
+   const beds=siteBeds(task.site);
+   if(beds.length){
+    task.farmBeds=task.bed?beds.filter(b=>b.number===task.bed):beds;
+    assert(task.farmBeds.length,'اختر رقم الحوض من قائمة المزرعة.');
+   }
+   Object.assign(task,guideFor(task,getPhotos()));
   }
-  Object.assign(task,guideFor(task,getPhotos()));
   let body=await seal(key,'task/'+id,task);
   if(body.length>700000&&task.sizes){
    delete task.sizes;body=await seal(key,'task/'+id,task);
@@ -153,7 +224,7 @@ export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,gro
   const guidesOnly=mode==='photos'||mode==='beds';
   const {links,keys,inbox:rows,guides=[]}=await storage.list(),privateDocs=new Map(keys.map(x=>[x.id,x]));
   if(guidesOnly)assert(photosReady(),'تعذر تحديث الروابط. تحقق من الاتصال.');
-  const found=new Map(),tasks=new Map(),owner=await ownerKey;
+  const found=new Map(),tasks=new Map(),owner=await ownerKey,history=guidesOnly?null:reviewHistory();
   const list=[],guidesById=new Map(guides.map(g=>[g.id,g]));
   let unsynced=0;
   for(const {id,box,active} of links){
@@ -164,6 +235,10 @@ export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,gro
    const key=await taskKey(secret),task=unpackTask(await unseal(key,'task/'+id,box));
    tasks.set(id,{task,key,secret,active,root:root||id,parent});
    if(task.followUp)continue;
+   if(task.retail){
+    if(!guidesOnly)list.push({id,label,created,active,site:task.site,bed:task.bed,count:0,retail:true,productCount:task.products.length,url:active?url(id,secret):''});
+    continue;
+   }
    if(mode==='beds'&&(!getBeds||mapSite&&task.site!==mapSite&&!task.farmBeds?.length))continue;
    if(active&&guidesOnly&&(!storage.saveGuide||!photosReady())){unsynced++;continue}
    if(mode!=='summary'&&active&&storage.saveGuide&&photosReady()){
@@ -185,7 +260,9 @@ export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,gro
      item.reply={parent:config.parent,note:follow.note,kind:follow.kind,changed:JSON.stringify(data)!==JSON.stringify(follow.data)};
     }
     // The review, the approval and its history retain all submitted rows.
-    found.set(id,{...item,...data});
+    markProposals(tasks.get(config.root)?.task||config.task,data.rows);
+    found.set(id,{...item,...data,...(config.task.retail?{products:config.task.products}:{}),
+     ...(history?.has(id)?{decisions:history.get(id)}:{})});
    }catch{
     found.set(id,{...item,invalid:true,site:config?.task.site||'',bed:config?.task.bed||'',date:'',worker:'',rows:[]});
    }
@@ -218,21 +295,27 @@ export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,gro
   const data=cleanPayload(config.task,sub);
   const revision={site:config.task.site,bed:config.task.bed,rows:[],
    followUp:{kind,note,data,fixed:config.task.rows.length,responseId:randomId()}};
-  // A return is private to the submission. Do not reopen the whole site.
-  // Preserve older free-text drafts that used different plots on each row.
-  if(data.bed&&!data.rows.some(r=>r.plot)){
-   const bed=assignedBeds(config.task).find(b=>b.number===data.bed);
-   if(bed){revision.bed=data.bed;revision.farmBeds=[bed]}
+  if(config.task.retail){
+   revision.retail=true;
+   revision.products=config.task.products;
+   revision.bed=data.bed;
+  }else{
+   // A return is private to the submission. Do not reopen the whole site.
+   // Preserve older free-text drafts that used different plots on each row.
+   if(data.bed&&!data.rows.some(r=>r.plot)){
+    const bed=assignedBeds(config.task).find(b=>b.number===data.bed);
+    if(bed){revision.bed=data.bed;revision.farmBeds=[bed]}
+   }
+   // Keep the review scoped to submitted varieties, including any farm thumbnails
+   // from the invitation. Drop suggestions first if the payload is near the limit.
+   const names=new Set([...(config.task.plants||[]),...sub.rows.filter(row=>!row.proposal).map(row=>row.name)]);
+   const suggestions=hints(config.task);
+   revision.plants=[...names];
+   revision.photos=suggestions.photos.filter(([name])=>names.has(name));
+   revision.sizes=suggestions.sizes.filter(([name])=>names.has(name));
+   revision.calipers=suggestions.calipers;
+   Object.assign(revision,directory().hints(names));
   }
-  // Keep the review scoped to submitted varieties, including any farm thumbnails
-  // from the invitation. Drop suggestions first if the payload is near the limit.
-  const names=new Set(data.rows.map(row=>row.name));
-  const suggestions=hints(config.task);
-  revision.plants=[...names];
-  revision.photos=suggestions.photos.filter(([name])=>names.has(name));
-  revision.sizes=suggestions.sizes.filter(([name])=>names.has(name));
-  revision.calipers=suggestions.calipers;
-  Object.assign(revision,directory().hints(names));
   const key=await taskKey(target.secret);
   let body=await seal(key,'task/'+target.id,revision);
   if(body.length>700000){
@@ -256,19 +339,28 @@ export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,gro
   for(const row of old)counts.set(grade(row),(counts.get(grade(row))||0)+Number(row.qty));
   const other=old.filter(r=>!incoming.has(grade(r)));
   const confirmToken=randomId();
-  previews.set(id,{confirmToken,context,other});
+  previews.set(id,{confirmToken,context,old,sub});
   // Show a prior subtotal once, even for repeated entries in the same bed.
   const previous=sub.rows.map(r=>{
    const k=grade(r),n=counts.get(k)??null;counts.delete(k);return n;
   });
   return {previous,remaining:other.length,confirmToken};
  });
- const decide=guarded(async(id,state,confirmToken)=>{
+ const decide=guarded(async(id,state,confirmToken,decisions)=>{
   const sub=pending(id);let record;
   if(state==='approved'){
    const p=previews.get(id);
    assert(!sub.invalid&&p&&p.confirmToken===confirmToken,'راجع الطلب أولا.');
-   record=await prepare(sub,p.context,p.other);
+   assert(p.sub===sub,'تغير الطلب. افتح المراجعة مجددا.');
+   const result=reviewedRows(sub,decisions);
+   if(sub.retail){
+    const catalog=await branchCatalog(sub.site);check();
+    result.rows=validateDirectory(sub,result.rows,retailProducts(catalog.products),catalog.unmatched);
+   }
+   // A rejected suggestion never erases a previous approved count, even on the same day.
+   const incoming=new Set(result.rows.map(row=>keyOf(row,sub)));
+   const keep=p.old.filter(row=>!incoming.has(keyOf(row,sub)));
+   record=await prepare({...sub,...result},p.context,keep);
   }else assert(state==='rejected');
   check();
   const config=assignments.get(id);

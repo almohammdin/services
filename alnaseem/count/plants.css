@@ -144,3 +144,11 @@ input.diameter-input{margin:0;font-weight:700;min-height:54px;padding-inline:8px
  #rows .kind-button svg{height:29px}
  #rows .pot-kinds .other-type{grid-column:1/-1;justify-self:center;min-height:34px;padding:1px 8px;max-width:none}
 }
+
+/* Search and supervisor suggestions in field rows and the mixed-count picker. */
+.plant-guess{color:var(--green);font-weight:700;margin:2px 3px 6px}
+.plant-use{display:grid;gap:3px;justify-items:start;text-align:start;border:1px solid #ceab60;background:#fff9eb;color:#654309;padding:9px 12px}
+.plant-use bdi{overflow-wrap:anywhere;max-width:100%;font-weight:600;color:var(--ink)}
+.plant-use small,.plant-approval{font-size:.92rem;font-weight:400;line-height:1.5}
+.plant-approval{padding:6px 9px;border-radius:9px;color:#654309;background:#fff5d9;margin-top:7px}
+.plant-picker :is(.plant-guess,.plant-use,.plant-approval)[hidden]{display:none!important}

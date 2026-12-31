@@ -1335,7 +1335,8 @@ function sitePlantSummary(rows){
  return {list,plants,metres,review,zero,names:names.size,beds:beds.size};
 }
 function renderSitePlants(host,rows,site,onPlant){
- const state=sitePlantSummary(rows),amount=(v,a)=>'<bdi dir="ltr">'+U.fmt(v)+'</bdi> '+(a?'م²':'شتلة');
+ const retail=rows?.some(r=>r.item?.retail);
+ const state=sitePlantSummary(rows),amount=(v,a)=>'<bdi dir="ltr">'+U.fmt(v)+'</bdi> '+(a?'م²':retail?'وحدة':'شتلة');
  const fold=s=>String(s).normalize('NFKC').toLowerCase().replace(/[ً-ْـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').trim();
  let panel=host.querySelector(':scope > .sp-plants');
  if(!panel||panel.dataset.site!==site){
@@ -1355,7 +1356,7 @@ function renderSitePlants(host,rows,site,onPlant){
  if(state.beds)metrics.push('الأحواض <b>'+num(state.beds)+'</b>');
  if(!state.names)metrics.push(rows==null?'جار تحميل الرصيد…':state.zero?'الرصيد المعتمد صفر':'بانتظار جرد معتمد');
  if(state.review)metrics.push('<span class="sp-warn">'+num(state.review)+' قيد المراجعة خارج الإجمالي</span>');
- summary.innerHTML='<strong>نباتات الموقع</strong><span>'+metrics.map(m=>'<span>'+m+'</span>').join('')+'</span>';
+ summary.innerHTML='<strong>'+(retail?'منتجات الفرع':'نباتات الموقع')+'</strong><span>'+metrics.map(m=>'<span>'+m+'</span>').join('')+'</span>';
  panel.setAttribute('aria-label','نباتات '+site);
  input.hidden=state.list.length<=6&&!input.value;
  const open=new Set([...list.querySelectorAll('details[open]')].map(el=>el.dataset.spId));
@@ -1492,23 +1493,29 @@ function activeSiteMap(site,files,revisions){
  }).sort((a,b)=>String(b.created).localeCompare(String(a.created))||String(b.id).localeCompare(String(a.id)))[0];
 }
 // A catalogue counts distinct product references, never physical units.
-function productList7(sheet){
+function productList7(sheet,includeRows=false){
  const [head,...rows]=sheet?.rows||[];
  const text=v=>String(v??'').normalize('NFC').trim();
  const labels=['رقم المنتج','الاسم','الرقم التسلسلي','الرقم التعريفي للفرع'];
- if(!head||head.items.length!==labels.length||!rows.length)return null;
+ if(!head||!rows.length)return null;
+ const bar=head.items.find(([,v])=>/^(?:الباركود|باركود|رقم الباركود|barcode)$/i.test(text(v)))?.[0];
+ if(head.items.length!==labels.length+Number(bar!=null))return null;
  const columns=labels.map(label=>head.items.find(([,v])=>text(v)===label)?.[0]);
  if(columns.some(c=>c==null))return null;
- const ids=new Set(),codes=new Set();
+ const ids=new Set(),codes=new Set(),barcodes=new Set(),products=[];
  let source='';
  for(const row of rows){
   const cells=new Map(row.items);
   const [id,name,code,branch]=columns.map(c=>text(cells.get(c)));
-  if(!id||!name||!code||!branch||cells.size!==4||branch.length>100||source&&source!==branch)return null;
+  const barcode=bar==null?'':text(cells.get(bar));
+  if(!id||!name||!code||!branch||cells.size>head.items.length||branch.length>100||source&&source!==branch)return null;
+  if(id.length>64||code.length>64||name.length>160||barcode.length>64||barcode&&barcodes.has(barcode))return null;
+  if(barcode)barcodes.add(barcode);
+  if(includeRows)products.push({name,productId:id,serial:code,barcode});
   if(ids.has(id)||codes.has(code))return null;
   ids.add(id);codes.add(code);source=branch;
  }
- return {version:1,count:ids.size,source};
+ return {version:1,count:ids.size,source,...(includeRows?{products}:{})};
 }
 function activeProductList7(site,files,revisions){
  const byKey=new Map(revisions.map(r=>[r.fileKey,r]));
@@ -2927,7 +2934,7 @@ function usageGuide(grant,store,alive,opts){
   ['قارن النتائج','افتح «المالية» ثم «أداء المواقع» واختر الموقع والسنة والفترة. للرجوع إلى مصدر الرقم افتح «المزيد» ثم «المراجعة».',0],
   ['أقسام إضافية','تجد «سوات» و«الأولويات» في «المزيد» ثم «التخطيط». ويضم «المزيد» المراجعة والسوق'+(grant.canImport?' وفريق العمل والاتفاق والمستندات والصور.':'.'),'more'],
   ...(grant.canImport?[
-   ['أرسل رابط الجرد','من «الجرد» اختر «جرد جديد» ثم «رابط للعامل». لتحديد حوض بعينه اختره من الخريطة واضغط «بدء جرد الحوض». راجع «طلبات الاعتماد» ثم اعتمد الجرد لتحديث الخريطة. تجد الروابط السابقة في «سجل الجرد».',6],
+   ['أرسل رابط الجرد','من «الجرد» اختر «جرد جديد» ثم «رابط للعامل». للمشاتل اختر الفرع وابحث بالاسم أو رقم المنتج أو التسلسلي أو الباركود. راجع مقترحات الأصناف عند الاعتماد. لتحديد حوض بعينه اختره من الخريطة واضغط «بدء جرد الحوض». راجع «طلبات الاعتماد» ثم اعتمد الجرد لتحديث الخريطة. تجد الروابط السابقة في «سجل الجرد».',6],
    ['راجع حركة المخزون','اختر «تفاصيل الرصيد» من «الأرصدة» لمراجعة الجرد والحركات. الأرصدة التجريبية في «تجريبي سابق».',12],
    ['استيراد الجرد','عند رفع جدول اختر تصنيف «جرد». راجع الفرق واختر إعادة العد أو إضافة دفعة مستقلة. يتغير الرصيد بعد الاعتماد والمزامنة.',9],
    ['إدارة البيانات','من «الجرد» افتح «المزيد» بجوار «جرد جديد» ثم «إدارة البيانات» لتصدير الجداول أو استعادة نسخة. تحفظ نسخة يومية عند فتح المنصة ومزامنتها. تصفير التجريبي مستقل عن الفعلي.',6],
@@ -3690,10 +3697,10 @@ function fileSave7(ctx,bin,name){
  setTimeout(()=>{URL.revokeObjectURL(src);ctx.token.urls.delete(src)},30000);
 }
 
-async function readFarmMeta11(d){
+async function readFarmMeta11(d,prefix='b_'){
  const x=d.stock11;
  try{
-  const list=await d.storage.list('decisions',prefix11+'b_');
+  const list=await d.storage.list('decisions',prefix11+prefix);
   const fresh=r=>!x.pending.has(r.id)&&(x.records.get(r.id)?.rev||0)<r.rev;
   const changed=await Promise.all(list.filter(fresh).map(r=>read11(d,r)));
   if(d.alive)for(const r of changed)if(fresh(r))x.records.set(r.id,r);
@@ -4062,7 +4069,7 @@ async function bindFarm11(){
   close();tools.disabled=true;
   try{
    await x.ready;
-   const ui=await import(new URL('stock-backup.js?v=1',deskRoot).href);
+   const ui=await import(new URL('stock-backup.js?v=2',deskRoot).href);
    if(active())ui.manageBackups(backupIO11(d,ctx));
   }catch{if(active())countError11(ctx,'تعذر فتح إدارة البيانات. أعد المحاولة عند الاتصال.')}
   finally{tools.disabled=false}
@@ -4219,7 +4226,7 @@ async function syncFarmLinks11(d,farms){
  if(x.guideRevision===revision||x.syncingBeds)return;
  x.syncingBeds=true;
  try{
-  const {service}=await import(new URL('count-desk.js?v=31',deskRoot).href);
+  const {service}=await import(new URL('count-desk.js?v=32',deskRoot).href);
   const active=()=>d.alive&&d===desk&&!expire();
   if(!active())return;
   const {unsynced}=await service({...photoService7(d),...farms,active}).syncBeds();
@@ -4253,6 +4260,8 @@ function photoService7(d){
  const ready=()=>d.alive&&d===desk&&!expire()&&x.loaded&&!x.netError&&navigator.onLine;
  return {
   storage:d.storage.field,ownerKey:d.key,baseURL:deskRoot,
+  localFarmNames:site=>actual11(d,'count').filter(c=>(c.location||c.site)===site)
+   .flatMap(c=>c.rows.filter(r=>r.localApproved&&!r.retail).map(r=>r.name)),
   getSales:()=>actual11(d,'move').filter(m=>m.type==='sale'&&m.date<=today11()),
   photosReady:()=>x.loaded&&!x.netError,
   directory:plants7,
@@ -4321,7 +4330,7 @@ async function docs7(ctx){
     ...actual11(d,'count').flatMap(c=>c.rows.map(r=>r.name)),
     ...actual11(d,'move').map(m=>m.item?.name)];
    const resync=async()=>{
-    const {service}=await import(new URL('count-desk.js?v=31',deskRoot).href);
+    const {service}=await import(new URL('count-desk.js?v=32',deskRoot).href);
     const manager=service({...api,...await farmContext11(d),active:()=>d.alive&&d===desk&&!expire(),groups:[{rows:catalogue11().items}]});
     return manager.syncPhotos();
    };
@@ -4632,17 +4641,77 @@ function countSources9(){
 
 // One controller per live view. Hold it outside the map and balance cards,
 // which can be redrawn independently while a review is open.
+// Product identities come only from the selected branch's encrypted file or
+// an explicit supervisor approval. No counts, source metadata or photos go in the link.
+function branchDirectory11(source,counts,site){
+ const products=source.map(p=>({...p}));
+ const originals=new Map(products.map(p=>[p.productId,p]));
+ const key=r=>[r.name,r.pot].filter(Boolean).map(match11).join(' ');
+ const named=new Set(products.map(key)),seen=new Set(),barcodes=new Set(products.map(p=>p.barcode).filter(Boolean));
+ // Current approved counts are supplied newest first. Conflicting barcodes
+ // never replace the source or become the identity of another item.
+ for(const c of counts){
+  if(c.void||(c.location||c.site)!==site)continue;
+  for(const r of c.rows){
+   if(!r.retail)continue;
+   if(r.productId){
+    const known=originals.get(r.productId);
+    if(known&&known.serial===r.serial&&r.barcode&&!known.barcode&&!barcodes.has(r.barcode)){
+     known.barcode=r.barcode;barcodes.add(r.barcode);
+    }
+   }else if(r.localId&&!seen.has(r.localId)&&!named.has(key(r))&&(!r.barcode||!barcodes.has(r.barcode))){
+    seen.add(r.localId);named.add(key(r));if(r.barcode)barcodes.add(r.barcode);
+    products.push({localId:r.localId,productId:'',serial:'',barcode:r.barcode||'',name:r.name,pot:r.pot||''});
+   }
+  }
+ }
+ return products;
+}
+async function branchCatalog11(d,site){
+ const available=()=>d.alive&&d===desk&&!expire()&&navigator.onLine&&d.stock11.loaded&&!d.stock11.netError;
+ if(!available()||!data.units.slice(5).some(u=>u.name===site))throw Error('تحقق من الفرع والاتصال ثم أعد المحاولة.');
+ const [files,ok,countsReady,movesReady]=await Promise.all([load7(d,'files'),readFarmMeta11(d),readFarmMeta11(d,'c_'),readFarmMeta11(d,'m_')]);
+ if(!available()||!ok||!countsReady||!movesReady)throw Error('تعذر التحقق من أحدث مستندات الفرع.');
+ const file=activeProductList7(site,files,entries11(d,'documentMeta'));
+ let list;
+ if(file){
+  const {readSheets}=await import(new URL('stock-import.js?v=2',deskRoot).href);
+  const [sheet]=await readSheets(await bytes7(d,file),'csv');
+  list=productList7(sheet,true);
+  if(!list||list.count!==file.products.count||list.source!==file.products.source)
+   throw Error('تعذر مطابقة دليل الفرع. راجع ملف المنتجات في المستندات.');
+ }
+ if(!available())throw Error('أعد فتح قسم الجرد.');
+ const products=branchDirectory11(list?.products||[],actual11(d,'count'),site);
+ const catalogId=await hashStock11([file?.id||'',site,products]);
+ // Older balances keep their own identifiers when a replacement file arrives.
+ // Keep this check private to the supervisor, outside all field invitations.
+ const ids=new Set(products.map(p=>p.productId||p.localId));
+ const unmatched=(d.stock11.field14?.current(site,today11(),false,false)||[])
+  .filter(r=>r.item.retail&&(r.qty||r.held)&&!ids.has(r.item.productId||r.item.localId)).map(r=>r.item);
+ return {products,catalogId,source:list?.source||'',unmatched};
+}
+function approvalHistory11(d){
+ const history=new Map();
+ for(const record of savedEntries11(d,'count')){
+  for(const version of [...(record.versions||[]),record]){
+   if(version.fieldSubmission&&version.proposalDecisions)history.set(version.fieldSubmission,version.proposalDecisions);
+  }
+ }
+ return history;
+}
+
 function attachCountManager11(ctx,farms,s=null,onPending=null){
  if(ctx.manager)return ctx.manager;
  const {d,active,token}=ctx;
- ctx.manager=import(new URL('count-desk.js?v=31',deskRoot).href).then(({mountDesk})=>{
+ ctx.manager=import(new URL('count-desk.js?v=32',deskRoot).href).then(({mountDesk})=>{
   if(!active())return;
   const linksHost=document.createElement('div');
   linksHost.hidden=true;
   const {sourceSheets,sourceTitles,templateRow}=countSources9();
   const safeRows=list=>{
    const seen=new Set(),out=[];
-   for(const r of plants7().rows(list)){
+   for(const r of plants7().rows(list.filter(r=>!r.retail))){
     if(!isPlant11(r))continue;
     const item=item11(r),k=key11(item);
     if(seen.has(k))continue;
@@ -4655,7 +4724,7 @@ function attachCountManager11(ctx,farms,s=null,onPending=null){
    const seen=new Set(),list=[];
    for(const c of entries11(d,'count')){
     const site=c.location||c.site,bed=c.bed||'',k=JSON.stringify([site,bed].map(match11));
-    if(c.void||!flow14||flow14.isTrial(c)||x.pending.has(c.id)||seen.has(k))continue;
+    if(c.void||!flow14||flow14.isTrial(c)||x.pending.has(c.id)||seen.has(k)||c.rows.some(r=>r.retail))continue;
     seen.add(k);list.push({site,bed,date:c.date,rows:safeRows(c.rows)});
    }
    return list;
@@ -4677,9 +4746,22 @@ function attachCountManager11(ctx,farms,s=null,onPending=null){
    if(!flow14||flow14.isTrial(sub)||sub.rows.some(r=>flow14.isTrial(r)||flow14.placeOf(site,r.plot,plan11(d)).ambiguous)||period!==x.records.get(cycle11.cycleId)?.rev)throw Error('راجع الموقع وأعد فتح المراجعة.');
    available(id);
    const base=baseRev,rev=base+1,key=await d.key;
-   const rows=[...other.map(r=>({...r,observedAt:r.observedAt||previous?.updated})),...sub.rows.map(r=>({...r,notes:'',stage:'',area:U.area(r)}))];
+   // Approval and item decisions are written in one transaction. Photos remain
+   // in the submitted request only, not in the ledger or subsequent worker links.
+   const farmNames=new Set(sub.retail?[]:photoService7(d).localFarmNames(sub.site).map(match11));
+   const accepted=await Promise.all(sub.rows.map(async ({photo,proposal,...r})=>{
+    if(!r.retail&&farmNames.has(match11(r.name)))r.localApproved=true;
+    if(r.retail&&!r.productId&&!r.localId){
+     if(!r.localApproved)throw Error('راجع المقترحات قبل الاعتماد.');
+     r.localId=await hashStock11(['approvedProduct',sub.site,match11(r.name),match11(r.pot)]);
+    }
+    return {...r,notes:'',stage:'',area:!r.retail&&U.area(r)};
+   }));
+   const rows=[...other.map(r=>({...r,observedAt:r.observedAt||previous?.updated})),...accepted];
    const saved={kind:'count',...farms.stamp(sub.site,sub.bed,rows),id,site,location:sub.site,bed:sub.bed,date:sub.date,rows,counted:sub.worker,
     checked:'مدير المنصة',source:'',english:'',fieldSubmission:sub.id,rev,token:uid7(),updated:new Date().toISOString()};
+   if(sub.retail)saved.retail=true;
+   if(Object.keys(sub.decisions||{}).length)saved.proposalDecisions=sub.decisions;
    saved.versions=priorVersions11(previous);
    if(sourceRefs11(saved).length)saved.sourceRefs=sourceRefs11(saved);
    if(previous?.paperIds&&!previous.void)saved.paperIds=previous.paperIds;
@@ -4701,6 +4783,7 @@ function attachCountManager11(ctx,farms,s=null,onPending=null){
    }};
   };
   const stopLinks=mountDesk({...farms,host:linksHost,active,compact:true,onPending,inventorySite:ctx.inventorySite,
+   retailSites:data.units.slice(5).map(u=>u.name),branchCatalog:site=>branchCatalog11(d,site),reviewHistory:()=>approvalHistory11(d),
    onRecords:site=>switchPage(12,()=>{d.stockFocus={mode:'sheets',site:site||''}}),modal:(...args)=>modal7(ctx,...args),sites:Array.from(new Set([farms.mapSite,...sites11(d)])),get recent(){return recent()},refreshRecent:recent,
    groups:sourceSheets.map((w,i)=>({title:sourceTitles[i][0],get rows(){return safeRows(w.rows.map(templateRow))}})),
    sheet:()=>s?{site:s.site,bed:s.bed,rows:safeRows(s.rows)}:{site:'',bed:'',rows:[]},...photoService7(d),
@@ -5936,14 +6019,19 @@ const height11=v=>{
  const s=measure11(v);
  return /^\d+(?:\.\d+)?(?:–\d+(?:\.\d+)?)?\s*متر$/.test(s)?s.replace(/\s*متر$/,'').split('–').map(n=>String(Math.round(Number(n)*10000)/100)).join('–'):measure11(s.replace(/\s*سم$/,''));
 };
-const item11=r=>U.area(r)?
+const item11=r=>r.retail?{
+ retail:true,name:clean11(r.name),pot:clean11(r.pot),diameter:'',height:'',barcode:String(r.barcode||''),
+ productId:String(r.productId||''),serial:String(r.serial||''),...(r.localId?{localId:r.localId}:{})
+}:U.area(r)?
  {name:U.isTurf(r.name)?U.turf:clean11(r.name),pot:U.areaUnit,diameter:'',height:'',barcode:clean11(r.barcode),area:true,spec:'area'}:
  {name:clean11(r.name),pot:vessel11(r.pot),diameter:measure11(clean11(r.diameter).replace(/\s*(?:بوصة|″)$/,'')),height:height11(r.height),barcode:clean11(r.barcode)};
 const key11=r=>{
- const v=item11(r);return JSON.stringify([plants7().id(v.name),v.pot,v.diameter,v.height].map(match11));
+ const v=item11(r);
+ if(v.retail)return JSON.stringify(v.productId?['retail',v.productId]:['retail-new',match11(v.name),match11(v.pot)]);
+ return JSON.stringify([plants7().id(v.name),v.pot,v.diameter,v.height].map(match11));
 };
 const plotKey11=r=>JSON.stringify([key11(r),match11(r.plot||'')]);
-const label11=r=>U.area(r)?'م²':[U.productionCode(r.pot)?'كيس إنتاج '+U.productionCode(r.pot):r.pot,r.diameter?r.diameter+'″':'',r.height?r.height+' سم':''].filter(Boolean).join(' · ');
+const label11=r=>r.retail?[r.pot,r.productId&&'رقم المنتج '+r.productId,r.serial&&'التسلسلي '+r.serial,r.barcode&&'الباركود '+r.barcode].filter(Boolean).join(' · ')||'صنف محلي':U.area(r)?'م²':[U.productionCode(r.pot)?'كيس إنتاج '+U.productionCode(r.pot):r.pot,r.diameter?r.diameter+'″':'',r.height?r.height+' سم':''].filter(Boolean).join(' · ');
 const day11=s=>typeof s==='string'&&/^\d{4}-\d\d-\d\d$/.test(s)&&isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s;
 let flow14,cycle11;
 const types11={production:'إنتاج',purchase:'شراء',return:'مرتجع عميل',issue:'صرف داخلي',hold:'حجز',release:'فك حجز',adjustUp:'تسوية زيادة',adjustDown:'تسوية نقص',growth:'نمو',sale:'بيع',loss:'تالف',transfer:'نقل',in:'إضافة',repot:'تغيير وعاء'};
@@ -6125,7 +6213,7 @@ async function daily11(d){
  if(x.backupDay===day||x.savingBackup||!d.alive||document.hidden||!backupIO11(d).ready())return;
  x.savingBackup=true;
  try{
-  const ui=await import(new URL('stock-backup.js?v=1',deskRoot).href);
+  const ui=await import(new URL('stock-backup.js?v=2',deskRoot).href);
   const io=backupIO11(d);await ui.autoBackup(io);
   if(io.list().some(r=>r.today===day))x.backupDay=day;
   x.backupError=false;
@@ -6205,7 +6293,7 @@ function start11(d){
   if(!d.alive||x.field14||x.loading14)return;
   x.loading14=true;
   try{
-   const mod=await import(new URL('move/desk.js?v=7',deskRoot).href);
+   const mod=await import(new URL('move/desk.js?v=9',deskRoot).href);
    if(!d.alive)return;
    flow14=mod;
    x.field14=mod.manager({
@@ -6841,10 +6929,10 @@ async function movement11(ctx){
    ${r.base?'<p class="mv11-note">مواقع بانتظار الجرد التالي · '+num(r.base)+'</p>':''}
    ${rows.length?rows.slice(0,limit).map(compareRow).join('')+more(rows.length):empty('لا توجد بنود مطابقة للتصفية.')}`;
   }else{
-   const counts=entries11(d,'count').filter(c=>flow14&&c.date<=to).map(c=>({...c,partial:allowed(c).length!==c.rows.length,rows:allowed(c)})).filter(c=>c.rows.length&&match(c.site,...c.rows.map(r=>r.name)));
+   const counts=entries11(d,'count').filter(c=>flow14&&c.date<=to).map(c=>({...c,partial:allowed(c).length!==c.rows.length,rows:allowed(c)})).filter(c=>c.rows.length&&match(c.site,...c.rows.flatMap(r=>[r.name,r.productId||'',r.serial||'',r.barcode||''])));
    const drafts=trial?[]:records('draft').filter(c=>c.form?.rows?.some(r=>r.name||r.qty)&&match(c.form.site)&&(!selected||flow14.inScope(c.form.site,selected,'',plan11(d),c.form)));
    result.innerHTML=(counts.length?counts.slice(0,limit).map(c=>`<details class="mv11-event"><summary><span><strong>${stamp(c)}</strong><small>${num(c.rows.length)} بند · ${statusTag(c)||'معتمد'}</small></span>
-    <span><bdi>${U.totalLabel(c.rows)}</bdi>${bagSummary(c.rows)}</span>${ic('down')}</summary><div class="mv11-detail">${act('view','عرض البنود',c.id)}${!c.void&&!c.partial?act('copy','جرد جديد بالمقاسات',c.id):''}${!c.void&&!c.partial&&!x.pending.has(c.id)?act('void','إلغاء الاعتماد',c.id):''}</div></details>`).join('')+more(counts.length):empty('لا يوجد جرد معتمد لهذا النطاق.'))+
+    <span><bdi>${c.rows.every(r=>r.retail)?num(c.rows.reduce((n,r)=>n+Number(r.qty),0))+' وحدة':U.totalLabel(c.rows)}</bdi>${bagSummary(c.rows)}</span>${ic('down')}</summary><div class="mv11-detail">${act('view','عرض البنود',c.id)}${!c.void&&!c.partial&&!c.rows.some(r=>r.retail)?act('copy','جرد جديد بالمقاسات',c.id):''}${!c.void&&!c.partial&&!x.pending.has(c.id)?act('void','إلغاء الاعتماد',c.id):''}</div></details>`).join('')+more(counts.length):empty('لا يوجد جرد معتمد لهذا النطاق.'))+
    (drafts.length?'<h3>مسودات الأجهزة</h3>'+drafts.map(c=>'<div class="mv11-detail">'+h(c.form.site||'دون موقع')+' · '+h(c.form.date||'دون تاريخ')+act('draft','فتح المسودة',c.id)+'</div>').join(''):'');
   }
  }

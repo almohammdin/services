@@ -1,5 +1,5 @@
 import * as U from './count/units.js?v=3.7.0';
-import {inScope} from './move/model.js?v=4';
+import {inScope} from './move/model.js?v=5';
 // Only managers see this module. A worker's submission is untrusted until reviewed.
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clean=value=>String(value??'').trim();
@@ -169,9 +169,111 @@ function breakdown(rows,batches){
  const extra=remaining.flatMap((n,i)=>n>0?[{...rows[i],index:i,qty:n}]:[]);
  return html+(extra.length?`<section class="cm-card"><strong>خارج الرصات · ${U.totalLabel(extra)}</strong>${extra.map(r=>line(r.index,r.qty)).join('')}</section>`:'');
 }
+// Always retain the index in the submitted payload. Missing products never
+// acquire a quantity, even if another entry has the same name or barcode.
+export function branchReview(rows,products=[]){
+ const counts={stock:0,zero:0,fresh:0,missing:0},entries=[],seen=new Set();
+ const add=(row,index,state)=>{
+  counts[state]++;
+  entries.push({row,index,state});
+ };
+ rows.forEach((row,i)=>{
+  if(row.productId||row.localId)seen.add(row.productId||row.localId);
+  add(row,i,row.proposal===true?'fresh':Number(row.qty)===0?'zero':'stock');
+ });
+ for(const product of products)if(!seen.has(product.productId||product.localId))add(product,-1,'missing');
+ return {counts,entries};
+}
+const branchLabels={stock:'متوفر',zero:'رصيده صفر',fresh:'جديد للمراجعة',missing:'لم يجرد في الطلب'};
+function productPhoto(row){
+ if(!/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(row.photo||''))return '';
+ return '<details><summary>عرض صورة الصنف</summary><img loading="lazy" alt="صورة الصنف الجديد" src="'+esc(row.photo)+'"></details>';
+}
+function branchTable(host,report){
+ const {entries,counts}=report;
+ const lookup=v=>norm(v).replace(/[َ-ْـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه');
+ const items=entries.map(item=>{
+  const r=item.row;
+  return {...item,search:lookup([r.name,r.productId,r.serial,r.barcode,r.pot].join(' '))};
+ });
+ let state='',page=0,previous=null;
+ const limit=32;
+ host.innerHTML=`<div class="cm-branch-filters" role="group" aria-label="تصفية منتجات هذا الطلب">
+  ${Object.entries(branchLabels).map(([key,label])=>`<button type="button" data-branch-state="${key}" aria-pressed="false"><b>${number(counts[key])}</b>${label}</button>`).join('')}
+ </div>
+ <input type="search" aria-label="بحث في منتجات الطلب" placeholder="الاسم أو رقم المنتج أو التسلسلي أو الباركود" autocomplete="off">
+ <div class="cm-line"><span class="cm-meta" role="status"></span><button type="button" class="cm-branch-reset" hidden>عرض الكل</button></div>
+ <div class="cm-branch-items"></div>
+ <div class="cm-actions" hidden><button type="button">السابق</button><button type="button">التالي</button></div>`;
+ const buttons=host.querySelectorAll('[data-branch-state]'),search=host.querySelector('input'),
+  list=host.querySelector('.cm-branch-items'),meta=host.querySelector('.cm-meta'),
+  reset=host.querySelector('.cm-branch-reset'),nav=host.querySelector('.cm-actions'),[back,next]=nav.querySelectorAll('button');
+ function card({row:r,index,state}){
+  const prior=previous?.[index];
+  const codes=[['رقم المنتج',r.productId],['التسلسلي',r.serial],['الباركود',r.barcode]];
+  return `<article class="cm-branch-item">
+   <div class="cm-line"><strong>${index>=0?iso(index+1)+' · ':''}${safe(r.name)}${r.pot?' · '+safe(r.pot):''}</strong>
+    <span class="cm-tag ${({stock:'cm-ok',zero:'cm-bad',fresh:'cm-wait'})[state]||''}">${branchLabels[state]}</span></div>
+   <div class="cm-references">${codes.map(([k,v])=>'<span>'+k+' '+iso(v)+'</span>').join('')}</div>
+   ${index>=0?'<div class="cm-line"><b>الكمية المرسلة '+iso(number(r.qty))+'</b>'+(prior!=null?'<span class="cm-warn">المعتمد لنفس اليوم '+iso(number(prior))+'</span>':'')+'</div>':''}
+   ${state==='fresh'?productPhoto(r):''}
+  </article>`;
+ }
+ function draw(){
+  const query=lookup(search.value).split(' ');
+  const matches=items.filter(item=>(!state||item.state===state)&&query.every(q=>item.search.includes(q)));
+  const start=page*limit,visible=matches.slice(start,start+limit);
+  for(const b of buttons)b.setAttribute('aria-pressed',String(state===b.dataset.branchState));
+  list.innerHTML=visible.map(card).join('');
+  meta.textContent=matches.length?number(start+1)+' – '+number(start+visible.length)+' من '+number(matches.length):'لا توجد منتجات مطابقة';
+  reset.hidden=!state&&!search.value;nav.hidden=matches.length<=limit;
+  back.disabled=!page;next.disabled=start+visible.length>=matches.length;
+ }
+ for(const b of buttons)b.onclick=()=>{state=state===b.dataset.branchState?'':b.dataset.branchState;page=0;draw()};
+ search.oninput=()=>{page=0;draw()};
+ reset.onclick=()=>{state=search.value='';page=0;draw()};
+ const move=n=>{page+=n;draw();host.scrollIntoView({block:'start'})};
+ back.onclick=()=>move(-1);next.onclick=()=>move(1);
+ draw();
+ return prev=>{previous=prev;draw()};
+}
+function reviewKey(row,retail){
+ if(retail)return row.productId||row.localId?'id:'+(row.productId||row.localId):JSON.stringify([row.name,row.pot].map(norm));
+ return JSON.stringify([row.name,row.pot,row.diameter,row.height,row.plot].map(norm));
+}
+// The proposed rows retain their original indices, including when the user
+// filters, paginates or groups the comparison table.
+export function proposalPlan(rows,decisions={}){
+ let rejected=0,pending=0,accepted=0;
+ const included=rows.filter((row,index)=>{
+  if(row.proposal!==true)return true;
+  if(decisions[index]==='accept'){accepted++;return true}
+  if(decisions[index]==='reject')rejected++;else pending++;
+  return false;
+ });
+ return {included,accepted,rejected,pending,ready:!pending&&!!included.length};
+}
+function proposalPanel(items,editable,recorded={}){
+ if(!items.length)return '';
+ return `<section class="cm-proposals" aria-label="مراجعة الأصناف الجديدة">
+  <strong>الأصناف الجديدة · ${number(items.length)}</strong>
+  ${editable?'<p class="cm-meta">يضاف الصنف المقبول إلى دليل النسيم بعد اعتماد الجرد. لن يرسل شيء إلى دفترة.</p>':''}
+  ${items.map(({row,index})=>{
+   const status=recorded[index];
+   const fields=editable?`<div class="cm-proposal-vote">
+     <label><input type="radio" name="proposal-${index}" data-proposal="${index}" value="accept" required>قبول الصنف</label>
+     <label><input type="radio" name="proposal-${index}" data-proposal="${index}" value="reject" required>رفض الصنف</label>
+    </div>`:status==='accept'?'<span class="cm-tag cm-ok">مقبول</span>':status==='reject'?'<span class="cm-tag cm-bad">مرفوض</span>':'';
+   return `<fieldset><legend>${iso(index+1)} · ${safe(row.name)}</legend>
+    <div class="cm-line"><span>${safe([row.plot,rowSize(row)].filter(Boolean).join(' · '))}</span>
+    <b>الكمية ${iso(number(row.qty))}${U.area(row)?' م²':''}</b></div>
+    ${productPhoto(row)}${fields}</fieldset>`;
+  }).join('')}
+  <p class="cm-meta" role="status"></p></section>`;
+}
 // Show pending collisions separately from the recorded quantities returned by review().
 function pendingOverlap(current,all){
- const key=row=>JSON.stringify([row.name,row.pot,row.diameter,row.height,row.plot].map(norm));
+ const key=row=>reviewKey(row,current.retail);
  const same=new Set();
  for(const other of all){
   if(!pending(other)||other.invalid||other.id===current.id||other.date!==current.date||norm(place(other))!==norm(place(current)))continue;
@@ -212,7 +314,7 @@ async function copyUrl(url,target){
  }
 }
 
-export function mount({host,active,modal,sites=[],groups=[],mapSite='',getBeds=()=>[],recent=[],refreshRecent,sheet,snapshot,issue,revoke,review,decide,returnCount,compact=false,onPending=null,onRecords=null,inventorySite=null}){
+export function mount({host,active,modal,sites=[],retailSites=[],branchCatalog,groups=[],mapSite='',getBeds=()=>[],recent=[],refreshRecent,sheet,snapshot,issue,revoke,review,decide,returnCount,compact=false,onPending=null,onRecords=null,inventorySite=null}){
  if(!active())return;
  const dialogs=new Set();
  let stopped=false,flight=null,revision=0,loaded=false,failed=false;
@@ -239,6 +341,7 @@ export function mount({host,active,modal,sites=[],groups=[],mapSite='',getBeds=(
  const bedsAt=value=>value?getBeds(atlas.key(clean(value)))||[]:[];
  const bedTitle=b=>['حوض '+b.number,b.name].filter(Boolean).join(' · ');
  const displayPlace=r=>{
+  if(r.retail)return 'فرع '+place(r);
   const bed=r.bed&&bedsAt(r.site).find(b=>b.number===r.bed);
   return bed?[atlas.title(r.site),bedTitle(bed)].join(' / '):place(r);
  };
@@ -331,18 +434,26 @@ export function mount({host,active,modal,sites=[],groups=[],mapSite='',getBeds=(
   const sources=[{title:'نموذج فارغ',rows:[]},{title:'أصناف ومقاسات الورقة الحالية',rows:namesOnly(current.rows)},...groups.map(g=>({title:g.title,rows:namesOnly(g.rows)}))];
   const lastIndex=sources.length;
   const history=fixed?[]:[...(refreshRecent?.()??recent)].filter(r=>r.site&&r.rows?.length).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
-  const parts=fixed?[]:[[mapSite],...history.map(r=>[r.site,r.bed]),...sites.map(s=>s.split(' / '))];
+  const shops=fixed?[]:[...new Set(retailSites.filter(Boolean))];
+  const parts=fixed?[]:[[mapSite],...shops.map(s=>[s]),...history.map(r=>[r.site,r.bed]),...sites.map(s=>s.split(' / '))];
   const list=values=>Array.from(new Set(values.filter(Boolean)),v=>'<option value="'+esc(v)+'"></option>').join('');
   const dialog=show('إصدار رابط جرد',`<form class="cm-form" autocomplete="off">
    ${mapSite&&!fixed?`<button type="button" class="cm-choose-map">اختيار ${safe(atlas.title(mapSite))} · ${number(bedsAt(mapSite).length)} حوض</button>`:''}
+   ${shops.length?`<div class="cm-branches" role="group" aria-label="جرد المشاتل">${shops.map((s,i)=>'<button type="button" data-shop="'+i+'" aria-pressed="false">فرع '+safe(s)+'</button>').join('')}</div>`:''}
    <div class="cm-pair"${fixed?' hidden':''}>
     <label>الموقع<input name="site" list="cm-sites" maxlength="42" value="${esc(atlas.title(current.site))}" placeholder="اختر الموقع أو اكتبه" required></label>
-    <label>الحوض أو القسم (اختياري)<input name="bed" list="cm-beds" maxlength="34" value="${esc(current.bed)}"></label>
+    <label><span class="cm-area-name">الحوض أو القسم (اختياري)</span><input name="bed" list="cm-beds" maxlength="34" value="${esc(current.bed)}"></label>
     <label hidden>تخصيص حوض (اختياري)<select name="mappedBed" aria-describedby="cm-map-hint" disabled></select></label>
    </div>
    <p id="cm-map-hint" class="cm-map-hint" role="status" hidden></p>
    <datalist id="cm-sites">${list(parts.map(([site])=>atlas.title(site)))}</datalist><datalist id="cm-beds"></datalist>
    <div class="cm-beds" aria-label="أحواض بجرد سابق"></div>
+   <section class="cm-shop-guide" hidden>
+    <p class="cm-map-hint" role="status"></p>
+    <label hidden><input type="checkbox" name="manual">إصدار رابط للإدخال اليدوي دون دليل</label>
+    <button type="button" hidden>إعادة المحاولة</button>
+   </section>
+   <div class="cm-agriculture">
    <label>محتوى النموذج<select name="source"></select></label>
    <button type="button" class="cm-latest" hidden></button>
    <label hidden>تحديد صنف (اختياري)<select name="plant"></select></label>
@@ -356,12 +467,41 @@ export function mount({host,active,modal,sites=[],groups=[],mapSite='',getBeds=(
     <p class="cm-meta cm-gauge-info" role="status"></p>
    </details>
    <p>لإضافة نبات أو تعديل اسمه وصورته افتح <a href="${esc(new URL('./?section=documents&library=plants',import.meta.url).href)}" target="_blank" rel="noopener noreferrer">المستندات والصور ← أسماء النباتات وصورها</a>.</p>
+   </div>
    <label>اسم الرابط للإدارة فقط (اختياري)<input name="label" maxlength="42" placeholder="فريق الصباح"></label>
    <p>كل من يملك الرابط يستطيع إرسال الجرد ${fixed?'لهذا الحوض فقط':'لهذا الموقع'}. لا تتغير الأرصدة حتى تعتمد الطلب.</p>
    ${alertBox}<button type="submit" class="d7-primary">إصدار الرابط</button></form>`);
   const form=dialog.querySelector('form'),{site,bed,mappedBed,label,source,plant}=form.elements;
   const pick=form.querySelector('.cm-choose-map'),mapHint=form.querySelector('#cm-map-hint');
   const submit=form.querySelector('button[type=submit]'),latest=form.querySelector('.cm-latest'),beds=form.querySelector('.cm-beds');
+  const guide=form.querySelector('.cm-shop-guide'),shopNote=guide.querySelector('p'),manual=guide.querySelector('input'),retry=guide.querySelector('button');
+  const farmOptions=form.querySelector('.cm-agriculture');
+  const shopButtons=form.querySelectorAll('[data-shop]');
+  const selectedShop=()=>shops.find(s=>norm(s)===norm(site.value).replace(/^(?:فرع|مشتل)\s+/,''))||'';
+  let shop='',request=0,catalogId='';
+  async function loadShop(name){
+   const ticket=++request;
+   catalogId='';
+   submit.disabled=true;manual.checked=false;manual.parentElement.hidden=retry.hidden=true;
+   shopNote.textContent='جار تحميل دليل الفرع…';
+   try{
+    const {products,source,catalogId:id}=await branchCatalog(name);
+    if(!live(dialog)||request!==ticket)return;
+    if(!products.length){
+     shopNote.textContent='لم يربط دليل منتجات بهذا الفرع. يمكنك ربط ملف الفرع عند رفعه في المستندات.';
+     manual.parentElement.hidden=false;
+    }else{
+     shopNote.textContent='دليل فرع '+name+' · '+number(products.length)+' منتج'+(source?' · المصدر '+source:'')+'. يمكن البحث بالاسم ورقم المنتج والرقم التسلسلي والباركود. أي صنف جديد يحتاج موافقة المشرف.';
+     catalogId=id;submit.disabled=false;
+    }
+   }catch(e){
+    if(!live(dialog)||request!==ticket)return;
+    shopNote.textContent=errText(e);retry.hidden=false;
+   }
+  }
+  retry.onclick=()=>loadShop(shop);
+  manual.onchange=()=>{if(shop&&!manual.parentElement.hidden)submit.disabled=!manual.checked};
+  for(const b of shopButtons)b.onclick=()=>{site.value=shops[Number(b.dataset.shop)];suggest()};
   const rows=()=>sources[+source.value].rows.filter(r=>!plant.value||r.name===plant.value);
   const gauge=form.querySelector('.cm-gauge'),gaugeInfo=form.querySelector('.cm-gauge-info');
   gauge.onclick=()=>{
@@ -388,6 +528,24 @@ export function mount({host,active,modal,sites=[],groups=[],mapSite='',getBeds=(
   }
   function suggest(){
    if(fixed)return;
+   const branch=selectedShop();
+   if(branch!==shop){
+    if(shop||norm(branch)!==prevSite)bed.value='';
+    shop=branch;request++;chosen=null;prevMatch=null;
+    setMessage(dialog,'');
+    for(const b of shopButtons)b.setAttribute('aria-pressed',String(shops[Number(b.dataset.shop)]===shop));
+    form.querySelector('.cm-area-name').textContent=shop?'منطقة الجرد (اختياري)':'الحوض أو القسم (اختياري)';
+    farmOptions.hidden=!!shop;guide.hidden=!shop;
+    if(shop){
+     if(pick)pick.hidden=true;
+     mappedBed.disabled=mappedBed.parentElement.hidden=mapHint.hidden=true;
+     bed.disabled=bed.parentElement.hidden=false;
+     beds.replaceChildren();form.querySelector('#cm-beds').replaceChildren();
+     source.replaceChildren();prevSite=norm(shop);previousMappedBed=null;
+     loadShop(shop);
+    }
+   }
+   if(shop)return;
    const location=norm(atlas.key(site.value)),changed=location!==prevSite;
    const farm=bedsAt(site.value),mapped=farm.length>0;
    const options=!mapped&&location?parts.filter(([s])=>norm(s)===location).map(p=>p.slice(1).join(' / ')).filter(Boolean):[];
@@ -452,14 +610,16 @@ export function mount({host,active,modal,sites=[],groups=[],mapSite='',getBeds=(
    if(fixed&&!assigned()){setMessage(dialog,stale);return}
    if(!fixed&&!site.value.trim()){setMessage(dialog,'أدخل الموقع.');site.focus();return}
    const target=fixed||{site:atlas.key(site.value.trim()),bed:mappedBed.disabled?bed.value.trim():mappedBed.value};
-   const data={...target,label:label.value.trim(),rows:rows()};
+   if(selectedShop()!==shop){suggest();return}
+   const data=shop?{site:shop,bed:bed.value.trim(),label:label.value.trim(),rows:[],retail:true,manual:manual.checked,...(catalogId?{catalogId}:{})}:
+    {...target,label:label.value.trim(),rows:rows()};
    const restore=busy(dialog);setMessage(dialog,'');submit.textContent='جار إصدار الرابط…';
    try{
     const result=await issue(data);
     if(!live(dialog))return;
     form.outerHTML=`<div class="cm-done"><h3>صدر رابط الجرد</h3><strong>${safe(displayPlace(data))}</strong>
      ${fixed||mapHint.hidden?'':'<p class="cm-map-hint">'+esc(mapHint.textContent)+'</p>'}
-     <p>أرسل الرابط للعامل. تصله تحديثات النموذج على الرابط نفسه، ويمكنك إيقافه من «روابط الجرد والطلبات».</p>
+     <p>${shop?(manual.checked?'هذا الرابط للإدخال اليدوي.':'يرتبط هذا الرابط بدليل منتجات الفرع وقت الإصدار.'):'أرسل الرابط للعامل. تصله تحديثات النموذج على الرابط نفسه.'} يمكنك إيقافه من «روابط الجرد والطلبات».</p>
      <button class="d7-primary cm-copy" type="button">${icons.copy}نسخ الرابط</button><div class="cm-status" role="status"></div></div>`;
     const copy=dialog.querySelector('.cm-copy');
     copy.onclick=()=>copyUrl(result.url,dialog.querySelector('.cm-status'));
@@ -500,7 +660,7 @@ export function mount({host,active,modal,sites=[],groups=[],mapSite='',getBeds=(
   return `<article class="cm-card" data-link="${i}">
    <div class="cm-line"><strong>${safe(link.label||displayPlace(link))}</strong><span class="cm-tag ${link.active?'cm-ok':''}">${link.active?'نشط':'متوقف'}</span></div>
    ${link.label?'<div>'+safe(displayPlace(link))+'</div>':''}
-   <div class="cm-meta">صدر ${iso(stamp(link.created))} · ${link.count?'البنود '+number(link.count):'نموذج فارغ'}</div>
+   <div class="cm-meta">صدر ${iso(stamp(link.created))} · ${link.retail?(link.productCount?'دليل المنتجات · '+number(link.productCount):'جرد يدوي دون دليل'):link.count?'البنود '+number(link.count):'نموذج فارغ'}</div>
    <div class="cm-actions">
     ${link.active&&link.url?'<button class="cm-copy" type="button">'+icons.copy+'نسخ الرابط</button>':''}
     <button class="cm-history" type="button">الطلبات (${number(n)})</button>
@@ -598,7 +758,7 @@ export function mount({host,active,modal,sites=[],groups=[],mapSite='',getBeds=(
   const form=dialog.querySelector('form'),{kind,note}=form.elements;
   const submit=form.querySelector('[type=submit]');
   form.querySelector('.cm-no').onclick=()=>dialog.close();
-  const suggest=()=>{note.placeholder=kind.value==='edit'?'مثال، راجع كمية البند 3 وعدلها':'مثال، تأكد من عدد الأشجار في الحوض 2'};
+  const suggest=()=>{note.placeholder=kind.value==='edit'?'مثال، راجع كمية البند 3 وعدلها':r.retail?'مثال، تأكد من باركود البند 2':'مثال، تأكد من عدد الأشجار في الحوض 2'};
   form.onchange=suggest;suggest();
   form.onsubmit=async e=>{
    e.preventDefault();
@@ -627,14 +787,18 @@ export function mount({host,active,modal,sites=[],groups=[],mapSite='',getBeds=(
   const rows=r.invalid?[]:r.rows;
   const hasBatches=!!(!r.invalid&&r.batches?.length);
   const groups=groupedReview(rows,hasBatches);
-  const total=U.totalLabel(rows);
+  const report=r.retail&&!r.invalid?branchReview(rows,r.products):null;
+  const totals=list=>report?number(list.reduce((n,row)=>n+Number(row.qty),0))+' وحدة':U.totalLabel(list);
+  const proposed=rows.flatMap((row,index)=>row.proposal===true?[{row,index}]:[]);
+  const decisions=canReview?{}:r.decisions||{};
   const qty=(item,n)=>iso(number(n))+(U.area(item)&&n!=null?' م²':'');
   const box=show(pending(r)?'مراجعة طلب الجرد':'تفاصيل طلب الجرد',`<div class="cm-summary">${info(r)}</div>
    ${r.invalid?'<p class="cm-warn">تعذر التحقق من بيانات الطلب. لا يمكن اعتماده.</p>':
-    '<p class="cm-note">البنود '+number(groups.length)+' · '+total+'</p>'}
+    '<p class="cm-note">البنود المرسلة '+number(groups.length)+' · '+totals(rows)+'</p>'}
    ${hasBatches?'<details class="cm-batches"><summary class="cm-note">تفاصيل الرصات ('+number(r.batches.length)+')</summary><div class="cm-list"></div></details>':''}
    ${feedback?'<div class="cm-warn"><strong>ملاحظة المدير '+(feedback.kind==='edit'?'للتعديل':'للتأكيد')+'</strong><p>'+safe(feedback.note)+'</p></div>':''}
    ${r.returned?.url?'<button type="button" class="cm-copy-return">'+icons.copy+'نسخ رابط المراجعة الخاص بالمرسل</button><div class="cm-status" role="status"></div>':''}
+   ${proposalPanel(proposed,canReview,decisions)}
    <div class="cm-impact" role="status"></div>
    <div class="cm-rows"></div>${alertBox}
    ${pending(r)?'<div class="cm-foot cm-actions">'+(canReview?'<button type="button" class="d7-primary cm-approve" disabled>اعتماد الجرد</button>':'')+(canReturn?'<button type="button" class="cm-return">إرجاع للمرسل</button>':'')+'<button type="button" class="cm-danger cm-reject">رفض الطلب</button></div>':''}`,true);
@@ -645,7 +809,49 @@ export function mount({host,active,modal,sites=[],groups=[],mapSite='',getBeds=(
   }
   if(canReturn)box.querySelector('.cm-return').onclick=()=>returnForm(r,box);
   const impact=box.querySelector('.cm-impact');
+  const votes=box.querySelector('.cm-proposals');
+  let comparison=null;
+  function updateDecision(){
+   const plan=proposalPlan(rows,decisions);
+   if(votes){
+    const status=votes.querySelector('[role=status]');
+    if(canReview)status.textContent=plan.pending?'بانتظار قرارك في '+number(plan.pending)+' من الأصناف.':
+     !plan.ready?'رفضت جميع البنود. اختر «رفض الطلب» أو أعده للمرسل.':
+     'الإجمالي بعد القرارات · '+totals(plan.included);
+    else if(r.state==='approved'&&plan.ready)status.textContent='الإجمالي المعتمد · '+totals(plan.included);
+   }
+   if(!canReview||!comparison)return;
+   const {previous,remaining,confirmToken}=comparison;
+   const selected=plan.included;
+   const keys=new Set(selected.map(row=>reviewKey(row,r.retail)));
+   const overlaps=pendingOverlap({...r,rows:selected},requests);
+   const other=overlaps?'بنود مشتركة مع طلبات بانتظار المراجعة في الموقع والتاريخ نفسه ('+number(overlaps)+'). راجع الإرسال الأحدث.':'';
+   const replaced=previous.filter((v,i)=>v!=null&&keys.has(reviewKey(rows[i],r.retail))).length;
+   const sameDay=replaced?'سيستبدل الاعتماد الكميات المطابقة في '+(report?'الفرع والمنطقة':'الحوض')+' لهذا التاريخ ('+number(replaced)+').':'';
+   const keep=remaining?'تبقى بقية البنود المعتمدة لهذا اليوم كما هي.':'';
+   const duplicates=selected.length-keys.size;
+   const repeated=duplicates?(report?'تكرر المنتج في ':'تكرر الصنف والمقاس دون تمييز الحوض في ')+number(duplicates)+' من البنود. تجمع الكميات لكل وحدة على حدة.':'';
+   const notice=[repeated,other,sameDay,keep,report?.counts.missing?'تبقى كميات المنتجات غير المجردة دون تغيير.':'يبقى جرد التواريخ الأخرى محفوظا.'].filter(Boolean).join(' ');
+   impact.classList.toggle('cm-warn',!!(replaced||overlaps||duplicates));impact.textContent=notice;
+   approve.disabled=!plan.ready;
+   approve.onclick=()=>{
+    if(!plan.ready||approve.disabled)return;
+    const response={...decisions};
+    const changes=votes?' الأصناف الجديدة المقبولة '+number(plan.accepted)+' والمرفوضة '+number(plan.rejected)+'.':'';
+    confirmAction('اعتماد الجرد','سيعتمد جرد '+displayPlace(r)+' بتاريخ '+r.date+' بإجمالي '+totals(selected)+' في هذا الطلب.'+changes+' '+notice,
+     'تأكيد الاعتماد',()=>decide(r.id,'approved',confirmToken,response),'تم اعتماد الجرد وتسجيله في المخزون.',box);
+   };
+  }
+  if(votes){
+   if(canReview)votes.onchange=e=>{
+    if(!e.target.matches('input[data-proposal]:checked'))return;
+    decisions[e.target.dataset.proposal]=e.target.value;updateDecision();
+   };
+   updateDecision();
+  }
+  const compareProducts=report&&branchTable(box.querySelector('.cm-rows'),report);
   function table(previous){
+   if(compareProducts){if(previous)compareProducts(previous);return}
    if(!rows.length)return;
    box.querySelector('.cm-rows').innerHTML=`<table><thead><tr><th scope="col">البند والحوض والمقاس</th>${previous?'<th scope="col">المعتمد لنفس اليوم</th>':''}<th scope="col">الكمية المرسلة</th></tr></thead>
     <tbody>${groups.map(({row:item,indices,total})=>{
@@ -666,17 +872,8 @@ export function mount({host,active,modal,sites=[],groups=[],mapSite='',getBeds=(
     if(!live(box))return;
     if(!Array.isArray(previous)||previous.length!==rows.length||typeof confirmToken!=='string')throw Error('تعذر التحقق من الرصيد المعتمد.');
     table(previous);
-    const overlaps=pendingOverlap(r,requests);
-    const other=overlaps?'بنود مشتركة مع طلبات بانتظار المراجعة في الموقع والتاريخ نفسه ('+number(overlaps)+'). راجع الإرسال الأحدث.':'';
-    const replaced=previous.filter(v=>v!=null).length;
-    const sameDay=replaced?'سيستبدل الاعتماد الكميات المطابقة في الحوض نفسه لهذا الموقع والتاريخ ('+number(replaced)+').':'';
-    const keep=remaining?'تبقى بقية البنود المعتمدة لهذا اليوم ('+number(remaining)+') كما هي.':'';
-    const duplicates=rows.length-new Set(rows.map(row=>JSON.stringify([row.name,row.pot,row.diameter,row.height,row.plot].map(norm)))).size;
-    const repeated=duplicates?'تكرر الصنف والمقاس دون تمييز الحوض في '+number(duplicates)+' من البنود. تجمع الكميات لكل وحدة على حدة.':'';
-    const notice=[repeated,other,sameDay,keep,'يبقى جرد التواريخ الأخرى محفوظا.'].filter(Boolean).join(' ');
-    impact.classList.toggle('cm-warn',!!(replaced||overlaps||duplicates));impact.textContent=notice;
-    approve.disabled=false;
-    approve.onclick=()=>confirmAction('اعتماد الجرد','سيعتمد جرد '+displayPlace(r)+' بتاريخ '+r.date+' بإجمالي '+total+' في هذا الطلب. '+notice,'تأكيد الاعتماد',()=>decide(r.id,'approved',confirmToken),'تم اعتماد الجرد وتسجيله في المخزون.',box);
+    comparison={previous,remaining,confirmToken};
+    updateDecision();
    }catch(e){
     if(!live(box))return;
     setMessage(box,errText(e));

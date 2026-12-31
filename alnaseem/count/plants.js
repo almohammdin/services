@@ -1,6 +1,7 @@
 import * as U from './units.js?v=3.7.0';
 import {lookupPlant,referenceNames} from './plant-data.js?v=3';
-import {sizeIcon} from './smart.js?v=4.0.5';
+import {sizeIcon} from './smart.js?v=4.1.0';
+import {productText,suggestProducts} from './product-match.js?v=1';
 
 // Display and search names only. Submission keys always keep the original name.
 const localNames={
@@ -146,12 +147,14 @@ export function plantCaption(name,lang){
 const labels={
  photos:['الصور','Photos','تصاویر','ছবি','ፎቶዎች'],
  search:['ابحث عن الشتلة','Search for a plant','نام تلاش کریں یا لکھیں','নাম খুঁজুন বা লিখুন','ስም ይፈልጉ ወይም ይጻፉ'],
- empty:['لا توجد نتائج. يمكنك استخدام الاسم الذي كتبته.','No match. You can use the name you typed.','نام نہیں ملا۔ آپ لکھا ہوا نام استعمال کر سکتے ہیں۔','মিল নেই। আপনার লেখা নাম ব্যবহার করতে পারেন।','ምንም አልተገኘም። የጻፉትን ስም መጠቀም ይችላሉ።'],
+ empty:['لا يوجد صنف مطابق.','No matching plant.','کوئی پودا نہیں ملا۔','মিলে এমন গাছ নেই।','ተዛማጅ ተክል የለም።'],
+ suggest:['هل تقصد؟','Did you mean?','کیا آپ کی مراد یہ ہے؟','আপনি কি এটি বোঝাতে চেয়েছেন?','ይህን ማለትዎ ነው?'],
+ approval:['يرسل هذا الصنف مع الجرد لاعتماد المشرف.','This plant will be sent with the count for supervisor approval.','یہ پودا گنتی کے ساتھ نگران کی منظوری کے لیے بھیجا جائے گا۔','এই গাছটি গণনার সঙ্গে তত্ত্বাবধায়কের অনুমোদনের জন্য পাঠানো হবে।','ይህ ተክል ከቆጠራው ጋር ለተቆጣጣሪ ማጽደቂያ ይላካል።'],
  missing:['لا توجد صورة','No photo','تصویر نہیں ہے','ছবি নেই','ፎቶ የለም'],
  notice:['صورة للتوضيح، قد تختلف عن شتلة المزرعة.','Example photo. The plant on the farm may look different.','یہ نمونہ تصویر ہے۔ فارم کا پودا مختلف ہو سکتا ہے۔','এটি নমুনা ছবি। খামারের চারা দেখতে ভিন্ন হতে পারে।','ይህ የምሳሌ ፎቶ ነው። የእርሻው ችግኝ ሊለይ ይችላል።'],
  zoom:['تكبير الصورة','Enlarge photo','تصویر بڑی کریں','ছবি বড় করুন','ፎቶውን ያሳድጉ'],
  credits:['مصدر الصورة','Photo credits','تصویر کا ماخذ','ছবির উৎস','የፎቶ ምንጭ'],
- use:['استخدام الاسم','Use name','یہ نام رکھیں','এই নাম ব্যবহার করুন','ስሙን ይጠቀሙ'],
+ use:['اقتراح صنف للمشرف','Suggest a plant to the supervisor','نگران کو پودا تجویز کریں','তত্ত্বাবধায়ককে গাছের প্রস্তাব দিন','ለተቆጣጣሪው ተክል ይጠቁሙ'],
  close:['إغلاق','Close','بند کریں','বন্ধ করুন','ዝጋ'],
  listed:['اختر مقاسًا لهذا البند','Use a size for this row','اس قطار کے لیے سائز چنیں','এই সারির জন্য মাপ বাছুন','ለዚህ ረድፍ መጠን ይምረጡ'],
  all:['كل الأصناف','All plants','تمام پودے','সব গাছ','ሁሉም ተክሎች'],
@@ -248,6 +251,17 @@ export function initPlants(opts){
  new MutationObserver(()=>{if(opened&&!opened.el.isConnected)opened=null})
   .observe(opts.sheet.querySelector('#rows'),{childList:true});
 }
+// Photo references and other draft rows can help identify a plant, but they
+// do not grant catalogue status. Refresh when a link receives a new guide.
+let assignedRows,assignedPlants,assignedKeys;
+function assignedName(name){
+ const task=context.getTask();
+ if(!assignedKeys||task?.plants!==assignedPlants||task?.rows!==assignedRows){
+  assignedRows=task?.rows;assignedPlants=task?.plants;
+  assignedKeys=new Set([...(assignedPlants||[]),...(assignedRows||[]).map(r=>r.name)].map(productText));
+ }
+ return U.isTurf(name)||assignedKeys.has(productText(name));
+}
 function choices(i,plantsOnly=false){
  const task=context.getTask(),list=new Map(),presetCount=task?.rows?.length||0,hidden=new Set(task?.hiddenPlants||[]);
  function add(name,preset=false,times=0){
@@ -267,8 +281,8 @@ function choices(i,plantsOnly=false){
  context.getRows().forEach((r,j)=>{if(j!==i&&r.name)add(r.name.trim(),j<presetCount,1)});
  for(const name of task?.plants||[])add(name);
  add(U.turf);
- // Extra rows are free entry even on a preset sheet. Keep those presets
- // first, then offer the public guide without exposing any other task.
+ // Keep the presets first, then offer the public guide. New varieties
+ // from that guide still need a supervisor's approval.
  const assigned=new Set([...list.values()].map(v=>v.plant?.id||lookupPlant(v.name)?.id).filter(Boolean));
  for(const name of referenceNames){
   const p=lookup(name);
@@ -340,7 +354,11 @@ export function plantPicker({r,i,lang,t,field,displayPot=v=>v,plantsOnly=false})
  const group=make('select','plant-group'),selected=make('div','plant-selected'),sizes=make('div','plant-sizes');
  let all=[],options=[],active=-1,choosing=false,query='',original='';
  const starters=make('div','plant-options plant-starters');
- const use=button('plant-use',()=>choose(input.value.trim()));
+ const hint=make('div','plant-guess',msg('suggest'));
+ hint.setAttribute('role','status');
+ const pending=make('div','plant-approval',msg('approval'));
+ pending.setAttribute('role','status');
+ const use=button('plant-use',()=>{if(query)choose(resolved()||query)});
  const browse=button('plant-browse',()=>{
   if(panel.hidden||query){
    browse.focus({preventScroll:true});
@@ -361,7 +379,7 @@ export function plantPicker({r,i,lang,t,field,displayPot=v=>v,plantsOnly=false})
  group.setAttribute('aria-label',msg('all'));
  group.onchange=render;
  row.append(input,browse);
- panel.hidden=true;panel.append(group,use,list,empty);el.append(label,row,panel,starters,selected,sizes);
+ panel.hidden=true;panel.append(group,hint,list,empty,use);el.append(label,row,panel,starters,selected,pending,sizes);
 
  function refresh(){
   selected.replaceChildren();sizes.replaceChildren();sizes.hidden=true;
@@ -374,6 +392,7 @@ export function plantPicker({r,i,lang,t,field,displayPot=v=>v,plantsOnly=false})
    starters.hidden=!initial.length;
   }else starters.replaceChildren();
   selected.hidden=!name||!panel.hidden;
+  pending.hidden=selected.hidden||assignedName(name);
   if(selected.hidden)return;
   offerSizes();
   const edit=button('plant-change',()=>{open('');input.focus({preventScroll:true});input.select();reveal()});
@@ -418,9 +437,9 @@ export function plantPicker({r,i,lang,t,field,displayPot=v=>v,plantsOnly=false})
  function close(commit=false){
   if(panel.hidden)return;
   if(commit&&!original&&query&&!choosing){
-   // Preserve an unlisted typed name. Never infer a variety from a substring.
-   const actual=resolved()||query;
-   if(actual!==r.name){
+   // Leaving a search must never turn a partial name into a new product.
+   const actual=resolved();
+   if(actual&&assignedName(actual)&&actual!==r.name){
     choosing=true;input.value=actual;
     input.dispatchEvent(new Event('input',{bubbles:true}));choosing=false;
    }
@@ -445,16 +464,19 @@ export function plantPicker({r,i,lang,t,field,displayPot=v=>v,plantsOnly=false})
  function render(){
   active=-1;input.removeAttribute('aria-activedescendant');
   group.hidden=!!query||all.length<14||group.options.length<3;
-  use.hidden=!original||!query||query===original;
-  use.replaceChildren(document.createTextNode(msg('use')+' '),make('bdi','',query));
-
-  const matches=all.filter(o=>(!group.value||o.plant?.group===group.value)&&matchesQuery(o.terms,query));
+  let matches=all.filter(o=>(!group.value||o.plant?.group===group.value)&&matchesQuery(o.terms,query));
+  const exact=query&&resolved();
   if(query){
-   const q=searchKey(query);
-   matches.sort((a,b)=>Number(b.terms.includes(q))-Number(a.terms.includes(q)));
+   // Retain the worker's translated names and photo aliases alongside
+   // close spellings. Only an explicit choice can select a fuzzy result.
+   const ranked=suggestProducts(all,query);
+   matches=[...new Set([...ranked,...matches])];
+   matches.sort((a,b)=>Number(b.name===exact)-Number(a.name===exact));
   }
-  if(matches.length)use.hidden=true;
-  else if(query)use.hidden=false;
+  hint.hidden=!query||!matches.length||!!exact;
+  use.hidden=!query||!!exact&&assignedName(exact);
+  use.replaceChildren();
+  if(!use.hidden)use.append(make('span','',msg('use')),make('bdi','',exact||query),make('small','',msg('approval')));
   options=matches.map(({name,plant},j)=>{
    const b=tile({name,plant},lang,()=>choose(name),'plant-option');
    b.tabIndex=-1;b.id=id+'-opt-'+j;b.setAttribute('role','option');
@@ -467,7 +489,7 @@ export function plantPicker({r,i,lang,t,field,displayPot=v=>v,plantsOnly=false})
  function open(value){
   if(opened!==self)opened?.close(true);
   if(panel.hidden){
-   opened=self;el.classList.remove('selected-plant');panel.hidden=false;starters.hidden=true;starters.replaceChildren();selected.hidden=true;sizes.hidden=true;original=r.name;
+   opened=self;el.classList.remove('selected-plant');panel.hidden=false;starters.hidden=true;starters.replaceChildren();selected.hidden=pending.hidden=sizes.hidden=true;original=r.name;
    all=choices(i,plantsOnly);
    const used=groups.filter(k=>all.some(o=>o.plant?.group===k));
    group.replaceChildren();
@@ -492,8 +514,8 @@ export function plantPicker({r,i,lang,t,field,displayPot=v=>v,plantsOnly=false})
  input.addEventListener('input',e=>{
   if(choosing)return;
   open(input.value.trim());
-  // A search is not a new row name. Unlisted names remain free entry.
-  if(original||options.length&&query)e.stopImmediatePropagation();
+  // Only a confirmed selection or an explicit proposal updates the draft.
+  e.stopImmediatePropagation();
  },true);
  el.addEventListener('keydown',e=>{
   if(e.isComposing)return;
@@ -504,8 +526,11 @@ export function plantPicker({r,i,lang,t,field,displayPot=v=>v,plantsOnly=false})
   if(e.key==='Enter'&&(e.target===input||active>=0)){
    e.preventDefault();
    if(active>=0)options[active].click();
-   else if(!panel.hidden&&query)choose(resolved()||query);
-   else if(input.value.trim()&&original&&input.value!==original)choose(input.value.trim());
+   else if(!panel.hidden&&query){
+    const exact=resolved();
+    if(exact&&assignedName(exact))choose(exact);
+    else if(!use.hidden)use.focus();
+   }
    else if(input.value.trim()){close();next()}
    else if(panel.hidden)open('');
    return;

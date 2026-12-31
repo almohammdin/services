@@ -1,4 +1,4 @@
-import {checkedBatches} from './batches.js?v=4.0.5';
+import {checkedBatches} from './batches.js?v=4.1.0';
 import * as U from './units.js?v=3.7.0';
 // Shared, versioned envelope. The URL fragment holds the task secret, never the
 // manager's workspace key. Only ciphertext and opaque identifiers go to storage.
@@ -56,6 +56,10 @@ export function unpackTask(task){
   task.farmBeds=task.bed?beds.filter(b=>b.number===task.bed):beds;
   ensure(!beds.length||task.farmBeds.length>0);
  }
+ if(task.retail===true){
+  ensure(task.rows?.length===0&&!task.farmBeds?.length&&!task.followUp?.fixed);
+  task.products=retailProducts(task.products);
+ }else ensure(task.retail==null||task.retail===false);
  const f=task.followUp;
  if(!f)return task;
  ensure(['edit','confirm'].includes(f.kind)&&validId(f.responseId));
@@ -96,6 +100,55 @@ export function normalizeRow(r,fixed){
  const spec=diameter?(height?'both':'diameter'):(height?'height':'pot');
  return {name,pot:fixed?pot:U.productionCode(pot)||pot,diameter,height,barcode,spec};
 }
+// Keep the source identifiers as text. A locally approved suggestion has
+// only a local reference until the branch supplies a matching source record.
+export function retailProducts(products){
+ ensure(Array.isArray(products)&&products.length<=5000);
+ const ids=new Set(),codes=new Set(),bars=new Set();
+ return products.map(p=>{
+  const productId=line(p.productId??'',64),localId=line(p.localId??'',64);
+  const name=line(p.name,160,true),serial=line(p.serial??'',64),barcode=line(p.barcode??'',64);
+  const id=productId||localId;
+  ensure(productId?(!localId&&serial):(/^[a-f0-9]{32}$/.test(localId)&&!serial));
+  ensure(!ids.has(id)&&(!serial||!codes.has(serial))&&(!barcode||!bars.has(barcode)));
+  ids.add(id);if(serial)codes.add(serial);if(barcode)bars.add(barcode);
+  return {productId,name,serial,barcode,...(localId?{localId,pot:line(p.pot??'',64)}:{})};
+ });
+}
+function retailRows(task,items){
+ const products=retailProducts(task.products);
+ const byId=new Map(products.map(p=>[p.productId||p.localId,p]));
+ const bars=new Map(products.filter(p=>p.barcode).map(p=>[p.barcode,p.productId||p.localId]));
+ const seen=new Set(),usedBars=new Set();
+ let photos=0;
+ return items.map(row=>{
+  const productId=line(row.productId??'',64),localId=line(row.localId??'',64),serial=line(row.serial??'',64);
+  const name=line(row.name,productId?160:128,true),id=productId||localId;
+  const pot=line(row.pot??'',64),barcode=line(row.barcode??'',64);
+  const product=byId.get(id);
+  if(id){
+   ensure(product&&product.productId===productId&&(product.localId||'')===localId);
+   ensure(name===product.name&&serial===product.serial&&pot===(product.pot||'')&&!row.photo);
+   ensure(!product.barcode||barcode===product.barcode);
+  }else ensure(!serial);
+  const identity=id?'id:'+id:'new:'+JSON.stringify([name,pot]).toLowerCase();
+  ensure(!seen.has(identity));seen.add(identity);
+  if(barcode){
+   if(usedBars.has(barcode)||bars.has(barcode)&&bars.get(barcode)!==id)
+    throw Error('هذا الباركود يخص منتجا آخر. راجع الرقم.');
+   usedBars.add(barcode);
+  }
+  ensure(typeof row.qty==='string'&&/^\d{1,9}$/.test(row.qty));
+  const out={retail:true,productId,serial,name,pot,barcode,qty:String(Number(row.qty))};
+  if(localId)out.localId=localId;
+  if(row.photo){
+   ensure(!id&&typeof row.photo==='string'&&row.photo.length<=40000&&
+    /^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(row.photo));
+   photos+=row.photo.length;ensure(photos<=250000);out.photo=row.photo;
+  }
+  return out;
+ });
+}
 export function cleanPayload(task,p){
  ensure(p.site===task.site&&(!task.bed||p.bed===task.bed));
  const worker=line(p.worker,42,true),bed=line(p.bed,34),date=line(p.date,10,true);
@@ -106,6 +159,11 @@ export function cleanPayload(task,p){
  const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Riyadh',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
  ensure(/^\d{4}-\d\d-\d\d$/.test(date)&&date<='9999-12-31'&&date<=today&&Number.isFinite(Date.parse(date))&&new Date(date).toISOString().slice(0,10)===date);
  ensure(Array.isArray(p.rows)&&p.rows.length>=Math.max(1,task.rows.length)&&p.rows.length<=1500);
+ if(task.retail===true){
+  ensure(new Date(date+'T12:00:00Z').toISOString().slice(0,10)===date);
+  ensure(!bed.includes('/')&&!p.batches?.length);
+  return {worker,site:task.site,bed,date,retail:true,rows:retailRows(task,p.rows)};
+ }
  const rows=p.rows.map((r,i)=>{
   const preset=task.rows[i],row=normalizeRow(r,!!preset);
   if(preset){

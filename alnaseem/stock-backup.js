@@ -49,11 +49,18 @@ const types={sale:'بيع',loss:'تالف',transfer:'نقل',growth:'تغيير 
 const titles={balances:'الأرصدة',move:'الحركات',count:'الجرد'};
 const scopeName=trial=>trial?'تجريبي':'فعلي';
 const trialOf=r=>!!(r&&(r.trial||r.demo||isTrial(r)||isTrial(r.form)));
-const columns=['الصنف','الباركود','الوعاء','الطول (سم)','قطر الساق (بوصة)','الوحدة'];
-const plant=item=>[item?.name,item?.barcode,item?.pot,item?.height,item?.diameter,item&&(area(item)?'م²':'شتلة')];
 const confirmed=r=>!r.unconfirmed&&!r.ambiguous&&r.confirmed!==false;
 const status=r=>r.void?'ملغى':'معتمد';
 const exportedRows=(s,type,trial)=>{
+ // Keep the existing farm CSV layout when no branch products are exported.
+ const retail=type==='balances'
+  ?array(s.balances).some(b=>trialOf(b)===trial&&(b.item||b).retail)
+  :array(s.records).some(r=>r.kind===type&&(type==='count'
+    ?array(r.rows).some(v=>v.retail&&(trialOf(r)||trialOf(v))===trial)
+    :trialOf(r)===trial&&(r.item?.retail||r.toItem?.retail)));
+ const columns=['الصنف',...(retail?['رقم المنتج','الرقم التسلسلي']:[]),'الباركود','الوعاء','الطول (سم)','قطر الساق (بوصة)','الوحدة'];
+ const plant=item=>[item?.name,...(retail?(item?.retail?[item.productId,item.serial]:['','']):[]),
+  item?.barcode,item?.pot,item?.height,item?.diameter,item&&(item.retail?'وحدة':area(item)?'م²':'شتلة')];
  const result=[];
  if(type==='balances'){
   result.push(['النطاق','حتى تاريخ','الموقع','الحوض','القسم الفرعي',...columns,'الرصيد','المحجوز','المتاح','حالة الرصيد']);
@@ -99,7 +106,7 @@ export function csvExport(snapshot,type,trial=false){
 
 // Explicit fields for the readable export. The encrypted snapshot stored in
 // the workspace remains the only source for a restore.
-const itemFields='name pot diameter height barcode area spec qty plot stage notes observedAt line paperCode';
+const itemFields='name pot diameter height barcode area spec qty plot stage notes observedAt line paperCode retail productId serial';
 const recordFields='kind date updated at site location bed plot toSite toPlot qty type allocation note worker counted checked source void trial demo waiting fileName sheet stage mode';
 function pick(r,fields){
  const out={};

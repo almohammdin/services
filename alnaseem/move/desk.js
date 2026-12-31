@@ -2,7 +2,7 @@ import {gallery,choosePhotos,safePhotos,photoAr} from './photos.js?v=2';
 export {choosePhotos,photoAr};
 import * as U from '../count/units.js?v=3.7.0';
 import {randomId,validId,taskKey,seal,unseal,line,returnAddress} from '../count/format.js?v=3.7.0';
-import {prefix,digits,esc as h,day,fold,openQty,receive,normalize,balances,legs,affects,after,spec,isTrial,placeOf,inScope} from './model.js?v=4';
+import {prefix,digits,esc as h,day,fold,openQty,receive,normalize,slim,balances,legs,affects,after,spec,isTrial,placeOf,inScope} from './model.js?v=5';
 import {showTrace,totals} from './audit.js?v=2';
 export {totals,guard,trace,showTrace} from './audit.js?v=2';
 export {reconcile} from './reconcile.js?v=1';
@@ -16,10 +16,12 @@ const role='movements';
 const issueError='تعذر إصدار الرابط. تحقق من الاتصال واسم المسؤول والموقع.';
 function assert(x,msg='البيانات غير مكتملة'){if(!x)throw Error(msg)}
 const selected=(a,b)=>!b||fold(a)===fold(b);
-const printItem=r=>[r.item.name,spec({...r.item,plot:''}),r.plot?'حوض '+r.plot:''].filter(Boolean).map(h).join(' · ');
-function slim({name,pot,diameter,height,barcode}){
- return {name,pot,diameter,height,barcode};
-}
+// A branch product has three independent identifiers. Treat them as text
+// so barcodes and product numbers keep any leading zeroes.
+const productInfo=item=>item.retail?[
+ ['رقم المنتج',item.productId],['الرقم التسلسلي',item.serial],['الباركود',item.barcode]
+].filter(([,value])=>value).map(([label,value])=>label+' <bdi dir="ltr">'+h(value)+'</bdi>').join(' · '):'';
+const printItem=r=>[h(r.item.name),h(spec({...r.item,plot:''})),r.plot?'حوض '+h(r.plot):'',productInfo(r.item)].filter(Boolean).join(' · ');
 export function manager(io){
  const {storage,active,key,canonical,entries,stock,types,valid,siteNames,owner,changed}=io;
  let links=new Map(),review=[],error='',flight,dirty=false,full=false,view=null,unprepared=0;
@@ -37,7 +39,8 @@ export function manager(io){
  function guide(site){
   const rows=current(site,day(),true);
   const book=io.catalog(),directory=book.directory||{rows:v=>v,hints:()=>({})};
-  const items=directory.rows(rows.map(r=>({...slim(r.item),plot:r.plot,balance:r.confirmed?r.available:null}))).sort((a,b)=>Number(b.balance>0)-Number(a.balance>0)||a.name.localeCompare(b.name,'ar'));
+  const stockRows=rows.map(r=>({...slim(r.item),plot:r.plot,balance:r.confirmed?r.available:null}));
+  const items=directory.rows(stockRows.filter(a=>!a.retail)).concat(stockRows.filter(a=>a.retail)).sort((a,b)=>Number(b.balance>0)-Number(a.balance>0)||a.name.localeCompare(b.name,'ar'));
   const incoming=synced('move').filter(r=>r.receipts&&openQty(r)>0&&selected(r.toSite,site))
    .map(r=>({id:r.id,version:r.rev,site:r.site,date:r.date,item:slim(r.item),qty:openQty(r),toPlot:r.toPlot||''}));
   const known=new Set(items.map(key)),catalog=[];
@@ -126,8 +129,15 @@ export function manager(io){
    .sort((a,b)=>b.at.localeCompare(a.at)).slice(0,80)
    .map(r=>[r.id,r.state,approved.get(r.id)]);
  }
+ // Recheck against current saved stock, including links issued before
+ // product identifiers were included in the field guide.
+ function proposal(link,p,cache=new Map()){
+  if(p.type==='receive')return normalize(link,p);
+  if(!cache.has(link.site))cache.set(link.site,current(link.site,day(),true).map(r=>r.item));
+  return normalize({...link,initial:{items:cache.get(link.site)}},p);
+ }
  async function ingest(rows){
-  const next=[],replies=[];
+  const next=[],replies=[],cache=new Map();
   for(const row of rows.sort((a,b)=>b.at.localeCompare(a.at))){
    const link=links.get(row.link);if(!link)continue;
    try{
@@ -136,7 +146,7 @@ export function manager(io){
      if(validId(p.parent)&&validId(p.ticket))replies.push({row,p,photos});
      continue;
     }
-    const m=normalize(link,p);
+    const m=proposal(link,p,cache);
     const source=m.type==='receive'?io.get(m.transfer):null;
     const item=source?.item||m.item;
     const req=requestList(link).find(r=>r.id===row.id);
@@ -172,7 +182,7 @@ export function manager(io){
  async function approve(entry,edited){
   assert(!entry.invalid&&good());
   const {row,link,m,photoIds}=entry;
-  const values=normalize(link,edited||m);
+  const values=proposal(link,edited||m);
   assert(values.type===m.type&&values.at===m.at&&values.site===link.site);
   const reviewInfo={approvedAt:new Date().toISOString(),photoIds,
    ...(edited?{original:m}:{})};
@@ -227,6 +237,7 @@ export function manager(io){
   const box=modal(title,'<form class="mv11-confirm m14-form m-review">'+
    '<div>'+h(link.site)+' · '+h(link.worker)+' <bdi>'+h(m?.date||row.at.slice(0,10))+'</bdi></div>'+
    (invalid?'':('<div class="m-summary"><strong>'+unit(item,m.qty)+'</strong><span>'+h(spec(item||{}))+(m.plot?' · حوض '+h(m.plot):'')+(m.toItem?' ← '+h(spec(m.toItem)):'')+(m.toSite?' ← '+h(m.toSite)+' '+h(m.toPlot):'')+(source?' · من '+h(source.site):'')+'</span></div>'+
+    (item?.retail?'<p>'+productInfo(item)+'</p>':'')+
     (m.note?'<p>'+h(m.note)+'</p>':'')+
     (entry.req?'<small>'+(!entry.responded?'بانتظار الصور':entry.answers.find(a=>a.ticket===entry.req.ticket)?.unavailable?'تعذر على المسؤول إرفاق الصور':'وصل الرد')+' · '+h(entry.req.note)+'</small>':'')+
     '<div data-photos></div><div data-fields hidden></div>'))+
@@ -246,7 +257,7 @@ export function manager(io){
    if(kind==='approve')return;
    fields.innerHTML=kind==='ask'?input('reason','ما المطلوب تصويره؟','',160,'placeholder="مثلا الشتلات التالفة والحوض"'):
     '<div class="m-pair">'+input('qty',U.area(item)?'المساحة م²':'العدد',m.qty,15,'inputmode="decimal" required')+input('plot','الحوض',m.plot)+'</div>'+
-    (m.item?input('plant','الصنف',m.item.name,96,'required')+
+    (m.item&&!m.item.retail?input('plant','الصنف',m.item.name,96,'required')+
      (!U.area(item)?input('pot','الوعاء',m.item.pot,64)+'<div class="m-pair">'+input('dia','القطر',m.item.diameter,24)+input('height','الطول',m.item.height,24)+'</div>':''):'')+
     (m.toSite?'<label>إلى موقع<select name="destination">'+[...new Set([m.toSite,...listSites()])].map(s=>'<option>'+h(s)+'</option>').join('')+'</select></label>'+input('toPlot','إلى حوض',m.toPlot):'')+
     (m.type==='growth'?'<div class="m-pair">'+input('toDia','القطر الجديد',m.toItem.diameter,24)+input('toHeight','الطول الجديد',m.toItem.height,24)+'</div>':'')+
@@ -260,14 +271,14 @@ export function manager(io){
   const value=n=>form.elements.namedItem(n)?.value.trim()||'';
   function edit(){
    const changed={...m,qty:Number(digits(value('qty'))),plot:value('plot'),note:value('note')};
-   if(m.item){
+   if(m.item&&!m.item.retail){
     const a=changed.item={...m.item,name:value('plant')};
     if(!U.area(a))Object.assign(a,{pot:value('pot'),diameter:digits(value('dia')),height:digits(value('height'))});
     if(key(m.item)!==key(a))a.barcode='';
     if(m.type==='growth')changed.toItem={...a,barcode:'',diameter:digits(value('toDia')),height:digits(value('toHeight'))};
     if(m.type==='repot')changed.toItem={...a,barcode:'',pot:value('toPot')};
-    if(m.type==='transfer')Object.assign(changed,{toSite:value('destination'),toPlot:value('toPlot')});
    }
+   if(m.type==='transfer')Object.assign(changed,{toSite:value('destination'),toPlot:value('toPlot')});
    return changed;
   }
   async function submit(kind){
@@ -430,13 +441,13 @@ export function insights(ctx,host,ship){
 }
 export function balanceList(ctx,find,limit,more){
  const prices=priceMap(ctx);
- const rows=ctx.service.current(ctx.site,ctx.to,false,ctx.trial).filter(r=>ctx.match(r.site,r.item.name,r.item.barcode,r.plot,spec(r.item))).sort((a,b)=>Number(unknown(b))-Number(unknown(a))||a.item.name.localeCompare(b.item.name,'ar'));
+ const rows=ctx.service.current(ctx.site,ctx.to,false,ctx.trial).filter(r=>ctx.match(r.site,r.item.name,r.item.barcode,r.plot,spec(r.item),...(r.item.retail?[r.item.productId,r.item.serial]:[]))).sort((a,b)=>Number(unknown(b))-Number(unknown(a))||a.item.name.localeCompare(b.item.name,'ar'));
  const count=rows.length;
  return (count?rows.slice(0,limit).map(r=>{
-  const price=prices.get(ctx.key(r.item)),id=rowRef(r,ctx.key);
+  const price=prices.get(ctx.key(r.item)),id=rowRef(r,ctx.key),refs=productInfo(r.item);
   const controls=ctx.trial||r.unconfirmed?'':cmd('rate',price?'سعر الوحدة · '+fmt(price.price)+' ريال':'تحديد سعر الوحدة',id)+cmd('sale','بيع',id)+cmd('hold','حجز',id)+(r.held?cmd('release','فك الحجز',id):'');
   const why=r.ambiguous?'موقع يحتاج مطابقة':r.base?'جرد '+h(r.base.date):r.derived?'رصيد منقول':'دون رصيد افتتاحي';
-  return '<div class="ns-row"><details class="mv11-event"><summary><span><strong>'+h(r.item.name)+'</strong><small>'+h(r.site)+' · '+h(spec({...r.item,plot:r.plot}))+'</small><small>'+why+(stale(r)?' · بطيء الحركة':'')+'</small></span><span><bdi dir="ltr" class="'+(unknown(r)?'diffMinus':'')+'">'+unit(r.item,r.qty)+'</bdi><small>'+(unknown(r)?'للمراجعة · خارج الإجمالي':'المتاح '+unit(r.item,r.available))+'</small></span></summary><div class="mv11-balance">'+metric('الجرد',r.base?fmt(r.start):'—')+metric('وارد',fmt(r.in))+metric('صادر',fmt(r.out))+metric('محجوز',fmt(r.held))+metric('المتاح',r.confirmed?fmt(r.available):'—')+'</div><div class="mv11-detail">'+controls+'</div></details>'+cmd('trace','تفاصيل الرصيد',id)+'</div>';
+  return '<div class="ns-row"><details class="mv11-event"><summary><span><strong>'+h(r.item.name)+'</strong><small>'+[r.site,spec({...r.item,plot:r.plot})].filter(Boolean).map(h).join(' · ')+'</small>'+(refs?'<small>'+refs+'</small>':'')+'<small>'+why+(stale(r)?' · بطيء الحركة':'')+'</small></span><span><bdi dir="ltr" class="'+(unknown(r)?'diffMinus':'')+'">'+unit(r.item,r.qty)+'</bdi><small>'+(unknown(r)?'للمراجعة · خارج الإجمالي':'المتاح '+unit(r.item,r.available))+'</small></span></summary><div class="mv11-balance">'+metric('الجرد',r.base?fmt(r.start):'—')+metric('وارد',fmt(r.in))+metric('صادر',fmt(r.out))+metric('محجوز',fmt(r.held))+metric('المتاح',r.confirmed?fmt(r.available):'—')+'</div><div class="mv11-detail">'+controls+'</div></details>'+cmd('trace','تفاصيل الرصيد',id)+'</div>';
  }).join('')+more(count):'<p class="mv11-empty">لا توجد أرصدة مطابقة.</p>');
 }
 export async function handle(ctx,a){
