@@ -35,7 +35,29 @@ const words={
  units:['إجمالي الوحدات','Total units','کل یونٹ','মোট ইউনিট','ድምር'],
  need:['سجل عدد منتج لإرسال الجرد.','Count a product first.','پہلے گنتی کریں۔','আগে একটি পণ্য গুনুন।','መጀመሪያ ምርት ይቁጠሩ።'],
  manual:['اكتب اسم الصنف ثم اضغط الزر الأصفر لإدخال العدد.','Enter the item and quantity for supervisor review.','نگران کی جانچ کے لیے نام اور مقدار درج کریں۔','পর্যালোচনার জন্য পণ্যের নাম ও পরিমাণ লিখুন।','ተቆጣጣሪው እንዲያየው የእቃውን ስምና መጠን ያስገቡ።'],
- how:['اختر المنتج ثم أدخل العدد واحفظه. اضغط عليه مجددا لتصحيح العدد.','Choose a product and save its quantity. Tap again to edit.','مصنوعات چنیں، تعداد محفوظ کریں۔','পণ্য বেছে সংখ্যা সংরক্ষণ করুন।','ምርት መርጠው ቁጥሩን ያስቀምጡ።']
+ lastStep:['الخطوة الأخيرة','Final step','آخری مرحلہ','শেষ ধাপ','የመጨረሻ ደረጃ'],
+ checkSend:['هل تريد إرسال الجرد للمدير لاعتماده؟','Send this count to the manager for approval?','کیا یہ گنتی منظوری کے لیے منیجر کو بھیجیں؟','এই গণনা অনুমোদনের জন্য ম্যানেজারকে পাঠাবেন?','ይህን ቆጠራ ለማጽደቅ ለሥራ አስኪያጁ ይላኩ?'],
+ backEdit:['رجوع للتعديل','Back to edit','ترمیم کے لیے واپس','ফিরে সংশোধন করুন','ለማስተካከል ይመለሱ'],
+ unchanged:['تبقى أرصدة الأصناف غير المجرودة كما هي.','Uncounted items keep their previous balances.','جن اشیا کی گنتی نہیں ہوئی ان کی پچھلی تعداد برقرار رہے گی۔','গণনা না করা পণ্যের আগের পরিমাণ অপরিবর্তিত থাকবে।','ያልተቆጠሩ እቃዎች ብዛት አይቀየርም።'],
+ startHelp:['كيف أبدأ الجرد؟','How do I start?','گنتی کیسے شروع کروں؟','কীভাবে শুরু করব?','እንዴት ልጀምር?'],
+ choose:['ابحث بالاسم أو الرقم، ثم اختر الصنف.','Search by name or number and select the item.','نام یا نمبر سے تلاش کر کے شے چنیں۔','নাম বা নম্বর দিয়ে খুঁজে পণ্য বাছুন।','በስም ወይም በቁጥር ፈልገው እቃውን ይምረጡ።'],
+ countStep:['اكتب العدد واضغط «حفظ العدد».','Enter the count and tap Save quantity.','تعداد لکھیں اور تعداد محفوظ کریں دبائیں۔','সংখ্যা লিখে সংখ্যা সংরক্ষণ চাপুন।','ብዛቱን ያስገቡና ብዛት ያስቀምጡ ይጫኑ።'],
+ moreStep:['وجدت المزيد؟ افتح الصنف واختر «إضافة كمية».','Found more? Open the same item and choose Add quantity.','مزید ملے؟ اسی شے کو کھول کر تعداد بڑھائیں دبائیں۔','আরও পেয়েছেন? একই পণ্য খুলে পরিমাণ যোগ করুন চাপুন।','ተጨማሪ ካገኙ ያንኑ እቃ ይክፈቱና ብዛት ይጨምሩ።'],
+ countedQty:['العدد المسجل','Counted so far','درج شدہ تعداد','আগের সংখ্যা','የተቆጠረ ብዛት'],
+ addQty:['إضافة كمية','Add quantity','تعداد بڑھائیں','পরিমাণ যোগ করুন','ብዛት ይጨምሩ'],
+ editQty:['تعديل العدد','Edit total','کل تعداد بدلیں','মোট সংশোধন','ድምር ያስተካክሉ'],
+ moreQty:['الكمية الإضافية فقط','Additional quantity only','صرف اضافی تعداد','শুধু অতিরিক্ত পরিমাণ','ተጨማሪ ብዛት ብቻ'],
+ newTotal:['الإجمالي الجديد','New total','نیا مجموعہ','নতুন মোট','አዲስ ድምር'],
+ saveEdit:['حفظ التعديل','Save correction','تبدیلی محفوظ کریں','সংশোধন সংরক্ষণ','ለውጡን ያስቀምጡ'],
+ saveAdd:['حفظ الإضافة','Save addition','اضافہ محفوظ کریں','যোগ সংরক্ষণ','ጭማሪውን ያስቀምጡ'],
+ history:['سجل الدفعات','Batch history','گنتی کی تفصیل','গণনার ইতিহাস','የቆጠራ ታሪክ'],
+ initial:['العدد الأول','First count','پہلی گنتی','প্রথম গণনা','የመጀመሪያ ቆጠራ'],
+ corrected:['تصحيح','Correction','تصحیح','সংশোধন','እርማት'],
+ added:['إضافة','Added','اضافہ','যোগ','ጭማሪ'],
+ undoAdd:['تراجع عن آخر إضافة','Undo last addition','آخری اضافہ واپس لیں','শেষ সংযোজন বাতিল করুন','የመጨረሻውን ጭማሪ ይመልሱ'],
+ undoAsk:['هل تريد التراجع عن آخر إضافة؟','Undo the last addition?','آخری اضافہ واپس لیں؟','শেষ সংযোজন বাতিল করবেন?','የመጨረሻውን ጭማሪ ይመልሱ?'],
+ positiveQty:['اكتب كمية أكبر من 0.','Enter a quantity above 0.','صفر سے زیادہ تعداد لکھیں۔','০ এর বেশি সংখ্যা লিখুন।','ከ0 በላይ ያስገቡ።'],
+ limit:['الحد الأعلى للإجمالي 999,999,999.','The maximum total is 999,999,999.','زیادہ سے زیادہ مجموعہ 999,999,999 ہے۔','সর্বোচ্চ মোট 999,999,999।','ከፍተኛው ድምር 999,999,999 ነው።'],
 };
 const fold=value=>String(value??'').normalize('NFKC').toLowerCase().replace(/[ً-ْـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[\s\-_]+/g,'');
 const known=r=>r?.productId||r?.localId;
@@ -73,6 +95,30 @@ export function retailChoice(rows,value){
  }
  return match;
 }
+// Quantities are totals throughout. History belongs to the local draft only.
+// A legacy draft or a returned count provides a baseline, never an inferred addition.
+const validTotal=n=>Number.isInteger(n)&&n>=0&&n<=999999999;
+export function retailHistory(qty,saved){
+ if(qty==null)return [];
+ const total=Number(qty);
+ if(Array.isArray(saved)&&saved.length&&saved[saved.length-1]?.total===total&&saved.every((event,i)=>
+  validTotal(event?.total)&&Number.isSafeInteger(event.time)&&event.time>=0&&event.time<8640000000000000&&
+  (i===0?event.kind==='initial':event.kind==='edit'||(event.kind==='add'&&event.total>saved[i-1].total))
+ ))return saved;
+ return [{kind:'initial',total,time:0}];
+}
+export function retailChange(history,mode,value,time=Date.now()){
+ const last=history[history.length-1];
+ // A correction establishes a new baseline. Never subtract a pre-correction batch.
+ if(mode==='undo')return last?.kind==='add'?history.slice(0,-1):history;
+ if(!/^\d{1,9}$/.test(value))return {error:'amount'};
+ const amount=Number(value);
+ if(mode==='add'&&last&&!amount)return {error:'positiveQty'};
+ const total=mode==='add'&&last?last.total+amount:amount;
+ if(!validTotal(total))return {error:'limit'};
+ if(last?.total===total)return history;
+ return [...history,{kind:!last?'initial':mode==='add'?'add':'edit',total,time}];
+}
 // Decode and re-encode locally. Keep only a small JPEG without camera metadata.
 async function thumbnail(file){
  if(!/^image\/(jpeg|png|webp|avif|heic|heif)$/i.test(file.type)||file.size>20*1024*1024)throw Error();
@@ -98,9 +144,12 @@ export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,s
  root.innerHTML=`<aside class="rt-note" hidden><strong></strong><p dir="auto"></p></aside>
  <div class="rt-find">
   <div class="rt-location">
-   <label for="rt-product" data-label="begin"></label>
+   <div class="rt-start"><label for="rt-product" data-label="begin"></label>
+    <button type="button" class="rt-help" aria-controls="rt-help-text" aria-expanded="false"></button>
+   </div>
    <h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg><bdi dir="auto"></bdi></h2>
   </div>
+  <ol id="rt-help-text" hidden></ol>
   <div class="rt-lookup">
    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg>
    <input id="rt-product" type="search" name="search" maxlength="128" enterkeyhint="search" autocomplete="off" autocorrect="off" data-tip="lookup" aria-controls="rt-results">
@@ -120,13 +169,24 @@ export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,s
  <div class="rt-results" id="rt-results"></div>
  <div class="rt-page" hidden><button type="button" data-label="prev"></button><bdi dir="ltr"></bdi><button type="button" data-label="next"></button></div>
  <button type="button" class="rt-new" data-label="unlisted"></button>
- <div class="rt-send"><span></span><button type="button" class="primary"></button></div>
+ <div class="rt-send">
+  <div><strong data-label="lastStep"></strong><span></span></div>
+  <button type="button" class="primary" aria-haspopup="dialog" aria-controls="rt-check"></button>
+ </div>
  <dialog class="rt-editor" aria-labelledby="rt-title">
   <form autocomplete="off" novalidate>
    <h2 id="rt-title" dir="auto"></h2><p class="rt-ids"></p>
+   <div class="rt-repeat" hidden>
+    <div class="rt-current"><span data-label="countedQty"></span><bdi dir="ltr"></bdi></div>
+    <div class="rt-modes" role="group">
+     <button type="button" data-mode="add" data-label="addQty"></button>
+     <button type="button" data-mode="edit" data-label="editQty"></button>
+    </div>
+   </div>
    <label><span data-label="product"></span><input name="name" maxlength="128" dir="auto"></label>
    <div class="rt-suggestions" hidden><strong data-label="similar"></strong><div></div></div>
    <label><span data-label="qty"></span><input name="qty" maxlength="9" dir="ltr" inputmode="numeric" enterkeyhint="done" required></label>
+   <div class="rt-equation" role="status" hidden><span data-label="newTotal"></span><bdi dir="ltr"></bdi></div>
    <p class="rt-out" data-label="out" hidden></p>
    <label><span data-label="size"></span><input name="pot" maxlength="64" dir="auto" data-tip="optional"></label>
    <label><span data-label="barcode"></span><input name="barcode" maxlength="64" dir="ltr" data-tip="optional"></label>
@@ -135,18 +195,39 @@ export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,s
    <p role="alert" hidden></p>
    <p class="rt-notice" data-label="notice" hidden></p>
    <div class="actions"><button type="submit" data-label="save" class="primary"></button><button type="button" data-label="back"></button></div>
+   <div class="rt-log" hidden>
+    <details class="rt-history"><summary></summary><ol></ol></details>
+    <button type="button" class="rt-undo" hidden></button>
+   </div>
    <button type="button" class="rt-remove" data-label="remove" hidden></button>
   </form>
  </dialog>
- <dialog class="rt-review" aria-labelledby="rt-question">
-  <h2 id="rt-question" data-label="confirmQuestion"></h2><p></p>
-  <div class="actions"><button type="button" class="primary" data-label="confirm"></button><button type="button" data-label="back"></button></div>
+ <dialog class="rt-review" id="rt-check" aria-labelledby="rt-question" aria-describedby="rt-review-summary rt-summary-details">
+  <h2 id="rt-question" data-label="checkSend"></h2>
+  <div class="rt-check-site"></div>
+  <div class="rt-check-worker"></div>
+  <p id="rt-review-summary"></p>
+  <div id="rt-summary-details"></div>
+  <div class="actions">
+   <button type="button" class="primary" data-label="confirm"></button>
+   <button type="button" class="rt-return" data-label="backEdit" autofocus></button>
+  </div>
  </dialog>`;
  document.querySelector('#status').after(root);
  const q=s=>root.querySelector(s),form=q('form'),f=name=>form.elements.namedItem(name);
  const editor=q('.rt-editor'),review=q('.rt-review'),worker=q('[name=worker]'),date=q('[name=date]'),bed=q('[name=bed]');
  const search=q('[name=search]'),results=q('.rt-results'),save=q('.rt-save'),alert=q('.rt-alert'),confirmBtn=q('.rt-review .primary');
- const rows=new Map();
+ const rows=new Map(),histories=new Map();
+ const help=q('.rt-help'),steps=q('#rt-help-text'),historyBox=q('.rt-history'),undo=q('.rt-undo');
+ const qty=f('qty'),equation=q('.rt-equation'),submit=q('.rt-editor [type=submit]');
+ let entryMode='initial';
+ const currentHistory=()=>editing?histories.get(key(editing))||[]:[];
+ function showHelp(open){
+  help.setAttribute('aria-expanded',String(open));steps.hidden=!open;
+ }
+ help.onclick=()=>showHelp(steps.hidden);
+ help.onkeydown=e=>{if(e.key==='Escape')showHelp(false)};
+
  let products=[],editing=null,image='',pictureBusy=false,sending=false,page=0,mode='all',status='',saving=Promise.resolve(),revision=0,ready=false;
  function hide(){root.hidden=true;editor.close();review.close()}
  function warn(msg,field){
@@ -166,7 +247,7 @@ export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,s
  }
  function store(){
   if(!ready||task.sent||task.pending)return saving;
-  const rev=++revision,data=snapshot();
+  const rev=++revision,data={...snapshot(),retailHistory:Object.fromEntries(histories)};
   draftState('saving');
   saving=saving.then(()=>saveDraft(task,data)).then(()=>{if(rev===revision)draftState('saved')})
    .catch(()=>{if(rev===revision)draftState('saveFailed')});
@@ -216,6 +297,7 @@ export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,s
   q('.rt-page bdi').textContent=(page+1)+' / '+pages;
   q('.rt-page [data-label=prev]').disabled=page===0;
   q('.rt-page [data-label=next]').disabled=page+1>=pages;
+  q('.rt-send button').disabled=!rows.size;
   q('.rt-send span').textContent=t('review',number(rows.size))+' · '+tr('units')+' '+number(stats.units);
  }
  function setPicture(value){
@@ -250,29 +332,98 @@ export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,s
   warn('');
   if(!known(editing))suggest(exactProduct(products,f('name').value,f('barcode').value,f('pot').value));
  };
+ const clock=new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Riyadh'});
+ function renderHistory(){
+  const events=currentHistory(),latest=events[events.length-1];
+  q('.rt-log').hidden=!latest;
+  undo.hidden=latest?.kind!=='add';
+  if(!latest)return;
+  historyBox.querySelector('summary').textContent=tr('history')+' ('+number(events.length)+')';
+  if(!undo.hidden){
+   const delta=latest.total-events[events.length-2].total;
+   undo.textContent=tr('undoAdd')+' ('+number(delta)+')';
+  }
+  const list=historyBox.querySelector('ol');
+  list.replaceChildren();
+  for(let i=events.length-1;i>=0;i--){
+   const {kind,total,time}=events[i],li=node('li'),prior=events[i-1]?.total;
+   const value=kind==='add'?'+'+number(total-prior)+' = '+number(total):
+     kind==='edit'?number(prior)+' → '+number(total):number(total);
+   const amount=node('bdi',value);amount.dir='ltr';
+   li.append(node('span',tr(kind==='add'?'added':kind==='edit'?'corrected':'initial')),amount);
+   if(time)li.append(node('time',clock.format(time)));
+   list.append(li);
+  }
+ }
+ function previewTotal(){
+  const value=digits(qty.value.trim());
+  const add=entryMode==='add';
+  const total=Number(editing?.qty)+Number(value);
+  equation.hidden=!add||!/^\d{1,9}$/.test(value)||!Number(value)||!validTotal(total);
+  if(!equation.hidden)equation.querySelector('bdi').textContent=number(editing.qty)+' + '+number(value)+' = '+number(total);
+ }
+ qty.oninput=()=>{warn('');previewTotal()};
+ function modeLabels(){
+  const add=entryMode==='add',edit=entryMode==='edit',manual=!known(editing);
+  const propose=manual&&!editing;
+  q('.rt-repeat').hidden=!add&&!edit;
+  q('.rt-current bdi').textContent=number(editing?.qty);
+  q('.rt-modes').setAttribute('aria-label',tr('qty'));
+  for(const button of form.querySelectorAll('[data-mode]'))button.setAttribute('aria-pressed',String(button.dataset.mode===entryMode));
+  qty.previousElementSibling.textContent=tr(qty.previousElementSibling.dataset.label=add?'moreQty':edit?'newTotal':'qty');
+  submit.textContent=tr(submit.dataset.label=add?'saveAdd':edit?'saveEdit':propose?'suggest':'save');
+  submit.classList.toggle('rt-propose',propose);
+  q('.rt-out').hidden=manual||add;
+  q('.rt-notice').hidden=!manual||add;
+  q('.rt-remove').hidden=!edit;
+  for(const k of ['name','pot','photo'])f(k).parentElement.hidden=!manual||add;
+  f('barcode').parentElement.hidden=add||(!manual&&f('barcode').readOnly);
+  q('.rt-photo').hidden=add||!image;
+  if(add)q('.rt-suggestions').hidden=true;
+  previewTotal();
+ }
+ function setMode(value){
+  entryMode=value;
+  qty.value=value==='edit'?editing.qty:'';
+  modeLabels();
+ }
+ for(const button of form.querySelectorAll('[data-mode]'))button.onclick=()=>{
+  if(pictureBusy||!editing)return;
+  if(entryMode!==button.dataset.mode){
+   warn('');
+   setMode(button.dataset.mode);
+   if(entryMode==='edit'&&!known(editing))suggest();
+  }
+  qty.focus();qty.select();
+ };
  function edit(row){
   if(sending||editor.open)return;
-  alert.hidden=true;editing=row;replaceProposal=null;form.reset();
+  showHelp(false);alert.hidden=true;editing=row;replaceProposal=null;form.reset();
   const manual=!known(row);
-  q('.rt-notice').hidden=!manual;
-  q('.rt-out').hidden=manual;
-  const ok=form.querySelector('[type=submit]');
-  ok.textContent=tr(ok.dataset.label=manual&&!row?'suggest':'save');
-  ok.classList.toggle('rt-propose',manual&&!row);
   q('#rt-title').textContent=row?[row.name,row.pot].filter(Boolean).join(' · '):tr('addProduct');
   q('.rt-ids').textContent=row?badges(row):'';q('.rt-ids').hidden=manual||!badges(row);
-  for(const k of ['name','pot','photo'])f(k).parentElement.hidden=!manual;
   f('name').value=row?.name||clean(search.value).slice(0,128);f('pot').value=row?.pot||'';
-  f('qty').value=row?.qty??'';f('barcode').value=row?.barcode||'';
+  f('barcode').value=row?.barcode||'';
   f('barcode').readOnly=!!known(row)&&!!products.find(p=>key(p)===key(row))?.barcode;
   setPicture(row?.photo);
   q('.rt-suggestions').hidden=true;
-  if(manual)suggest();
-  q('.rt-remove').hidden=row?.qty==null;q('.rt-editor [role=alert]').hidden=true;
-  editor.showModal();
+  setMode(row?.qty==null?'initial':task.followUp?'edit':'add');
+  historyBox.open=false;renderHistory();
+  if(manual&&entryMode!=='add')suggest();
+  q('.rt-editor [role=alert]').hidden=true;
+  editor.showModal();editor.scrollTop=0;
   const focus=f(manual&&!f('name').value?'name':'qty');
   focus.focus();focus.select();
  }
+ undo.onclick=()=>{
+  const history=currentHistory(),next=retailChange(history,'undo');
+  if(next===history||pictureBusy||sending)return;
+  const total=next[next.length-1].total;
+  if(!confirm(editing.name+'\n'+tr('undoAsk')+'\n'+number(editing.qty)+' − '+number(Number(editing.qty)-total)+' = '+number(total)))return;
+  const id=key(editing);
+  histories.set(id,next);
+  rows.delete(id);rows.set(id,{...editing,qty:String(total)});finishEdit();
+ };
  f('photo').onchange=async()=>{
   const file=f('photo').files[0];if(!file)return;
   pictureBusy=true;
@@ -298,13 +449,13 @@ export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,s
   showFirst();
  }
  form.onsubmit=e=>{
-  e.preventDefault();if(pictureBusy||sending)return;
-  const row={productId:editing?.productId||'',serial:editing?.serial||'',
+  e.preventDefault();if(!editor.open||pictureBusy||sending)return;
+  const row=entryMode==='add'?{...editing,qty:digits(qty.value.trim())}:{productId:editing?.productId||'',serial:editing?.serial||'',
    ...(editing?.localId?{localId:editing.localId}:{}),
    name:known(editing)?editing.name:clean(f('name').value),pot:known(editing)?editing.pot||'':clean(f('pot').value),
    qty:digits(f('qty').value.trim()),barcode:f('barcode').readOnly?editing.barcode:clean(f('barcode').value),...(image?{photo:image}:{})};
   if(!row.name)return warn(tr('product'),f('name'));
-  if(!known(row)){
+  if(!known(row)&&entryMode!=='add'){
    const exact=exactProduct(products,row.name,row.barcode,row.pot);
    if(exact){
     suggest(exact);
@@ -313,24 +464,28 @@ export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,s
     return;
    }
   }
-  if(!/^\d{1,9}$/.test(row.qty))return warn(tr('amount'),f('qty'));
-  row.qty=String(Number(row.qty));
+  const prior=replaceProposal?histories.get(key(replaceProposal))||[]:currentHistory();
+  const history=retailChange(prior,entryMode,row.qty);
+  if(history.error)return warn(tr(history.error),qty);
+  row.qty=String(history[history.length-1].total);
   if(rows.size>=1500&&editing?.qty==null&&!replaceProposal)return warn(t('tooMany',number(1500)));
   const match=all().find(r=>r!==editing&&r!==replaceProposal&&(key(r)===key(row)||
    (row.barcode&&r.barcode&&r.barcode.toLowerCase()===row.barcode.toLowerCase())));
   if(match)return warn(tr('duplicate')+' '+match.name,f(match.barcode&&row.barcode===match.barcode?'barcode':'name'));
-  if(replaceProposal)rows.delete(key(replaceProposal));
-  if(editing)rows.delete(key(editing));
+  if(replaceProposal)forget(replaceProposal);
+  if(editing)forget(editing);
+  histories.set(key(row),history);
   rows.set(key(row),row);finishEdit();
  };
+ function forget(row){rows.delete(key(row));histories.delete(key(row))}
  q('.rt-remove').onclick=()=>{
-  if(editing&&!pictureBusy&&confirm(t('deleteQuestion'))){rows.delete(key(editing));finishEdit()}
+  if(editing&&!pictureBusy&&confirm(t('deleteQuestion'))){forget(editing);finishEdit()}
  };
  q('[data-label=dropPhoto]').onclick=()=>setPicture('');
  q('.rt-editor [data-label=back]').onclick=()=>editor.close();
  editor.oncancel=e=>{if(pictureBusy)e.preventDefault()};
  search.oninput=()=>{
-  mode='all';page=0;alert.hidden=true;draw();
+  showHelp(false);mode='all';page=0;alert.hidden=true;draw();
   // A scan can start halfway down a long list. Show the very first match.
   showFirst();
  };
@@ -355,14 +510,18 @@ export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,s
   if(!date.value||date.value>today()||!date.validity.valid)return warn(t('enterDate'),date);
   if(!rows.size)return warn(tr('need'),search);
   const stats=retailStats(products,rows.values());
-  q('.rt-review p').textContent=[[task.site,bed.value].filter(Boolean).join(' · '),worker.value+' · '+date.value,
-   ...groups.map(k=>tr(k)+' '+number(stats[k])),tr('units')+' '+number(stats.units),stats.missing&&t('hint')].filter(Boolean).join('\n');
+  q('.rt-check-site').textContent=[task.site,clean(bed.value)].filter(Boolean).join(' · ');
+  q('.rt-check-worker').textContent=clean(worker.value)+' · '+date.value;
+  q('#rt-review-summary').textContent=q('.rt-send span').textContent;
+  const details=q('#rt-summary-details');
+  details.textContent=groups.filter(k=>stats[k]).map(k=>tr(k)+' '+number(stats[k])).join(' · ');
+  if(stats.missing)details.append(node('div',tr('unchanged')));
   alert.hidden=true;review.showModal();
  };
- q('.rt-review [data-label=back]').onclick=()=>review.close();
+ q('.rt-return').onclick=()=>review.close();
  review.oncancel=e=>{if(sending)e.preventDefault()};
  confirmBtn.onclick=async()=>{
-  if(sending)return;
+  if(sending||!review.open)return;
   sending=true;confirmBtn.textContent=t('sending');
   for(const btn of review.querySelectorAll('button'))btn.disabled=true;
   try{
@@ -378,6 +537,10 @@ export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,s
  };
  function language(){
   products=task.products||[];
+  help.setAttribute('aria-label',tr('startHelp'));
+  help.textContent=[0,2].includes(locale())?'؟':'?';
+  const instructions=products.length?['choose','countStep','moreStep']:['manual','moreStep'];
+  steps.replaceChildren(...instructions.map(k=>node('li',tr(k))));
   document.querySelector('header h1').textContent=tr('title');
   for(const el of root.querySelectorAll('[data-label]'))el.textContent=tr(el.dataset.label);
   for(const el of root.querySelectorAll('[data-tip]'))el.placeholder=tr(el.dataset.tip);
@@ -391,12 +554,16 @@ export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,s
   q('.rt-tip').textContent=tr('manual');
   draftState(status);
   if(ready)draw();
-  if(editor.open&&!known(editing)&&!pictureBusy)suggest(exactProduct(products,f('name').value,f('barcode').value,f('pot').value));
+  if(editor.open){modeLabels();renderHistory()}
+  if(editor.open&&entryMode!=='add'&&!known(editing)&&!pictureBusy)suggest(exactProduct(products,f('name').value,f('barcode').value,f('pot').value));
  }
  function start(draft){
   const data=draft||task.followUp?.data;
-  rows.clear();
-  for(const row of data?.rows||[])rows.set(key(row),row);
+  rows.clear();histories.clear();showHelp(false);
+  for(const row of data?.rows||[]){
+   const id=key(row);
+   rows.set(id,row);histories.set(id,retailHistory(row.qty,draft?.retailHistory?.[id]));
+  }
   q('.rt-location bdi').textContent=[task.site,task.bed].filter(Boolean).join(' · ');
   worker.value=data?.worker||'';date.max=today();date.value=data?.date||date.max;
   bed.value=task.bed||data?.bed||'';bed.readOnly=!!task.bed;
@@ -412,7 +579,7 @@ export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,s
    topic(t('offline'),t('draftHelp'),save);
    return first;
   }
-  const first=topic(tr('begin'),tr('how')+' '+t('hint'),search);
+  const first=topic(tr('begin'),[tr('choose'),tr('countStep'),tr('moreStep')].join(' '),search);
   topic(tr('unlisted'),tr('notice'),q('.rt-new'));
   topic(t('offline'),t('draftHelp'),save);
   return first;
