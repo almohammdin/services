@@ -1,9 +1,12 @@
+import {pronunciation,spokenForms} from './pronunciation.js?v=1';
+import {languages} from './languages.js?v=1';
 import * as U from './units.js?v=3.7.0';
 import {lookupPlant,referenceNames} from './plant-data.js?v=3';
-import {sizeIcon} from './smart.js?v=4.2.5';
-import {productText,suggestProducts} from './product-match.js?v=1';
+import {sizeIcon} from './smart.js?v=4.3.0';
+import {productText,suggestProducts} from './product-match.js?v=2';
 
 // Display and search names only. Submission keys always keep the original name.
+// Former translations remain searchable for workers familiar with the old list.
 const localNames={
  'إنجيلة':['Turf','گھاس','ঘাস','ሣር'],
  "آس":["Myrtle", "مورد", "মার্টল", "ሚርትል"],
@@ -133,41 +136,54 @@ const localNames={
  "ياسمين عراقي":["Iraqi jasmine", "عراقی چنبیلی", "ইরাকি জুঁই", "የኢራቅ ጃስሚን"]
 };
 const localized=plant=>Object.hasOwn(localNames,plant?.name)?localNames[plant.name]:[];
+function arabicLabel(name,plant){
+ return labelFor(name)||(/[ء-غف-ي]/.test(name)?name:plant?.name||name);
+}
+// Display only. IDs, draft keys, product names and submitted values stay unchanged.
+export function plantReading(name,lang){
+ const arabic=arabicLabel(name,lookup(name));
+ const reading=pronunciation(arabic,lang);
+ return {arabic,reading:reading===arabic?'':reading};
+}
+export function plantText(name,lang){
+ if(!name||!lang||lang==='ar')return name||'';
+ const {arabic,reading}=plantReading(name,lang);
+ return reading?reading+' · '+arabic:arabic;
+}
 export function plantCaption(name,lang){
  const box=make('span','plant-caption');
- const plant=lookup(name);
- const arabic=make('bdi','plant-ar',labelFor(name)||(/[\u0600-\u06ff]/.test(name)?name:plant?.name||name));
- arabic.dir='auto';arabic.lang='ar';box.append(arabic);
- const other=localized(plant)[['en','ur','bn','am'].indexOf(lang)];
+ const {arabic:original,reading:other}=plantReading(name,lang);
  if(other){
   const second=make('bdi','plant-local',other);second.lang=lang;second.dir='auto';box.append(second);
  }
+ const arabic=make('bdi','plant-ar',original);
+ arabic.dir='auto';arabic.lang='ar';box.append(arabic);
  return box;
 }
 const labels={
- photos:['الصور','Photos','تصاویر','ছবি','ፎቶዎች'],
- search:['ابحث عن الشتلة','Search for a plant','نام تلاش کریں یا لکھیں','নাম খুঁজুন বা লিখুন','ስም ይፈልጉ ወይም ይጻፉ'],
- empty:['لا يوجد صنف مطابق.','No matching plant.','کوئی پودا نہیں ملا۔','মিলে এমন গাছ নেই।','ተዛማጅ ተክል የለም።'],
- suggest:['هل تقصد؟','Did you mean?','کیا آپ کی مراد یہ ہے؟','আপনি কি এটি বোঝাতে চেয়েছেন?','ይህን ማለትዎ ነው?'],
- approval:['يرسل هذا الصنف مع الجرد لاعتماد المشرف.','This plant will be sent with the count for supervisor approval.','یہ پودا گنتی کے ساتھ نگران کی منظوری کے لیے بھیجا جائے گا۔','এই গাছটি গণনার সঙ্গে তত্ত্বাবধায়কের অনুমোদনের জন্য পাঠানো হবে।','ይህ ተክል ከቆጠራው ጋር ለተቆጣጣሪ ማጽደቂያ ይላካል።'],
- missing:['لا توجد صورة','No photo','تصویر نہیں ہے','ছবি নেই','ፎቶ የለም'],
- notice:['صورة للتوضيح، قد تختلف عن شتلة المزرعة.','Example photo. The plant on the farm may look different.','یہ نمونہ تصویر ہے۔ فارم کا پودا مختلف ہو سکتا ہے۔','এটি নমুনা ছবি। খামারের চারা দেখতে ভিন্ন হতে পারে।','ይህ የምሳሌ ፎቶ ነው። የእርሻው ችግኝ ሊለይ ይችላል።'],
- zoom:['تكبير الصورة','Enlarge photo','تصویر بڑی کریں','ছবি বড় করুন','ፎቶውን ያሳድጉ'],
- credits:['مصدر الصورة','Photo credits','تصویر کا ماخذ','ছবির উৎস','የፎቶ ምንጭ'],
- use:['اقتراح صنف للمشرف','Suggest a plant to the supervisor','نگران کو پودا تجویز کریں','তত্ত্বাবধায়ককে গাছের প্রস্তাব দিন','ለተቆጣጣሪው ተክል ይጠቁሙ'],
- close:['إغلاق','Close','بند کریں','বন্ধ করুন','ዝጋ'],
- listed:['اختر مقاسًا لهذا البند','Use a size for this row','اس قطار کے لیے سائز چنیں','এই সারির জন্য মাপ বাছুন','ለዚህ ረድፍ መጠን ይምረጡ'],
- all:['كل الأصناف','All plants','تمام پودے','সব গাছ','ሁሉም ተክሎች'],
- unclassified:['غير مصنف','Unclassified','غیر درجہ بند','শ্রেণিবিহীন','ያልተመደበ'],
- tree:['أشجار','Trees','درخت','বড় গাছ','ዛፎች'],
- shrub:['شجيرات','Shrubs','جھاڑیاں','গুল্ম','ቁጥቋጦዎች'],
- flower:['زهور','Flowers','پھول','ফুল','አበቦች'],
- herb:['أعشاب','Herbs','جڑی بوٹیاں','ভেষজ গাছ','ዕፅዋት'],
- succulent:['صبّار وعصاريات','Cacti and succulents','کیکٹس اور رسیلے پودے','ক্যাকটাস ও রসালো গাছ','ቁልቋልና ሥጋማ ተክሎች'],
- grass:['نجيل وحشائش','Grasses','گھاس','ঘাস','ሣሮች'],
- climber:['متسلقات','Climbers','بیلیں','লতানো গাছ','ሐረጋማ ተክሎች']
+ photos:['الصور','Photos','تصاویر','ছবি','ፎቶዎች','तस्वीरें','ചിത്രങ്ങൾ'],
+ search:['ابحث عن الشتلة','Search for a plant','نام تلاش کریں یا لکھیں','নাম খুঁজুন বা লিখুন','ስም ይፈልጉ ወይም ይጻፉ','पौधे का नाम खोजें','ചെടിയുടെ പേര് തിരയുക'],
+ empty:['لا يوجد صنف مطابق.','No matching plant.','کوئی پودا نہیں ملا۔','মিলে এমন গাছ নেই।','ተዛማጅ ተክል የለም።','इस नाम का पौधा नहीं मिला।','ചേരുന്ന ചെടി കണ്ടെത്തിയില്ല.'],
+ suggest:['هل تقصد؟','Did you mean?','کیا آپ کی مراد یہ ہے؟','আপনি কি এটি বোঝাতে চেয়েছেন?','ይህን ማለትዎ ነው?','क्या आपका मतलब यह है?','ഇതാണോ ഉദ്ദേശിച്ചത്?'],
+ approval:['يرسل هذا الصنف مع الجرد لاعتماد المشرف.','This plant will be sent with the count for supervisor approval.','یہ پودا گنتی کے ساتھ نگران کی منظوری کے لیے بھیجا جائے گا۔','এই গাছটি গণনার সঙ্গে তত্ত্বাবধায়কের অনুমোদনের জন্য পাঠানো হবে।','ይህ ተክል ከቆጠራው ጋር ለተቆጣጣሪ ማጽደቂያ ይላካል።','यह पौधा गिनती के साथ मंज़ूरी के लिए सुपरवाइज़र को भेजा जाएगा।','ഈ ചെടിയുടെ വിവരങ്ങൾ എണ്ണത്തോടൊപ്പം അംഗീകാരത്തിനായി സൂപ്പർവൈസർക്ക് അയയ്ക്കും.'],
+ missing:['لا توجد صورة','No photo','تصویر نہیں ہے','ছবি নেই','ፎቶ የለም','तस्वीर नहीं है','ചിത്രമില്ല'],
+ notice:['صورة للتوضيح، قد تختلف عن شتلة المزرعة.','Example photo. The plant on the farm may look different.','یہ نمونہ تصویر ہے۔ فارم کا پودا مختلف ہو سکتا ہے۔','এটি নমুনা ছবি। খামারের চারা দেখতে ভিন্ন হতে পারে।','ይህ የምሳሌ ፎቶ ነው። የእርሻው ችግኝ ሊለይ ይችላል።','यह उदाहरण की तस्वीर है। खेत का पौधा अलग दिख सकता है।','ഇത് ഒരു ഉദാഹരണ ചിത്രമാണ്. കൃഷിയിടത്തിലെ ചെടിക്ക് വ്യത്യാസം ഉണ്ടാകാം.'],
+ zoom:['تكبير الصورة','Enlarge photo','تصویر بڑی کریں','ছবি বড় করুন','ፎቶውን ያሳድጉ','तस्वीर बड़ी करें','ചിത്രം വലുതാക്കുക'],
+ credits:['مصدر الصورة','Photo credits','تصویر کا ماخذ','ছবির উৎস','የፎቶ ምንጭ','तस्वीर का स्रोत','ചിത്രത്തിന്റെ ഉറവിടം'],
+ use:['اقتراح صنف للمشرف','Suggest a plant to the supervisor','نگران کو پودا تجویز کریں','তত্ত্বাবধায়ককে গাছের প্রস্তাব দিন','ለተቆጣጣሪው ተክል ይጠቁሙ','सुपरवाइज़र को नए पौधे का सुझाव दें','പുതിയ ചെടി സൂപ്പർവൈസർക്ക് നിർദേശിക്കുക'],
+ close:['إغلاق','Close','بند کریں','বন্ধ করুন','ዝጋ','बंद करें','അടയ്ക്കുക'],
+ listed:['اختر مقاسًا لهذا البند','Use a size for this row','اس قطار کے لیے سائز چنیں','এই সারির জন্য মাপ বাছুন','ለዚህ ረድፍ መጠን ይምረጡ','इस पंक्ति के लिए आकार चुनें','ഈ വരിക്ക് വലുപ്പം തിരഞ്ഞെടുക്കുക'],
+ all:['كل الأصناف','All plants','تمام پودے','সব গাছ','ሁሉም ተክሎች','सभी पौधे','എല്ലാ ചെടികളും'],
+ unclassified:['غير مصنف','Unclassified','غیر درجہ بند','শ্রেণিবিহীন','ያልተመደበ','बिना श्रेणी','തരം തിരിച്ചിട്ടില്ല'],
+ tree:['أشجار','Trees','درخت','বড় গাছ','ዛፎች','पेड़','മരങ്ങൾ'],
+ shrub:['شجيرات','Shrubs','جھاڑیاں','গুল্ম','ቁጥቋጦዎች','झाड़ियाँ','കുറ്റിച്ചെടികൾ'],
+ flower:['زهور','Flowers','پھول','ফুল','አበቦች','फूल','പൂച്ചെടികൾ'],
+ herb:['أعشاب','Herbs','جڑی بوٹیاں','ভেষজ গাছ','ዕፅዋት','जड़ी-बूटियाँ','ഔഷധസസ്യങ്ങൾ'],
+ succulent:['صبّار وعصاريات','Cacti and succulents','کیکٹس اور رسیلے پودے','ক্যাকটাস ও রসালো গাছ','ቁልቋልና ሥጋማ ተክሎች','कैक्टस और रसीले पौधे','കള്ളിച്ചെടികളും മാംസള സസ്യങ്ങളും'],
+ grass:['نجيل وحشائش','Grasses','گھاس','ঘাস','ሣሮች','घास','പുല്ലുകൾ'],
+ climber:['متسلقات','Climbers','بیلیں','লতানো গাছ','ሐረጋማ ተክሎች','बेलें','വള്ളിച്ചെടികൾ']
 };
-const tr=(lang,k)=>labels[k][['ar','en','ur','bn','am'].indexOf(lang)]||labels[k][0];
+const tr=(lang,k)=>labels[k][languages.indexOf(lang)]||labels[k][0];
 const groups=['tree','shrub','flower','herb','succulent','grass','climber'];
 const make=(tag,cls,text)=>{
  const el=document.createElement(tag);
@@ -186,7 +202,7 @@ const icon=path=>{
 };
 const picture=()=>icon('M3 5h18v14H3zM3 16l6-6 5 5 3-3 4 4M16 8h.5');
 const key=v=>String(v??'').normalize('NFKC').trim().toLowerCase()
- .replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)&15)).replace(/[০-৯]/g,c=>String(c.charCodeAt(0)-2534))
+ .replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)&15)).replace(/[০-৯०-९൦-൯]/g,c=>String((c.charCodeAt(0)&15)-6))
  .replace(/ـ/g,'').replace(/\s+/g,' ');
 const searchKey=v=>key(v).replace(/[ً-ْٰ]/g,'').replace(/[أإآٱ]/g,'ا').replace(/[ىی]/g,'ي').replace(/ک/g,'ك').replace(/ة/g,'ه');
 
@@ -216,18 +232,37 @@ export function plantBreakdown(rows,lang,clean=String){
 let context,opened,pressing=false;
 const searchTerms=value=>searchKey(value).split(' ').map(t=>t.replace(/^ال(?=[ء-ي]{3})/,''));
 function namesFor(name,plant){
- const aliases=[name,labelFor(name)||'',...(plant?.aliases||[]),...localized(plant)];
+ const arabic=arabicLabel(name,plant);
+ const aliases=[name,arabic,...(plant?.aliases||[]),...localized(plant),...spokenForms(arabic)];
+ if(plant?.name&&plant.name!==arabic)aliases.push(...spokenForms(plant.name));
+ if(/(?:^|\s)(ال)?سدر(?:$|\s)/.test(searchKey(arabic))){
+  for(const [lang,alts] of [['en',['Sider','Sidir']],['hi',['सिदर']],['bn',['সিদর']],['ml',['സിദ്ര്','സിദർ']]]){
+   const spelling=pronunciation(arabic,lang),sidr=pronunciation('سدر',lang);
+   for(const alt of alts)aliases.push(spelling.replace(sidr,alt));
+  }
+ }
  if(aliases.includes('سدر بلدي'))aliases.push('سدر','السدر','sidr','sidra','سدر محلي');
  return aliases.map(searchKey).filter(Boolean);
 }
 const matchesQuery=(terms,q)=>searchTerms(q).every(t=>terms.some(term=>term.includes(t)));
-export function plantMatches(name,q){return matchesQuery(namesFor(name,lookup(name)),q)}
+// A branch can contain thousands of items. Normalize labels once per
+// invitation and refresh the index when the supervisor updates labels.
+let indexedTask,indexedLabels;
+const searchIndex=new Map();
+export function plantMatches(name,q){
+ const task=context?.getTask?.();
+ if(task!==indexedTask||task?.plantLabels!==indexedLabels||searchIndex.size>5500){
+  searchIndex.clear();indexedTask=task;indexedLabels=task?.plantLabels;
+ }
+ if(!searchIndex.has(name))searchIndex.set(name,namesFor(name,lookup(name)));
+ return matchesQuery(searchIndex.get(name),q);
+}
 const publicNames=new Map(referenceNames.map(n=>[lookupPlant(n)?.id,n]));
 const tagFor=name=>context?.getTask()?.plantLabels?.find(([n,,id])=>n===name||id==='turf'&&U.isTurf(name));
 const labelFor=name=>tagFor(name)?.[1];
 function lookup(name){
  if(!name)return null;
- const task=context.getTask(),tag=tagFor(name),turf=tag?.[2]==='turf'||U.isTurf(name);
+ const task=context?.getTask?.(),tag=tagFor(name),turf=tag?.[2]==='turf'||U.isTurf(name);
  const base=turf?U.turfPlant:lookupPlant(publicNames.get(tag?.[2])||name);
  const own=lookupPlant(tag?.[0]||name,task);
  return own?.src?.startsWith('data:image/')?{...base,src:own.src,id:turf?'turf':null,reference:false}:base;
@@ -309,7 +344,7 @@ function photo(plant,lang,cls,failed){
 }
 function preview(name,plant,lang){
  const dialog=make('dialog','plant-preview'),title=make('h2');title.append(plantCaption(name,lang));
- title.dir='auto';dialog.setAttribute('aria-label',name);
+ title.dir='auto';dialog.setAttribute('aria-label',plantText(name,lang));
  const close=button('primary',()=>dialog.close());
  close.textContent=tr(lang,'close');close.autofocus=true;
  dialog.append(title,photo(plant,lang,'plant-full'));
@@ -328,7 +363,7 @@ export function plantThumb(name,lang){
  const plant=lookup(name);
  if(!plant?.src)return photo(null,lang,'plant-no-thumb');
  const b=button('plant-thumb',()=>preview(name,plant,lang));
- b.setAttribute('aria-label',tr(lang,'zoom')+' · '+name);
+ b.setAttribute('aria-label',tr(lang,'zoom')+' · '+plantText(name,lang));
  b.append(photo(plant,lang,'plant-small',()=>b.replaceWith(photo(null,lang,'plant-no-thumb'))));
  b.append(icon('M15 15l6 6M13 10H7m3-3v6M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0'));
  return b;
@@ -476,7 +511,7 @@ export function plantPicker({r,i,lang,t,field,displayPot=v=>v,plantsOnly=false})
   hint.hidden=!query||!matches.length||!!exact;
   use.hidden=!query||!!exact&&assignedName(exact);
   use.replaceChildren();
-  if(!use.hidden)use.append(make('span','',msg('use')),make('bdi','',exact||query),make('small','',msg('approval')));
+  if(!use.hidden)use.append(make('span','',msg('use')),make('bdi','',exact?plantText(exact,lang):query),make('small','',msg('approval')));
   options=matches.map(({name,plant},j)=>{
    const b=tile({name,plant},lang,()=>choose(name),'plant-option');
    b.tabIndex=-1;b.id=id+'-opt-'+j;b.setAttribute('role','option');

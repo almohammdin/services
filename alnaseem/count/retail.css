@@ -126,3 +126,9 @@
 #retail .rt-undo:active{background:#ffedbf}
 #retail .rt-repeat:not([hidden])~.rt-remove{font-size:.91rem;min-height:42px}
 @media(max-width:360px){#retail .rt-modes button{font-size:.88rem}#retail dialog.rt-editor{padding:13px}}
+
+@media(max-width:360px){#retail .rt-send button:lang(ml){padding-inline:5px;font-size:.91rem}}
+
+#retail .rt-results strong span{display:block;text-align:match-parent}
+#retail .rt-results strong .rt-arabic{font:700 .93rem/1.45 Hatta,Tahoma,Arial,sans-serif;color:var(--sub)}
+html[dir=ltr] #retail .rt-results strong .rt-arabic{text-align:left;unicode-bidi:isolate}

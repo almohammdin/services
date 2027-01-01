@@ -1,4 +1,4 @@
-import {checkedBatches} from './batches.js?v=4.2.5';
+import {checkedBatches} from './batches.js?v=4.3.0';
 import * as U from './units.js?v=3.7.0';
 // Shared, versioned envelope. The URL fragment holds the task secret, never the
 // manager's workspace key. Only ciphertext and opaque identifiers go to storage.

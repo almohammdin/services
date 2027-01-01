@@ -1,8 +1,8 @@
 import * as U from './units.js?v=3.7.0';
-import {words} from './tally-words.js?v=4.2.5';
-import {amounts,replaceBatch,shiftRows} from './batches.js?v=4.2.5';
-import {plantPicker,plantCaption} from './plants.js?v=4.2.5';
-import {canonical,containerPicker,diameterPicker} from './smart.js?v=4.2.5';
+import {words} from './tally-words.js?v=4.3.0';
+import {amounts,replaceBatch,shiftRows} from './batches.js?v=4.3.0';
+import {plantPicker,plantCaption,plantText} from './plants.js?v=4.3.0';
+import {canonical,containerPicker,diameterPicker} from './smart.js?v=4.3.0';
 
 const copy=x=>structuredClone(x);
 const integer=v=>/^\d{1,10}$/.test(String(v));
@@ -30,6 +30,7 @@ function overlap(a,b){
 export function createTally({state,commit,dirty,displayPot,t,clean,measure,digits,validMeasure,initial,eligible}){
  const dialog=document.getElementById('tally'),bar=document.getElementById('batchBar');
  const msg=k=>k?words[k][state().locale]:'';
+ const displayName=r=>plantText(r.name,state().lang);
  const label=r=>[displayPot(r.pot),r.diameter&&t('inches',r.diameter),r.height&&t('cm',r.height),r.barcode,r.plot].filter(Boolean).join(' · ');
  const identity=r=>JSON.stringify([clean(r.name).toLowerCase(),canonical(clean(r.pot)),measure(r.diameter),measure(r.height),clean(r.barcode),clean(r.plot)]);
  const head=r=>{
@@ -144,7 +145,7 @@ export function createTally({state,commit,dirty,displayPot,t,clean,measure,digit
      const body=make('div','bt-body'),{rows}=state();
      const select=labeled('select','',msg('choose'));
      const options=[lastIndex,...[...totals.keys()].filter(i=>i!==lastIndex)];
-     for(const i of options){const r=rows[i];const o=make('option','',r.name+' · '+label(r));o.value=i;select.append(o)}
+     for(const i of options){const r=rows[i];const o=make('option','',displayName(r)+' · '+label(r));o.value=i;select.append(o)}
      const buttons=methods(lastIndex);
      select.onchange=()=>body.lastChild.replaceWith(methods(+select.value));
      body.append(select,buttons);show(title(msg('addBatch'),cancel),body);
@@ -222,7 +223,7 @@ export function createTally({state,commit,dirty,displayPot,t,clean,measure,digit
   }
   if(grid){
    if(editing){
-    const base=btn('bt-item','',()=>choose(0),msg('edit')+' · '+b.parts[0].item.name);
+    const base=btn('bt-item','',()=>choose(0),msg('edit')+' · '+displayName(b.parts[0].item));
     base.append(head(b.parts[0].item));body.append(base);
    }else body.append(head(b.parts[0].item));
    const shape=make('div','bt-shape');
@@ -238,9 +239,9 @@ export function createTally({state,commit,dirty,displayPot,t,clean,measure,digit
   for(const [j,p] of b.parts.entries()){
    if(grid&&!j)continue;
    const row=make('div','bt-part');
-   if(!editing&&!j){row.append(head(p.item),counter(p,'qty',p.item.name,label(p.item)));counters.append(row);continue}
-   const info=btn('bt-item','',()=>choose(j),msg('edit')+' · '+p.item.name+' · '+label(p.item));
-   info.append(head(p.item));row.append(info,counter(p,'qty',p.item.name,label(p.item)));
+   if(!editing&&!j){row.append(head(p.item),counter(p,'qty',displayName(p.item),label(p.item)));counters.append(row);continue}
+   const info=btn('bt-item','',()=>choose(j),msg('edit')+' · '+displayName(p.item)+' · '+label(p.item));
+   info.append(head(p.item));row.append(info,counter(p,'qty',displayName(p.item),label(p.item)));
    counters.append(row);
   }
   body.append(counters,btn('bt-add','＋ '+msg(grid?'different':'addCounter'),()=>choose(-1)));

@@ -1,10 +1,10 @@
 import * as U from '../count/units.js?v=3.7.0';
-import {line,validId} from '../count/format.js?v=3.7.0';
+import {line,validId} from '../count/format.js?v=4.3.0';
 import {mainBeds} from '../count/beds.js?v=1';
 export const prefix='a11e5ee014ab';
 export const actions=['sale','loss','transfer','growth','repot','production','purchase','return','issue'];
 export const day=(d=new Date())=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Riyadh',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
-export const digits=v=>String(v??'').replace(/[٠-٩۰-۹০-৯]/g,c=>String(c.charCodeAt(0)-(c>='০'?2534:c>='۰'?1776:1632))).replace(/٫/g,'.').trim();
+export const digits=v=>String(v??'').replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)&15)).replace(/[०-९০-৯൦-൯]/g,c=>String((c.charCodeAt(0)&15)-6)).replace(/٫/g,'.').trim();
 export const fold=v=>digits(v).toLowerCase().normalize('NFC').replace(/\s+/g,' ');
 export const clean=s=>fold(s).replace(/[\u064B-\u065Fـ\u200e\u200f\u061c\u2066-\u2069]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').trim();
 export const mainSite='المزرعة الرئيسية';

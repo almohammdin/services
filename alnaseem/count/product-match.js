@@ -1,10 +1,10 @@
 // Compare only with the products made available to this invitation.
 // Keep codes literal, including leading zeros. Approximate results are hints only.
 export const productText=value=>String(value??'').normalize('NFKC').toLowerCase()
- .replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)&15))
+ .replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)&15)).replace(/[০-৯०-९൦-൯]/g,c=>String((c.charCodeAt(0)&15)-6))
  .replace(/[\u064b-\u065f\u0670\u200e\u200f\u061c\u2066-\u2069ـ]/g,'')
- .replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[^\p{L}\p{N}.]+/gu,' ').trim();
-const code=value=>String(value??'').trim().toLowerCase().replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)&15));
+ .replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[^\p{L}\p{M}\p{N}.]+/gu,' ').trim();
+const code=value=>String(value??'').trim().toLowerCase().replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)&15)).replace(/[০-৯०-९൦-൯]/g,c=>String((c.charCodeAt(0)&15)-6));
 const words=s=>productText(s).replace(/(^| )ال(?=[ء-ي]{3})/g,'$1').replace(/([a-z])(?=[0-9])/g,'$1 ');
 const full=p=>[p.name,p.pot].filter(Boolean).join(' ');
 export function exactProduct(products,name,barcode='',pot=''){

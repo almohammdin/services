@@ -1,15 +1,12 @@
 importScripts('./queue.js?v=2');
-const version='alnaseem-move-11',photoCache='alnaseem-move-photos';
+const version='alnaseem-move-12',photoCache='alnaseem-move-photos';
 const url=p=>new URL(p,self.location.href).href;
 const files=[
- '../count/smart.js?v=4.2.4','../count/batches.js?v=4.2.4',
- '../count/smart.js?v=4.2.3','../count/batches.js?v=4.2.3',
- '../count/smart.js?v=4.2.2','../count/batches.js?v=4.2.2',
- '../count/smart.js?v=4.2.1','../count/batches.js?v=4.2.1',
- '../count/smart.js?v=4.2.0','../count/batches.js?v=4.2.0',
- '../count/field.css?v=3.7.0','../count/plants.css?v=4.1.0','../count/plants.js?v=4.1.0',
- '../count/product-match.js?v=1','../count/smart.js?v=4.1.0','../count/batches.js?v=4.1.0','../count/smart.js?v=3.7.0','../count/smart.js?v=4.0.4','../count/batches.js?v=4.0.4','../count/smart.js?v=4.0.5','../count/batches.js?v=4.0.5','../count/beds.js?v=1','../count/turf.webp','../count/grow-bags.webp','./photos.js?v=2','./photos.css?v=2',
- './','./screen.css?v=2','./mobile.js?v=3','./queue.js?v=2','./model.js?v=5','./words.js?v=2','../count/format.js?v=3.7.0','../count/units.js?v=3.7.0','../count/plant-data.js?v=3','../mark.png','../../assets/hatta/fonts/sans-bold.woff2',
+ '../count/field.css?v=4.3.0','../count/plants.css?v=4.3.0','../count/plants.js?v=4.3.0',
+ '../count/smart.js?v=4.3.0','../count/batches.js?v=4.3.0','../count/languages.js?v=1',
+ '../count/pronunciation.js?v=1','../count/product-match.js?v=2',
+ '../count/beds.js?v=1','../count/turf.webp','../count/grow-bags.webp','./photos.js?v=2','./photos.css?v=2',
+ './','./screen.css?v=3','./mobile.js?v=4','./queue.js?v=2','./model.js?v=6','./words.js?v=3','../count/format.js?v=4.3.0','../count/units.js?v=3.7.0','../count/plant-data.js?v=3','../mark.png','../../assets/hatta/fonts/sans-bold.woff2',
  '../surface.css?v=1','../transitions.js?v=1','../vendor/motion-mini-15.0.4.js'].map(url);
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const cache=await caches.open(version);

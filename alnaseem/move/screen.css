@@ -32,3 +32,7 @@
 dialog{max-height:85dvh;overflow:auto}
 #recent{margin-bottom:calc(20px + var(--safe))}
 @media(max-width:360px){.tiles{gap:5px}.tiles button{font-size:.93rem}#choose{padding-inline:8px}}
+
+@media(min-width:42.5rem){main>.identity,main>#home{grid-column:1/-1;min-width:0}}
+.line>span,#rows .plant-change,.sync small{min-width:0;overflow-wrap:anywhere}
+.line>b,#retry{flex-shrink:0;max-width:44%}

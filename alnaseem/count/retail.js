@@ -1,63 +1,64 @@
-import {suggestProducts,exactProduct} from './product-match.js?v=1';
+import {suggestProducts,exactProduct} from './product-match.js?v=2';
+import {plantText,plantMatches,plantReading} from './plants.js?v=4.3.0';
 // Retail invitations carry only the selected branch's product directory.
 // Missing entries are absent from the submitted rows, never inferred as zero.
 const words={
- title:['جرد المشتل','Shop count','دکان کی گنتی','দোকানের গণনা','የሱቅ ቆጠራ'],
- find:['اسم المنتج أو رقمه أو التسلسلي أو الباركود','Name, product ID, serial or barcode','نام، نمبر، سیریل یا بارکوڈ','নাম, নম্বর, সিরিয়াল বা বারকোড','ስም፣ ቁጥር፣ ተከታታይ ወይም ባርኮድ'],
- example:['مثلا سدر','e.g. Sidr','مثلا بیری','যেমন কুল','ለምሳሌ ሲድር'],
- begin:['ابدأ بالبحث عن الصنف','Start by finding an item','یہاں شے تلاش کریں','এখানে পণ্য খুঁজুন','እቃ በመፈለግ ይጀምሩ'],
- enterQty:['إدخال العدد','Enter count','تعداد لکھیں','সংখ্যা লিখুন','ቁጥር ያስገቡ'],
- out:['إذا نفد الصنف، اكتب 0.','Enter 0 if out of stock.','اگر ختم ہو گیا ہے تو 0 لکھیں۔','স্টক না থাকলে 0 লিখুন।','ካለቀ 0 ያስገቡ።'],
- unlisted:['إضافة صنف غير موجود في القائمة','Add an item not on the list','فہرست میں شامل نہ ہونے والی شے شامل کریں','তালিকায় নেই এমন পণ্য যোগ করুন','በዝርዝሩ ውስጥ የሌለ እቃ ያክሉ'],
- lookup:['اسم الصنف أو رقمه أو الباركود','Item name, number or barcode','نام یا بارکوڈ','নাম বা বারকোড','ስም ወይም ባርኮድ'],
- product:['اسم الصنف','Product name','مصنوعات کا نام','পণ্যের নাম','የምርት ስም'],
- productId:['رقم المنتج','Product ID','پروڈکٹ نمبر','পণ্য নম্বর','የምርት ቁጥር'],
- serial:['الرقم التسلسلي','Serial number','سیریل نمبر','সিরিয়াল নম্বর','ተከታታይ ቁጥር'],
- zone:['المنطقة','Zone','حصہ','এলাকা','ዞን'],
- zoneError:['اكتب اسم المنطقة دون علامة /','Enter the zone without /','حصے میں / نہ لکھیں','এলাকায় / লিখবেন না','ዞን ያለ / ያስገቡ'],
- unknown:['اقتراح','Proposed','نیا برائے جائزہ','নতুন যাচাই বাকি','አዲስ ለግምገማ'],
- pendingApproval:['ينتظر موافقة المشرف','Pending supervisor approval','نگران کی منظوری کا انتظار','অনুমোদনের অপেক্ষায়','ማጽደቅ ይጠበቃል'],
- suggest:['إضافة للجرد','Add to count','گنتی میں شامل کریں','গণনায় যোগ করুন','ወደ ቆጠራ ያክሉ'],
- notice:['يراجع المشرف الصنف الجديد عند إرسال الجرد.','Sent with the count for supervisor approval.','تجویز گنتی کے ساتھ بھیجی جائے گی۔','প্রস্তাব গণনার সঙ্গে পাঠানো হবে।','ከቆጠራ ጋር ይላካል።'],
- similar:['هل تقصد؟','Did you mean?','کیا آپ کا مطلب ہے؟','আপনি কি এটি খুঁজছেন?','ይህን ይፈልጋሉ?'],
- size:['المقاس','Size','سائز','মাপ','መጠን'],
- missing:['لم يجرد','Not counted','باقی','গণনা হয়নি','ያልተቆጠረ'],
- positive:['متوفر','In stock','موجود','মজুত আছে','ያለ'],
- zero:['رصيده صفر','Zero','صفر','শূন্য','ዜሮ'],
- addProduct:['إضافة صنف','Add item','شے شامل کریں','পণ্য যোগ করুন','ዕቃ ጨምር'],
- save:['حفظ العدد','Save quantity','تعداد محفوظ کریں','সংখ্যা সংরক্ষণ','ቁጥር ያስቀምጡ'],
- photo:['صورة المنتج','Photo','تصویر','ছবি','ፎቶ'],
- noPhoto:['تعذر إرفاق الصورة. اختر صورة أصغر أو تابع دونها.','Cannot attach photo. Try a smaller one or skip it.','چھوٹی تصویر چنیں یا چھوڑ دیں۔','ছোট ছবি বেছে নিন বা এড়িয়ে যান।','ትንሽ ፎቶ ይምረጡ ወይም ይዝለሉ።'],
- dropPhoto:['إزالة الصورة','Remove photo','تصویر ہٹائیں','ছবি সরান','ፎቶ አስወግድ'],
- duplicate:['الصنف أو الباركود موجود. ابحث عنه لتعديل العدد.','Product or barcode already exists. Search to edit it.','یہ پہلے سے موجود ہے۔ تلاش کریں۔','ইতিমধ্যেই আছে। খুঁজুন।','አስቀድሞ አለ። ይፈልጉ።'],
- amount:['أدخل عددا صحيحا من 0 إلى 999999999.','Enter a whole number from 0 to 999999999.','0 سے 999999999 تک عدد لکھیں۔','0 থেকে 999999999 পর্যন্ত সংখ্যা লিখুন।','ከ0 እስከ 999999999 ቁጥር ያስገቡ።'],
- all:['الكل','All','سب','সব','ሁሉም'],
- units:['إجمالي الوحدات','Total units','کل یونٹ','মোট ইউনিট','ድምር'],
- need:['سجل عدد منتج لإرسال الجرد.','Count a product first.','پہلے گنتی کریں۔','আগে একটি পণ্য গুনুন।','መጀመሪያ ምርት ይቁጠሩ።'],
- manual:['اكتب اسم الصنف ثم اضغط الزر الأصفر لإدخال العدد.','Enter the item and quantity for supervisor review.','نگران کی جانچ کے لیے نام اور مقدار درج کریں۔','পর্যালোচনার জন্য পণ্যের নাম ও পরিমাণ লিখুন।','ተቆጣጣሪው እንዲያየው የእቃውን ስምና መጠን ያስገቡ።'],
- lastStep:['الخطوة الأخيرة','Final step','آخری مرحلہ','শেষ ধাপ','የመጨረሻ ደረጃ'],
- checkSend:['هل تريد إرسال الجرد للمدير لاعتماده؟','Send this count to the manager for approval?','کیا یہ گنتی منظوری کے لیے منیجر کو بھیجیں؟','এই গণনা অনুমোদনের জন্য ম্যানেজারকে পাঠাবেন?','ይህን ቆጠራ ለማጽደቅ ለሥራ አስኪያጁ ይላኩ?'],
- backEdit:['رجوع للتعديل','Back to edit','ترمیم کے لیے واپس','ফিরে সংশোধন করুন','ለማስተካከል ይመለሱ'],
- unchanged:['تبقى أرصدة الأصناف غير المجرودة كما هي.','Uncounted items keep their previous balances.','جن اشیا کی گنتی نہیں ہوئی ان کی پچھلی تعداد برقرار رہے گی۔','গণনা না করা পণ্যের আগের পরিমাণ অপরিবর্তিত থাকবে।','ያልተቆጠሩ እቃዎች ብዛት አይቀየርም።'],
- startHelp:['كيف أبدأ الجرد؟','How do I start?','گنتی کیسے شروع کروں؟','কীভাবে শুরু করব?','እንዴት ልጀምር?'],
- choose:['ابحث بالاسم أو الرقم، ثم اختر الصنف.','Search by name or number and select the item.','نام یا نمبر سے تلاش کر کے شے چنیں۔','নাম বা নম্বর দিয়ে খুঁজে পণ্য বাছুন।','በስም ወይም በቁጥር ፈልገው እቃውን ይምረጡ።'],
- countStep:['اكتب العدد واضغط «حفظ العدد».','Enter the count and tap Save quantity.','تعداد لکھیں اور تعداد محفوظ کریں دبائیں۔','সংখ্যা লিখে সংখ্যা সংরক্ষণ চাপুন।','ብዛቱን ያስገቡና ብዛት ያስቀምጡ ይጫኑ።'],
- moreStep:['وجدت المزيد؟ افتح الصنف واختر «إضافة كمية».','Found more? Open the same item and choose Add quantity.','مزید ملے؟ اسی شے کو کھول کر تعداد بڑھائیں دبائیں۔','আরও পেয়েছেন? একই পণ্য খুলে পরিমাণ যোগ করুন চাপুন।','ተጨማሪ ካገኙ ያንኑ እቃ ይክፈቱና ብዛት ይጨምሩ።'],
- countedQty:['العدد المسجل','Counted so far','درج شدہ تعداد','আগের সংখ্যা','የተቆጠረ ብዛት'],
- addQty:['إضافة كمية','Add quantity','تعداد بڑھائیں','পরিমাণ যোগ করুন','ብዛት ይጨምሩ'],
- editQty:['تعديل العدد','Edit total','کل تعداد بدلیں','মোট সংশোধন','ድምር ያስተካክሉ'],
- moreQty:['الكمية الإضافية فقط','Additional quantity only','صرف اضافی تعداد','শুধু অতিরিক্ত পরিমাণ','ተጨማሪ ብዛት ብቻ'],
- newTotal:['الإجمالي الجديد','New total','نیا مجموعہ','নতুন মোট','አዲስ ድምር'],
- saveEdit:['حفظ التعديل','Save correction','تبدیلی محفوظ کریں','সংশোধন সংরক্ষণ','ለውጡን ያስቀምጡ'],
- saveAdd:['حفظ الإضافة','Save addition','اضافہ محفوظ کریں','যোগ সংরক্ষণ','ጭማሪውን ያስቀምጡ'],
- history:['سجل الدفعات','Batch history','گنتی کی تفصیل','গণনার ইতিহাস','የቆጠራ ታሪክ'],
- initial:['العدد الأول','First count','پہلی گنتی','প্রথম গণনা','የመጀመሪያ ቆጠራ'],
- corrected:['تصحيح','Correction','تصحیح','সংশোধন','እርማት'],
- added:['إضافة','Added','اضافہ','যোগ','ጭማሪ'],
- undoAdd:['تراجع عن آخر إضافة','Undo last addition','آخری اضافہ واپس لیں','শেষ সংযোজন বাতিল করুন','የመጨረሻውን ጭማሪ ይመልሱ'],
- undoAsk:['هل تريد التراجع عن آخر إضافة؟','Undo the last addition?','آخری اضافہ واپس لیں؟','শেষ সংযোজন বাতিল করবেন?','የመጨረሻውን ጭማሪ ይመልሱ?'],
- positiveQty:['اكتب كمية أكبر من 0.','Enter a quantity above 0.','صفر سے زیادہ تعداد لکھیں۔','০ এর বেশি সংখ্যা লিখুন।','ከ0 በላይ ያስገቡ።'],
- limit:['الحد الأعلى للإجمالي 999,999,999.','The maximum total is 999,999,999.','زیادہ سے زیادہ مجموعہ 999,999,999 ہے۔','সর্বোচ্চ মোট 999,999,999।','ከፍተኛው ድምር 999,999,999 ነው።'],
+ title:['جرد المشتل','Shop count','دکان کی گنتی','দোকানের গণনা','የሱቅ ቆጠራ','नर्सरी की गिनती','നഴ്സറി കണക്ക്'],
+ find:['اسم المنتج أو رقمه أو التسلسلي أو الباركود','Name, product ID, serial or barcode','نام، نمبر، سیریل یا بارکوڈ','নাম, নম্বর, সিরিয়াল বা বারকোড','ስም፣ ቁጥር፣ ተከታታይ ወይም ባርኮድ','नाम, उत्पाद नंबर, सीरियल नंबर या बारकोड','പേര്, ഉൽപ്പന്ന നമ്പർ, സീരിയൽ നമ്പർ അല്ലെങ്കിൽ ബാർകോഡ്'],
+ example:['مثلا سدر','e.g. Sidr','مثلا سِدْر','যেমন সিদ্র','ለምሳሌ ሲድር','जैसे सिद्र','ഉദാ. സിദ്ർ'],
+ begin:['ابدأ بالبحث عن الصنف','Start by finding an item','یہاں شے تلاش کریں','এখানে পণ্য খুঁজুন','እቃ በመፈለግ ይጀምሩ','पहले सामान खोजें','ആദ്യം ഇനം തിരയുക'],
+ enterQty:['إدخال العدد','Enter count','تعداد لکھیں','সংখ্যা লিখুন','ቁጥር ያስገቡ','संख्या लिखें','എണ്ണം നൽകുക'],
+ out:['إذا نفد الصنف، اكتب 0.','Enter 0 if out of stock.','اگر ختم ہو گیا ہے تو 0 لکھیں۔','স্টক না থাকলে 0 লিখুন।','ካለቀ 0 ያስገቡ።','स्टॉक खत्म हो तो 0 लिखें।','സ്റ്റോക്ക് തീർന്നെങ്കിൽ 0 നൽകുക.'],
+ unlisted:['إضافة صنف غير موجود في القائمة','Add an item not on the list','فہرست میں شامل نہ ہونے والی شے شامل کریں','তালিকায় নেই এমন পণ্য যোগ করুন','በዝርዝሩ ውስጥ የሌለ እቃ ያክሉ','सूची से बाहर का सामान जोड़ें','പട്ടികയിൽ ഇല്ലാത്ത ഇനം ചേർക്കുക'],
+ lookup:['اسم الصنف أو رقمه أو الباركود','Item name, number or barcode','نام یا بارکوڈ','নাম বা বারকোড','ስም ወይም ባርኮድ','नाम, नंबर या बारकोड','പേര്, നമ്പർ, ബാർകോഡ്'],
+ product:['اسم الصنف','Product name','مصنوعات کا نام','পণ্যের নাম','የምርት ስም','सामान का नाम','ഇനത്തിന്റെ പേര്'],
+ productId:['رقم المنتج','Product ID','پروڈکٹ نمبر','পণ্য নম্বর','የምርት ቁጥር','उत्पाद नंबर','ഉൽപ്പന്ന നമ്പർ'],
+ serial:['الرقم التسلسلي','Serial number','سیریل نمبر','সিরিয়াল নম্বর','ተከታታይ ቁጥር','सीरियल नंबर','സീരിയൽ നമ്പർ'],
+ zone:['المنطقة','Zone','حصہ','এলাকা','ዞን','क्षेत्र','മേഖല'],
+ zoneError:['اكتب اسم المنطقة دون علامة /','Enter the zone without /','حصے میں / نہ لکھیں','এলাকায় / লিখবেন না','ዞን ያለ / ያስገቡ','क्षेत्र का नाम बिना / के लिखें।','മേഖലയുടെ പേരിൽ / ഉപയോഗിക്കരുത്.'],
+ unknown:['اقتراح','Proposed','نیا برائے جائزہ','নতুন যাচাই বাকি','አዲስ ለግምገማ','प्रस्तावित','നിർദേശം'],
+ pendingApproval:['ينتظر موافقة المشرف','Pending supervisor approval','نگران کی منظوری کا انتظار','অনুমোদনের অপেক্ষায়','ማጽደቅ ይጠበቃል','सुपरवाइज़र की मंज़ूरी बाकी है','സൂപ്പർവൈസറുടെ അനുമതി കാത്തിരിക്കുന്നു'],
+ suggest:['إضافة للجرد','Add to count','گنتی میں شامل کریں','গণনায় যোগ করুন','ወደ ቆጠራ ያክሉ','गिनती में जोड़ें','കണക്കിൽ ചേർക്കുക'],
+ notice:['يراجع المشرف الصنف الجديد عند إرسال الجرد.','Sent with the count for supervisor approval.','تجویز گنتی کے ساتھ بھیجی جائے گی۔','প্রস্তাব গণনার সঙ্গে পাঠানো হবে।','ከቆጠራ ጋር ይላካል።','गिनती भेजने पर सुपरवाइज़र नए सामान की जाँच करेगा।','കണക്ക് അയയ്ക്കുമ്പോൾ സൂപ്പർവൈസർ പുതിയ ഇനം പരിശോധിക്കും.'],
+ similar:['هل تقصد؟','Did you mean?','کیا آپ کا مطلب ہے؟','আপনি কি এটি খুঁজছেন?','ይህን ይፈልጋሉ?','क्या आप यह खोज रहे हैं?','ഇതാണോ തിരയുന്നത്?'],
+ size:['المقاس','Size','سائز','মাপ','መጠን','साइज़','വലുപ്പം'],
+ missing:['لم يجرد','Not counted','باقی','গণনা হয়নি','ያልተቆጠረ','गिनना बाकी','എണ്ണാത്തവ'],
+ positive:['متوفر','In stock','موجود','মজুত আছে','ያለ','उपलब्ध','സ്റ്റോക്കുണ്ട്'],
+ zero:['رصيده صفر','Zero','صفر','শূন্য','ዜሮ','शून्य','പൂജ്യം'],
+ addProduct:['إضافة صنف','Add item','شے شامل کریں','পণ্য যোগ করুন','ዕቃ ጨምር','सामान जोड़ें','ഇനം ചേർക്കുക'],
+ save:['حفظ العدد','Save quantity','تعداد محفوظ کریں','সংখ্যা সংরক্ষণ','ቁጥር ያስቀምጡ','संख्या सहेजें','എണ്ണം സേവ് ചെയ്യുക'],
+ photo:['صورة المنتج','Photo','تصویر','ছবি','ፎቶ','सामान की फ़ोटो','ഇനത്തിന്റെ ഫോട്ടോ'],
+ noPhoto:['تعذر إرفاق الصورة. اختر صورة أصغر أو تابع دونها.','Cannot attach photo. Try a smaller one or skip it.','چھوٹی تصویر چنیں یا چھوڑ دیں۔','ছোট ছবি বেছে নিন বা এড়িয়ে যান।','ትንሽ ፎቶ ይምረጡ ወይም ይዝለሉ።','फ़ोटो नहीं जुड़ी। छोटी फ़ोटो चुनें या बिना फ़ोटो के आगे बढ़ें।','ഫോട്ടോ ചേർക്കാനായില്ല. ചെറിയ ഫോട്ടോ തിരഞ്ഞെടുക്കുക അല്ലെങ്കിൽ ഫോട്ടോ ഇല്ലാതെ തുടരുക.'],
+ dropPhoto:['إزالة الصورة','Remove photo','تصویر ہٹائیں','ছবি সরান','ፎቶ አስወግድ','फ़ोटो हटाएँ','ഫോട്ടോ നീക്കുക'],
+ duplicate:['الصنف أو الباركود موجود. ابحث عنه لتعديل العدد.','Product or barcode already exists. Search to edit it.','یہ پہلے سے موجود ہے۔ تلاش کریں۔','ইতিমধ্যেই আছে। খুঁজুন।','አስቀድሞ አለ። ይፈልጉ።','यह सामान या बारकोड पहले से है। संख्या बदलने के लिए इसे खोजें।','ഇനമോ ബാർകോഡോ നിലവിലുണ്ട്. എണ്ണം തിരുത്താൻ ഇനം തിരയുക.'],
+ amount:['أدخل عددا صحيحا من 0 إلى 999999999.','Enter a whole number from 0 to 999999999.','0 سے 999999999 تک عدد لکھیں۔','0 থেকে 999999999 পর্যন্ত সংখ্যা লিখুন।','ከ0 እስከ 999999999 ቁጥር ያስገቡ።','0 से 999999999 तक की पूर्ण संख्या लिखें।','0 മുതൽ 999999999 വരെയുള്ള പൂർണ്ണസംഖ്യ നൽകുക.'],
+ all:['الكل','All','سب','সব','ሁሉም','सभी','എല്ലാം'],
+ units:['إجمالي الوحدات','Total units','کل یونٹ','মোট ইউনিট','ድምር','कुल इकाइयाँ','ആകെ യൂണിറ്റുകൾ'],
+ need:['سجل عدد منتج لإرسال الجرد.','Count a product first.','پہلے گنتی کریں۔','আগে একটি পণ্য গুনুন।','መጀመሪያ ምርት ይቁጠሩ።','भेजने से पहले कम से कम एक सामान की गिनती दर्ज करें।','അയയ്ക്കാൻ ഒരു ഇനത്തിന്റെയെങ്കിലും എണ്ണം നൽകുക.'],
+ manual:['اكتب اسم الصنف ثم اضغط الزر الأصفر لإدخال العدد.','Enter the item and quantity for supervisor review.','نگران کی جانچ کے لیے نام اور مقدار درج کریں۔','পর্যালোচনার জন্য পণ্যের নাম ও পরিমাণ লিখুন।','ተቆጣጣሪው እንዲያየው የእቃውን ስምና መጠን ያስገቡ።','सामान का नाम लिखें और संख्या दर्ज करने के लिए पीला बटन दबाएँ।','ഇനത്തിന്റെ പേര് എഴുതുക. എണ്ണം നൽകാൻ മഞ്ഞ ബട്ടൺ അമർത്തുക.'],
+ lastStep:['الخطوة الأخيرة','Final step','آخری مرحلہ','শেষ ধাপ','የመጨረሻ ደረጃ','अंतिम चरण','അവസാന ഘട്ടം'],
+ checkSend:['هل تريد إرسال الجرد للمدير لاعتماده؟','Send this count to the manager for approval?','کیا یہ گنتی منظوری کے لیے منیجر کو بھیجیں؟','এই গণনা অনুমোদনের জন্য ম্যানেজারকে পাঠাবেন?','ይህን ቆጠራ ለማጽደቅ ለሥራ አስኪያጁ ይላኩ?','क्या यह गिनती मंज़ूरी के लिए मैनेजर को भेजें?','അംഗീകാരത്തിനായി ഈ കണക്ക് മാനേജർക്ക് അയയ്ക്കണോ?'],
+ backEdit:['رجوع للتعديل','Back to edit','ترمیم کے لیے واپس','ফিরে সংশোধন করুন','ለማስተካከል ይመለሱ','सुधार के लिए लौटें','തിരുത്താൻ മടങ്ങുക'],
+ unchanged:['تبقى أرصدة الأصناف غير المجرودة كما هي.','Uncounted items keep their previous balances.','جن اشیا کی گنتی نہیں ہوئی ان کی پچھلی تعداد برقرار رہے گی۔','গণনা না করা পণ্যের আগের পরিমাণ অপরিবর্তিত থাকবে।','ያልተቆጠሩ እቃዎች ብዛት አይቀየርም።','जिस सामान की गिनती नहीं हुई, उसकी पिछली संख्या बनी रहेगी।','എണ്ണാത്ത ഇനങ്ങളുടെ പഴയ സ്റ്റോക്ക് കണക്ക് മാറില്ല.'],
+ startHelp:['كيف أبدأ الجرد؟','How do I start?','گنتی کیسے شروع کروں؟','কীভাবে শুরু করব?','እንዴት ልጀምር?','गिनती कैसे शुरू करूँ?','എങ്ങനെ തുടങ്ങാം?'],
+ choose:['ابحث بالاسم أو الرقم، ثم اختر الصنف.','Search by name or number and select the item.','نام یا نمبر سے تلاش کر کے شے چنیں۔','নাম বা নম্বর দিয়ে খুঁজে পণ্য বাছুন।','በስም ወይም በቁጥር ፈልገው እቃውን ይምረጡ።','नाम या नंबर से खोजें और सामान चुनें।','പേരോ നമ്പറോ നൽകി തിരഞ്ഞ് ഇനം തിരഞ്ഞെടുക്കുക.'],
+ countStep:['اكتب العدد واضغط «حفظ العدد».','Enter the count and tap Save quantity.','تعداد لکھیں اور تعداد محفوظ کریں دبائیں۔','সংখ্যা লিখে সংখ্যা সংরক্ষণ চাপুন।','ብዛቱን ያስገቡና ብዛት ያስቀምጡ ይጫኑ።','संख्या लिखें और «संख्या सहेजें» दबाएँ।','എണ്ണം നൽകി «എണ്ണം സേവ് ചെയ്യുക» അമർത്തുക.'],
+ moreStep:['وجدت المزيد؟ افتح الصنف واختر «إضافة كمية».','Found more? Open the same item and choose Add quantity.','مزید ملے؟ اسی شے کو کھول کر تعداد بڑھائیں دبائیں۔','আরও পেয়েছেন? একই পণ্য খুলে পরিমাণ যোগ করুন চাপুন।','ተጨማሪ ካገኙ ያንኑ እቃ ይክፈቱና ብዛት ይጨምሩ።','और मिला? वही सामान खोलें और «संख्या जोड़ें» चुनें।','കൂടുതൽ കണ്ടോ? അതേ ഇനം തുറന്ന് «എണ്ണം കൂട്ടുക» തിരഞ്ഞെടുക്കുക.'],
+ countedQty:['العدد المسجل','Counted so far','درج شدہ تعداد','আগের সংখ্যা','የተቆጠረ ብዛት','अब तक की संख्या','ഇതുവരെ എണ്ണിയത്'],
+ addQty:['إضافة كمية','Add quantity','تعداد بڑھائیں','পরিমাণ যোগ করুন','ብዛት ይጨምሩ','संख्या जोड़ें','എണ്ണം കൂട്ടുക'],
+ editQty:['تعديل العدد','Edit total','کل تعداد بدلیں','মোট সংশোধন','ድምር ያስተካክሉ','कुल संख्या बदलें','ആകെ എണ്ണം തിരുത്തുക'],
+ moreQty:['الكمية الإضافية فقط','Additional quantity only','صرف اضافی تعداد','শুধু অতিরিক্ত পরিমাণ','ተጨማሪ ብዛት ብቻ','सिर्फ़ अतिरिक्त संख्या','അധിക എണ്ണം മാത്രം'],
+ newTotal:['الإجمالي الجديد','New total','نیا مجموعہ','নতুন মোট','አዲስ ድምር','नई कुल संख्या','പുതിയ ആകെ എണ്ണം'],
+ saveEdit:['حفظ التعديل','Save correction','تبدیلی محفوظ کریں','সংশোধন সংরক্ষণ','ለውጡን ያስቀምጡ','सुधार सहेजें','തിരുത്തൽ സേവ് ചെയ്യുക'],
+ saveAdd:['حفظ الإضافة','Save addition','اضافہ محفوظ کریں','যোগ সংরক্ষণ','ጭማሪውን ያስቀምጡ','जोड़ सहेजें','കൂട്ടിയത് സേവ് ചെയ്യുക'],
+ history:['سجل الدفعات','Batch history','گنتی کی تفصیل','গণনার ইতিহাস','የቆጠራ ታሪክ','बैच का रिकॉर्ड','ബാച്ച് വിവരങ്ങൾ'],
+ initial:['العدد الأول','First count','پہلی گنتی','প্রথম গণনা','የመጀመሪያ ቆጠራ','पहली गिनती','ആദ്യ കണക്ക്'],
+ corrected:['تصحيح','Correction','تصحیح','সংশোধন','እርማት','सुधार','തിരുത്തൽ'],
+ added:['إضافة','Added','اضافہ','যোগ','ጭማሪ','जोड़ा गया','കൂട്ടിയത്'],
+ undoAdd:['تراجع عن آخر إضافة','Undo last addition','آخری اضافہ واپس لیں','শেষ সংযোজন বাতিল করুন','የመጨረሻውን ጭማሪ ይመልሱ','पिछला जोड़ रद्द करें','അവസാനം കൂട്ടിയത് റദ്ദാക്കുക'],
+ undoAsk:['هل تريد التراجع عن آخر إضافة؟','Undo the last addition?','آخری اضافہ واپس لیں؟','শেষ সংযোজন বাতিল করবেন?','የመጨረሻውን ጭማሪ ይመልሱ?','पिछला जोड़ रद्द करें?','അവസാനം കൂട്ടിയത് റദ്ദാക്കണോ?'],
+ positiveQty:['اكتب كمية أكبر من 0.','Enter a quantity above 0.','صفر سے زیادہ تعداد لکھیں۔','০ এর বেশি সংখ্যা লিখুন।','ከ0 በላይ ያስገቡ።','0 से बड़ी संख्या लिखें।','0-ൽ കൂടുതലുള്ള എണ്ണം നൽകുക.'],
+ limit:['الحد الأعلى للإجمالي 999,999,999.','The maximum total is 999,999,999.','زیادہ سے زیادہ مجموعہ 999,999,999 ہے۔','সর্বোচ্চ মোট 999,999,999।','ከፍተኛው ድምር 999,999,999 ነው።','कुल संख्या 999,999,999 से अधिक नहीं हो सकती।','ആകെ എണ്ണം 999,999,999 കവിയരുത്.'],
 };
 const fold=value=>String(value??'').normalize('NFKC').toLowerCase().replace(/[ً-ْـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[\s\-_]+/g,'');
 const known=r=>r?.productId||r?.localId;
@@ -70,16 +71,22 @@ export function retailStats(products,rows){
  totals.missing=products.length-totals.positive-totals.zero;
  return totals;
 }
+const searchFold=value=>fold(value).replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)&15)).replace(/[০-৯०-९൦-൯]/g,c=>String((c.charCodeAt(0)&15)-6));
 export function retailMatches(rows,q){
- const query=fold(q);
+ const query=searchFold(q);
  if(!query)return rows;
+ // A pronunciation can narrow the list, but never becomes the saved item name or ID.
+ const byName=/\p{L}/u.test(query),parts=String(q).trim().split(/\s+/);
+ const suffix=parts.length>1?searchFold(parts[parts.length-1]):'';
+ const base=parts.slice(0,-1).join(' ');
  const ranked=[];
  for(const row of rows){
-  const ids=[row.productId,row.serial,row.barcode].filter(Boolean).map(fold);
-  const name=fold(row.name+' '+(row.pot||''));
+  const ids=[row.productId,row.serial,row.barcode].filter(Boolean).map(searchFold);
+  const name=searchFold(row.name+' '+(row.pot||''));
   const score=ids.includes(query)?0:name===query?1:name.startsWith(query)?2:
-   name.includes(query)||ids.some(id=>id.includes(query))?3:4;
-  if(score<4)ranked.push({row,score});
+   name.includes(query)||ids.some(id=>id.includes(query))?3:
+   byName&&(plantMatches(row.name,q)||(suffix&&row.pot&&searchFold(row.pot).includes(suffix)&&plantMatches(row.name,base)))?4:5;
+  if(score<5)ranked.push({row,score});
  }
  return ranked.sort((a,b)=>a.score-b.score).map(x=>x.row);
 }
@@ -140,6 +147,7 @@ async function thumbnail(file){
 const node=(tag,text)=>{const el=document.createElement(tag);if(text!=null)el.textContent=text;return el};
 export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,sendCount,syncState,getError}){
  const tr=k=>words[k]?.[locale()]??t(k);
+ const caption=row=>[plantText(row.name,document.documentElement.lang),row.pot].filter(Boolean).join(' · ');
  const root=node('section');root.id='retail';root.hidden=true;
  root.innerHTML=`<aside class="rt-note" hidden><strong></strong><p dir="auto"></p></aside>
  <div class="rt-find">
@@ -284,7 +292,14 @@ export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,s
   if(query&&matched.length&&(tentative||matched.length>1))results.append(node('strong',tr('similar')));
   for(const row of matched.slice(page*size,(page+1)*size)){
    const b=node('button');b.type='button';b.dataset.group=group(row);
-   const desc=node('span'),title=node('strong',row.name+(row.pot?' · '+row.pot:''));
+   const desc=node('span'),title=node('strong');
+   // Separate directional runs keep Latin size codes and Arabic labels in order.
+   const {arabic,reading}=plantReading(row.name,document.documentElement.lang);
+   if(reading){
+    const spoken=node('span',reading),tag=node('span',[arabic,row.pot].filter(Boolean).join(' · '));
+    spoken.dir='auto';tag.dir='auto';tag.lang='ar';tag.className='rt-arabic';
+    title.append(spoken,tag);
+   }else title.textContent=caption(row);
    title.dir='auto';desc.append(title);
    const ids=badges(row);
    if(ids)desc.append(node('small',ids));
@@ -309,15 +324,16 @@ export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,s
   const panel=q('.rt-suggestions'),holder=q('.rt-suggestions div');
   holder.replaceChildren();
   const query=clean(f('name').value);
-  const list=query?suggestProducts(products,query):[];
+  let list=query?retailMatches(products,query).slice(0,12):[];
+  if(query&&!list.length)list=suggestProducts(products,query);
   const items=exact?[exact,...list.filter(r=>key(r)!==key(exact))]:list;
   panel.hidden=!items.length;
   for(const r of items){
    const button=node('button');button.type='button';
-   button.append(node('strong',[r.name,r.pot].filter(Boolean).join(' · ')),node('small',badges(r)));
+   button.append(node('strong',caption(r)),node('small',badges(r)));
    button.onclick=()=>{
     if(pictureBusy)return;
-    if(rows.has(key(r)))return warn(tr('duplicate')+' '+r.name);
+    if(rows.has(key(r)))return warn(tr('duplicate')+' '+caption(r));
     const qty=f('qty').value,barcode=f('barcode').value,prior=editing;
     editor.close();edit(r);
     replaceProposal=prior;
@@ -400,7 +416,7 @@ export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,s
   if(sending||editor.open)return;
   showHelp(false);alert.hidden=true;editing=row;replaceProposal=null;form.reset();
   const manual=!known(row);
-  q('#rt-title').textContent=row?[row.name,row.pot].filter(Boolean).join(' · '):tr('addProduct');
+  q('#rt-title').textContent=row?caption(row):tr('addProduct');
   q('.rt-ids').textContent=row?badges(row):'';q('.rt-ids').hidden=manual||!badges(row);
   f('name').value=row?.name||clean(search.value).slice(0,128);f('pot').value=row?.pot||'';
   f('barcode').value=row?.barcode||'';
@@ -419,7 +435,7 @@ export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,s
   const history=currentHistory(),next=retailChange(history,'undo');
   if(next===history||pictureBusy||sending)return;
   const total=next[next.length-1].total;
-  if(!confirm(editing.name+'\n'+tr('undoAsk')+'\n'+number(editing.qty)+' − '+number(Number(editing.qty)-total)+' = '+number(total)))return;
+  if(!confirm(caption(editing)+'\n'+tr('undoAsk')+'\n'+number(editing.qty)+' − '+number(Number(editing.qty)-total)+' = '+number(total)))return;
   const id=key(editing);
   histories.set(id,next);
   rows.delete(id);rows.set(id,{...editing,qty:String(total)});finishEdit();
@@ -459,7 +475,7 @@ export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,s
    const exact=exactProduct(products,row.name,row.barcode,row.pot);
    if(exact){
     suggest(exact);
-    warn(tr('duplicate')+' '+exact.name);
+    warn(tr('duplicate')+' '+caption(exact));
     q('.rt-suggestions button').focus();
     return;
    }
@@ -471,7 +487,7 @@ export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,s
   if(rows.size>=1500&&editing?.qty==null&&!replaceProposal)return warn(t('tooMany',number(1500)));
   const match=all().find(r=>r!==editing&&r!==replaceProposal&&(key(r)===key(row)||
    (row.barcode&&r.barcode&&r.barcode.toLowerCase()===row.barcode.toLowerCase())));
-  if(match)return warn(tr('duplicate')+' '+match.name,f(match.barcode&&row.barcode===match.barcode?'barcode':'name'));
+  if(match)return warn(tr('duplicate')+' '+caption(match),f(match.barcode&&row.barcode===match.barcode?'barcode':'name'));
   if(replaceProposal)forget(replaceProposal);
   if(editing)forget(editing);
   histories.set(key(row),history);
@@ -554,7 +570,11 @@ export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,s
   q('.rt-tip').textContent=tr('manual');
   draftState(status);
   if(ready)draw();
-  if(editor.open){modeLabels();renderHistory()}
+  if(editor.open){
+   q('#rt-title').textContent=editing?caption(editing):tr('addProduct');
+   q('.rt-ids').textContent=editing?badges(editing):'';
+   modeLabels();renderHistory();
+  }
   if(editor.open&&entryMode!=='add'&&!known(editing)&&!pictureBusy)suggest(exactProduct(products,f('name').value,f('barcode').value,f('pot').value));
  }
  function start(draft){

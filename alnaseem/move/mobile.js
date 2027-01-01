@@ -1,59 +1,36 @@
+import {languagePicker,languages as codes,preferredLanguage} from '../count/languages.js?v=1';
 import './queue.js?v=2';
-import {actions,digits,fold,esc as h,spec,normalize,slim,prefix} from './model.js?v=5';
-import {formWords,dictionary,paths} from './words.js?v=2';
+import {actions,digits,fold,esc as h,spec,normalize,slim,prefix} from './model.js?v=6';
+import {formWords,dictionary,paths} from './words.js?v=3';
 import * as U from '../count/units.js?v=3.7.0';
-import {randomId,taskKey,seal,unseal,as64,from64} from '../count/format.js?v=3.7.0';
+import {randomId,taskKey,seal,unseal,as64,from64} from '../count/format.js?v=4.3.0';
 
-import {setupSmart,containerPicker,diameterPicker,sizeIcon,canonical} from '../count/smart.js?v=4.1.0';
-import {plantPicker,initPlants} from '../count/plants.js?v=4.1.0';
+import {setupSmart,containerPicker,diameterPicker,sizeIcon,canonical} from '../count/smart.js?v=4.3.0';
+import {plantPicker,initPlants,plantText,plantMatches} from '../count/plants.js?v=4.3.0';
 import {choosePhotos} from './photos.js?v=2';
 const q=s=>document.querySelector(s),Q=self.moveQueue,dialog=q('dialog');
 const creds=/^#([a-f0-9]{64})\.([a-f0-9]{64})$/.exec(location.hash),link=creds?.[1];
-const codes=['ar','en','ur','bn','am'];
-let lang=0,task,key,guide,prepared=false,ready=false,offline=true,closed=false,history=[],syncing,last=0,reg,again=false;
-try{lang=Math.max(0,codes.indexOf(localStorage.getItem('movement-language')))}catch{}
+let lang=codes.indexOf(preferredLanguage()),task,key,guide,prepared=false,ready=false,offline=true,closed=false,history=[],syncing,last=0,reg,again=false;
 
 const byId=id=>document.getElementById(id),sheet=q('#sheet'),list=q('#rows');
 let rows=[],kind='',special=null,editing=0,processing=0,sending=false,writes=Promise.resolve(),pending=[];
 const t=(k,...args)=>(formWords[k]?.[lang]||dictionary[k]?.split('|')[lang]||k).replace(/\{(\d+)\}/g,(_,i)=>args[i]);
 const msg=(s='',bad=false)=>{q('#status').textContent=s;q('#status').classList.toggle('warn',bad)};
 const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[k]+'"/></svg>';
-const languageSelect=byId('languages');
-const languageButtons=Array.from(languageSelect.options).slice(1).map(option=>{
-  const button=document.createElement('button');
-  button.type='button';
-  const flag=document.createElement('span');
-  flag.className='language-flag';flag.setAttribute('aria-hidden','true');
-  const label=document.createElement('span');
-  button.append(flag,label);
-  button.addEventListener('click',()=>language(button.dataset.lang));
-  languageSelect.parentElement.append(button);
-  return {button,flag,label,option};
-});
+const showLanguage=languagePicker(byId('languages'),language);
 function language(code){
   lang=Math.max(0,codes.indexOf(code));code=codes[lang];
-  const root=document.documentElement;
-  root.lang=code;root.dir=code==='ar'||code==='ur'?'rtl':'ltr';
+  showLanguage(code);
   document.title=t('title')+' | '+t('brand');
-  languageSelect.value=code;
-  for(const {button,flag,label,option} of languageButtons){
-    const choice=option.value===code?languageSelect.options[0]:option;
-    button.lang=button.dataset.lang=choice.value;
-    button.dir=['ar','ur'].includes(choice.value)?'rtl':'ltr';
-    flag.textContent=choice.dataset.flag;
-    label.textContent=choice.textContent;
-  }
   for(const e of document.querySelectorAll('[data-t]'))e.textContent=t(e.dataset.t);
   for(const e of document.querySelectorAll('[data-ph]'))e.placeholder=t(e.dataset.ph);
   for(const e of document.querySelectorAll('[data-aria]'))e.setAttribute('aria-label',t(e.dataset.aria));
-
- try{localStorage.setItem('movement-language',code)}catch{}
  const buttons=keys=>keys.map(k=>'<button type="button" data-act="'+k+'">'+icon(k)+t(k)+'</button>').join('');
  q('#menu').innerHTML=buttons(actions.slice(0,6));
  q('#other').innerHTML=buttons(actions.slice(6));
+ if(q('#memory').textContent)q('#memory').textContent=t('saved');
  msg();paint();draw();
 }
-languageSelect.onchange=e=>language(e.target.value);
 const linkKey=(k,id)=>k+'/'+link+(id?'/'+id:'');
 const time=at=>new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Riyadh',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(at));
 const qty=(value,it)=>U.fmt(value)+(U.area(it)?' m²':'');
@@ -72,16 +49,16 @@ function paint(){
  q('#home').hidden=!task||closed;
  q('#identity').innerHTML=!task?'':'<b>'+h(task.site)+'</b><span>'+h(task.worker)+'</span>';
  const requests=(guide?.requests||[]).filter(v=>!v.answered&&!history.some(r=>r.data.ticket===v.ticket&&r.state!=='blocked'));
- q('#requests').innerHTML=requests.map(v=>'<button class="line request" data-ticket="'+h(v.ticket)+'"><span><b>'+t('photoReply')+' · '+t(v.type)+'</b><small>'+h(v.name)+' · '+U.fmt(v.qty)+' · '+h(v.date)+'</small>'+h(v.note)+'</span><b>＋</b></button>').join('');
+ q('#requests').innerHTML=requests.map(v=>'<button class="line request" data-ticket="'+h(v.ticket)+'"><span><b>'+t('photoReply')+' · '+t(v.type)+'</b><small>'+h(displayName(v.name))+' · '+U.fmt(v.qty)+' · '+h(v.date)+'</small>'+h(v.note)+'</span><b>＋</b></button>').join('');
  const incoming=guide?.incoming||[];
  q('#incoming').innerHTML=!incoming.length?'':'<h2>'+t('incoming')+'</h2>'+incoming.map((v,i)=>{
   const waiting=history.some(r=>r.data.transfer===v.id&&r.data.version===v.version&&decision(r)?.[1]!=='rejected');
-  return '<button class="line" data-in="'+i+'" '+(waiting?'disabled':'')+'><span>'+h(v.item.retail?branchLabel(v.item):v.item.name)+' · '+qty(v.qty,v.item)+'<small>'+h(v.site)+' · '+h(spec(v.item))+'</small></span><b>'+t(waiting?'review':'receive')+'</b></button>';
+  return '<button class="line" data-in="'+i+'" '+(waiting?'disabled':'')+'><span>'+h(itemLabel(v.item))+' · '+qty(v.qty,v.item)+'<small>'+h(v.site)+' · '+h(displaySpec(v.item))+'</small></span><b>'+t(waiting?'review':'receive')+'</b></button>';
  }).join('');
  q('#recent').hidden=!!kind||!history.length;
  q('#recent div').innerHTML=history.filter((r,i)=>i<12||r.state!=='sent').map(r=>{
   const a=r.data,n=decision(r)?.[2]??a.qty;
-  return '<div class="line"><span>'+t(a.type)+' · '+h(a.item?.retail?branchLabel(a.item):a.item?.name||a.label)+'<small>'+time(a.at)+'</small></span><b>'+(n?qty(n,a.item):'')+'<small>'+stateName(r)+'</small></b></div>';
+  return '<div class="line"><span>'+t(a.type)+' · '+h(itemLabel(a.item,a.label))+'<small>'+time(a.at)+'</small></span><b>'+(n?qty(n,a.item):'')+'<small>'+stateName(r)+'</small></b></div>';
  }).join('');
 }
 async function recent(){
@@ -148,7 +125,11 @@ function setUnit(r,area){
   delete r.pickKind;delete r.otherType;delete r.sizeQuery;
   if(area)r.name=U.turf;
 }
-const branchLabel=a=>[a.name,a.pot,a.productId,a.serial,a.barcode,a.plot].filter(Boolean).join(' · ');
+// Phonetic spelling is for display only. Keep the original name and SKU on the row.
+const displayName=name=>name?plantText(name,codes[lang]):'';
+const branchLabel=a=>[displayName(a.name),displayPot(a.pot),a.productId,a.serial,a.barcode,a.plot].filter(Boolean).join(' · ');
+const itemLabel=(a,fallback)=>a?.retail?branchLabel(a):displayName(a?.name||fallback);
+const displaySpec=a=>spec({...a,pot:displayPot(a.pot)});
 const initial=(name='')=>({name,pot:'',height:'',diameter:'',spec:'',barcode:'',plot:'',qty:''});
 function node(tag,cls,text){
   const e=document.createElement(tag);if(cls)e.className=cls;
@@ -159,8 +140,17 @@ function button(cls,text,fn){
 }
 const draftKey=linkKey('draft');
 const fresh=()=>({...initial(),photos:[],note:'',target:{pot:'',name:''}});
-const context={sheet,getRows:()=>rows,getLang:()=>codes[lang],go,dirty,draw,
- getTask:()=>({rows:[],hiddenPlants:guide?.hiddenPlants,plantLabels:guide?.plantLabels,plants:[...new Set([...(guide?.items||[]),...(guide?.catalog||[])].filter(a=>!a.retail).map(a=>a.name))]})};
+// Matching names repeatedly must not rebuild the whole guide for each product.
+let plantGuide,plantTask;
+function getPlantTask(){
+ if(!plantTask||plantGuide!==guide){
+  plantGuide=guide;
+  plantTask={rows:[],hiddenPlants:guide?.hiddenPlants,plantLabels:guide?.plantLabels,
+   plants:[...new Set([...(guide?.items||[]),...(guide?.catalog||[])].filter(a=>!a.retail).map(a=>a.name))]};
+ }
+ return plantTask;
+}
+const context={sheet,getRows:()=>rows,getLang:()=>codes[lang],go,dirty,draw,getTask:getPlantTask};
 initPlants(context);setupSmart(context);
 function dirty(){
  if(!kind||sending)return;
@@ -217,8 +207,8 @@ function card(r,i,sizes){
  if(i!==editing){
   item.className='done is-compact';
   const compact=button('row-compact','',()=>{editing=i;draw()});
-  const brief=node('span','brief',r.retail?branchLabel(r):r.name);
-  brief.append(node('small','',spec(r)));
+  const brief=node('span','brief',itemLabel(r));
+  brief.append(node('small','',displaySpec(r)));
   compact.append(number,brief,node('bdi','',qty(r.qty,r)),node('span','brief-edit',t('editRow')));
   item.append(compact);return item;
  }
@@ -243,8 +233,12 @@ function card(r,i,sizes){
   search.type='search';search.placeholder=caption;search.setAttribute('aria-label',caption);
   const show=()=>{
    const query=fold(search.value);
-   const matches=products.filter(a=>fold(branchLabel(a)).includes(query));
-   results.replaceChildren(...matches.slice(0,12).map(a=>button('plant-size',branchLabel(a),()=>{
+   const matches=[];
+   for(const a of products){
+    if(!query||fold([a.name,a.pot,a.productId,a.serial,a.barcode,a.plot].filter(Boolean).join(' · ')).includes(query)||plantMatches(a.name,query))matches.push(a);
+    if(matches.length===12)break;
+   }
+   results.replaceChildren(...matches.map(a=>button('plant-size',branchLabel(a),()=>{
     Object.assign(r,initial(),slim(a),{plot:a.plot||''});
     draw();dirty();go(i);
    })));
@@ -263,7 +257,7 @@ function card(r,i,sizes){
     Object.assign(r,initial());draw();dirty();
    }));
   }else
-  fields.append(node('strong','',special.item.retail?branchLabel(special.item):special.item.name+' · '+spec(special.item)),node('small','',special.site+' · '+t('remaining')+' '+qty(special.qty,r)));
+  fields.append(node('strong','',special.item.retail?branchLabel(special.item):displayName(special.item.name)+' · '+displaySpec(special.item)),node('small','',special.site+' · '+t('remaining')+' '+qty(special.qty,r)));
   split.append(quantity);
  }else{
   const newVessel=()=>containerPicker({...opts,onPick(){
@@ -284,7 +278,7 @@ function card(r,i,sizes){
     });
     const badge=sizeIcon(a.pot);if(badge)b.append(badge);
     b.append(node('bdi','',spec({...a,pot:badge?'':displayPot(a.pot)})));
-    b.setAttribute('aria-label',spec(a));hints.append(b);
+    b.setAttribute('aria-label',displaySpec(a));hints.append(b);
    }
   }
   picker.append(hints);fields.append(picker,vessel);
@@ -353,7 +347,7 @@ function draw(){
  q('#title').textContent=t(kind);q('#add').hidden=!!special;
  if(kind==='photoReply'){
   const box=node('div','panel');
-  box.append(node('b','',t(special.type)+' · '+special.name+' · '+U.fmt(special.qty)),node('p','',special.note),
+  box.append(node('b','',t(special.type)+' · '+displayName(special.name)+' · '+U.fmt(special.qty)),node('p','',special.note),
    choosePhotos(rows[0].photos,t,dirty,busy));list.append(box);
  }else{
   const sizes=[...(guide.items||[]),...(guide.catalog||[])].map(a=>[a.name,a.pot,a.diameter]);
@@ -432,8 +426,8 @@ sheet.onsubmit=e=>{
  let duplicate=false;
  for(const a of pending){if(seen.has(id(a)))duplicate=true;seen.add(id(a))}
  if(duplicate&&!confirm(t('repeat')))return;
- dialog.querySelector('h2').textContent=q('#send').textContent+'؟';
- q('#summary').innerHTML=pending.map((a,i)=>'<p>'+t(kind)+' · '+h(a.item?.retail?branchLabel(a.item):a.item?.name||a.label)+(a.qty?' · '+qty(a.qty,rows[i]):'')+(a.toSite?' ← '+h(a.toSite):'')+'</p>').join('');
+ dialog.querySelector('h2').textContent=q('#send').textContent+(document.documentElement.dir==='rtl'?'؟':'?');
+ q('#summary').innerHTML=pending.map((a,i)=>'<p>'+t(kind)+' · '+h(itemLabel(a.item,a.label))+(a.qty?' · '+qty(a.qty,rows[i]):'')+(a.toSite?(document.documentElement.dir==='rtl'?' ← ':' → ')+h(a.toSite):'')+'</p>').join('');
  dialog.showModal();
 };
 q('#cancel').onclick=()=>dialog.close();

@@ -23,25 +23,25 @@ export const bagIcon=`<svg aria-hidden="true" focusable="false" width="52" heigh
 // The link contains only a scoped list. Collect suggestions solely from that
 // list and this device's current rows, without reading sales or stock levels.
 const dict={
- production:['كيس إنتاج','Grow bag','نرسری بیگ','নার্সারি ব্যাগ','የችግኝ ከረጢት'],
- pot:['مركن','Pot','گملا','টব','ማሰሮ'],
- bag:['كيس','Bag','تھیلا','ব্যাগ','ከረጢት'],
- pick:['ابحث أو اختر المقاس','Search or choose a size','تلاش یا سائز منتخب کریں','খুঁজুন বা মাপ বাছুন','ይፈልጉ ወይም መጠን ይምረጡ'],
- list:['المقاسات','Sizes','سائز','মাপ','መጠኖች'],
- same:['لهذا الصنف','For this plant','اس پودے کے لیے','এই গাছের জন্য','ለዚህ ችግኝ'],
- common:['الأكثر شيوعا','Most used','زیادہ استعمال','বেশি ব্যবহৃত','ብዙ ጊዜ የተጠቀሙት'],
- base:['مقاسات شائعة','Common sizes','عام سائز','প্রচলিত মাপ','የተለመዱ መጠኖች'],
- other:['مقاس آخر','Other size','دوسرا سائز','অন্য মাপ','ሌላ መጠን'],
- add:['استخدام','Use','استعمال کریں','নিন','ይጠቀሙ'],
- empty:['لا يوجد مقاس مطابق','No matching size','کوئی سائز نہیں ملا','মাপ মেলেনি','ተዛማጅ መጠን የለም'],
- enter:['اكتب المقاس','Enter size','سائز لکھیں','মাপ লিখুন','መጠን ያስገቡ'],
- typeHere:['اكتب هنا','Type here','یہاں لکھیں','লিখুন','ይጻፉ'],
- otherDiameter:['قطر آخر','Other diameter','دوسرا قطر','অন্য ব্যাস','ሌላ ዲያሜትር'],
- previous:['آخر عدّ في البند','Last count in row','پچھلی گنتی، قطار','আগের গণনা, সারি','ያለፈው ቆጠራ በረድፍ'],
- quantity:['العدد','Quantity','تعداد','সংখ্যা','ብዛት'],
- another:['أضف العدد الجديد هنا.','Enter the new count here.','یہاں نئی گنتی لکھیں۔','নতুন সংখ্যা এখানে লিখুন।','አዲሱን ብዛት እዚህ ያስገቡ።']
+ production:['كيس إنتاج','Grow bag','نرسری بیگ','নার্সারি ব্যাগ','የችግኝ ከረጢት','ग्रो बैग','ഗ്രോ ബാഗ്'],
+ pot:['مركن','Pot','گملا','টব','ማሰሮ','गमला','ചട്ടി'],
+ bag:['كيس','Bag','تھیلا','ব্যাগ','ከረጢት','बैग','ബാഗ്'],
+ pick:['ابحث أو اختر المقاس','Search or choose a size','تلاش یا سائز منتخب کریں','খুঁজুন বা মাপ বাছুন','ይፈልጉ ወይም መጠን ይምረጡ','साइज़ खोजें या चुनें','വലുപ്പം തിരയുക അല്ലെങ്കിൽ തിരഞ്ഞെടുക്കുക'],
+ list:['المقاسات','Sizes','سائز','মাপ','መጠኖች','साइज़','വലുപ്പങ്ങൾ'],
+ same:['لهذا الصنف','For this plant','اس پودے کے لیے','এই গাছের জন্য','ለዚህ ችግኝ','इस पौधे के लिए','ഈ ചെടിക്ക്'],
+ common:['الأكثر شيوعا','Most used','زیادہ استعمال','বেশি ব্যবহৃত','ብዙ ጊዜ የተጠቀሙት','अधिक इस्तेमाल','പതിവായി ഉപയോഗിക്കുന്നത്'],
+ base:['مقاسات شائعة','Common sizes','عام سائز','প্রচলিত মাপ','የተለመዱ መጠኖች','आम साइज़','സാധാരണ വലുപ്പങ്ങൾ'],
+ other:['مقاس آخر','Other size','دوسرا سائز','অন্য মাপ','ሌላ መጠን','अन्य साइज़','മറ്റൊരു വലുപ്പം'],
+ add:['استخدام','Use','استعمال کریں','নিন','ይጠቀሙ','चुनें','ഉപയോഗിക്കുക'],
+ empty:['لا يوجد مقاس مطابق','No matching size','کوئی سائز نہیں ملا','মাপ মেলেনি','ተዛማጅ መጠን የለም','कोई साइज़ नहीं मिला','ചേരുന്ന വലുപ്പം കണ്ടെത്തിയില്ല'],
+ enter:['اكتب المقاس','Enter size','سائز لکھیں','মাপ লিখুন','መጠን ያስገቡ','साइज़ लिखें','വലുപ്പം നൽകുക'],
+ typeHere:['اكتب هنا','Type here','یہاں لکھیں','লিখুন','ይጻፉ','यहाँ लिखें','ഇവിടെ എഴുതുക'],
+ otherDiameter:['قطر آخر','Other diameter','دوسرا قطر','অন্য ব্যাস','ሌላ ዲያሜትር','अन्य व्यास','മറ്റൊരു വ്യാസം'],
+ previous:['آخر عدّ في البند','Last count in row','پچھلی گنتی، قطار','আগের গণনা, সারি','ያለፈው ቆጠራ በረድፍ','पिछली गिनती, पंक्ति','മുമ്പ് എണ്ണിയ വരി'],
+ quantity:['العدد','Quantity','تعداد','সংখ্যা','ብዛት','संख्या','എണ്ണം'],
+ another:['أضف العدد الجديد هنا.','Enter the new count here.','یہاں نئی گنتی لکھیں۔','নতুন সংখ্যা এখানে লিখুন।','አዲሱን ብዛት እዚህ ያስገቡ።','नई संख्या यहाँ लिखें।','പുതിയ എണ്ണം ഇവിടെ നൽകുക.']
 };
-const digits=s=>String(s??'').replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)&15)).replace(/[০-৯]/g,c=>String(c.charCodeAt(0)-2534)).replace(/٫/g,'.');
+const digits=s=>String(s??'').replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)&15)).replace(/[০-৯०-९൦-൯]/g,c=>String((c.charCodeAt(0)&15)-6)).replace(/٫/g,'.');
 const text=s=>digits(s).normalize('NFC').toLowerCase().trim().replace(/\s+/g,' ');
 const norm=s=>text(s).replace(/[أإآ]/g,'ا').replace(/[ً-ْـ]/g,'');
 const pot=s=>/^\d+$/.test(text(s))?'مركن '+text(s):text(s);
@@ -53,7 +53,7 @@ const node=(tag,cls,label)=>{
 const btn=(title,handler,cls)=>{
  const b=node('button',cls,title);b.type='button';b.addEventListener('click',handler);return b;
 };
-const tr=(lang,k)=>dict[k][['ar','en','ur','bn','am'].indexOf(lang)]||dict[k][0];
+const tr=(lang,k)=>dict[k][['ar','en','ur','bn','am','hi','ml'].indexOf(lang)]||dict[k][0];
 const pots=[9,12,14,16,20,28,35,40,50].map(n=>'مركن '+n);
 const bags=[100,150,200,300,400,500,800,1000].map(n=>'كيس '+n+' لتر');
 const codeFor=kind=>kind==='production'?'P':kind==='pot'?'M':'K';
@@ -94,8 +94,14 @@ function typedKind(q){
 }
 export function canonical(s){
  const str=digits(s).trim(),v=typedKind(str);
- const m=text(str).match(/^[^0-9]*?(\d+(?:\.\d+)?)\s*(?:لتر|l|لیٹر|লিটার|ሊትር)?$/i);
- if(v==='production')return U.productionCode(str)||str;
+ const m=text(str).match(/^[^0-9]*?(\d+(?:\.\d+)?)\s*(?:لتر|l|لیٹر|লিটার|ሊትር|लीटर|ലിറ്റർ)?$/i);
+ if(v==='production'){
+  const code=U.productionCode(str);
+  if(code)return code;
+  const label=dict.production.map(norm).find(word=>norm(str).startsWith(word));
+  const size=label&&norm(str).slice(label.length).trim();
+  return size&&/^p?\s*(8|25)$/.test(size)?'P'+plainSize(size):str;
+ }
  if(m&&v)return bagOrPot(v,m[1]);
  return /^\d+$/.test(str)?'مركن '+str:str;
 }
@@ -247,7 +253,7 @@ export function containerPicker({r,i,rows,lang,t,displayPot,dirty,onPick,sizes})
   const extras=[];
   const numeric=/^\d{1,5}(?:\.\d{1,2})?$/;
   const validNumber=numeric.test(q)||(matchType&&numeric.test(n)&&q.replace(/[^0-9.]/g,'')===n)||
-   (kind==='bag'&&numeric.test(n)&&/^\d+(?:\.\d+)?\s*(لتر|l|لیٹر|লিটার|ሊትር)$/i.test(q));
+   (kind==='bag'&&numeric.test(n)&&/^\d+(?:\.\d+)?\s*(لتر|l|لیٹر|লিটার|ሊትር|लीटर|ലിറ്റർ)$/i.test(q));
   if(kind!=='production'&&q&&n&&validNumber&&Number(n)>0){
    if(kind||!values.length){
     for(const type of kind?[kind]:['pot','bag']){
@@ -263,7 +269,7 @@ export function containerPicker({r,i,rows,lang,t,displayPot,dirty,onPick,sizes})
  function exact(){
   const queryText=norm(input.value);
   const q=choices.map(x=>x.dataset.pot).filter(v=>norm(display(v))===queryText||norm(v)===queryText||plainSize(v)===queryText||
-   (typedKind(queryText)&&canonical(queryText)===v)||(kind==='bag'&&/^\d+(?:\.\d+)?\s*(لتر|l|لیٹر|লিটার|ሊትር)$/i.test(queryText)&&plainSize(v)===plainSize(queryText)));
+   (typedKind(queryText)&&canonical(queryText)===v)||(kind==='bag'&&/^\d+(?:\.\d+)?\s*(لتر|l|لیٹر|লিটার|ሊትር|लीटर|ലിറ്റർ)$/i.test(queryText)&&plainSize(v)===plainSize(queryText)));
   return q.length===1?q[0]:null;
  }
  function close(commit,cancel=false){
