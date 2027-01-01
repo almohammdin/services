@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-31",
+  "updated": "2027-01-01",
   "sources": [
     {
       "id": "etimad-261139010080",
@@ -245,6 +245,150 @@
         "سدر بلدي",
         "سيال",
         "غاف"
+      ]
+    },
+    {
+      "id": "etimad-261239000168",
+      "kind": "tender",
+      "title": "صيانة وتطوير الحدائق والأرصفة بالمسيجيد والقاحة",
+      "publisher": "أمانة منطقة المدينة المنورة · اعتماد",
+      "date": "2026-12-06",
+      "deadline": "2027-01-05",
+      "summary": "المرجع 261239000168. مدة العقد 3 سنوات. راجع بنود إحلال النباتات في الكراسة لتحديد فرص التوريد والمقاسات المطلوبة.",
+      "url": "https://tenders.etimad.sa/Tender/OpenTenderDetailsReportForVisitor?tenderIdString=UhqjFGK8ilYsSwHjd809pg%3D%3D",
+      "plants": []
+    },
+    {
+      "id": "etimad-261239005550",
+      "kind": "tender",
+      "title": "إنتاج وزراعة شتلات المانجروف على ساحل عسير",
+      "publisher": "المركز الوطني لتنمية الغطاء النباتي ومكافحة التصحر · اعتماد",
+      "date": "2026-12-23",
+      "deadline": "2027-01-24",
+      "summary": "المرجع 261239005550. ينص المشروع على نقل الشتلات إلى الموقع الدائم بعد 6 إلى 8 أشهر عند بلوغ طول 60 سم. يشمل العقد حماية الموقع ورعايته.",
+      "url": "https://tenders.etimad.sa/Tender/OpenTenderDetailsReportForVisitor?tenderIdString=4hjK09Q5JJU81EwhUIuxww%3D%3D",
+      "plants": [
+        "مانجروف"
+      ]
+    },
+    {
+      "id": "etimad-261239003846",
+      "kind": "tender",
+      "title": "صيانة الحدائق والأشجار والزهور وشبكة الري ببقيق",
+      "publisher": "بلدية محافظة بقيق · اعتماد",
+      "date": "2026-12-15",
+      "deadline": "2027-01-17",
+      "summary": "الطرح المعتمد برقم 261239003846 يشمل المسطحات الخضراء والأشجار والزهور. راجع جدول الكميات لتحديد ما يحتاج إلى توريد أو إحلال.",
+      "url": "https://tenders.etimad.sa/Tender/OpenTenderDetailsReportForVisitor?tenderIdString=84oTD363GMdczrdC9kZxXQ%3D%3D",
+      "plants": []
+    },
+    {
+      "id": "etimad-261239003078",
+      "kind": "tender",
+      "title": "صيانة حدائق بقيق وشبكة الري ضمن الطرح الملغى",
+      "publisher": "بلدية محافظة بقيق · اعتماد",
+      "date": "",
+      "deadline": "2027-01-13",
+      "summary": "ألغيت المنافسة ذات المرجع 261239003078. راجع الطرح المعتمد لنفس الأعمال برقم 261239003846.",
+      "url": "https://tenders.etimad.sa/Tender/DetailsForVisitor?STenderId=YqYkeaaKSBLAhdS%2A%40%40%2A%2A25uvhA%3D%3D",
+      "plants": [],
+      "closed": true
+    },
+    {
+      "id": "furas-06-26-189921-92006",
+      "kind": "opportunity",
+      "title": "مشاتل زراعية بالقنفذة في منطقة مكة",
+      "publisher": "منصة فرص",
+      "date": "",
+      "deadline": "",
+      "summary": "فتح المظاريف المعلن 4 يناير 2027. الموقع بجوار محطة المعالجة ومساحته 1,000,000 م². فرصة استثمارية لمتابعة احتياجات المشغل من الشتلات بعد الترسية.",
+      "url": "https://furas.momah.gov.sa/ar/opportunity/06-26-189921-92006?type=Investment",
+      "plants": []
+    },
+    {
+      "id": "furas-06-26-180578-66001",
+      "kind": "opportunity",
+      "title": "ترميم حديقة الأندلس بحي التنعيم في مكة",
+      "publisher": "منصة فرص",
+      "date": "",
+      "deadline": "",
+      "summary": "فتح المظاريف المعلن 16 فبراير 2027. تقع الحديقة على شارع الحج. تحقق من نطاق تجديد المزروعات مع المستثمر بعد الترسية.",
+      "url": "https://furas.momah.gov.sa/opportunity/06-26-180578-66001?type=Investment",
+      "plants": []
+    },
+    {
+      "id": "furas-06-26-180578-65001",
+      "kind": "opportunity",
+      "title": "ترميم حديقة الشفاعة بحي الرصيفة الجديدة في مكة",
+      "publisher": "منصة فرص",
+      "date": "",
+      "deadline": "",
+      "summary": "فتح المظاريف المعلن 16 فبراير 2027. يشمل المشروع ترميم حديقة عامة ضمن موقع متعدد الاستخدامات. تابع خطة إحلال الأشجار والشجيرات مع المستثمر بعد الترسية.",
+      "url": "https://furas.momah.gov.sa/index.php/ar/opportunity/06-26-180578-65001?type=Investment",
+      "plants": []
+    },
+    {
+      "id": "furas-06-26-180578-65002",
+      "kind": "opportunity",
+      "title": "ترميم حديقة الفيحاء بحي السلامة في مكة",
+      "publisher": "منصة فرص",
+      "date": "",
+      "deadline": "",
+      "summary": "فتح المظاريف المعلن 16 فبراير 2027. تقع الحديقة بجوار ممشى الفيحاء الرياضي. راجع مخطط الزراعة عند إتاحته للتحقق من الأصناف المطلوبة.",
+      "url": "https://furas.momah.gov.sa/en/opportunity/06-26-180578-65002?type=Investment",
+      "plants": []
+    },
+    {
+      "id": "furas-01-26-003001-74001",
+      "kind": "opportunity",
+      "title": "إنشاء وتشغيل منتزه شمال ضاحية أبيار الماشي بالمدينة المنورة",
+      "publisher": "منصة فرص",
+      "date": "",
+      "deadline": "",
+      "summary": "فتح المظاريف المعلن 25 فبراير 2027. يشمل الاستثمار إنشاء المنتزه وتشغيله وصيانته. تابع كراسة المشروع للتأكد من بنود توريد النباتات ومواعيد التسليم.",
+      "url": "https://furas.momah.gov.sa/ar/opportunity/01-26-003001-74001?type=Investment",
+      "plants": []
+    },
+    {
+      "id": "furas-06-26-189921-93004",
+      "kind": "opportunity",
+      "title": "إنشاء وتشغيل مشتل زراعي بمعرج السوبان في حفر الباطن",
+      "publisher": "منصة فرص",
+      "date": "",
+      "deadline": "",
+      "summary": "فتح المظاريف المعلن 4 يناير 2027. تبلغ مساحة الموقع 4,200 م². تابع احتياج المشغل لمواد الإكثار والشتلات بعد الترسية.",
+      "url": "https://furas.momah.gov.sa/index.php/ar/opportunity/06-26-189921-93004?type=Investment",
+      "plants": []
+    },
+    {
+      "id": "spa-n2768374",
+      "kind": "study",
+      "title": "الأشجار المثمرة المستخدمة في تأهيل مزارع منطقة مكة",
+      "publisher": "وكالة الأنباء السعودية",
+      "date": "2026-12-30",
+      "deadline": "",
+      "summary": "وثق فرع وزارة البيئة زراعة المانجو والرمان والليمون واللوز البلدي والتين في مبادرة تأهيل المزارع. لم يحدد الخبر حصة كل صنف أو مقاسات الشتلات.",
+      "url": "https://www.spa.gov.sa/N2768374",
+      "plants": [
+        "مانجو",
+        "رمان",
+        "ليمون",
+        "لوز بلدي",
+        "تين"
+      ]
+    },
+    {
+      "id": "red-sea-wajh-mangroves-2026",
+      "kind": "study",
+      "title": "شروط اختيار المانغروف الأحمر في بحيرة الوجه",
+      "publisher": "البحر الأحمر الدولية",
+      "date": "2026-02-24",
+      "deadline": "",
+      "summary": "توضح تجربة بحيرة الوجه أن المانغروف الأحمر أكثر حساسية من الرمادي للملوحة وحركة المد والجزر واستقرار الحرارة. تحقق من النوع وخصائص موقع الزراعة عند طلب التوريد.",
+      "url": "https://www.redseaglobal.com/ar/media-center/news/red-sea-global-completes-saudi-arabia-s-largest-red-mangrove-restoration-program/",
+      "plants": [
+        "مانغروف أحمر",
+        "مانغروف رمادي"
       ]
     }
   ]
