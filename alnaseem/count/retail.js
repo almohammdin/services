@@ -1,9 +1,19 @@
 import {suggestProducts,exactProduct} from './product-match.js?v=2';
-import {plantText,plantMatches,plantReading} from './plants.js?v=4.4.0';
-import {productMatchesRow} from './format.js?v=4.4.0';
+import {plantText,plantMatches,plantReading} from './plants.js?v=4.5.0';
+import {productMatchesRow,randomId} from './format.js?v=4.5.0';
 // Retail invitations carry only the selected branch's product directory.
 // Missing entries are absent from the submitted rows, never inferred as zero.
 const words={
+ sendBatch:['إرسال دفعة ومواصلة الجرد','Send batch and continue','کھیپ بھیجیں اور گنتی جاری رکھیں','ব্যাচ পাঠিয়ে গণনা চালিয়ে যান','ክፍሉን ልክና ቆጠራውን ቀጥል','बैच भेजें और गिनती जारी रखें','ബാച്ച് അയച്ച് എണ്ണൽ തുടരുക'],
+ finish:['إنهاء الجرد','Finish count','گنتی مکمل کریں','গণনা শেষ করুন','ቆጠራውን ጨርስ','गिनती पूरी करें','എണ്ണൽ പൂർത്തിയാക്കുക'],
+ batch:['الدفعة','Batch','کھیپ','ব্যাচ','ክፍል','बैच','ബാച്ച്'],
+ delivered:['آخر دفعة مرسلة','Last batch sent','آخری بھیجی گئی کھیپ','সর্বশেষ পাঠানো ব্যাচ','መጨረሻ የተላከ ክፍል','पिछला भेजा हुआ बैच','അവസാനം അയച്ച ബാച്ച്'],
+ sentUnits:['إجمالي الوحدات المرسلة','Units sent so far','اب تک بھیجی گئی کل تعداد','এ পর্যন্ত পাঠানো মোট সংখ্যা','የተላከ ጠቅላላ ብዛት','अब तक भेजी गई कुल संख्या','ഇതുവരെ അയച്ച ആകെ എണ്ണം'],
+ newOnly:['سجل الكميات الجديدة فقط.','Enter only newly counted quantities.','صرف نئی گنتی درج کریں۔','শুধু নতুন করে গোনা পরিমাণ লিখুন।','አዲስ የተቆጠረውን ብዛት ብቻ ያስገቡ።','सिर्फ़ नई गिनी गई संख्या लिखें।','പുതുതായി എണ്ണിയ എണ്ണം മാത്രം നൽകുക.'],
+ mergeNote:['عند اعتماد المشرف تجمع كميات الصنف نفسه على هذا الرابط لنفس اليوم والمنطقة، حتى عند بدء «جرد جديد».','After approval, quantities of the same item add up on this link for the same day and zone, even after “New count”.','منظوری پر اس لنک پر ایک ہی دن اور حصے میں اسی شے کی تعداد جمع ہو گی، نئی گنتی میں بھی۔','অনুমোদনের পর এই লিংকে একই দিন ও এলাকায় একই পণ্যের সংখ্যা যোগ হবে, নতুন গণনাতেও।','ከጸደቀ በኋላ በዚህ ሊንክ በአንድ ቀንና ዞን የተቆጠረ ተመሳሳይ ዕቃ ብዛት ይደመራል። ይህ ለአዲስ ቆጠራም ይሠራል።','मंज़ूरी पर इसी लिंक, दिन और क्षेत्र की समान वस्तु की संख्या जुड़ती है, नई गिनती में भी।','അംഗീകാരം ലഭിച്ചാൽ ഈ ലിങ്കിൽ ഒരേ ദിവസം ഒരേ മേഖലയിലെ ഒരേ ഇനത്തിന്റെ എണ്ണങ്ങൾ കൂട്ടും. പുതിയ കണക്കിലും ഇത് ബാധകമാണ്.'],
+ askBatch:['إرسال هذه الدفعة وفتح دفعة جديدة؟','Send this batch and open another?','یہ کھیپ بھیج کر اگلی شروع کریں؟','এই ব্যাচ পাঠিয়ে নতুন ব্যাচ শুরু করবেন?','ይህን ክፍል ልከው ቀጣዩን ይጀምራሉ?','यह बैच भेजकर अगला शुरू करें?','ഈ ബാച്ച് അയച്ച് അടുത്തത് തുടങ്ങണോ?'],
+ askFinish:['إرسال الكميات الأخيرة وإنهاء الجرد؟','Send the last quantities and finish the count?','آخری تعداد بھیج کر گنتی مکمل کریں؟','শেষ পরিমাণ পাঠিয়ে গণনা শেষ করবেন?','የመጨረሻውን ብዛት ልከው ቆጠራውን ይጨርሳሉ?','आखिरी संख्या भेजकर गिनती पूरी करें?','അവസാന എണ്ണം അയച്ച് എണ്ണൽ പൂർത്തിയാക്കണോ?'],
+ askClose:['إنهاء الجرد دون كميات إضافية؟','Finish the count without more items?','مزید تعداد کے بغیر گنتی مکمل کریں؟','আর কিছু না যোগ করে গণনা শেষ করবেন?','ተጨማሪ ብዛት ሳያስገቡ ቆጠራውን ይጨርሳሉ?','बिना और कुछ जोड़े गिनती पूरी करें?','കൂടുതൽ എണ്ണം ചേർക്കാതെ എണ്ണൽ പൂർത്തിയാക്കണോ?'],
  waitList:['بانتظار دليل هذا المشتل. محفوظات الجرد باقية على جهازك. اتصل بالإنترنت واطلب من المشرف تحديث الرابط.','Waiting for this branch’s list. Your draft stays on this device. Connect to the internet and ask the supervisor to update the link.','اس شاخ کی فہرست کا انتظار ہے۔ مسودہ محفوظ ہے۔ آن لائن ہو کر نگران سے لنک اپ ڈیٹ کروائیں۔','শাখার তালিকার জন্য অপেক্ষা করুন। খসড়া সুরক্ষিত আছে। অনলাইনে এসে সুপারভাইজারকে লিংক আপডেট করতে বলুন।','የቅርንጫፉን ዝርዝር በመጠበቅ ላይ። ረቂቁ ተቀምጧል። ኢንተርኔት ያገናኙና ኃላፊው ሊንኩን እንዲያዘምን ይጠይቁ።','इस शाखा की सूची की प्रतीक्षा है। ड्राफ्ट सुरक्षित है। इंटरनेट से जुड़ें और सुपरवाइज़र से लिंक अपडेट करवाएँ।','ശാഖയുടെ പട്ടികയ്ക്കായി കാത്തിരിക്കുന്നു. കരട് സുരക്ഷിതമാണ്. ഇന്റർനെറ്റിൽ കണക്റ്റ് ചെയ്ത് ലിങ്ക് പുതുക്കാൻ മേൽനോട്ടക്കാരനോട് ആവശ്യപ്പെടുക.'],
  oldList:['بنود محفوظة من الدليل السابق','Counts from the previous list','پچھلی فہرست کی گنتی','আগের তালিকার গণনা','ከቀድሞው ዝርዝር የተቆጠሩ','पुरानी सूची में गिने गए सामान','മുൻ പട്ടികയിലെ കണക്കുകൾ'],
  correctItem:['اختر لكل بند صنفه في هذا المشتل أو اقترحه على المشرف لإكمال الإرسال.','Select each item in this branch or propose it for approval before sending.','بھیجنے کے لیے ہر شے اس شاخ سے چنیں یا منظوری کے لیے تجویز دیں۔','পাঠানোর আগে শাখার তালিকা থেকে প্রতিটি পণ্য বাছুন বা অনুমোদনের জন্য প্রস্তাব করুন।','ከመላክዎ በፊት እያንዳንዱን እቃ ከቅርንጫፉ ይምረጡ ወይም ለማጽደቅ ያቅርቡ።','भेजने से पहले हर सामान को इस शाखा से चुनें या मंज़ूरी के लिए सुझाएँ।','അയയ്ക്കുന്നതിനുമുമ്പ് ശാഖയിൽ നിന്ന് ഓരോ ഇനവും തിരഞ്ഞെടുക്കുക അല്ലെങ്കിൽ അംഗീകാരത്തിന് നിർദേശിക്കുക.'],
@@ -180,6 +190,7 @@ export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,s
   </div>
  </div>
  <p role="alert" class="rt-alert" hidden></p>
+ <div class="rt-progress" role="status" hidden><strong></strong><span data-label="newOnly"></span></div>
  <div class="panel rt-details">
   <div class="rt-fields">
    <label><span data-label="worker"></span><input name="worker" dir="auto" maxlength="42" autocomplete="off"></label>
@@ -196,8 +207,9 @@ export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,s
  <div class="rt-page" hidden><button type="button" data-label="prev"></button><bdi dir="ltr"></bdi><button type="button" data-label="next"></button></div>
  <button type="button" class="rt-new" data-label="unlisted"></button>
  <div class="rt-send">
-  <div><strong data-label="lastStep"></strong><span></span></div>
-  <button type="button" class="primary" aria-haspopup="dialog" aria-controls="rt-check"></button>
+  <div><strong></strong><span></span></div>
+  <button type="button" class="primary rt-finish" aria-haspopup="dialog" aria-controls="rt-check"></button>
+  <button type="button" class="rt-continue" data-label="sendBatch" aria-haspopup="dialog" aria-controls="rt-check" hidden></button>
  </div>
  <dialog class="rt-editor" aria-labelledby="rt-title">
   <form autocomplete="off" novalidate>
@@ -230,7 +242,7 @@ export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,s
   </form>
  </dialog>
  <dialog class="rt-review" id="rt-check" aria-labelledby="rt-question" aria-describedby="rt-review-summary rt-summary-details">
-  <h2 id="rt-question" data-label="checkSend"></h2>
+  <h2 id="rt-question"></h2>
   <div class="rt-check-site"></div>
   <div class="rt-check-worker"></div>
   <p id="rt-review-summary"></p>
@@ -247,7 +259,11 @@ export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,s
  const rows=new Map(),histories=new Map();
  const help=q('.rt-help'),steps=q('#rt-help-text'),historyBox=q('.rt-history'),undo=q('.rt-undo');
  const qty=f('qty'),equation=q('.rt-equation'),submit=q('.rt-editor [type=submit]');
- let entryMode='initial';
+ let entryMode='initial',batch,progress,finish=false;
+ const finishBtn=q('.rt-finish'),continueBtn=q('.rt-continue');
+ const canClose=()=>!task.followUp&&batch?.index>1;
+ const batchName=()=>tr('batch')+' '+number(batch.index);
+ const previousSummary=()=>tr('delivered')+' '+number(batch.index-1)+' · '+tr('sentUnits')+' '+number(progress.units);
  const currentHistory=()=>editing?histories.get(key(editing))||[]:[];
  function showHelp(open){
   help.setAttribute('aria-expanded',String(open));steps.hidden=!open;
@@ -270,7 +286,10 @@ export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,s
   status=value;save.textContent=value?t(value):'';save.classList.toggle('rt-bad',value==='saveFailed');
  }
  function snapshot(){
-  return {site:task.site,bed:task.bed||clean(bed.value),date:date.value,worker:clean(worker.value),rows:[...rows.values()]};
+  const data={site:task.site,bed:task.bed||clean(bed.value),date:date.value,worker:clean(worker.value),rows:[...rows.values()]};
+  if(batch)data.batch={...batch};
+  if(progress)data.batchProgress={...progress};
+  return data;
  }
  function store(){
   if(!ready||task.sent||task.pending)return saving;
@@ -366,7 +385,11 @@ export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,s
   q('.rt-page bdi').textContent=(page+1)+' / '+pages;
   q('.rt-page [data-label=prev]').disabled=page===0;
   q('.rt-page [data-label=next]').disabled=page+1>=pages;
-  q('.rt-send button').disabled=!rows.size||!!task.blockedRetail;
+  finishBtn.disabled=(!rows.size&&!canClose())||!!task.blockedRetail;
+  continueBtn.disabled=!rows.size||!!task.blockedRetail;
+  q('.rt-send strong').textContent=task.followUp?tr('lastStep'):batchName();
+  q('.rt-progress').hidden=!canClose();
+  if(canClose())q('.rt-progress strong').textContent=previousSummary();
   const pendingUnits=legacy.reduce((sum,r)=>sum+Number(r.qty),0);
   q('.rt-send span').textContent=t('review',number(rows.size))+' · '+tr('units')+' '+number(stats.units+pendingUnits);
  }
@@ -447,7 +470,7 @@ export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,s
   q('.rt-current bdi').textContent=number(editing?.qty);
   q('.rt-modes').setAttribute('aria-label',tr('qty'));
   for(const button of form.querySelectorAll('[data-mode]'))button.setAttribute('aria-pressed',String(button.dataset.mode===entryMode));
-  qty.previousElementSibling.textContent=tr(qty.previousElementSibling.dataset.label=add?'moreQty':edit?'newTotal':'qty');
+  qty.previousElementSibling.textContent=tr(qty.previousElementSibling.dataset.label=add?'moreQty':edit?'newTotal':canClose()?'moreQty':'qty');
   submit.textContent=tr(submit.dataset.label=add?'saveAdd':edit?'saveEdit':propose?(correcting?'proposeInstead':'suggest'):'save');
   submit.classList.toggle('rt-propose',propose);
   q('.rt-out').hidden=manual||add;
@@ -585,8 +608,10 @@ export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,s
   page+=step;draw();search.scrollIntoView({block:'start'});
  };
  for(const el of [worker,date,bed])el.oninput=()=>{alert.hidden=true;store()};
- q('.rt-send button').onclick=()=>{
-  if(sending)return;
+ finishBtn.onclick=()=>openReview(true);
+ continueBtn.onclick=()=>openReview(false);
+ function openReview(final){
+  if(sending||task.pending||task.sent||task.blockedRetail||(!final&&task.followUp))return;
   if(partition().legacy.length){
    clearFilter();draw();previous.open=true;previous.scrollIntoView({block:'center'});
    previous.querySelector('button')?.focus({preventScroll:true});return;
@@ -594,16 +619,25 @@ export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,s
   if(!clean(worker.value))return warn(t('yourName'),worker);
   if(bed.value.includes('/'))return warn(tr('zoneError'),bed);
   if(!date.value||date.value>today()||!date.validity.valid)return warn(t('enterDate'),date);
-  if(!rows.size)return warn(tr('need'),search);
+  if(!rows.size&&!(final&&canClose()))return warn(tr('need'),search);
+  finish=final;
+  reviewContent();
+  alert.hidden=true;review.showModal();
+ }
+ function reviewContent(){
   const stats=retailStats(products,rows.values());
+  q('#rt-question').textContent=tr(task.followUp?'checkSend':!finish?'askBatch':rows.size?'askFinish':'askClose');
+  confirmBtn.textContent=!task.followUp&&finish?tr('finish'):t('confirm');
   q('.rt-check-site').textContent=[task.site,clean(bed.value)].filter(Boolean).join(' · ');
   q('.rt-check-worker').textContent=clean(worker.value)+' · '+date.value;
-  q('#rt-review-summary').textContent=q('.rt-send span').textContent;
+  const summary=q('#rt-review-summary');
+  summary.textContent=rows.size?(task.followUp?'':batchName()+' · ')+q('.rt-send span').textContent:previousSummary();
   const details=q('#rt-summary-details');
-  details.textContent=groups.filter(k=>stats[k]).map(k=>tr(k)+' '+number(stats[k])).join(' · ');
-  if(stats.missing)details.append(node('div',tr('unchanged')));
-  alert.hidden=true;review.showModal();
- };
+  details.textContent=rows.size?groups.filter(k=>stats[k]).map(k=>tr(k)+' '+number(stats[k])).join(' · '):'';
+  if(canClose()&&rows.size)details.append(node('div',previousSummary()));
+  if(stats.missing&&rows.size)details.append(node('div',tr('unchanged')));
+  if(batch&&rows.size)details.append(node('strong',tr('mergeNote')));
+ }
  q('.rt-return').onclick=()=>review.close();
  review.oncancel=e=>{if(sending)e.preventDefault()};
  confirmBtn.onclick=async()=>{
@@ -612,7 +646,10 @@ export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,s
   for(const btn of review.querySelectorAll('button'))btn.disabled=true;
   try{
    await store();
-   const result=await sendCount(task,snapshot());syncState(result);
+   const data=snapshot();
+   if(!task.followUp)data.batch.final=finish;
+   const result=await sendCount(task,data);
+   review.close();syncState(result);
   }catch(e){
    review.close();
    if(task.pending)syncState({error:e.message});else warn(t(getError(e)));
@@ -636,10 +673,14 @@ export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,s
    q('.rt-note strong').textContent=t(follow.kind==='confirm'?'confirmRequest':'editRequest');
    q('.rt-note p').textContent=follow.note;
   }
-  q('.rt-send button').textContent=t(follow?(follow.kind==='confirm'?'verifyCount':'resend'):'send');
+  finishBtn.textContent=follow?t(follow.kind==='confirm'?'verifyCount':'resend'):tr('finish');
+  continueBtn.hidden=!!follow;
+  q('.rt-send').classList.toggle('rt-batching',!follow);
+  if(!follow)steps.append(node('li',tr('mergeNote')));
   q('.rt-tip').textContent=tr('manual');
   draftState(status);
   if(ready)draw();
+  if(review.open&&!sending)reviewContent();
   if(editor.open){
    q('#rt-title').textContent=editing?caption(editing):tr('addProduct');
    q('.rt-ids').textContent=editing?badges(editing):'';
@@ -649,17 +690,24 @@ export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,s
  }
  function start(draft){
   const data=draft||task.followUp?.data;
+  review.close();
+  batch=task.followUp?task.followUp.data.batch:draft?.batch||{session:randomId(),index:1};
+  progress=task.followUp?null:draft?.batchProgress||{units:0,lines:0};
+  const locked=!!task.followUp?.data?.batch||canClose();
   rows.clear();histories.clear();showHelp(false);
   for(const row of data?.rows||[]){
    const id=key(row);
    rows.set(id,row);histories.set(id,retailHistory(row.qty,draft?.retailHistory?.[id]));
   }
   q('.rt-location bdi').textContent=[task.site,task.bed].filter(Boolean).join(' · ');
-  worker.value=data?.worker||'';date.max=today();date.value=data?.date||date.max;
-  bed.value=task.bed||data?.bed||'';bed.readOnly=!!task.bed;
+  const details=locked&&task.followUp?task.followUp.data:data;
+  worker.value=details?.worker||'';date.max=today();date.value=details?.date||date.max;
+  worker.readOnly=date.readOnly=locked;
+  bed.value=task.bed||details?.bed||'';bed.readOnly=locked||!!task.bed;
   document.getElementById('status').hidden=true;
   ready=true;root.hidden=false;clearFilter();alert.hidden=true;
-  draftState(draft?'restored':'');language();
+  draftState(draft&&!canClose()||draft?.rows?.length?'restored':'');language();
+  if(canClose())showFirst();
  }
  language();
  return {start,hide,language,visible:()=>!root.hidden,help(topic){
@@ -670,6 +718,7 @@ export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,s
    return first;
   }
   const first=topic(tr('begin'),[tr('choose'),tr('countStep'),tr('moreStep')].join(' '),search);
+  if(!task.followUp)topic(tr('sendBatch'),tr('newOnly')+' '+tr('mergeNote'),continueBtn);
   topic(tr('unlisted'),tr('notice'),q('.rt-new'));
   topic(t('offline'),t('draftHelp'),save);
   return first;

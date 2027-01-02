@@ -14,7 +14,7 @@ if(q('#report')){
    clearTimeout(timeout);finish(e.data.pass,e.data.message);
    if(e.data.pass)card.querySelector('details').open=false;
   });
-  frame.src='branch-frame.html';
+  frame.src='branch-frame.html?v=2';
   card.querySelector('section').append(frame);
   // Keep the responsive layout measurable while testing.
   card.querySelector('details').open=true;
@@ -27,8 +27,8 @@ if(q('#report')){
  catch(e){report(false,e.message+' ('+checks.length+')')}
 }
 async function run(check){
- const {applyRetailGuide,taskKey,randomId,seal,unseal,unpackTask}=await import('../count/format.js?v=4.4.0');
- const {mountRetail}=await import('../count/retail.js?v=8');
+ const {applyRetailGuide,taskKey,randomId,seal,unseal,unpackTask,cleanPayload}=await import('../count/format.js?v=4.5.0');
+ const {mountRetail}=await import('../count/retail.js?v=9');
  const {mountDirectory}=await import('../product-directory.js?v=1');
  const click=s=>q(s).click(),tick=()=>new Promise(resolve=>setTimeout(resolve,0));
  const fill=(s,value)=>{q(s).value=value;q(s).dispatchEvent(new Event('input',{bubbles:true}))};
@@ -40,10 +40,10 @@ async function run(check){
  const roundTrip=async(purpose,value)=>unseal(key,purpose+id,await seal(key,purpose+id,value));
  const task=unpackTask(await roundTrip('task/',{site,retail:true,rows:[],products:[s]}));
  applyRetailGuide(task,await roundTrip('guide/',{kind:'retail-v2',site,products:[k]}));
- const text={worker:'الاسم',date:'التاريخ',qty:'الكمية',send:'إرسال الجرد',review:'البنود',confirm:'تأكيد',back:'رجوع'};
+ const text={worker:'الاسم',date:'التاريخ',qty:'الكمية',send:'إرسال الجرد',review:'البنود',confirm:'تأكيد',back:'رجوع',sending:'جار الإرسال…'};
  let saved,submitted;
  const ui=mountRetail({task,t:n=>text[n]||n,locale:()=>0,today:()=>'2025-01-01',clean:v=>v.trim(),digits:String,number:String,
-  saveDraft:async(_,data)=>{saved=data},sendCount:async(_,data)=>{submitted=data},syncState:()=>{},getError:String});
+  saveDraft:async(_,data)=>{saved=data},sendCount:async(_,data)=>{submitted=cleanPayload(task,data)},syncState:()=>{},getError:String});
  const history=[{kind:'initial',time:0,total:10},{kind:'add',time:1,total:13}];
  ui.start({worker:'اختبار',rows:[{...s,qty:'13',pot:''}],retailHistory:{['id:'+s.productId]:history}});
  await document.fonts.ready;
@@ -55,8 +55,33 @@ async function run(check){
  check(fits()&&q('.rt-editor [name=qty]').value==='13','تحديد الصنف');
  click('.rt-editor [type=submit]');await tick();
  check(saved?.rows[0].serial===k.serial&&saved.retailHistory['id:'+k.productId]?.length===2,'حفظ الدفعات');
- click('.rt-send button');click('.rt-review .primary');await tick();
- check(submitted?.rows.length===1&&submitted.rows[0].qty==='13'&&fits(),'تأكيد الجرد');
+ click('.rt-continue');
+ check(q('.rt-review').open&&!submitted&&q('#rt-question').textContent.includes('دفعة جديدة')&&fits(),'تأكيد إرسال الدفعة');
+ click('.rt-review .primary');await tick();
+ const first=submitted;
+ check(first?.batch?.index===1&&first.batch.final===false&&first.rows[0].qty==='13'&&!q('.rt-review').open,'إرسال 13 وحدة');
+ const next={worker:first.worker,site,bed:first.bed,date:first.date,rows:[],
+  batch:{session:first.batch.session,index:2},batchProgress:{lines:1,units:13}};
+ ui.start(next);
+ check(fits()&&!q('.rt-progress').hidden&&q('.rt-progress strong').textContent.includes('13')&&
+  ['worker','bed','date'].every(field=>q('.rt-fields [name='+field+']').readOnly)&&
+  q('.rt-continue').disabled&&!q('.rt-finish').disabled,'متابعة الجرد بنفس البيانات');
+ click('#rt-results button');
+ check(fits()&&q('.rt-editor [name=qty]').value===''&&q('.rt-repeat').hidden,'عدم تكرار الكمية السابقة');
+ fill('.rt-editor [name=qty]','7');click('.rt-editor [type=submit]');await tick();
+ check(saved.batch.index===2&&saved.batchProgress.units===13&&saved.rows[0].qty==='7','حفظ الكمية الإضافية');
+ click('.rt-finish');
+ check(q('.rt-review').open&&fits()&&q('#rt-question').textContent.includes('إنهاء الجرد')&&submitted===first,'تأكيد إنهاء الجرد');
+ click('.rt-review .primary');await tick();
+ const last=submitted;
+ check(last?.rows.length===1&&last.rows[0].qty==='7'&&last.batch.session===first.batch.session&&
+  last.batch.index===2&&last.batch.final&&fits(),'إنهاء الجرد بكمية إضافية');
+ // Replay the same saved state as a separate scenario: no remaining stock.
+ ui.start(next);click('.rt-finish');
+ check(fits()&&q('.rt-review').open&&q('#rt-question').textContent.includes('دون كميات'),'تأكيد الإنهاء بلا إضافة');
+ click('.rt-review .primary');await tick();
+ check(submitted.batch.final&&submitted.batch.index===2&&!submitted.rows.length,'إنهاء دون تكرار الكميات');
+ await verifyApprovals(check,k,first,last,submitted);
  q('main').remove();
  document.querySelectorAll('[data-field]').forEach(el=>el.disabled=true);
  document.body.className='';
@@ -73,4 +98,44 @@ async function run(check){
  const decision=data.decisions[0];
  check(decision?.status==='approved'&&decision.khayfId===k.productId&&decision.sharaiId===s.productId&&q('.pd-approved')?.textContent.includes('TEST-001'),'اعتماد الربط');
  check(fits(),'ملاءمة العرض '+innerWidth+'px');
+}
+
+// Use the real manager review path with an isolated encrypted inbox per outcome.
+async function verifyApprovals(check,product,first,last,empty){
+ const {service}=await import('../count-desk.js?v=40');
+ const {randomId,taskKey,seal}=await import('../count/format.js?v=4.5.0');
+ const {site}=first;
+ for(const end of [last,empty]){
+  const state={links:[],keys:[],inbox:[]};
+  let ledger;
+  const storage={
+   issue(id,box,priv){state.links.push({id,box,active:true});state.keys.push({id,box:priv})},
+   list:()=>structuredClone(state),
+   decide(id,status,wire){
+    const entry=state.inbox.find(r=>r.id===id);
+    if(entry.state!=='pending')throw Error('reviewed');
+    entry.state=status;ledger=wire;
+   }
+  };
+  const api=service({active:()=>true,storage,ownerKey:taskKey(randomId()),baseURL:'https://example.invalid/',
+   retailSites:[site],branchCatalog:()=>({products:[product],source:site,catalogId:'test'}),
+   keyOf:r=>r.productId,stock:()=>({previous:structuredClone(ledger)}),
+   prepare:(sub,context,keep)=>({wire:{rows:[...keep,...sub.rows],fieldSubmission:sub.id,
+    location:site,date:sub.date,bed:sub.bed,appliedBatches:sub.appliedBatches},done(){}})});
+  const {url}=await api.issue({site,retail:true,rows:[],catalogId:'test'});
+  const [link,secret]=new URL(url).hash.slice(1).split('.'),key=await taskKey(secret);
+  for(const payload of [first,end]){
+   const id=randomId(),box=await seal(key,'count/'+link+'/'+id,payload);
+   state.inbox.push({id,link,at:new Date().toISOString(),box,state:'pending'});
+   const item=(await api.snapshot()).submissions.find(r=>r.id===id);
+   if(payload===empty){
+    check(item.finishedOnly&&item.state==='finished'&&ledger.rows[0].qty==='13','ثبات الرصيد عند الإنهاء بلا إضافة');
+   }else{
+    const preview=await api.review(id);
+    if(payload===last)check(preview.additive[0]&&preview.previous[0]===13&&ledger.rows[0].qty==='13','انتظار اعتماد المشرف');
+    await api.decide(id,'approved',preview.confirmToken,{});
+    if(payload===last)check(ledger.rows.length===1&&ledger.rows[0].qty==='20','جمع 13 و7 إلى 20 بعد الاعتماد');
+   }
+  }
+ }
 }

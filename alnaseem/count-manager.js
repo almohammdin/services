@@ -25,7 +25,8 @@ const icons={
 const refreshBtn='<button type="button" class="cm-refresh" aria-label="تحديث الروابط والطلبات" title="تحديث الروابط والطلبات">'+icons.refresh+'</button>';
 const addBtn='<button type="button" class="d7-primary cm-new">'+icons.add+'إصدار رابط جرد</button>';
 const alertBox='<p class="cm-error" role="alert"></p>';
-const pending=r=>r.state==='pending';
+const pending=r=>r.state==='pending'&&!r.finishedOnly;
+const batchTitle=r=>r.finishedOnly?'إشعار إنهاء الجرد':r.batch?'الدفعة '+number(r.batch.index)+(r.batch.final?' · الأخيرة':' · جزئية'):'';
 const fields=['name','pot','diameter','height','spec','barcode'];
 // Don't pass quantities, prices, grower notes or signature fields into an invitation.
 function namesOnly(rows){
@@ -33,6 +34,7 @@ function namesOnly(rows){
   .map(r=>Object.fromEntries(fields.map(key=>[key,clean(r[key])])));
 }
 function actionLabel(r){
+ if(r.finishedOnly)return 'أنهى العامل الجرد';
  if(r.returned)return r.returned.response?'وصل الرد':r.returned.kind==='confirm'?'معاد للتأكيد':'معاد للتعديل';
  return r.state==='approved'?'معتمد':r.state==='rejected'?'مرفوض':r.invalid?'بيانات غير صالحة':'بانتظار المراجعة';
 }
@@ -193,17 +195,18 @@ function productPhoto(row){
  if(!/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(row.photo||''))return '';
  return '<details><summary>عرض صورة الصنف</summary><img loading="lazy" alt="صورة الصنف الجديد" src="'+esc(row.photo)+'"></details>';
 }
-function branchTable(host,report){
+function branchTable(host,report,batch){
  const {entries,counts}=report;
+ const labels=batch?{...branchLabels,stock:'كمية مرسلة',zero:'صفر في الدفعة',missing:'خارج الدفعة'}:branchLabels;
  const lookup=v=>norm(v).replace(/[َ-ْـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه');
  const items=entries.map(item=>{
   const r=item.row;
   return {...item,search:lookup([r.name,r.productId,r.serial,r.barcode,r.pot].join(' '))};
  });
- let state='',page=0,previous=null;
+ let state='',page=0,previous=null,additive=[];
  const limit=32;
  host.innerHTML=`<div class="cm-branch-filters" role="group" aria-label="تصفية منتجات هذا الطلب">
-  ${Object.entries(branchLabels).map(([key,label])=>`<button type="button" data-branch-state="${key}" aria-pressed="false"><b>${number(counts[key])}</b>${label}</button>`).join('')}
+  ${Object.entries(labels).map(([key,label])=>`<button type="button" data-branch-state="${key}" aria-pressed="false"><b>${number(counts[key])}</b>${label}</button>`).join('')}
  </div>
  <input type="search" aria-label="بحث في منتجات الطلب" placeholder="الاسم أو رقم المنتج أو التسلسلي أو الباركود" autocomplete="off">
  <div class="cm-line"><span class="cm-meta" role="status"></span><button type="button" class="cm-branch-reset" hidden>عرض الكل</button></div>
@@ -214,12 +217,14 @@ function branchTable(host,report){
   reset=host.querySelector('.cm-branch-reset'),nav=host.querySelector('.cm-actions'),[back,next]=nav.querySelectorAll('button');
  function card({row:r,index,state}){
   const prior=previous?.[index];
+  const adding=prior!=null&&additive[index];
   const codes=[['رقم المنتج',r.productId],['التسلسلي',r.serial],['الباركود',r.barcode]];
   return `<article class="cm-branch-item">
    <div class="cm-line"><strong>${index>=0?iso(index+1)+' · ':''}${safe(r.name)}${r.pot?' · '+safe(r.pot):''}</strong>
-    <span class="cm-tag ${({stock:'cm-ok',zero:'cm-bad',fresh:'cm-wait'})[state]||''}">${branchLabels[state]}</span></div>
+    <span class="cm-tag ${({stock:'cm-ok',zero:'cm-bad',fresh:'cm-wait'})[state]||''}">${labels[state]}</span></div>
    <div class="cm-references">${codes.map(([k,v])=>'<span>'+k+' '+iso(v)+'</span>').join('')}</div>
-   ${index>=0?'<div class="cm-line"><b>الكمية المرسلة '+iso(number(r.qty))+'</b>'+(prior!=null?'<span class="cm-warn">المعتمد لنفس اليوم '+iso(number(prior))+'</span>':'')+'</div>':''}
+   ${adding?'<div class="cm-line"><span>المعتمد '+iso(number(prior))+'</span><span>الدفعة '+iso('+ '+number(r.qty))+'</span><strong class="cm-ok">بعد الاعتماد '+iso(number(Number(prior)+Number(r.qty)))+'</strong></div>':
+    index>=0?'<div class="cm-line"><b>الكمية المرسلة '+iso(number(r.qty))+'</b>'+(prior!=null?'<span class="cm-warn">المعتمد لنفس اليوم '+iso(number(prior))+(batch?' · سيستبدل':'')+'</span>':'')+'</div>':''}
    ${state==='fresh'?productPhoto(r):''}
   </article>`;
  }
@@ -239,7 +244,7 @@ function branchTable(host,report){
  const move=n=>{page+=n;draw();host.scrollIntoView({block:'start'})};
  back.onclick=()=>move(-1);next.onclick=()=>move(1);
  draw();
- return prev=>{previous=prev;draw()};
+ return (prev,adds=[])=>{previous=prev;additive=adds;draw()};
 }
 function reviewKey(row,retail){
  if(retail)return row.productId||row.localId?'id:'+(row.productId||row.localId):JSON.stringify([row.name,row.pot].map(norm));
@@ -297,19 +302,24 @@ function correctionPanel(rows,changes,editable){
 // Show pending collisions separately from the recorded quantities returned by review().
 function pendingOverlap(current,all){
  const key=row=>reviewKey(row,current.retail);
- const same=new Set();
+ const same=new Set(),additional=new Set();
  for(const other of all){
   if(!pending(other)||other.invalid||other.id===current.id||other.date!==current.date||norm(place(other))!==norm(place(current)))continue;
-  for(const r of other.rows)same.add(key(r));
+  const target=current.batch&&other.batch&&current.link===other.link?additional:same;
+  for(const r of other.rows)target.add(key(r));
  }
- return current.rows.filter(r=>same.has(key(r))).length;
+ const overlaps=current.rows.filter(r=>same.has(key(r))).length;
+ const batches=current.rows.filter(r=>additional.has(key(r))).length;
+ return {overlaps,batches};
 }
 function withVersions(items){
  const versions=new Map();
+ const sessionKey=r=>JSON.stringify([r.link,r.batch.session,place(r),r.date]);
+ const finished=new Set(items.filter(r=>r.batch?.final&&!r.invalid).map(sessionKey));
  return [...items].sort((a,b)=>Date.parse(a.at)-Date.parse(b.at)||String(a.id).localeCompare(String(b.id))).map(s=>{
   const version=(versions.get(s.link)||0)+1;
   versions.set(s.link,version);
-  return {...s,version};
+  return {...s,version,sessionFinished:s.batch&&finished.has(sessionKey(s))};
  }).reverse();
 }
 function busy(dialog){
@@ -766,7 +776,8 @@ export function mount({host,active,modal,sites=[],farmSites=[],retailSites=[],br
   const prior=r.reply&&requests.find(p=>p.id===r.reply.parent);
   const response=r.returned?.response&&requests.find(p=>p.id===r.returned.response);
   const relation=prior?' · رد على الإرسال '+number(prior.version)+(r.reply.changed?' بعد التعديل':' بتأكيد البيانات'):response?' · الرد في الإرسال '+number(response.version):'';
-  return `<div class="cm-line"><strong>${safe(displayPlace(r)||displayPlace(link||{})||'موقع غير محدد')}</strong><span class="cm-tag ${r.state==='approved'?'cm-ok':r.state==='rejected'||r.invalid?'cm-bad':'cm-wait'}">${actionLabel(r)}</span></div>
+  return `<div class="cm-line"><strong>${safe(displayPlace(r)||displayPlace(link||{})||'موقع غير محدد')}</strong><span class="cm-tag ${r.state==='approved'?'cm-ok':r.state==='rejected'||r.invalid?'cm-bad':r.finishedOnly?'':'cm-wait'}">${actionLabel(r)}</span></div>
+   ${r.batch?'<div><strong>'+batchTitle(r)+'</strong>'+(!r.batch.final&&r.sessionFinished?' · أنهى العامل الجرد':'')+'</div>':''}
    <div>${safe(r.worker||'الاسم غير متاح')} · تاريخ الجرد ${iso(r.date)}</div>
    <div class="cm-meta">${link?.label?safe(link.label)+' · ':''}الإرسال رقم ${number(r.version)}${relation} · ${iso(stamp(r.at))}</div>`;
  }
@@ -832,7 +843,7 @@ export function mount({host,active,modal,sites=[],farmSites=[],retailSites=[],br
   const lead=filter?'<div class="cm-line"><strong>'+safe(filter.label||displayPlace(filter))+'</strong><button class="cm-back" type="button">عودة للروابط</button></div>':'';
   const cards=tab==='links'?links.map((l,i)=>match(l)?linkCard(l,i):'').join(''):requests.map((r,i)=>{
    if(!match(r)||(tab==='waiting'&&!pending(r))||(selected&&r.link!==selected))return '';
-   return `<article class="cm-card">${info(r)}<div class="cm-line"><span>${r.invalid?'تعذر قراءة البيانات':'البنود '+number(r.rows.length)}</span>
+   return `<article class="cm-card">${info(r)}<div class="cm-line"><span>${r.invalid?'تعذر قراءة البيانات':r.finishedOnly?'دون كميات جديدة':'البنود '+number(r.rows.length)}</span>
     <button type="button" data-request="${i}">${pending(r)?'مراجعة الطلب':'عرض التفاصيل'}</button></div></article>`;
   }).join('');
   const empty=tab==='links'?'لم تصدر روابط جرد بعد.':tab==='waiting'?'لا توجد طلبات بانتظار المراجعة.':'لا توجد طلبات حتى الآن.';
@@ -875,6 +886,11 @@ export function mount({host,active,modal,sites=[],farmSites=[],retailSites=[],br
   };
  }
  function detail(r){
+  if(r.finishedOnly){
+   show('إنهاء الجرد',`<div class="cm-summary">${info(r)}</div>
+    <p class="cm-note">أنهى العامل الجرد دون كميات إضافية. يبقى اعتماد الدفعات السابقة بيد المشرف.</p>`);
+   return;
+  }
   const canReview=pending(r)&&!r.invalid;
   const canReturn=canReview&&links.some(l=>l.id===r.link&&l.active);
   const feedback=r.returned||r.reply;
@@ -896,7 +912,7 @@ export function mount({host,active,modal,sites=[],farmSites=[],retailSites=[],br
    ${report?'<div class="cm-corrections" hidden></div>':''}
    <div class="cm-impact" role="status"></div>
    <div class="cm-rows"></div>${alertBox}
-   ${pending(r)?'<div class="cm-foot cm-actions">'+(canReview?'<button type="button" class="d7-primary cm-approve" disabled>اعتماد الجرد</button>':'')+(canReturn?'<button type="button" class="cm-return">إرجاع للمرسل</button>':'')+'<button type="button" class="cm-danger cm-reject">رفض الطلب</button></div>':''}`,true);
+   ${pending(r)?'<div class="cm-foot cm-actions">'+(canReview?'<button type="button" class="d7-primary cm-approve" disabled>'+(r.batch?'اعتماد الدفعة':'اعتماد الجرد')+'</button>':'')+(canReturn?'<button type="button" class="cm-return">إرجاع للمرسل</button>':'')+'<button type="button" class="cm-danger cm-reject">رفض الطلب</button></div>':''}`,true);
   if(r.returned?.url)box.querySelector('.cm-copy-return').onclick=e=>shareInvite(e.currentTarget,r.returned.url,heading({...r,review:true}),box.querySelector('.cm-status'));
   if(hasBatches){
    const details=box.querySelector('.cm-batches'),list=details.querySelector('.cm-list');
@@ -932,17 +948,20 @@ export function mount({host,active,modal,sites=[],farmSites=[],retailSites=[],br
     else if(r.state==='approved'&&plan.ready)status.textContent='الإجمالي المعتمد · '+totals(plan.included);
    }
    if(!canReview||!comparison)return;
-   const {previous,remaining,confirmToken}=comparison;
+   const {previous,remaining,confirmToken,additive}=comparison;
    const selected=plan.included;
    const keys=new Set(selected.map(row=>reviewKey(row,r.retail)));
-   const overlaps=pendingOverlap({...r,rows:selected},requests);
-   const other=overlaps?'بنود مشتركة مع طلبات بانتظار المراجعة في الموقع والتاريخ نفسه ('+number(overlaps)+'). راجع الإرسال الأحدث.':'';
-   const replaced=previous.filter((v,i)=>v!=null&&keys.has(reviewKey(reviewed[i],r.retail))).length;
-   const sameDay=replaced?'سيستبدل الاعتماد الكميات المطابقة في '+(report?'الفرع والمنطقة':'الحوض')+' لهذا التاريخ ('+number(replaced)+').':'';
+   const {overlaps,batches}=pendingOverlap({...r,rows:selected},requests);
+   const other=overlaps?'بنود مشتركة مع طلبات أخرى بانتظار المراجعة في الموقع والتاريخ نفسه ('+number(overlaps)+'). راجع الإرسال الأحدث.':'';
+   const waiting=batches?'توجد دفعات بانتظار المراجعة تتضمن '+number(batches)+' من هذه البنود. تضاف كمياتها عند اعتمادها.':'';
+   const replaced=previous.filter((v,i)=>v!=null&&!additive[i]&&keys.has(reviewKey(reviewed[i],r.retail))).length;
+   const added=r.batch?'عند تطابق الصنف والرابط والمنطقة والتاريخ، تضاف كمية الدفعة إلى الرصيد المعتمد.':'';
+   const sameDay=replaced?(r.batch?'تعذر ربط '+number(replaced)+' من البنود برصيد سابق من الرابط نفسه. سيحل العدد المرسل محل المعتمد لهذه البنود.':
+    'سيستبدل الاعتماد الكميات المطابقة في '+(report?'الفرع والمنطقة':'الحوض')+' لهذا التاريخ ('+number(replaced)+').'):'';
    const keep=remaining?'تبقى بقية البنود المعتمدة لهذا اليوم كما هي.':'';
    const duplicates=selected.length-keys.size;
    const repeated=duplicates?(report?'تكرر المنتج في ':'تكرر الصنف والمقاس دون تمييز الحوض في ')+number(duplicates)+' من البنود. تجمع الكميات لكل وحدة على حدة.':'';
-   const notice=[repeated,other,sameDay,keep,report?.counts.missing?'تبقى كميات المنتجات غير المجردة دون تغيير.':'يبقى جرد التواريخ الأخرى محفوظا.'].filter(Boolean).join(' ');
+   const notice=[repeated,sameDay,added,other,waiting,keep,report?.counts.missing&&!r.batch?'تبقى كميات المنتجات غير المجردة دون تغيير.':'يبقى جرد التواريخ الأخرى محفوظا.'].filter(Boolean).join(' ');
    impact.classList.toggle('cm-warn',!!(replaced||overlaps||duplicates));impact.textContent=notice;
    approve.disabled=!plan.ready||!!comparison.changes.length&&!comparison.confirmed;
    approve.onclick=()=>{
@@ -950,7 +969,7 @@ export function mount({host,active,modal,sites=[],farmSites=[],retailSites=[],br
     const response={...decisions};
     const changes=(votes?' الأصناف الجديدة المقبولة '+number(plan.accepted)+' والمرفوضة '+number(plan.rejected)+'.':'')+
      (comparison.confirmed?' ستستخدم أرقام المشتل المعتمدة في '+number(comparison.changes.length)+' من البنود.':'');
-    confirmAction('اعتماد الجرد','سيعتمد جرد '+displayPlace(r)+' بتاريخ '+r.date+' بإجمالي '+totals(selected)+' في هذا الطلب.'+changes+' '+notice,
+    confirmAction(r.batch?'اعتماد '+batchTitle(r):'اعتماد الجرد','سيعتمد جرد '+displayPlace(r)+' بتاريخ '+r.date+' بإجمالي '+totals(selected)+(r.batch?' في هذه الدفعة.':' في هذا الطلب.')+changes+' '+notice,
      'تأكيد الاعتماد',()=>decide(r.id,'approved',confirmToken,response,comparison.confirmed),'تم اعتماد الجرد وتسجيله في المخزون.',box);
    };
   }
@@ -969,9 +988,9 @@ export function mount({host,active,modal,sites=[],farmSites=[],retailSites=[],br
      const preview=rows.slice();
      for(const {index,to} of changes||[])if(to)preview[index]={...rows[index],...to};
      report=branchReview(preview,r.products);
-     compareProducts=branchTable(box.querySelector('.cm-rows'),report);
+     compareProducts=branchTable(box.querySelector('.cm-rows'),report,r.batch);
     }
-    if(previous)compareProducts(previous);
+    if(previous)compareProducts(previous,comparison.additive);
     return;
    }
    if(!rows.length)return;
@@ -990,12 +1009,13 @@ export function mount({host,active,modal,sites=[],farmSites=[],retailSites=[],br
   async function compare(){
    setMessage(box,'');approve.disabled=true;impact.textContent='جار التحقق من جرد الموقع لهذا اليوم…';
    try{
-    const {previous,remaining,confirmToken,changes=[]}=await review(r.id);
+    const {previous,remaining,confirmToken,changes=[],additive=[]}=await review(r.id);
     if(!live(box))return;
     if(!Array.isArray(previous)||previous.length!==rows.length||typeof confirmToken!=='string')throw Error('تعذر التحقق من الرصيد المعتمد.');
+    if(r.batch&&(!Array.isArray(additive)||additive.length!==rows.length||additive.some(v=>typeof v!=='boolean')))throw Error('تعذر التحقق من كميات الدفعات. حدث الطلبات وأعد المحاولة.');
     const reviewed=rows.slice();
     for(const {index,to} of changes)if(to)reviewed[index]={...rows[index],...to};
-    comparison={previous,remaining,confirmToken,changes,confirmed:false,rows:reviewed};
+    comparison={previous,remaining,confirmToken,changes,additive,confirmed:false,rows:reviewed};
     table(previous);
     showCorrections(changes);
     updateDecision();

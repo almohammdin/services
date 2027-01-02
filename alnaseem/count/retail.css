@@ -140,4 +140,32 @@ html[dir=ltr] #retail .rt-results strong .rt-arabic{text-align:left;unicode-bidi
 #retail .rt-legacy small{display:block}
 #retail .rt-legacy button{max-width:42%;flex:none;padding:7px 10px;min-height:44px;border-color:#cba259;background:white;color:#684509;font-size:.91rem}
 #retail .rt-prior{margin:0}
+
+/* Keep the two actions together while leaving room for both labels on phones. */
+#retail .rt-send.rt-batching{
+ display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto) minmax(0,auto);
+ grid-template-areas:"totals next finish";gap:7px 10px
+}
+#retail .rt-batching>div{grid-area:totals;overflow-wrap:anywhere;min-width:0}
+#retail .rt-batching strong::before{display:none}
+#retail .rt-batching button{max-width:100%;min-height:48px;height:100%;padding:7px 10px}
+#retail .rt-finish{grid-area:finish}
+#retail .rt-continue{grid-area:next}
+#retail .rt-continue:enabled{background:white;color:#0c5c43;border-color:#38846a}
+#retail .rt-continue:enabled:active{background:#e0f4ec}
+#retail .rt-progress{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 12px;
+ margin-bottom:10px;padding:8px 12px;border:1px solid #bddfce;border-radius:12px;color:#105438;background:#eef9f2;
+ font-size:.94rem;line-height:1.5;overflow-wrap:anywhere}
+#retail #rt-summary-details strong{display:block;color:#104d39;margin-top:8px;overflow-wrap:anywhere}
+@media(max-width:740px){
+ #retail .rt-send.rt-batching{
+  padding:7px 9px calc(8px + var(--safe));gap:5px 8px;
+  grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);
+  grid-template-areas:"totals totals" "next finish"
+ }
+ #retail .rt-batching>div{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0 7px}
+ #retail .rt-batching strong,#retail .rt-batching span{font-size:.88rem}
+ #retail .rt-batching button{padding:5px;font-size:.95rem}
+}
+@media(max-height:440px){#retail .rt-send.rt-batching{position:static}}
 #retail .rt-results button>span{min-width:0;overflow-wrap:anywhere}

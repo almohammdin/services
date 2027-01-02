@@ -1,7 +1,7 @@
-import {randomId,taskKey,seal,unseal,line,normalizeRow,cleanPayload,returnAddress,unpackTask,normalizeBeds,retailProducts,applyRetailGuide,mergeLegacyProducts} from './count/format.js?v=4.4.0';
+import {randomId,taskKey,seal,unseal,line,normalizeRow,cleanPayload,returnAddress,unpackTask,normalizeBeds,retailProducts,applyRetailGuide,mergeLegacyProducts} from './count/format.js?v=4.5.0';
 import {productText,exactProduct} from './count/product-match.js?v=1';
 import {acceptsCatalog,acceptsSource,branchKey} from './count/branch-policy.js?v=1';
-import {mount} from './count-manager.js?v=35';
+import {mount} from './count-manager.js?v=36';
 import {inviteUrl} from './count-invite.js?v=3';
 const invalid='تحقق من بيانات الجرد.';
 function assert(ok,msg=invalid){if(!ok)throw Error(msg)}
@@ -37,6 +37,95 @@ export function reviewedRows(sub,decisions={}){
  return {rows:accepted,decisions:reviewed};
 }
 const needDirectory='ارفع قائمة هذا المشتل في دليل المنتجات الموحد ثم أعد المحاولة.';
+// Batch numbers are scoped to a device session. Quantities, however, are
+// counted for the original invitation, date and zone, including other workers.
+const batchToken=r=>[r.link,r.batch.session,r.batch.index].join('.');
+const samePlace=(a,b)=>a.link===b.link&&a.site===b.site&&a.bed===b.bed&&a.date===b.date;
+const sameSession=(a,b)=>samePlace(a,b)&&a.worker===b.worker&&a.batch.session===b.batch.session;
+const repeatedBatch='سبق اعتماد هذه الدفعة. حدث قائمة الطلبات.';
+function indexBatches(found){
+ const sequence=new Map();
+ // Use original receipts even when they were returned. Replies retain the
+ // original number, and approving a reply locks out a replay of its parent.
+ const batches=[...found.values()].filter(r=>r.batch&&!r.reply&&!r.invalid)
+  .sort((a,b)=>a.batch.index-b.batch.index||a.at.localeCompare(b.at)||a.id.localeCompare(b.id));
+ for(const r of batches){
+  const key=r.link+'.'+r.batch.session,prior=sequence.get(key);
+  if(prior&&(!sameSession(prior,r)||prior.batch.final||prior.batch.index===r.batch.index)){
+   r.invalid=true;continue;
+  }
+  if(!r.rows.length){
+   if(!r.batch.final||!prior||prior.batch.index+1!==r.batch.index){r.invalid=true;continue}
+   r.finishedOnly=true;r.state='finished';
+  }
+  sequence.set(key,r);
+ }
+}
+const sameItem=(a,b)=>a.name===b.name&&(a.pot||'')===(b.pot||'')&&
+ (a.productId||'')===(b.productId||'')&&(a.localId||'')===(b.localId||'')&&(a.serial||'')===(b.serial||'');
+// A proposal may have become an approved local item after this batch left
+// the worker's phone. Only a unique literal match may reuse its local ID.
+// Keep the proposal flag so the supervisor still decides on this entry.
+function knownProposal(r,products){
+ const matches=products.filter(p=>exactProduct([p],r.name,r.barcode,r.pot));
+ const p=matches[0];
+ if(matches.length!==1||!p.localId||p.name!==r.name||p.pot!==r.pot||p.barcode!==r.barcode)return r;
+ return {...r,localId:p.localId};
+}
+function batchPlan(sub,rows,old,previous,inbox,grade){
+ const credits=previous?.appliedBatches||[];
+ const token=batchToken(sub);
+ assert(!credits.includes(token)&&![...inbox.values()].some(r=>r.state==='approved'&&r.batch&&batchToken(r)===token),repeatedBatch);
+ const source=inbox.get(previous?.fieldSubmission);
+ const originals=new Map();
+ if(source?.state==='approved'&&samePlace(source,sub)){
+  for(const row of source.rows)originals.set(grade(row),row);
+ }
+ const byKey=new Map();
+ for(const row of old){
+  const key=grade(row);
+  if(!byKey.has(key))byKey.set(key,[]);
+  byKey.get(key).push(row);
+ }
+ const totals=new Map(),seen=new Set();
+ const additive=rows.map(row=>{
+  const key=grade(row),prior=byKey.get(key);
+  if(seen.has(key)||!prior)return false;
+  seen.add(key);
+  if(previous.date&&previous.date!==sub.date||previous.location&&previous.location!==sub.site||
+   previous.bed!=null&&previous.bed!==sub.bed)return false;
+  const original=originals.get(key);
+  // Older records have no row provenance. A document's last submission
+  // may also contain carried rows from other links: require a direct match.
+  if(!prior.every(p=>p.batchLink?p.batchLink===sub.link:
+   prior.length===1&&original&&sameItem(original,p)&&String(p.qty)===original.qty))return false;
+  if(!prior.every(p=>sameItem(p,row)))return false;
+  totals.set(key,prior);
+  return true;
+ });
+ return {additive,totals,token};
+}
+function approvedBatchRows(rows,sub,plan,grade){
+ const seen=new Set();
+ return rows.map(row=>{
+  const next={...row,batchLink:sub.link};
+  if(!plan)return next;
+  const key=grade(row);
+  assert(!seen.has(key),'تكرر الصنف داخل الدفعة. أعد الطلب لمراجعة الكمية.');
+  seen.add(key);
+  let total=Number(row.qty);
+  for(const prior of plan.totals.get(key)||[]){
+   assert(sameItem(row,prior)&&(!prior.barcode||!next.barcode||prior.barcode===next.barcode),
+    'تغيرت بيانات الصنف. راجع الصنف والباركود قبل جمع الكميات.');
+   if(prior.barcode)next.barcode=prior.barcode;
+   assert(/^\d{1,9}$/.test(String(prior.qty)),'راجع الكمية السابقة للصنف.');
+   total+=Number(prior.qty);
+  }
+  assert(Number.isSafeInteger(total)&&total>=0&&total<=999999999,'إجمالي الصنف يتجاوز الحد المسموح. راجع الكميات.');
+  next.qty=String(total);
+  return next;
+ });
+}
 function currentProducts(site,catalog){
  const products=retailProducts(catalog?.products||[]);
  if(!branchKey(site))return products;
@@ -65,7 +154,7 @@ function retailReview(sub,catalog,previous){
  const changes=[],used=new Set();
  const rows=sub.rows.map((r,index)=>{
   const id=r.productId||r.localId;
-  if(!id)return r;
+  if(!id)return sub.batch?knownProposal(r,products):r;
   const known=current.get(id),pair=r.productId&&catalog.replacements?.get(r.productId);
   const unchanged=same(known,r);
   const to=unchanged?known:pair&&pair.unifiedId&&same(pair.from,r)&&current.get(pair.to.productId);
@@ -365,6 +454,7 @@ export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,ret
     found.set(id,{...item,invalid:true,site:config?.task.site||'',bed:config?.task.bed||'',date:'',worker:'',rows:[]});
    }
   }
+  indexBatches(found);
   // A private invitation is the durable return record. It never writes a rejection
   // or a stock decision. Group every revision under its original link in history.
   for(const [id,config] of tasks){
@@ -447,16 +537,17 @@ export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,ret
   const {rows,changes}=sub.retail&&branchKey(sub.site)?retailReview(sub,await branchCatalog(sub.site),old):{rows:sub.rows,changes:[]};
   check();
   const grade=r=>keyOf(r,sub);
+  const plan=sub.batch&&batchPlan(sub,rows,old,context.previous,inbox,grade);
   const incoming=new Set(rows.map(grade)),counts=new Map();
   for(const row of old)counts.set(grade(row),(counts.get(grade(row))||0)+Number(row.qty));
   const other=old.filter(r=>!incoming.has(grade(r)));
   const confirmToken=randomId();
-  previews.set(id,{confirmToken,context,old,sub,corrections:JSON.stringify(changes)});
+  previews.set(id,{confirmToken,context,old,sub,plan,corrections:JSON.stringify(changes)});
   // Show a prior subtotal once, even for repeated entries in the same bed.
   const previous=rows.map(r=>{
    const k=grade(r),n=counts.get(k)??null;counts.delete(k);return n;
   });
-  return {previous,remaining:other.length,confirmToken,...(changes.length?{changes}: {})};
+  return {previous,remaining:other.length,confirmToken,...(plan?{additive:plan.additive}:{}),...(changes.length?{changes}: {})};
  });
  const decide=guarded(async(id,state,confirmToken,decisions,acceptCorrections=false)=>{
   const sub=pending(id);let record;
@@ -474,8 +565,16 @@ export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,ret
     assert(!changes.length||acceptCorrections===true,'أكد تصحيح أرقام دفترة أولا.');
     result=reviewedRows({...sub,rows},decisions);
     result.rows=validateDirectory(sub,result.rows,products,catalog.unmatched);
+    const grade=r=>keyOf(r,sub);
+    if(p.plan){
+     const fresh=batchPlan(sub,rows,p.old,p.context.previous,inbox,grade);
+     assert(JSON.stringify(fresh.additive)===JSON.stringify(p.plan.additive),'تغير رصيد الدفعات. أعد المراجعة.');
+    }
+    result.rows=approvedBatchRows(result.rows,sub,p.plan,grade);
     if(changes.length)result.decisions.legacy=changes;
    }else result=reviewedRows(sub,decisions);
+   const credits=p.context.previous?.appliedBatches||[];
+   if(p.plan||credits.length)result.appliedBatches=p.plan?[...credits,p.plan.token]:credits;
    // A rejected suggestion never erases a previous approved count, even on the same day.
    const incoming=new Set(result.rows.map(row=>keyOf(row,sub)));
    const keep=p.old.filter(row=>!incoming.has(keyOf(row,sub)));

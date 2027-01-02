@@ -1,11 +1,14 @@
-import {previewFile,as64,from64,taskKey,randomId,seal,unseal,cleanPayload,returnAddress,unpackTask,normalizeBeds,applyRetailGuide,productMatchesRow} from './format.js?v=4.4.0';
+import {previewFile,as64,from64,taskKey,randomId,seal,unseal,cleanPayload,returnAddress,unpackTask,normalizeBeds,applyRetailGuide,productMatchesRow} from './format.js?v=4.5.0';
 import {acceptsCatalog,branchKey} from './branch-policy.js?v=1';
 const root='projects/alnaseem-nurseries/databases/(default)/documents';
 const endpoint='https://firestore.googleapis.com/v1/'+root;
 const invalid='الرابط غير صالح أو تم إيقافه.',failStore='تعذر حفظ الجرد على الجهاز. لا تغلق الصفحة.';
 const cred=/^#([a-f0-9]{64})\.([a-f0-9]{64})$/.exec(location.hash);
 const id=cred?.[1];
-let key,flight,current,waiting=false,taskDB;
+let key,flight,current,waiting=false,taskDB,generation;
+// Session receipts are local to this invitation and never travel in the guide.
+// Rotate the generation after a delivery to fence off stale edits from a second tab.
+const stale='أعد فتح الرابط لبدء جرد جديد.';
 const notify=detail=>window.dispatchEvent(new CustomEvent('count-sync',{detail}));
 function db(){
  return taskDB??=new Promise((resolve,reject)=>{
@@ -134,7 +137,15 @@ async function received(rid){
 // stored on this device. A private review URL also works on another phone.
 export async function findReturn(task){
  if(task!==current||!task.sent||!task.completedId)return null;
- let receipt=task.completedId,secret=cred[2];
+ const found=await lookupReturn(task.completedId);
+ if(found||!task.earlier?.length)return found;
+ // Check one earlier installment per pass, without slowing down long counts.
+ const i=(task.returnCursor??task.earlier.length)-1;
+ task.returnCursor=i||task.earlier.length;
+ return lookupReturn(task.earlier[i]);
+}
+async function lookupReturn(receipt){
+ let secret=cred[2];
  for(let depth=0;depth<12;depth++){
   const next=await returnAddress(secret,receipt);
   const cacheKey=next.id+'/template';
@@ -192,12 +203,15 @@ export async function openTask(){
   }).catch(()=>{});
  }
  let pending;
- try{pending=await read('outbox')}catch{throw Error(failStore)}
+ try{
+  generation=await local(s=>s.get(slot('generation')));
+  pending=await read('outbox');
+ }catch{throw Error(failStore)}
  if(pending&&!pending.sent){
   current={id,pending:true,retail:!!pending.retail,offline:!navigator.onLine,followUp:!!pending.followUp};waiting=true;
   setTimeout(sync,50);
  }else{
-  current=await getTemplate();current.sent=!!pending?.sent;current.completedId=pending?.rid;
+  current=await getTemplate();current.sent=!!pending?.sent;current.completedId=pending?.rid;current.earlier=pending?.earlier;
   if(current.followUp&&!current.sent&&await received(current.followUp.responseId)){
    current.sent=true;current.completedId=current.followUp.responseId;
   }
@@ -208,17 +222,22 @@ export async function openTask(){
 export const loadDraft=()=>read('draft');
 export async function saveDraft(task,draft){
  if(task!==current||task.pending||task.sent)return;
- const box=await seal(key,slot('draft'),draft);
+ const expected=generation,box=await seal(key,slot('draft'),draft);
  // A late save must not overwrite a queued count or repopulate a sent draft.
+ let staleTab=false;
  await local(s=>{
-  const marker=s.get(slot('marker'));
-  marker.onsuccess=()=>{if(!marker.result)s.put(box,slot('draft'))};
+  const marker=s.get(slot('marker')),version=s.get(slot('generation'));
+  version.onsuccess=()=>{
+   if(version.result!==expected){staleTab=true;return}
+   if(!marker.result)s.put(box,slot('draft'));
+  };
  });
+ if(staleTab)throw Error(stale);
 }
 export const clearDraft=()=>remove('draft');
 export async function newCount(task){
  if(task.followUp)throw Error(invalid);
- const fresh=await getTemplate();
+ const fresh=await getTemplate(),nextGeneration=randomId();
  restorePreview(fresh);
  let conflict=false;
  await local(s=>{
@@ -226,11 +245,13 @@ export async function newCount(task){
   intent.onsuccess=()=>{
    if(!intent.result||intent.result!==task.completedId){conflict=true;return}
    s.delete(slot('draft'));s.delete(slot('outbox'));s.delete(slot('marker'));
+   s.delete(slot('sequence'));s.put(nextGeneration,slot('generation'));
   };
  });
  if(conflict)throw Error('أعد فتح الرابط لبدء جرد جديد.');
  if(fresh.retail)for(const k of ['retailV2','upgradedRetail','legacyProducts'])delete task[k];
- Object.assign(task,fresh,{sent:false,pending:false});waiting=false;
+ generation=nextGeneration;
+ Object.assign(task,fresh,{sent:false,pending:false,earlier:[],returnCursor:0,completedId:undefined});waiting=false;
 }
 function commit({rid,box}){
  return remote(':commit',{writes:[
@@ -252,13 +273,35 @@ async function flush(){
   catch(err){if(!permanent(err))return {queued:true}}
   if(!receipt?.fields?.stored?.booleanValue)throw Error(e.status===403?'تم إيقاف الرابط. تواصل مع المدير.':'تعذر الإرسال. حاول مرة أخرى.');
  }
- // Replace only the matching intent. A second tab cannot consume a newer one.
- const marker=await seal(key,slot('outbox'),{sent:true,rid:record.rid});
+ // Rotate the encrypted outbox AND empty next draft in a single transaction.
+ // A crash before rotation retries the same receipt. A crash after it resumes
+ // with only the new quantities, including after a successful offline replay.
+ const {rid,next,earlier=[]}=record;
+ const value=next?await seal(key,slot('draft'),next):await seal(key,slot('outbox'),{sent:true,rid,earlier});
+ const sequence=next?await seal(key,slot('sequence'),{...next,earlier:[...earlier,rid]}):null;
+ let consumed=false;
  await local(s=>{
   const check=s.get(slot('marker'));
-  check.onsuccess=()=>{if(check.result===record.rid){s.put(marker,slot('outbox'));s.delete(slot('draft'))}};
+  check.onsuccess=()=>{
+   if(check.result!==rid)return;
+   consumed=true;
+   s.put(rid,slot('generation'));
+   if(next){
+    s.put(value,slot('draft'));s.put(sequence,slot('sequence'));
+    s.delete(slot('outbox'));s.delete(slot('marker'));
+   }else{
+    s.put(value,slot('outbox'));s.delete(slot('draft'));s.delete(slot('sequence'));
+   }
+  };
  });
- Object.assign(current,{sent:true,pending:false,completedId:record.rid});waiting=false;
+ waiting=false;
+ if(!consumed)throw Error(stale);
+ generation=rid;
+ if(next){
+  Object.assign(current,{sent:false,pending:false});
+  return {queued:false,continued:true,draft:next,reopen:!Array.isArray(current.products)};
+ }
+ Object.assign(current,{sent:true,pending:false,completedId:rid,earlier});
  return {queued:false};
 }
 const push=()=>flight??=(flush().finally(()=>{flight=null}));
@@ -309,7 +352,8 @@ window.addEventListener('focus',sync);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
 setInterval(()=>{if(!document.hidden&&navigator.onLine)sync()},16000);
 export async function sendCount(task,data){
- if(current!==task||task.sent)throw Error('أعد فتح الرابط لبدء جرد جديد.');
+ if(current!==task||task.sent||task.pending)throw Error(stale);
+ const expected=generation;
  if(task.retail){
   const currentProducts=new Map(task.products.map(p=>[p.productId||p.localId,p]));
   if(task.blockedRetail||data.rows.some(r=>(r.productId||r.localId)&&
@@ -319,12 +363,28 @@ export async function sendCount(task,data){
  const payload=cleanPayload(task,data),rid=task.followUp?.responseId||randomId();
  const box=await seal(key,'count/'+id+'/'+rid,payload);
  if(box.length>700000)throw Error('حجم الجرد كبير. قلل عدد البنود.');
- const pending=await seal(key,slot('outbox'),{rid,box:as64(box),retail:!!task.retail,followUp:!!task.followUp});
+ let next,earlier=[];
+ if(task.retail&&!task.followUp){
+  const seq=await read('sequence'),b=payload.batch;
+  if(seq){
+   if(seq.batch.session!==b?.session||seq.batch.index!==b.index||
+      ['worker','site','date','bed'].some(k=>payload[k]!==seq[k]))throw Error(stale);
+   earlier=seq.earlier;
+  }else if(b?.index>1)throw Error(stale);
+  if(b&&!b.final){
+   const {worker,site,bed,date,rows}=payload,progress=seq?.batchProgress;
+   const units=rows.reduce((n,r)=>n+Number(r.qty),progress?.units||0);
+   if(!Number.isSafeInteger(units)||b.index>=999999)throw Error('تحقق من بيانات الجرد.');
+   next={worker,site,bed,date,rows:[],batch:{session:b.session,index:b.index+1},
+    batchProgress:{lines:(progress?.lines||0)+rows.length,units}};
+  }
+ }
+ const pending=await seal(key,slot('outbox'),{rid,box:as64(box),retail:!!task.retail,followUp:!!task.followUp,next,earlier});
  let exists=false;
  await local(s=>{
-  const check=s.get(slot('outbox'));
-  check.onsuccess=()=>{
-   if(check.result){exists=true;return}
+  const check=s.get(slot('outbox')),version=s.get(slot('generation'));
+  version.onsuccess=()=>{
+   if(check.result||version.result!==expected){exists=true;return}
    s.put(pending,slot('outbox'));s.put(rid,slot('marker'));
   };
  });

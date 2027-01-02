@@ -1,4 +1,4 @@
-import {checkedBatches} from './batches.js?v=4.4.0';
+import {checkedBatches} from './batches.js?v=4.5.0';
 import * as U from './units.js?v=3.7.0';
 // Shared, versioned envelope. The URL fragment holds the task secret, never the
 // manager's workspace key. Only ciphertext and opaque identifiers go to storage.
@@ -212,6 +212,20 @@ function retailRows(task,items){
   return out;
  });
 }
+// A retail installment contains only the rows counted since the last receipt.
+// Its identity stays fixed through a return, even when an older form replies.
+function retailBatch(task,p,worker,bed,date){
+ const source=task.followUp?.data;
+ const input=p.batch??source?.batch;
+ if(input==null)return;
+ ensure(validId(input.session)&&Number.isSafeInteger(input.index)&&input.index>0&&input.index<=999999&&typeof input.final==='boolean');
+ const {session,index,final}=input;
+ if(source){
+  ensure(source.batch?.session===session&&source.batch.index===index&&source.batch.final===final);
+  ensure(source.worker===worker&&source.bed===bed&&source.date===date);
+ }
+ return {session,index,final};
+}
 export function cleanPayload(task,p){
  ensure(p.site===task.site&&(!task.bed||p.bed===task.bed));
  const worker=line(p.worker,42,true),bed=line(p.bed,34),date=line(p.date,10,true);
@@ -221,12 +235,15 @@ export function cleanPayload(task,p){
  if(mapped)ensure(p.bed===bed&&task.farmBeds.some(b=>b.number===bed));
  const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Riyadh',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
  ensure(/^\d{4}-\d\d-\d\d$/.test(date)&&date<='9999-12-31'&&date<=today&&Number.isFinite(Date.parse(date))&&new Date(date).toISOString().slice(0,10)===date);
- ensure(Array.isArray(p.rows)&&p.rows.length>=Math.max(1,task.rows.length)&&p.rows.length<=1500);
+ ensure(Array.isArray(p.rows)&&p.rows.length<=1500);
  if(task.retail===true){
   ensure(new Date(date+'T12:00:00Z').toISOString().slice(0,10)===date);
   ensure(!bed.includes('/')&&!p.batches?.length);
-  return {worker,site:task.site,bed,date,retail:true,rows:retailRows(task,p.rows)};
+  const batch=retailBatch(task,p,worker,bed,date);
+  ensure(p.rows.length||(!task.followUp&&batch?.final&&batch.index>1));
+  return {worker,site:task.site,bed,date,retail:true,rows:retailRows(task,p.rows),...(batch?{batch}:{})};
  }
+ ensure(p.batch==null&&p.rows.length>=Math.max(1,task.rows.length));
  const rows=p.rows.map((r,i)=>{
   const preset=task.rows[i],row=normalizeRow(r,!!preset);
   if(preset){
