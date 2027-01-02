@@ -1,6 +1,7 @@
 import * as U from './units.js?v=3.7.0';
-import {words} from './tally-words.js?v=4.5.0';
-import {amounts,replaceBatch,shiftRows} from './batches.js?v=4.5.0';
+import {guardPicker,allowedEntry} from './entry.js?v=1';
+import {words} from './tally-words.js?v=4.6.0';
+import {amounts,replaceBatch,shiftRows} from './batches.js?v=4.6.0';
 import {plantPicker,plantCaption,plantText} from './plants.js?v=4.5.0';
 import {canonical,containerPicker,diameterPicker} from './smart.js?v=4.5.0';
 
@@ -27,9 +28,21 @@ function overlap(a,b){
  return x<v&&u<y;
 }
 
-export function createTally({state,commit,dirty,displayPot,t,clean,measure,digits,validMeasure,initial,eligible}){
+// The nursery can assign labels in any script. Only editable worker fields
+// are checked here. Heights, diameters and quantities have numeric validators.
+export function generalEntryIssue(row,task,index,canonicalPot=canonical){
+ const previous=task.followUp?.data?.rows?.[index];
+ const invalid=key=>row[key]!==previous?.[key]&&!allowedEntry(row[key]);
+ if(invalid('plot'))return 'plot';
+ if(index>=0&&index<task.rows.length)return;
+ if(invalid('name')&&!task.plants?.includes(row.name)&&!task.rows.some(r=>r.name===row.name))return 'name';
+ if(invalid('pot')&&!allowedEntry(canonicalPot(row.pot)))return 'pot';
+ if(invalid('barcode'))return 'barcode';
+}
+
+export function createTally({state,commit,dirty,displayPot,t,clean,measure,normalizeInput,validMeasure,initial,eligible}){
  const dialog=document.getElementById('tally'),bar=document.getElementById('batchBar');
- const msg=k=>k?words[k][state().locale]:'';
+ const msg=k=>k==='entry'?t(k):k?words[k][state().locale]:'';
  const displayName=r=>plantText(r.name,state().lang);
  const label=r=>[displayPot(r.pot),r.diameter&&t('inches',r.diameter),r.height&&t('cm',r.height),r.barcode,r.plot].filter(Boolean).join(' · ');
  const identity=r=>JSON.stringify([clean(r.name).toLowerCase(),canonical(clean(r.pot)),measure(r.diameter),measure(r.height),clean(r.barcode),clean(r.plot)]);
@@ -42,7 +55,7 @@ export function createTally({state,commit,dirty,displayPot,t,clean,measure,digit
   const e=labeled('input','bt-input',what);
   e.type='text';e.dir='ltr';e.inputMode='numeric';e.autocomplete='off';e.enterKeyHint='done';e.maxLength=max;
   e.value=value;e.onfocus=()=>e.select();
-  e.oninput=()=>{e.value=digits(e.value);change(e.value)};
+  e.oninput=ev=>{if(!ev.isComposing)normalizeInput(e);change(e.value)};
   e.onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();e.blur()}};
   return e;
  }
@@ -184,6 +197,7 @@ export function createTally({state,commit,dirty,displayPot,t,clean,measure,digit
   const back=btn('bt-undo','↶ '+msg('undo'),()=>{if(!undo.length)return;current=undo.pop();dirty();editor()});
   const marker=btn('bt-step','',()=>{checkpoint();b.progress++;changed(false);update()});
   function status(final){
+   if(final&&b.parts.some(p=>!active(p.index)&&generalEntryIssue(p.item,state().task,p.index)))return 'entry';
    if(grid&&(!integer(b.lines)||!integer(b.slots)||!Number(b.lines)||!Number(b.slots)||b.progress>Number(b.lines)))return 'errorSize';
    if(!integer(b.gaps)||b.parts.some((p,j)=>(j||!grid)&&!integer(p.qty)))return 'errorQty';
    if(grid&&b.parts[0].qty<0)return 'errorOverflow';
@@ -280,6 +294,13 @@ export function createTally({state,commit,dirty,displayPot,t,clean,measure,digit
    if(index==null){
     item.diameter=measure(item.diameter);item.height=measure(item.height);
     item.pot=canonical(item.pot);
+    const invalid=generalEntryIssue(item,task);
+    if(invalid){
+     const input=body.querySelector('[data-key="'+invalid+'"]');
+     const details=input?.closest('details');if(details)details.open=true;
+     input?.setAttribute('aria-invalid','true');input?.focus();
+     return warn('entry');
+    }
     if(!item.name||!item.pot||U.isTurf(item.name)||U.area(item)||U.invalidProduction(item.pot)||
      !validMeasure(item.diameter)||!validMeasure(item.height)||item.diameter&&item.diameter.split('–').some((n,i,a)=>+n<=0||i&&+n<=+a[i-1]))return warn('errorPick');
    }
@@ -298,6 +319,7 @@ export function createTally({state,commit,dirty,displayPot,t,clean,measure,digit
     (index>=task.rows.length&&(!validMeasure(r.diameter)||!validMeasure(r.height)))||
     (r.qty!==''&&!U.validQty(r.qty)))continue;
    if(index>=task.rows.length&&U.invalidProduction(r.pot))continue;
+   if(!active(index)&&generalEntryIssue(r,task,index))continue;
    const option=btn('bt-choose','',()=>add(r,index));option.append(head(r));existing.append(option);
   }
   function form(item){
@@ -308,11 +330,14 @@ export function createTally({state,commit,dirty,displayPot,t,clean,measure,digit
     input.type='text';input.maxLength=max;input.value=r[key]||'';input.dataset.key=key;
     input.dir=['name','barcode'].includes(key)?'auto':'ltr';
     if(['height','diameter'].includes(key))input.inputMode='decimal';
-    input.oninput=()=>{r[key]=digits(input.value).replace(/٫/g,'.');dirty()};
+    input.oninput=e=>{
+     if(!e.isComposing&&key!=='name')normalizeInput(input);
+     input.removeAttribute('aria-invalid');r[key]=input.value;dirty();
+    };
     outer.append(input);return outer;
    };
    const opts={r:item,i:-1,rows,lang,t,field,displayPot,dirty,sizes:task.sizes,assigned:task.rows,calipers:task.calipers};
-   const plant=plantPicker({...opts,plantsOnly:true}),pot=containerPicker({...opts,onPick(){dia.refresh()}});
+   const plant=guardPicker(plantPicker,{...opts,plantsOnly:true}),pot=guardPicker(containerPicker,{...opts,onPick(){dia.refresh()}});
    const dia=diameterPicker(opts),extra=make('details');
    extra.append(make('summary','',t('dimensions')),field(item,-1,'height',10),field(item,-1,'barcode',32));
    article.append(plant,pot,dia,extra);

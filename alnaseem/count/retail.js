@@ -1,6 +1,7 @@
 import {suggestProducts,exactProduct} from './product-match.js?v=2';
 import {plantText,plantMatches,plantReading} from './plants.js?v=4.5.0';
-import {productMatchesRow,randomId} from './format.js?v=4.5.0';
+import {productMatchesRow,randomId} from './format.js?v=4.6.0';
+import {toASCII,allowedEntry,entryMessage} from './entry.js?v=1';
 // Retail invitations carry only the selected branch's product directory.
 // Missing entries are absent from the submitted rows, never inferred as zero.
 const words={
@@ -78,6 +79,12 @@ const words={
 };
 const fold=value=>String(value??'').normalize('NFKC').toLowerCase().replace(/[ً-ْـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[\s\-_]+/g,'');
 const known=r=>r?.productId||r?.localId;
+// An approved directory label is immutable. Workers can add a barcode only
+// when this specific catalog entry does not already carry one.
+export function retailEntryIssue(row,product){
+ const fields=known(row)?(product?.barcode?[]:['barcode']):['name','pot','barcode'];
+ return fields.find(k=>!allowedEntry(row[k]||''));
+}
 const key=r=>r.productId?'id:'+r.productId:r.localId?'local:'+r.localId:'added:'+JSON.stringify([fold(r.name),fold(r.pot)]);
 const group=r=>!known(r)?'unknown':r.qty==null?'missing':Number(r.qty)>0?'positive':'zero';
 const groups=['positive','zero','unknown','missing'];
@@ -97,7 +104,7 @@ export function retailStats(products,rows){
  totals.missing=products.length-totals.positive-totals.zero;
  return totals;
 }
-const searchFold=value=>fold(value).replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)&15)).replace(/[০-৯०-९൦-൯]/g,c=>String((c.charCodeAt(0)&15)-6));
+const searchFold=value=>toASCII(fold(value));
 export function retailMatches(rows,q){
  const query=searchFold(q);
  if(!query)return rows;
@@ -118,7 +125,7 @@ export function retailMatches(rows,q){
 }
 // Never select a variety on a fuzzy match, or guess between duplicate names.
 export function retailChoice(rows,value){
- const query=String(value||'').trim();
+ const query=toASCII(value||'').trim();
  if(!query)return null;
  let match=null;
  for(const row of rows){
@@ -144,6 +151,7 @@ export function retailChange(history,mode,value,time=Date.now()){
  const last=history[history.length-1];
  // A correction establishes a new baseline. Never subtract a pre-correction batch.
  if(mode==='undo')return last?.kind==='add'?history.slice(0,-1):history;
+ value=toASCII(value??'');
  if(!/^\d{1,9}$/.test(value))return {error:'amount'};
  const amount=Number(value);
  if(mode==='add'&&last&&!amount)return {error:'positiveQty'};
@@ -285,8 +293,25 @@ export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,s
  function draftState(value){
   status=value;save.textContent=value?t(value):'';save.classList.toggle('rt-bad',value==='saveFailed');
  }
+ function normalizeDigits(input){
+  if(input.readOnly)return;
+  const value=toASCII(input.value);
+  if(value===input.value)return;
+  const start=input.selectionStart,end=input.selectionEnd;
+  input.value=value;
+  if(start!=null)input.setSelectionRange(start,end);
+ }
+ // Drafts may predate the input rules. Keep the last valid identity while the
+ // user is correcting it, and never change the identity of an existing batch.
+ const identity=new Map();
+ function entered(field){
+  if(field.readOnly)return field.value;
+  const value=toASCII(clean(field.value));
+  if(allowedEntry(value))identity.set(field,value);
+  return identity.get(field)||'';
+ }
  function snapshot(){
-  const data={site:task.site,bed:task.bed||clean(bed.value),date:date.value,worker:clean(worker.value),rows:[...rows.values()]};
+  const data={site:task.site,bed:task.bed||entered(bed),date:date.value,worker:entered(worker),rows:[...rows.values()]};
   if(batch)data.batch={...batch};
   if(progress)data.batchProgress={...progress};
   return data;
@@ -424,8 +449,10 @@ export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,s
    holder.append(button);
   }
  }
- f('name').oninput=f('pot').oninput=f('barcode').oninput=()=>{
-  warn('');
+ f('name').oninput=f('pot').oninput=f('barcode').oninput=e=>{
+  if(e.isComposing)return;
+  normalizeDigits(e.target);
+  warn(allowedEntry(e.target.value)?'':entryMessage(locale()));
   if(!known(editing))suggest(exactProduct(products,f('name').value,f('barcode').value,f('pot').value));
  };
  const clock=new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Riyadh'});
@@ -458,7 +485,7 @@ export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,s
   equation.hidden=!add||!/^\d{1,9}$/.test(value)||!Number(value)||!validTotal(total);
   if(!equation.hidden)equation.querySelector('bdi').textContent=number(editing.qty)+' + '+number(value)+' = '+number(total);
  }
- qty.oninput=()=>{warn('');previewTotal()};
+ qty.oninput=e=>{if(!e.isComposing)normalizeDigits(qty);warn('');previewTotal()};
  function modeLabels(){
   const add=entryMode==='add',edit=entryMode==='edit',manual=!known(editing);
   const propose=manual&&!editing;
@@ -496,22 +523,25 @@ export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,s
   }
   qty.focus();qty.select();
  };
- function edit(row){
+ function edit(row,correction){
   if(sending||editor.open)return;
   showHelp(false);alert.hidden=true;editing=row;replaceProposal=null;form.reset();
   const manual=!known(row);
   q('#rt-title').textContent=row?caption(row):tr('addProduct');
   q('.rt-ids').textContent=row?badges(row):'';q('.rt-ids').hidden=manual||!badges(row);
-  f('name').value=row?.name||clean(search.value).slice(0,128);f('pot').value=row?.pot||'';
+  // The search field also accepts phonetic spellings in the worker's own
+  // script. Never turn that query into an inventory label automatically.
+  f('name').value=row?.name||'';f('pot').value=row?.pot||'';
   f('barcode').value=row?.barcode||'';
   f('barcode').readOnly=!!known(row)&&!!products.find(p=>key(p)===key(row))?.barcode;
   setPicture(row?.photo);
   q('.rt-suggestions').hidden=true;
-  setMode(row?.qty==null?'initial':task.followUp?'edit':'add');
+  setMode(row?.qty==null?'initial':task.followUp||correction?'edit':'add');
   historyBox.open=false;renderHistory();
   if(manual&&entryMode!=='add')suggest();
   q('.rt-editor [role=alert]').hidden=true;
   editor.showModal();editor.scrollTop=0;
+  if(correction)return warn(entryMessage(locale()),f(correction));
   const focus=f(manual&&!f('name').value?'name':'qty');
   focus.focus();focus.select();
  }
@@ -554,9 +584,14 @@ export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,s
   if(known(editing)&&!products.some(p=>productMatchesRow(p,editing)))return warn(tr('correctItem'));
   const row=entryMode==='add'?{...editing,qty:digits(qty.value.trim())}:{productId:editing?.productId||'',serial:editing?.serial||'',
    ...(editing?.localId?{localId:editing.localId}:{}),
-   name:known(editing)?editing.name:clean(f('name').value),pot:known(editing)?editing.pot||'':clean(f('pot').value),
-   qty:digits(f('qty').value.trim()),barcode:f('barcode').readOnly?editing.barcode:clean(f('barcode').value),...(image?{photo:image}:{})};
+   name:known(editing)?editing.name:toASCII(clean(f('name').value)),pot:known(editing)?editing.pot||'':toASCII(clean(f('pot').value)),
+   qty:digits(f('qty').value.trim()),barcode:f('barcode').readOnly?editing.barcode:toASCII(clean(f('barcode').value)),...(image?{photo:image}:{})};
   if(!row.name)return warn(tr('product'),f('name'));
+  const issue=retailEntryIssue(row,known(row)&&products.find(p=>key(p)===key(row)));
+  if(issue){
+   if(entryMode==='add')setMode('edit');
+   return warn(entryMessage(locale()),f(issue));
+  }
   if(!known(row)&&entryMode!=='add'){
    const exact=exactProduct(products,row.name,row.barcode,row.pot);
    if(exact){
@@ -607,7 +642,12 @@ export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,s
  for(const [k,step] of [['prev',-1],['next',1]])q('.rt-page [data-label='+k+']').onclick=()=>{
   page+=step;draw();search.scrollIntoView({block:'start'});
  };
- for(const el of [worker,date,bed])el.oninput=()=>{alert.hidden=true;store()};
+ for(const el of [worker,date,bed])el.oninput=e=>{
+  if(e.isComposing)return;
+  if(el!==date)normalizeDigits(el);
+  warn(el!==date&&!allowedEntry(el.value)?entryMessage(locale()):'');
+  store();
+ };
  finishBtn.onclick=()=>openReview(true);
  continueBtn.onclick=()=>openReview(false);
  function openReview(final){
@@ -617,6 +657,16 @@ export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,s
    previous.querySelector('button')?.focus({preventScroll:true});return;
   }
   if(!clean(worker.value))return warn(t('yourName'),worker);
+  for(const el of [worker,bed]){
+   if(el.readOnly)continue;
+   normalizeDigits(el);
+   if(!allowedEntry(el.value))return warn(entryMessage(locale()),el);
+  }
+  const catalog=new Map(products.map(p=>[key(p),p]));
+  for(const row of rows.values()){
+   const issue=retailEntryIssue(row,catalog.get(key(row)));
+   if(issue)return edit(row,issue);
+  }
   if(bed.value.includes('/'))return warn(tr('zoneError'),bed);
   if(!date.value||date.value>today()||!date.validity.valid)return warn(t('enterDate'),date);
   if(!rows.size&&!(final&&canClose()))return warn(tr('need'),search);
@@ -704,6 +754,10 @@ export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,s
   worker.value=details?.worker||'';date.max=today();date.value=details?.date||date.max;
   worker.readOnly=date.readOnly=locked;
   bed.value=task.bed||details?.bed||'';bed.readOnly=locked||!!task.bed;
+  for(const field of [worker,bed]){
+   normalizeDigits(field);
+   identity.set(field,field.value);
+  }
   document.getElementById('status').hidden=true;
   ready=true;root.hidden=false;clearFilter();alert.hidden=true;
   draftState(draft&&!canClose()||draft?.rows?.length?'restored':'');language();

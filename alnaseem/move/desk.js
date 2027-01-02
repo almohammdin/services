@@ -1,6 +1,7 @@
 import {gallery,choosePhotos,safePhotos,photoAr} from './photos.js?v=2';
 export {choosePhotos,photoAr};
 import * as U from '../count/units.js?v=3.7.0';
+import {allowedEntry,entryMessage,toASCII} from '../count/entry.js?v=1';
 import {randomId,validId,taskKey,seal,unseal,line,returnAddress} from '../count/format.js?v=3.7.0';
 import {prefix,digits,esc as h,day,fold,openQty,receive,normalize,slim,balances,legs,affects,after,spec,isTrial,placeOf,inScope} from './model.js?v=5';
 import {showTrace,totals} from './audit.js?v=2';
@@ -14,7 +15,13 @@ const unit=(item,n)=>fmt(n)+(U.area(item)?' م²':'');
 const when=iso=>!iso?'':new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Riyadh',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(iso));
 const role='movements';
 const issueError='تعذر إصدار الرابط. تحقق من الاتصال واسم المسؤول والموقع.';
+const entryError=entryMessage('ar');
 function assert(x,msg='البيانات غير مكتملة'){if(!x)throw Error(msg)}
+function newEntry(value,max,required=false){
+ const text=toASCII(line(value,max,required));
+ assert(allowedEntry(text),entryError);
+ return text;
+}
 const selected=(a,b)=>!b||fold(a)===fold(b);
 // A branch product has three independent identifiers. Treat them as text
 // so barcodes and product numbers keep any leading zeroes.
@@ -56,7 +63,9 @@ export function manager(io){
   return g;
  }
  async function issue(site,worker){
-  site=line(site,80,true);worker=line(worker,42,true);
+  worker=newEntry(worker,42,true);
+  site=line(site,80,true);
+  if(!listSites().includes(site))site=newEntry(site,80,true);
   assert(!isTrial(site)&&site!=='__yard__','اختر موقعا فعليا.');
   const id=prefix+randomId().slice(prefix.length),secret=randomId(),k=await taskKey(secret);
   const task={kind:role,worker,site,created:new Date().toISOString(),rows:[],bed:'',initial:guide(site)};
@@ -359,12 +368,12 @@ export function manager(io){
     btn.disabled=true;
     try{
      assert(stock.loaded&&good(),'انتظر اتصال اللوحة وتحميل الأرصدة.');
-     const s=form.elements.site.value.trim(),name=form.elements.worker.value.trim(),site=sites.find(v=>fold(s)===fold(v))||s;
+     const s=form.elements.site.value.trim(),name=toASCII(form.elements.worker.value).trim(),site=sites.find(v=>fold(v)===fold(s))||s;
      const currentLink=[...links.values()].find(r=>r.active&&selected(r.site,site)&&fold(r.worker)===fold(name));
      const value=currentLink?url(currentLink):await issue(site,name);
      if(!ctx.active())return;
      box.close();find('details').open=true;showURL(value);sync(true);
-    }catch(err){btn.disabled=false;form.querySelector('[role=alert]').textContent=/^(حجم|انتظر)/.test(err.message)?err.message:issueError}
+    }catch(err){btn.disabled=false;form.querySelector('[role=alert]').textContent=err.message===entryError||/^(حجم|انتظر)/.test(err.message)?err.message:issueError}
    };
   }
   host.onclick=async e=>{
@@ -480,11 +489,12 @@ export async function handle(ctx,a){
   e.preventDefault();if(btn.disabled||!ctx.active())return;
   btn.disabled=true;
   try{
-   const n=Number(form.elements.amount.value);
+   const n=Number(digits(toASCII(form.elements.amount.value)));
    assert(Number.isFinite(n)&&n>0);
    if(receipt){
     assert(ctx.get(id)?.token===record.token&&!ctx.stock.pending.has(id));
-    const r=receive(record,{transfer:id,qty:n,worker:line(form.elements.worker.value,42,true),plot:line(form.elements.plot.value,34),at:new Date().toISOString(),date:day(),site:record.toSite,note:''},randomId());
+    const plot=form.elements.plot.value===record.toPlot?record.toPlot:newEntry(form.elements.plot.value,34);
+    const r=receive(record,{transfer:id,qty:n,worker:newEntry(form.elements.worker.value,42,true),plot,at:new Date().toISOString(),date:day(),site:record.toSite,note:''},randomId());
     r.receipts.at(-1).photos=photos;assert(!isTrial(r)&&!placeOf(r.toSite,r.receipts.at(-1).plot,ctx.plan).ambiguous,'راجع وجهة النقل وحوض الاستلام.');
     await ctx.queue(r);
    }else{
@@ -494,6 +504,6 @@ export async function handle(ctx,a){
     ctx.stock.records.set(pid,saved);ctx.notify();
    }
    box.close();
-  }catch{form.querySelector('[role=alert]').textContent=receipt?'راجع الكمية المتبقية واسم المستلم وحالة المزامنة.':'راجع السعر واتصالك، ثم حدث الأرصدة.';btn.disabled=false}
+  }catch(err){form.querySelector('[role=alert]').textContent=err.message===entryError?entryError:receipt?'راجع الكمية المتبقية واسم المستلم وحالة المزامنة.':'راجع السعر واتصالك، ثم حدث الأرصدة.';btn.disabled=false}
  };
 }

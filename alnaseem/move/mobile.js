@@ -1,12 +1,13 @@
 import {languagePicker,languages as codes,preferredLanguage} from '../count/languages.js?v=1';
+import {guardPicker,allowedEntry,entryMessage,toASCII} from '../count/entry.js?v=1';
 import './queue.js?v=2';
-import {actions,digits,fold,esc as h,spec,normalize,slim,prefix} from './model.js?v=6';
+import {actions,digits,fold,esc as h,spec,normalize,slim,prefix} from './model.js?v=7';
 import {formWords,dictionary,paths} from './words.js?v=3';
 import * as U from '../count/units.js?v=3.7.0';
-import {randomId,taskKey,seal,unseal,as64,from64} from '../count/format.js?v=4.3.0';
+import {randomId,taskKey,seal,unseal,as64,from64} from '../count/format.js?v=4.6.0';
 
-import {setupSmart,containerPicker,diameterPicker,sizeIcon,canonical} from '../count/smart.js?v=4.3.0';
-import {plantPicker,initPlants,plantText,plantMatches} from '../count/plants.js?v=4.3.0';
+import {setupSmart,containerPicker,diameterPicker,sizeIcon,canonical} from '../count/smart.js?v=4.5.0';
+import {plantPicker,initPlants,plantText,plantMatches} from '../count/plants.js?v=4.5.0';
 import {choosePhotos} from './photos.js?v=2';
 const q=s=>document.querySelector(s),Q=self.moveQueue,dialog=q('dialog');
 const creds=/^#([a-f0-9]{64})\.([a-f0-9]{64})$/.exec(location.hash),link=creds?.[1];
@@ -189,7 +190,11 @@ function field(r,i,k,max,caption=k){
  if(k==='qty')input.placeholder='0';
  if(k==='plot')input.placeholder=t('optional');
  input.oninput=()=>{
-  if(numeric)input.value=digits(input.value);
+  // The plant picker owns the search text and dispatches the canonical choice.
+  if(k!=='name'){
+   const value=numeric?digits(toASCII(input.value)):toASCII(input.value);
+   if(value!==input.value)input.value=value;
+  }
   if(k==='name'&&U.isTurf(input.value)!==U.area(r)){
    if(r.qty&&!window.confirm(t('newUnit'))){input.value=r.name;return}
    r.qty='';r.barcode='';setUnit(r,U.isTurf(input.value));
@@ -198,8 +203,24 @@ function field(r,i,k,max,caption=k){
   }
   if(k==='name'&&input.value!==r.name)r.barcode='';
   r[k]=input.value;input.removeAttribute('aria-invalid');dirty();
+  if(k!=='name'&&!allowedEntry(input.value)){
+   input.setAttribute('aria-invalid','true');msg(entryMessage(codes[lang]),true);
+  }
  };
  label.append(input);return label;
+}
+function branchMatches(products,value){
+ const query=fold(toASCII(value));
+ if(!query)return products.slice(0,12);
+ // An exact product number must still be visible when many numbers share a prefix.
+ const exact=[],other=[];
+ for(const a of products){
+  const ids=[a.productId,a.serial,a.barcode];
+  if(ids.some(id=>fold(toASCII(id))===query))exact.push(a);
+  else if(other.length<12&&(fold(toASCII([a.name,a.pot,...ids,a.plot].filter(Boolean).join(' · '))).includes(query)||plantMatches(a.name,query)))other.push(a);
+  if(exact.length===12)break;
+ }
+ return exact.concat(other).slice(0,12);
 }
 function card(r,i,sizes){
  const item=node('article','entry');item.dataset.row=i;
@@ -232,12 +253,7 @@ function card(r,i,sizes){
   panel.open=!r.name&&products.length===guide.items.length;
   search.type='search';search.placeholder=caption;search.setAttribute('aria-label',caption);
   const show=()=>{
-   const query=fold(search.value);
-   const matches=[];
-   for(const a of products){
-    if(!query||fold([a.name,a.pot,a.productId,a.serial,a.barcode,a.plot].filter(Boolean).join(' · ')).includes(query)||plantMatches(a.name,query))matches.push(a);
-    if(matches.length===12)break;
-   }
+   const matches=branchMatches(products,search.value);
    results.replaceChildren(...matches.map(a=>button('plant-size',branchLabel(a),()=>{
     Object.assign(r,initial(),slim(a),{plot:a.plot||''});
     draw();dirty();go(i);
@@ -260,10 +276,10 @@ function card(r,i,sizes){
   fields.append(node('strong','',special.item.retail?branchLabel(special.item):displayName(special.item.name)+' · '+displaySpec(special.item)),node('small','',special.site+' · '+t('remaining')+' '+qty(special.qty,r)));
   split.append(quantity);
  }else{
-  const newVessel=()=>containerPicker({...opts,onPick(){
+  const newVessel=()=>guardPicker(containerPicker,{...opts,onPick(){
    go(i,item.querySelector('.diameter').hasSuggestions&&!r.diameter?'diameter':'qty');
   }});
-  const picker=plantPicker(opts),hints=node('div','plant-sizes');
+  const picker=guardPicker(plantPicker,opts),hints=node('div','plant-sizes');
   let vessel=newVessel();
   function shortcuts(){
    hints.replaceChildren();hints.hidden=true;
@@ -332,7 +348,7 @@ function card(r,i,sizes){
  }
  if(kind==='repot'){
   const next=node('div','next');
-  const vessel=containerPicker({...opts,r:r.target,i:i+rows.length,onPick:dirty});
+  const vessel=guardPicker(containerPicker,{...opts,r:r.target,i:i+rows.length,onPick:dirty});
   next.append(node('strong','',t('newPot')),vessel);line.append(next);
  }
  details.append(node('summary','',t('dimensions')),dims);
@@ -377,16 +393,46 @@ q('#back').onclick=async()=>{
  writes=writes.then(()=>Q.save(draftKey,null)).catch(()=>msg(t('failed'),true));
 };
 const measure=s=>digits(s).replace(/\s*[-–]\s*/g,'–');
+// Validate new text before queuing, without rewriting a saved draft or issued labels.
+function movementInput(row,options,fail){
+ const read=(key,value,known=false)=>{
+  if(known)return value;
+  if(!allowedEntry(value))fail(key,'entry');
+  return toASCII(value);
+ };
+ const r={...row,qty:digits(read('qty',row.qty)),note:read('note',row.note)};
+ const assignedPlot=row.plot&&(kind==='receive'?special.toPlot===row.plot:(guide.items||[]).some(a=>a.plot===row.plot&&a.name===row.name));
+ r.plot=read('plot',row.plot,assignedPlot);
+ if(kind==='transfer')r.toPlot=read('toPlot',row.toPlot);
+ if(kind==='receive'||r.retail)return r;
+ for(const k of ['name','pot','barcode']){
+  const known=r[k]&&options.some(a=>a[k]===r[k]&&(k!=='barcode'||a.name===r.name));
+  r[k]=read(k,r[k],known);
+ }
+ for(const k of ['diameter','height','newDia','newHeight'])if(r[k])r[k]=read(k,r[k]);
+ if(kind==='repot'){
+  const pot=r.target.pot;
+  r.target={...r.target,pot:read('target',pot,options.some(a=>a.pot===pot))};
+ }
+ return r;
+}
 function prepare(r,i){
  const at=new Date().toISOString();
  function fail(k,msgKey='invalid'){
   if(editing!==i){editing=i;draw()}
-  msg(t(msgKey),true);
-  const el=q('[data-row="'+i+'"] [data-key="'+k+'"]');
-  if(el){el.setAttribute('aria-invalid','true');el.focus()}
+  msg(msgKey==='entry'?entryMessage(codes[lang]):t(msgKey),true);
+  const el=q('[data-row="'+i+'"] '+(k==='target'?'.next [data-key="pot"]':'[data-key="'+k+'"]'));
+  if(el){
+   const details=el.closest('details');
+   if(details)details.open=true;
+   el.setAttribute('aria-invalid','true');
+   if(k==='name')el.closest('.plant-picker')?.editPlant();else el.focus();
+  }
   q('#status').scrollIntoView({block:'nearest'});throw Error('invalid');
  }
  if(kind==='photoReply')return {type:kind,at,ticket:special.ticket,parent:special.id,label:special.name,photos:r.photos,unavailable:!r.photos.length};
+ const options=[...(guide.items||[]),...(guide.catalog||[])].filter(a=>!a.retail);
+ r=movementInput(r,options,fail);
  if(!r.name.trim())fail('name','enterName');
  if(!r.retail&&!r.pot&&kind!=='receive')fail('pot','enterPot');
  if(!U.validQty(r.qty,U.area(r))||+r.qty<=0)fail('qty',U.area(r)?'enterArea':'enterQty');
@@ -395,7 +441,7 @@ function prepare(r,i){
  if(kind==='receive'&&+r.qty>special.qty)fail('qty');
  const item=r.retail?slim(r):{name:r.name,pot:r.pot,barcode:r.barcode,diameter:measure(r.diameter),height:measure(r.height)};
  const sameGrade=a=>['name','pot','diameter','height'].every(k=>fold(item[k])===fold(a[k]));
- const options=[...(guide.items||[]),...(guide.catalog||[])].filter(a=>!a.retail),tracked=options.filter(sameGrade);
+ const tracked=options.filter(sameGrade);
  if(!r.retail&&r.barcode&&options.some(a=>a.barcode===r.barcode&&!sameGrade(a)))item.barcode='';
  if(!r.retail&&!item.barcode&&tracked.length===1)item.barcode=tracked[0].barcode||'';
  const p={type:kind,at,item,qty:+r.qty,plot:r.plot,note:r.note};

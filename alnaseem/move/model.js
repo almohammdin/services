@@ -1,5 +1,5 @@
 import * as U from '../count/units.js?v=3.7.0';
-import {line,validId} from '../count/format.js?v=4.3.0';
+import {line,validId} from '../count/format.js?v=4.6.0';
 import {mainBeds} from '../count/beds.js?v=1';
 export const prefix='a11e5ee014ab';
 export const actions=['sale','loss','transfer','growth','repot','production','purchase','return','issue'];

@@ -2,10 +2,11 @@ import {languagePicker,languages as langs,preferredLanguage} from './languages.j
 import * as U from './units.js?v=3.7.0';
 import {setupSmart,containerPicker,diameterPicker,sizeIcon,canonical} from './smart.js?v=4.5.0';
 import {plantPicker,plantThumb,plantCaption,plantText,initPlants,plantMatches,guideResults,plantBreakdown} from './plants.js?v=4.5.0';
-import {openTask,loadDraft,saveDraft,clearDraft,sendCount,newCount,findReturn} from './transport.js?v=4.5.0';
-import {createTally} from './tally.js?v=4.5.0';
-import {mountRetail} from './retail.js?v=9';
-import {words as tallyWords} from './tally-words.js?v=4.5.0';
+import {openTask,loadDraft,saveDraft,clearDraft,sendCount,newCount,findReturn} from './transport.js?v=4.6.0';
+import {createTally,generalEntryIssue} from './tally.js?v=4.6.0';
+import {guardPicker,toASCII as digits,allowedEntry,entryMessage} from './entry.js?v=1';
+import {mountRetail} from './retail.js?v=10';
+import {words as tallyWords} from './tally-words.js?v=4.6.0';
 // Use only the geometry included with this invitation. Older tasks keep their original keys.
 const nurseryNames=new Map([
  ['المزرعة الرئيسية','الريان المزرعة الرئيسية'],['المزرعة أ','الريان A'],
@@ -21,6 +22,7 @@ const PAGE=35,MAX=1500;
 const practice=!location.hash&&new URLSearchParams(location.search).get('sample')==='1';
 let task,retail,rows=[],page=0,visible=[],saving=Promise.resolve(),timer,busy=false,version=0,payload;
 const words={
+ entry:langs.map(entryMessage),
  branch:['فرع {0}','{0} branch','{0} برانچ','{0} শাখা','{0} ቅርንጫፍ','{0} शाखा','{0} ശാഖ'],
  nameHelp:['كيف أبحث باسم الشتلة؟','How do I find a plant?','پودا کیسے تلاش کروں؟','কীভাবে গাছ খুঁজব?','ተክል እንዴት ልፈልግ?','पौधा कैसे खोजूँ?','ചെടി എങ്ങനെ തിരയാം?'],
  nameTip:['اكتب الاسم العربي مثل سدر، أو نطقه بحروف لغتك. طابق النوع والمقاس ثم اختر الصنف.','Type the Arabic name سدر or its sound, Sidr. Check the variety and size before selecting.','عربی نام سدر یا اس کا تلفظ سِدْر لکھیں۔ قسم اور سائز دیکھ کر منتخب کریں۔','আরবি নাম سدر বা তার উচ্চারণ সিদ্র লিখুন। জাত ও মাপ দেখে বেছে নিন।','የአረብኛውን ስም سدر ወይም አነባበቡን ሲድር ይጻፉ። ዝርያውንና መጠኑን አረጋግጠው ይምረጡ።','अरबी नाम سدر या उसका उच्चारण सिद्र लिखें। किस्म और आकार देखकर चुनें।','അറബി പേര് سدر അല്ലെങ്കിൽ അതിന്റെ ഉച്ചാരണം സിദ്ർ എന്ന് എഴുതുക. ഇനവും വലുപ്പവും നോക്കി തിരഞ്ഞെടുക്കുക.'],
@@ -155,8 +157,14 @@ let locale=0;
 const t=(key,...args)=>key?words[key][locale].replace(/\{(\d+)\}/g,(_,i)=>args[i]):'';
 const getError=e=>['invalid','first','saveFailed','sendFailed','large','reopen','stopped','badData'].find(k=>words[k][0]===(e?.message||e))||'fallback';
 const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Riyadh',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
-const digits=s=>String(s??'').replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632)).replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-1776)).replace(/[০-৯]/g,c=>String(c.charCodeAt(0)-2534))
- .replace(/[०-९]/g,c=>String(c.charCodeAt(0)-0x0966)).replace(/[൦-൯]/g,c=>String(c.charCodeAt(0)-0x0d66));
+function normalizeInput(input){
+  let value=digits(input.value);
+  if(input.dir==='ltr')value=value.replace(/٫/g,'.');
+  if(value===input.value)return;
+  const start=input.selectionStart,end=input.selectionEnd;
+  input.value=value;
+  if(start!=null)input.setSelectionRange(start,end);
+}
 const clean=s=>digits(s).normalize('NFC').replace(/[\u200e\u200f\u061c\u202a-\u202e\u2066-\u2069]/g,'').trim().replace(/\s+/g,' ');
 const norm=s=>clean(s).toLowerCase();
 const measure=s=>clean(s).replace(/٫/g,'.').replace(/\s*(?:إلى|الى|[-–])\s*/g,'–').split('–').map(x=>/^\d+(\.\d+)?$/.test(x)?String(Number(x)):x).join('–');
@@ -378,6 +386,7 @@ const showLanguage=languagePicker(byId('languages'),language);
 function language(code){
   locale=Math.max(0,langs.indexOf(code));code=langs[locale];
   showLanguage(code);
+  for(const hint of sheet.querySelectorAll('.entry-hint'))hint.textContent=t('entry');
   for(const e of document.querySelectorAll('[data-t]'))e.textContent=t(e.dataset.t);
   for(const e of document.querySelectorAll('[data-ph]'))e.placeholder=t(e.dataset.ph);
   for(const e of document.querySelectorAll('[data-aria]'))e.setAttribute('aria-label',t(e.dataset.aria));
@@ -465,6 +474,11 @@ function canonicalPot(v){
   return v;
 }
 let activeRow=0;
+function rowIssue(r,i){
+  // Applied batches have no editable fields. Check fresh parts in the tally picker.
+  if(tally.active(i))return;
+  return generalEntryIssue(r,task,i,canonicalPot);
+}
 const tally=createTally({
  state:()=>({rows,task,lang:langs[locale],locale,bed:chosenBed()?bedText(chosenBed()):clean(bed.value)}),
  commit(next,i){
@@ -477,6 +491,8 @@ const tally=createTally({
   if(choices.length&&!chosenBed()){fail('chooseBed',byId('bedChoices').querySelector('button'));return false}
   const r=rows[i];
   if(!r||U.area(r))return false;
+  const key=rowIssue(r,i);
+  if(key){fail('entry',go(i,key),i+1);return false}
   if(!clean(r.name)){fail('enterName',go(i,'name'),i+1);return false}
   if(i>=task.rows.length&&(!clean(r.pot)||U.invalidProduction(r.pot))){fail('enterPot',go(i,'pot'),i+1);return false}
   if(!validDiameter(r,i)){fail('enterSize',go(i,'diameter'),i+1);return false}
@@ -484,7 +500,7 @@ const tally=createTally({
   if(r.qty!==''&&!counted(r)){fail('enterQty',go(i,'qty'),i+1);return false}
   activeRow=i;return true;
  },
- displayPot,t,clean,measure,digits,validMeasure,initial,dirty
+ displayPot,t,clean,measure,normalizeInput,validMeasure,initial,dirty
 });
 function store(){
   clearTimeout(timer);timer=null;
@@ -544,6 +560,7 @@ function fail(key,input,row){
   lastError=[key,row];byId('error').hidden=false;showError();
   if(input){
     if(byId('fieldDetails').contains(input))detailsOpen(true);
+    if(input===bed)byId('bedField').open=true;
     input.setAttribute('aria-invalid','true');
     input.focus({preventScroll:true});input.scrollIntoView({block:'center'});
   }
@@ -554,6 +571,14 @@ function node(tag,cls,text){
 }
 function button(cls,text,fn){
   const btn=node('button',cls,text);btn.type='button';btn.onclick=fn;return btn;
+}
+function entryHint(input){
+  const hint=input.parentElement.querySelector('.entry-hint');
+  if(allowedEntry(input.value)){hint?.remove();return}
+  input.setAttribute('aria-invalid','true');
+  if(hint)return;
+  const notice=node('small','alert entry-hint',t('entry'));
+  notice.setAttribute('role','alert');input.after(notice);
 }
 function field(row,i,key,max){
   const label=node('label',key,t(key));
@@ -571,11 +596,8 @@ function field(row,i,key,max){
     input.required=true;input.inputMode='numeric';input.enterKeyHint='done';
     input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();if(finish(i)&&rows.some(r=>!counted(r)))next(i)}};
   }
-  input.oninput=()=>{
-    if(input.dir==='ltr'){
-      const fixed=digits(input.value).replace(/٫/g,'.');
-      if(fixed!==input.value)input.value=fixed;
-    }
+  input.oninput=e=>{
+    if(!e.isComposing&&key!=='name')normalizeInput(input);
     if(key==='name'&&U.isTurf(input.value)!==U.area(row)){
       if(row.qty&&!window.confirm(t('newUnit'))){input.value=row.name;return}
       row.qty='';row.barcode='';setUnit(row,U.isTurf(input.value));
@@ -629,13 +651,13 @@ function card(i){
     description.append(plantThumb(r.name,langs[locale]),name);fields.append(description);
   }else{
     item.classList.add('entry');
-    const newVessel=()=>containerPicker({...opts,onPick(){
+    const newVessel=()=>guardPicker(containerPicker,{...opts,onPick(){
       const hasDiameter=rows.some((o,j)=>i!==j&&o.diameter&&norm(r.name)===norm(o.name)&&norm(o.pot)===norm(r.pot));
       if((hasDiameter||item.querySelector('.diameter').hasSuggestions)&&!r.diameter)go(i,'diameter');
       else go(i,'qty');
     }});
     let vessel=newVessel();
-    fields.append(plantPicker(opts),vessel);
+    fields.append(guardPicker(plantPicker,opts),vessel);
     const more=node('details'),dims=node('div','dims');
     const barcode=field(r,i,'barcode',32);barcode.classList.add('wide');
     dims.append(field(r,i,'height',10),barcode);
@@ -711,6 +733,7 @@ function validDiameter(r,i){
   return preset&&preset.diameter===r.diameter||validMeasure(r.diameter);
 }
 function complete(r,i){
+  if(rowIssue(r,i))return false;
   if(U.area(r))return counted(r)&&!!clean(r.name)&&(i<task.rows.length||U.isTurf(r.name));
   return counted(r)&&!!clean(r.name)&&validDiameter(r,i)&&(i<task.rows.length||(
     !!clean(r.pot)&&!/متر مربع|م²|m²/i.test(r.pot)&&validMeasure(r.height)
@@ -741,6 +764,8 @@ function fold(item,closed){
 function finish(i){
   const item=list.querySelector('[data-row="'+i+'"]'),r=rows[i];
   if(!item)return false;
+  const fieldKey=rowIssue(r,i);
+  if(fieldKey){fail('entry',go(i,fieldKey),i+1);return false}
   if(!complete(r,i)){
     if(U.area(r)){fail('enterArea',go(i,'qty'),i+1);return false}
     const key=!clean(r.name)?'name':i>=task.rows.length&&(!clean(r.pot)||/متر مربع|م²|m²/i.test(r.pot))?'pot':
@@ -776,9 +801,11 @@ function suggestPlots(item,i){
       next=Math.max(next,Number(name.match(/\d+$/)[0])+1);
   }
   const others=[...used.values()].reverse().filter(v=>!matches.some(j=>norm(rows[j].plot)===norm(v)));
-  const choices=[t('plotLabel',next),...others.slice(0,2)];
-  group.replaceChildren(...choices.map(value=>button('plot-choice',value,()=>{
-    input.value=value;input.dispatchEvent(new Event('input',{bubbles:true}));go(i,'qty');
+  const choices=[t('plotLabel',next),...others.filter(allowedEntry).slice(0,2)];
+  group.replaceChildren(...choices.map((value,j)=>button('plot-choice',value,()=>{
+    // Localize the button, keep the suggested plot name consistent across workers.
+    input.value=j?value:words.plotLabel[0].replace('{0}',next);
+    input.dispatchEvent(new Event('input',{bubbles:true}));go(i,'qty');
   })));
 }
 function onDuplicate(i,prior){
@@ -871,7 +898,7 @@ function next(after=-1){
   const missing=(r,n)=>!complete(r,n);
   let i=rows.findIndex((r,n)=>n>after&&missing(r,n));
   if(i<0)i=rows.findIndex(missing);
-  if(i>=0)go(i,!clean(rows[i].name)?'name':i>=task.rows.length&&!rows[i].pot?'pot':!validDiameter(rows[i],i)?'diameter':'qty');
+  if(i>=0)go(i,rowIssue(rows[i],i)||(!clean(rows[i].name)?'name':i>=task.rows.length&&!rows[i].pot?'pot':!validDiameter(rows[i],i)?'diameter':'qty'));
   else sheet.querySelector('[type=submit]').focus();
 }
 function start(draft){
@@ -879,6 +906,9 @@ function start(draft){
   const restored=!!draft;
   draft??=task.followUp?.data;
   worker.value=draft?.worker||'';bed.value=task.bed||draft?.bed||'';
+  for(const input of [worker,bed]){
+    input.removeAttribute('aria-invalid');input.parentElement.querySelector('.entry-hint')?.remove();
+  }
   legacyDraft=false;
   byId('bedField').open=!!bed.value&&!task.bed;
   date.max=today();date.value=draft?.date||date.max;
@@ -910,6 +940,8 @@ function start(draft){
 function review(e){
   e.preventDefault();if(busy)return;
   if(!clean(worker.value))return fail('yourName',worker);
+  if(!allowedEntry(clean(worker.value)))return fail('entry',worker);
+  if(!task.bed&&!choices.length&&!allowedEntry(clean(bed.value)))return fail('entry',bed);
   if(choices.length&&!chosenBed())return fail('chooseBed',byId('bedChoices').querySelector('button'));
   if(choices.length&&rows.some(r=>clean(r.plot)))return fail('badData');
   date.max=today();
@@ -918,6 +950,8 @@ function review(e){
   for(const [i,row] of rows.entries()){
     const fixed=i<task.rows.length;
     const issue=(code,key)=>fail(code,go(i,key),i+1);
+    const invalid=rowIssue(row,i);
+    if(invalid)return issue('entry',invalid);
     if(!clean(row.name))return issue('enterName','name');
     if(U.area(row)){
       if(!fixed&&!U.isTurf(row.name))return issue('enterName','name');
@@ -969,6 +1003,10 @@ async function submit(){
 }
 sheet.oninput=e=>{
   e.target.removeAttribute('aria-invalid');
+  if(!e.isComposing){
+    if(e.target===worker||e.target===bed)normalizeInput(e.target);
+    if(e.target===worker||e.target===bed||['plot','barcode'].includes(e.target.dataset.key))entryHint(e.target);
+  }
   if(e.target===bed)clearUndo();
   if([worker,bed,date].includes(e.target))dirty();
 };

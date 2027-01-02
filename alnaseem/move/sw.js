@@ -1,12 +1,12 @@
 importScripts('./queue.js?v=2');
-const version='alnaseem-move-12',photoCache='alnaseem-move-photos';
+const version='alnaseem-move-13',photoCache='alnaseem-move-photos';
 const url=p=>new URL(p,self.location.href).href;
 const files=[
- '../count/field.css?v=4.3.0','../count/plants.css?v=4.3.0','../count/plants.js?v=4.3.0',
- '../count/smart.js?v=4.3.0','../count/batches.js?v=4.3.0','../count/languages.js?v=1',
+ '../count/field.css?v=4.6.0','../count/plants.css?v=4.6.0','../count/plants.js?v=4.5.0',
+ '../count/smart.js?v=4.5.0','../count/batches.js?v=4.6.0','../count/entry.js?v=1','../count/languages.js?v=1',
  '../count/pronunciation.js?v=1','../count/product-match.js?v=2',
  '../count/beds.js?v=1','../count/turf.webp','../count/grow-bags.webp','./photos.js?v=2','./photos.css?v=2',
- './','./screen.css?v=3','./mobile.js?v=4','./queue.js?v=2','./model.js?v=6','./words.js?v=3','../count/format.js?v=4.3.0','../count/units.js?v=3.7.0','../count/plant-data.js?v=3','../mark.png','../../assets/hatta/fonts/sans-bold.woff2',
+ './','./screen.css?v=3','./mobile.js?v=5','./queue.js?v=2','./model.js?v=7','./words.js?v=3','../count/format.js?v=4.6.0','../count/units.js?v=3.7.0','../count/plant-data.js?v=3','../mark.png','../../assets/hatta/fonts/sans-bold.woff2',
  '../surface.css?v=1','../transitions.js?v=1','../vendor/motion-mini-15.0.4.js'].map(url);
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const cache=await caches.open(version);

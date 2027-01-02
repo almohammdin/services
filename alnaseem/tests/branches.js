@@ -14,7 +14,7 @@ if(q('#report')){
    clearTimeout(timeout);finish(e.data.pass,e.data.message);
    if(e.data.pass)card.querySelector('details').open=false;
   });
-  frame.src='branch-frame.html?v=3';
+  frame.src='branch-frame.html?v=4';
   card.querySelector('section').append(frame);
   // Keep the responsive layout measurable while testing.
   card.querySelector('details').open=true;
@@ -27,13 +27,14 @@ if(q('#report')){
  catch(e){report(false,e.message+' ('+checks.length+')')}
 }
 async function run(check){
- const {applyRetailGuide,taskKey,randomId,seal,unseal,unpackTask,cleanPayload}=await import('../count/format.js?v=4.5.0');
- const {mountRetail}=await import('../count/retail.js?v=9');
+ const {applyRetailGuide,taskKey,randomId,seal,unseal,unpackTask,cleanPayload}=await import('../count/format.js?v=4.6.0');
+ const {guardPicker,toASCII,entryMessage}=await import('../count/entry.js?v=1');
+ const {mountRetail}=await import('../count/retail.js?v=10');
  const {mountDirectory}=await import('../product-directory.js?v=1');
  const click=s=>q(s).click(),tick=()=>new Promise(resolve=>setTimeout(resolve,0));
  const fill=(s,value)=>{q(s).value=value;q(s).dispatchEvent(new Event('input',{bubbles:true}))};
  const fits=()=>document.documentElement.scrollWidth<=innerWidth+1&&[...document.querySelectorAll('dialog[open]')].every(d=>d.scrollWidth<=d.clientWidth+1);
- const name='نبات تجريبي مركن 39',site='الخيف';
+ const name='سدر تجريبي مركن 39',site='الخيف';
  const k={productId:'9100002',serial:'KN009900',name,barcode:''};
  const s={productId:'9100001',serial:'PR009900',name,barcode:''};
  const key=await taskKey(randomId()),id=randomId();
@@ -41,8 +42,8 @@ async function run(check){
  const task=unpackTask(await roundTrip('task/',{site,retail:true,rows:[],products:[s]}));
  applyRetailGuide(task,await roundTrip('guide/',{kind:'retail-v2',site,products:[k]}));
  const text={worker:'الاسم',date:'التاريخ',qty:'الكمية',send:'إرسال الجرد',review:'البنود',confirm:'تأكيد',back:'رجوع',sending:'جار الإرسال…'};
- let saved,submitted;
- const ui=mountRetail({task,t:n=>text[n]||n,locale:()=>0,today:()=>'2025-01-01',clean:v=>v.trim(),digits:String,number:String,
+ let saved,submitted,lang=0;
+ const ui=mountRetail({task,t:n=>text[n]||n,locale:()=>lang,today:()=>'2025-01-01',clean:v=>v.trim(),digits:toASCII,number:String,
   saveDraft:async(_,data)=>{saved=data},sendCount:async(_,data)=>{submitted=cleanPayload(task,data)},syncState:()=>{},getError:String});
  const history=[{kind:'initial',time:0,total:10},{kind:'add',time:1,total:13}];
  ui.start({worker:'اختبار',rows:[{...s,qty:'13',pot:''}],retailHistory:{['id:'+s.productId]:history}});
@@ -55,6 +56,22 @@ async function run(check){
  check(fits()&&q('.rt-editor [name=qty]').value==='13','تحديد الصنف');
  click('.rt-editor [type=submit]');await tick();
  check(saved?.rows[0].serial===k.serial&&saved.retailHistory['id:'+k.productId]?.length===2,'حفظ الدفعات');
+ lang=3;document.documentElement.lang='bn';ui.language();
+ fill('#rt-product','সিদ্র');
+ check(q('#rt-results small')?.textContent.includes(k.serial),'بحث بنغالي عن سدر');
+ fill('#rt-product','৯১০০০০২');
+ check(q('#rt-results small')?.textContent.includes(k.serial),'رقم دفترة بالأرقام البنغالية');
+ fill('#rt-product','');
+ fill('.rt-fields [name=worker]','মোহাম্মদ');click('.rt-continue');
+ check(!q('.rt-review').open&&q('.rt-alert').textContent===entryMessage('bn')&&!submitted,'تنبيه اسم العامل بلغته');
+ fill('.rt-fields [name=worker]','اختبار');
+ fill('#rt-product','অজানা');click('.rt-new');
+ check(q('.rt-editor').open&&!q('.rt-editor [name=name]').value,'فصل البحث عن الاسم');
+ fill('.rt-editor [name=name]','অজানা');fill('.rt-editor [name=qty]','৫');
+ click('.rt-editor [type=submit]');await tick();
+ check(q('.rt-editor').open&&q('.rt-editor [role=alert]').textContent===entryMessage('bn')&&saved.rows.length===1,'منع حفظ اسم غير معتمد باللغة البنغالية');
+ click('.rt-editor [data-label=back]');fill('#rt-product','');
+ lang=0;document.documentElement.lang='ar';ui.language();
  click('.rt-continue');
  check(q('.rt-review').open&&!submitted&&q('#rt-question').textContent.includes('دفعة جديدة')&&fits(),'تأكيد إرسال الدفعة');
  click('.rt-review .primary');await tick();
@@ -68,8 +85,8 @@ async function run(check){
   q('.rt-continue').disabled&&!q('.rt-finish').disabled,'متابعة الجرد بنفس البيانات');
  click('#rt-results button');
  check(fits()&&q('.rt-editor [name=qty]').value===''&&q('.rt-repeat').hidden,'عدم تكرار الكمية السابقة');
- fill('.rt-editor [name=qty]','7');click('.rt-editor [type=submit]');await tick();
- check(saved.batch.index===2&&saved.batchProgress.units===13&&saved.rows[0].qty==='7','حفظ الكمية الإضافية');
+ fill('.rt-editor [name=qty]','৭');click('.rt-editor [type=submit]');await tick();
+ check(saved.batch.index===2&&saved.batchProgress.units===13&&saved.rows[0].qty==='7','حفظ الكمية الإضافية بأرقام إنجليزية');
  click('.rt-finish');
  check(q('.rt-review').open&&fits()&&q('#rt-question').textContent.includes('إنهاء الجرد')&&submitted===first,'تأكيد إنهاء الجرد');
  click('.rt-review .primary');await tick();
@@ -82,6 +99,24 @@ async function run(check){
  click('.rt-review .primary');await tick();
  check(submitted.batch.final&&submitted.batch.index===2&&!submitted.rows.length,'إنهاء دون تكرار الكميات');
  await verifyApprovals(check,k,first,last,submitted);
+ {
+ const {initPlants,plantPicker}=await import('../count/plants.js?v=4.5.0');
+ const {containerPicker}=await import('../count/smart.js?v=4.5.0');
+ const sheet=document.createElement('section'),article=document.createElement('article');
+ article.id='rows';sheet.append(article);q('main').append(sheet);
+ const row={name:'',pot:''},rows=[row];
+ initPlants({sheet,getRows:()=>rows,getTask:()=>({rows:[],plants:[]}),getLang:()=>'bn',go(){}});
+ const opts={r:row,i:0,lang:'bn',rows,t:k=>k,displayPot:v=>v,dirty(){},onPick(){},field(){
+  const label=document.createElement('label');label.append(document.createElement('input'));return label;
+ }};
+ article.append(guardPicker(plantPicker,opts),guardPicker(containerPicker,opts));
+ fill('#plant-0','অজানা');await tick();
+ check(q('#rows .plant-use').hidden&&!row.name,'البحث في المزرعة لا يضيف اسما بنغاليا');
+ fill('#plant-0','Trial abc 123');await tick();
+ check(!q('#rows .plant-use').hidden,'إتاحة اقتراح الاسم بالإنجليزية');
+ fill('#pot-0','অজানা');await tick();
+ check(!q('#rows .pot-options [data-manual]:not([hidden])')&&q('#rows .pot-empty').textContent===entryMessage('bn'),'منع تسمية وعاء بالبنغالية');
+ }
  q('main').remove();
  document.querySelectorAll('[data-field]').forEach(el=>el.disabled=true);
  document.body.className='';
@@ -112,7 +147,7 @@ async function run(check){
 // Use the real manager review path with an isolated encrypted inbox per outcome.
 async function verifyApprovals(check,product,first,last,empty){
  const {service}=await import('../count-desk.js?v=41');
- const {randomId,taskKey,seal}=await import('../count/format.js?v=4.5.0');
+ const {randomId,taskKey,seal}=await import('../count/format.js?v=4.6.0');
  const {site}=first;
  for(const end of [last,empty]){
   const state={links:[],keys:[],inbox:[]};
