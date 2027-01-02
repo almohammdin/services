@@ -16,10 +16,10 @@ test('each role keeps its own pages, with the secondary tools collapsed at both 
  for(const desk of [true,false])for(const narrow of [true,false]){
   const render=runInNewContext(snippet+';navMarkup',{desk,ic:()=>''});
   const main=desk?(narrow?[4,14,6,12]:[4,14,6,12,0]):(narrow?[4,6,1,0]:[4,1,6,0,7]);
-  const more=desk?[...(narrow?[0]:[]),7,9,2,3,8,13]:[...(narrow?[7]:[]),2,3,8];
+  const more=desk?[...(narrow?[0]:[]),15,7,9,2,3,8,13]:[...(narrow?[7]:[]),2,3,8];
   assert.equal(main.length,narrow?4:5);
   if(desk)assert.equal(main[1],14,'map is next to the overview at both widths');
-  assert.deepEqual([...main,...more,5].sort((a,b)=>a-b),desk?[0,2,3,4,5,6,7,8,9,12,13,14]:[0,1,2,3,4,5,6,7,8]);
+  assert.deepEqual([...main,...more,5].sort((a,b)=>a-b),desk?[0,2,3,4,5,6,7,8,9,12,13,14,15]:[0,1,2,3,4,5,6,7,8]);
   for(const idx of [...main,...more,5,...(desk?[1,11]:[])]){
    const html=render(idx,narrow),[visible,collapsed]=html.split('<div id="moreSections"');
    assert.deepEqual(ids(visible),main);

@@ -1,6 +1,7 @@
-import {randomId,taskKey,seal,unseal,line,normalizeRow,cleanPayload,returnAddress,unpackTask,normalizeBeds,retailProducts,applyRetailGuide} from './count/format.js?v=4.2.4';
+import {randomId,taskKey,seal,unseal,line,normalizeRow,cleanPayload,returnAddress,unpackTask,normalizeBeds,retailProducts,applyRetailGuide,mergeLegacyProducts} from './count/format.js?v=4.4.0';
 import {productText,exactProduct} from './count/product-match.js?v=1';
-import {mount} from './count-manager.js?v=34';
+import {acceptsCatalog,acceptsSource,branchKey} from './count/branch-policy.js?v=1';
+import {mount} from './count-manager.js?v=35';
 import {inviteUrl} from './count-invite.js?v=3';
 const invalid='تحقق من بيانات الجرد.';
 function assert(ok,msg=invalid){if(!ok)throw Error(msg)}
@@ -35,10 +36,61 @@ export function reviewedRows(sub,decisions={}){
  assert(accepted.length,'لا توجد بنود مقبولة. ارفض الطلب أو أعده للتصحيح.');
  return {rows:accepted,decisions:reviewed};
 }
+const needDirectory='ارفع قائمة هذا المشتل في دليل المنتجات الموحد ثم أعد المحاولة.';
+function currentProducts(site,catalog){
+ const products=retailProducts(catalog?.products||[]);
+ if(!branchKey(site))return products;
+ assert(catalog?.source?.trim()&&products.some(p=>p.productId),needDirectory);
+ assert(acceptsSource(site,catalog.source)&&acceptsCatalog(site,products),'دليل المنتجات لا يخص هذا المشتل. راجع المصدر في دليل المنتجات الموحد.');
+ return products;
+}
+// A historical submission is immutable. Only a supervisor-approved pair with
+// matching identities on both ends can be offered as a correction. Never
+// infer a match from names, numeric suffixes or worker-supplied metadata.
+function retailReview(sub,catalog,previous){
+ const products=currentProducts(sub.site,catalog);
+ const current=new Map(products.map(p=>[p.productId||p.localId,p]));
+ const same=(p,r)=>p&&r&&p.productId===r.productId&&(p.localId||'')===(r.localId||'')&&
+  p.serial===r.serial&&p.name===r.name&&(p.pot||'')===(r.pot||'');
+ const unaccounted=new Set((catalog.unmatched||[]).map(p=>p.productId||p.localId));
+ for(const r of previous){
+  const id=r.productId||r.localId;
+  if(id&&Number(r.qty)>0&&!current.has(id))unaccounted.add(id);
+ }
+ const blocked=new Set();
+ for(const id of unaccounted){
+  const replacement=catalog.replacements?.get(id);
+  if(replacement)blocked.add(replacement.to.productId);
+ }
+ const changes=[],used=new Set();
+ const rows=sub.rows.map((r,index)=>{
+  const id=r.productId||r.localId;
+  if(!id)return r;
+  const known=current.get(id),pair=r.productId&&catalog.replacements?.get(r.productId);
+  const unchanged=same(known,r);
+  const to=unchanged?known:pair&&pair.unifiedId&&same(pair.from,r)&&current.get(pair.to.productId);
+  if(!to||!unchanged&&!same(to,pair.to)){
+   changes.push({index,reason:'اعتمد مطابقة هذا الصنف في دليل المنتجات الموحد أو أعد الطلب لتصحيح الرقم.'});
+   return r;
+  }
+  const target=to.productId||to.localId;
+  if(used.has(target)||blocked.has(target)||unaccounted.has(id)){
+   changes.push({index,reason:used.has(target)?'يوجد بند آخر برقم المنتج نفسه بعد الربط. أعد الطلب لمراجعة الكميتين.':'يوجد رصيد سابق للرقم القديم. راجع الرصيد قبل اعتماد الرقم الجديد.'});
+   return r;
+  }
+  used.add(target);
+  if(unchanged)return r;
+  const {productId,name,serial,barcode}=to;
+  changes.push({index,unifiedId:pair.unifiedId,to:{productId,name,serial,barcode}});
+  // A barcode typed against the old ID remains with the original submission.
+  return {...r,productId,name,serial,barcode,pot:''};
+ });
+ return {rows,products,changes};
+}
 // An older link can still be in use when the supervisor approves a second
 // request or replaces the source file. Never merge by approximate name.
 function validateDirectory(sub,accepted,current,unmatched=[]){
- const changed='تغير دليل الفرع. راجع الصنف وأصدر رابطا محدثا عند الحاجة.';
+ const changed='تغير دليل الفرع. حدث القائمة وراجع الصنف مجددا.';
  const byId=new Map(current.map(p=>[p.productId||p.localId,p]));
  const barKey=s=>s.toLowerCase().replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)&15));
  const bars=new Map(current.filter(p=>p.barcode).map(p=>[barKey(p.barcode),p.productId||p.localId]));
@@ -187,13 +239,11 @@ export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,ret
    assert(!task.bed.includes('/'),'اكتب اسم المنطقة دون علامة /');
    assert(!rows?.length&&branchCatalog);
    const catalog=await branchCatalog(shop);check();
-   // A verified empty branch is ready for proposals. Never issue a link
-   // on a failed lookup or with another branch's product list.
+   // Only issue a link for the same branch directory the manager previewed.
    assert(catalogId&&catalogId===catalog.catalogId,
     'تغيرت أصناف الفرع. افتح نموذج الرابط مجددا.');
-   // Only this branch’s item references travel with its invitation, frozen at issue.
    task.site=shop;task.retail=true;
-   task.products=retailProducts(catalog.products);
+   task.products=currentProducts(shop,catalog);
   }else{
    const current=directory().rows(rows);
    assert(current.length===rows.length,'تغيرت قائمة النباتات. افتح نموذج الرابط مجددا.');
@@ -229,11 +279,12 @@ export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,ret
   check();
   const catalog=await branchCatalog(site);
   check();
-  // A branch can contain locally approved items without a linked source.
-  // The upgrade is reserved for the official product list, never local stock.
-  if(!catalog?.source?.trim())return null;
-  const products=retailProducts(catalog.products.filter(p=>p.productId));
-  return products.length?{kind:'retail-v1',site,products}:null;
+  if(!branchKey(site)){
+   if(!catalog?.source?.trim())return null;
+   const products=retailProducts(catalog.products.filter(p=>p.productId));
+   return products.length?{kind:'retail-v1',site,products}:null;
+  }
+  return {kind:'retail-v2',site,products:currentProducts(site,catalog)};
  }
  const snapshot=guarded(async (mode='',onlySite='')=>{
   const retailOnly=mode==='retail',guidesOnly=retailOnly||mode==='photos'||mode==='beds';
@@ -242,6 +293,7 @@ export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,ret
   const found=new Map(),tasks=new Map(),owner=await ownerKey,history=guidesOnly?null:reviewHistory();
   const list=[],guidesById=new Map(guides.map(g=>[g.id,g]));
   const catalogs=new Map();
+  const activeLinks=new Set(links.filter(l=>l.active).map(l=>l.id));
   let unsynced=0,updated=0;
   for(const {id,box,active} of links){
    if(guidesOnly&&!active)continue;
@@ -250,31 +302,39 @@ export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,ret
    if(kind==='movements')continue;
    const key=await taskKey(secret),task=unpackTask(await unseal(key,'task/'+id,box));
    tasks.set(id,{task,key,secret,active,root:root||id,parent});
-   if(task.followUp)continue;
    if(task.retail){
-    if(!task.products.length&&(!guidesOnly||retailOnly)&&(!onlySite||onlySite===task.site)){
+    const separated=!!branchKey(task.site);
+    if((separated||!task.followUp&&!task.products.length)&&(!guidesOnly||retailOnly)&&(!onlySite||onlySite===task.site)){
      const saved=guidesById.get(id);
      try{
-      // Always read the original upgrade, even for a revoked link. Its
-      // historical submissions depend on these exact product identities.
-      if(saved){
-       applyRetailGuide(task,await unseal(key,'guide/'+id,saved.box));
-      }else if(active&&(retailOnly||mode==='')&&branchCatalog&&retailSites.includes(task.site)){
+      // Retain every previously issued identity for historical validation,
+      // even if the link was subsequently stopped or its guide was replaced.
+      const prior=saved&&await unseal(key,'guide/'+id,saved.box);
+      if(prior)assert(applyRetailGuide(task,prior));
+      if(active&&(separated||!prior)&&(!root||activeLinks.has(root))&&(retailOnly||mode==='')&&branchCatalog&&retailSites.includes(task.site)){
        if(!catalogs.has(task.site))catalogs.set(task.site,officialGuide(task.site));
-       const guide=await catalogs.get(task.site);
-       if(guide){
+       const next=await catalogs.get(task.site);
+       if(next&&JSON.stringify(task.products)!==JSON.stringify(next.products)){
+        // Original items already live in the immutable invitation. Send only
+        // the lost portion of earlier encrypted guides alongside the new one.
+        const legacyProducts=mergeLegacyProducts(next.products,prior?.products||[],prior?.legacyProducts||[]);
+        const guide={...next,...(legacyProducts.length?{legacyProducts}:{})};
         const encrypted=await seal(key,'guide/'+id,guide);
         check();assert(photosReady()&&storage.saveGuide&&encrypted.length<=700000);
-        await storage.saveGuide(id,encrypted,1);
+        await storage.saveGuide(id,encrypted,(saved?.rev||0)+1);
         applyRetailGuide(task,guide);updated++;
        }
       }
      }catch{unsynced++}
     }
-    if(!guidesOnly)list.push({id,label,created,active,shareTitle:task.shareTitle,shareEnglish:task.shareEnglish,site:task.site,bed:task.bed,count:0,retail:true,productCount:task.products.length,url:active?url(id,secret,task):''});
+    if(!guidesOnly&&!task.followUp){
+     const blocked=active&&separated&&(!task.products.some(p=>p.productId)||!acceptsCatalog(task.site,task.products));
+     list.push({id,label,created,active,shareTitle:task.shareTitle,shareEnglish:task.shareEnglish,site:task.site,bed:task.bed,
+      count:0,retail:true,blocked,productCount:blocked?0:task.products.length,url:active&&!blocked?url(id,secret,task):''});
+    }
     continue;
    }
-   if(retailOnly)continue;
+   if(task.followUp||retailOnly)continue;
    if(mode==='beds'&&(!getBeds||mapSite&&task.site!==mapSite&&!task.farmBeds?.length))continue;
    if(active&&guidesOnly&&(!storage.saveGuide||!photosReady())){unsynced++;continue}
    if(mode!=='summary'&&active&&storage.saveGuide&&photosReady()){
@@ -298,7 +358,8 @@ export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,ret
     }
     // The review, the approval and its history retain all submitted rows.
     markProposals(tasks.get(config.root)?.task||config.task,data.rows);
-    found.set(id,{...item,...data,...(config.task.retail?{products:config.task.products}:{}),
+    const products=config.task.retail&&acceptsCatalog(config.task.site,config.task.products)?config.task.products:[];
+    found.set(id,{...item,...data,...(config.task.retail?{products}:{}),
      ...(history?.has(id)?{decisions:history.get(id)}:{})});
    }catch{
     found.set(id,{...item,invalid:true,site:config?.task.site||'',bed:config?.task.bed||'',date:'',worker:'',rows:[]});
@@ -334,8 +395,19 @@ export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,ret
    followUp:{kind,note,data,fixed:config.task.rows.length,responseId:randomId()}};
   if(config.task.retail){
    revision.retail=true;
-   revision.products=config.task.products;
-   if(config.task.upgradedRetail)revision.upgradedRetail=true;
+   if(branchKey(config.task.site)){
+    const catalog=await branchCatalog(config.task.site);check();
+    revision.products=currentProducts(config.task.site,catalog);
+    const ids=new Set(data.rows.map(r=>r.productId||r.localId));
+    const legacy=mergeLegacyProducts(revision.products,config.task.products,config.task.legacyProducts||[])
+     .filter(p=>ids.has(p.productId||p.localId));
+    if(legacy.length)revision.legacyProducts=legacy;
+    revision.retailV2=true;
+    revision.upgradedRetail=true;
+   }else{
+    revision.products=config.task.products;
+    if(config.task.upgradedRetail)revision.upgradedRetail=true;
+   }
    revision.bed=data.bed;
   }else{
    // A return is private to the submission. Do not reopen the whole site.
@@ -372,29 +444,38 @@ export function service({active,storage,ownerKey,baseURL,stock,prepare,keyOf,ret
   const sub=pending(id);assert(!sub.invalid);
   const context=await stock(sub);check();
   const old=context.previous&&!context.previous.void?context.previous.rows:[];
+  const {rows,changes}=sub.retail&&branchKey(sub.site)?retailReview(sub,await branchCatalog(sub.site),old):{rows:sub.rows,changes:[]};
+  check();
   const grade=r=>keyOf(r,sub);
-  const incoming=new Set(sub.rows.map(grade)),counts=new Map();
+  const incoming=new Set(rows.map(grade)),counts=new Map();
   for(const row of old)counts.set(grade(row),(counts.get(grade(row))||0)+Number(row.qty));
   const other=old.filter(r=>!incoming.has(grade(r)));
   const confirmToken=randomId();
-  previews.set(id,{confirmToken,context,old,sub});
+  previews.set(id,{confirmToken,context,old,sub,corrections:JSON.stringify(changes)});
   // Show a prior subtotal once, even for repeated entries in the same bed.
-  const previous=sub.rows.map(r=>{
+  const previous=rows.map(r=>{
    const k=grade(r),n=counts.get(k)??null;counts.delete(k);return n;
   });
-  return {previous,remaining:other.length,confirmToken};
+  return {previous,remaining:other.length,confirmToken,...(changes.length?{changes}: {})};
  });
- const decide=guarded(async(id,state,confirmToken,decisions)=>{
+ const decide=guarded(async(id,state,confirmToken,decisions,acceptCorrections=false)=>{
   const sub=pending(id);let record;
   if(state==='approved'){
    const p=previews.get(id);
    assert(!sub.invalid&&p&&p.confirmToken===confirmToken,'راجع الطلب أولا.');
    assert(p.sub===sub,'تغير الطلب. افتح المراجعة مجددا.');
-   const result=reviewedRows(sub,decisions);
+   let result;
    if(sub.retail){
     const catalog=await branchCatalog(sub.site);check();
-    result.rows=validateDirectory(sub,result.rows,retailProducts(catalog.products),catalog.unmatched);
-   }
+    const {products,rows,changes}=branchKey(sub.site)?retailReview(sub,catalog,p.old):
+     {products:retailProducts(catalog.products),rows:sub.rows,changes:[]};
+    assert(p.corrections===JSON.stringify(changes),'تغيرت المطابقة. افتح المراجعة مجددا.');
+    assert(!changes.some(c=>c.reason),'راجع أرقام دفترة غير المحسومة قبل الاعتماد.');
+    assert(!changes.length||acceptCorrections===true,'أكد تصحيح أرقام دفترة أولا.');
+    result=reviewedRows({...sub,rows},decisions);
+    result.rows=validateDirectory(sub,result.rows,products,catalog.unmatched);
+    if(changes.length)result.decisions.legacy=changes;
+   }else result=reviewedRows(sub,decisions);
    // A rejected suggestion never erases a previous approved count, even on the same day.
    const incoming=new Set(result.rows.map(row=>keyOf(row,sub)));
    const keep=p.old.filter(row=>!incoming.has(keyOf(row,sub)));

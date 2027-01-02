@@ -132,3 +132,12 @@
 #retail .rt-results strong span{display:block;text-align:match-parent}
 #retail .rt-results strong .rt-arabic{font:700 .93rem/1.45 Hatta,Tahoma,Arial,sans-serif;color:var(--sub)}
 html[dir=ltr] #retail .rt-results strong .rt-arabic{text-align:left;unicode-bidi:isolate}
+#retail :is(.rt-legacy,.rt-wait,.rt-prior){margin:0 0 12px;padding:10px 12px;color:#654509;background:#fff7dc;border:1px solid #e9d39c;border-radius:12px;font-size:.94rem;line-height:1.55;overflow-wrap:anywhere}
+#retail .rt-legacy summary{cursor:pointer;font-weight:700}
+#retail .rt-legacy p{margin:4px 0 8px}
+#retail .rt-legacy>div{max-height:38dvh;overflow:auto}
+#retail .rt-legacy>div>div{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:8px 0;border-top:1px solid #e9d39c}
+#retail .rt-legacy small{display:block}
+#retail .rt-legacy button{max-width:42%;flex:none;padding:7px 10px;min-height:44px;border-color:#cba259;background:white;color:#684509;font-size:.91rem}
+#retail .rt-prior{margin:0}
+#retail .rt-results button>span{min-width:0;overflow-wrap:anywhere}

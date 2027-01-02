@@ -195,8 +195,8 @@ const marks={mapPlan:'Layers3',motion11:'ChartNoAxesCombined',forms9:'ClipboardL
 const ic=id=>marks[id]?glyph(marks[id]):`<svg class="i" aria-hidden="true"><use href="#${id}"/></svg>`;
 const message=$('#message'), go=$('#go');
 const month='يناير فبراير مارس أبريل مايو يونيو يوليو أغسطس سبتمبر أكتوبر نوفمبر ديسمبر'.split(' ');
-const tabs=['الأداء المالي','أداء المواقع','أرقام من السوق','تحليل سوات','الملخص التنفيذي','أولويات العمل','جرد النباتات','فريق العمل','ملاحظات المراجعة','المستندات والصور','ملاحظة سابقة','ورقة الجرد','حركة المخزون','اتفاق الإدارة والتطوير','خرائط المزارع'];
-const sectionNames={0:'finance',1:'sites',3:'swot',5:'priorities',6:'inventory',7:'team',8:'notes',9:'documents',11:'forms',12:'movements',13:'agreement',14:'map'};
+const tabs=['الأداء المالي','أداء المواقع','أرقام من السوق','تحليل سوات','الملخص التنفيذي','أولويات العمل','جرد النباتات','فريق العمل','ملاحظات المراجعة','المستندات والصور','ملاحظة سابقة','ورقة الجرد','حركة المخزون','اتفاق الإدارة والتطوير','خرائط المزارع','دليل المنتجات الموحد'];
+const sectionNames={0:'finance',1:'sites',3:'swot',5:'priorities',6:'inventory',7:'team',8:'notes',9:'documents',11:'forms',12:'movements',13:'agreement',14:'map',15:'products'};
 function routeTab(){
  const params=new URLSearchParams(location.search),part=params.get('section');
  if(part==='inventory'&&params.get('view')==='sheet')return 11;
@@ -259,7 +259,7 @@ window.addEventListener('popstate',e=>{
  if(isOpen)rememberView();
  const i=e.state?.section;
  visit=e.state?.visit||0;
- state.tab=marketRoute()?2:[0,1,3,4,5,6,7,8,9,11,12,13,14].includes(i)?i:routeTab();
+ state.tab=marketRoute()?2:[0,1,3,4,5,6,7,8,9,11,12,13,14,15].includes(i)?i:routeTab();
  if(!isOpen){agreementGate13();return}
  const v=visits.get(visit),restore=v&&v.tab===state.tab;
  if(restore)restoreView(v);
@@ -1527,14 +1527,7 @@ function productList7(sheet,includeRows=false){
  }
  return {version:1,count:ids.size,source,...(includeRows?{products}:{})};
 }
-function activeProductList7(site,files,revisions){
- const byKey=new Map(revisions.map(r=>[r.fileKey,r]));
- return files.filter(f=>{
-  const m=byKey.get('upload:'+f.id),list=f.products;
-  return f.id&&list?.version===1&&(list.site===site||Array.isArray(list.sites)&&list.sites.includes(site))&&Number.isSafeInteger(list.count)&&list.count>0&&
-   !m?.archived&&(m?.cat||f.cat)==='تشغيل'&&/\.csv$/i.test(f.name);
- }).sort((a,b)=>String(b.created).localeCompare(String(a.created))||String(b.id).localeCompare(String(a.id)))[0];
-}
+const productStore15=()=>import(new URL('product-store.js?v=1',deskRoot).href);
 function siteMapSlot(ctx,site){
  const {container,d,active,token}=ctx,slot=container.querySelector('[data-site-map]'),button=container.querySelector('[data-add-map]');
  const text=container.querySelector('[data-site-status]');
@@ -1556,7 +1549,8 @@ function siteMapSlot(ctx,site){
     const actions=container.querySelector('.ws-site-actions');
     if(actions&&data.units.slice(5).some(u=>u.name===site)){
      actions.querySelector('[data-products]')?.remove();
-     const doc=activeProductList7(site,files,revisions);
+     const doc=(await productStore15()).sourceFor(site,files,revisions);
+     if(!ready()||sequence!==id)return;
      if(doc){
       const open=document.createElement('button');
       open.type='button';open.className='d7-primary';open.dataset.products='';
@@ -1675,7 +1669,7 @@ function render(reset=false){
  document.title=(planning?tabs[idx]+' · ':'')+title+' | مشاتل النسيم';
  const print=`<button id="getPdf" class="pdf-button" title="تقرير الاجتماع" aria-label="تصدير تقرير الاجتماع بصيغة PDF">${ic('doc')} تقرير PDF</button>`;
  const homeTools=idx===4?`<div class="ns-overview-actions"><button type="button" class="pdf-button" id="nsPresent" aria-pressed="false">${glyph('Users')}<span>عرض الاجتماع</span></button>${print}</div>`:print;
- const top=planning?`<div class="row pagehead ns-planning-head"><h1>التخطيط</h1>${planningTabs(idx)}${idx===5?print:''}</div>`:idx===14&&desk?'':`<div class="row pagehead${idx===4?' with-pdf':''}"><div><h1>${title}</h1>${subtitle?`<p>${subtitle}</p>`:''}</div>${filtered?filters(v):idx===4?homeTools:idx===6&&desk?countActions11():''}</div>`;
+ const top=planning?`<div class="row pagehead ns-planning-head"><h1>التخطيط</h1>${planningTabs(idx)}${idx===5?print:''}</div>`:(idx===14||idx===15)&&desk?'':`<div class="row pagehead${idx===4?' with-pdf':''}"><div><h1>${title}</h1>${subtitle?`<p>${subtitle}</p>`:''}</div>${filtered?filters(v):idx===4?homeTools:idx===6&&desk?countActions11():''}</div>`;
  let html;
  if(idx===4)html=summaryPage();
  if(idx===0)html=detailedFinance(v);
@@ -1688,7 +1682,7 @@ function render(reset=false){
  if(idx===6)html=(desk?farmRoot11():'')+stockPage();
  if(idx===7)html=teamPage();
  if(idx===8)html=reviewPage();
- if([9,11,12,13,14].includes(idx))html=getDeskPanel7();
+ if([9,11,12,13,14,15].includes(idx))html=getDeskPanel7();
  detach7();
  $('#main').innerHTML=locationViews(idx)+top+'<div id="actionStatus" class="sub" role="status"></div><div class="layout">'+html+'</div>';
  $('#main').dataset.view=idx;bindSections(idx,v);
@@ -1708,7 +1702,7 @@ function render(reset=false){
  if(idx===6&&desk)bindFarm11();
  if(idx===7)bindTeam();
  if(idx===8)bindAudit();
- if([9,11,12,13,14].includes(idx))bindDesk7(idx);
+ if([9,11,12,13,14,15].includes(idx))bindDesk7(idx);
  if($('#getPdf'))$('#getPdf').onclick=exportMeeting;
  workspace?.page(idx,reset);
  window.NaseemTables?.mount($('#main'));
@@ -3408,10 +3402,10 @@ function developmentNotes(grant,workspace,alive){
 
 const compactNav=window.matchMedia('(max-width:720px)');
 function navMarkup(idx,narrow=compactNav.matches){
- const labels=['المالية','المواقع','السوق','التخطيط','الملخص','الأولويات','الجرد','فريق العمل','المراجعة','المستندات والصور','','ورقة الجرد','الحركة','الاتفاق','الخرائط'];
- const icons=['bars','pin','globe','leaf','view','steps','sprout','team','audit','files7','','forms9','motion11','steps','mapPlan'];
+ const labels=['المالية','المواقع','السوق','التخطيط','الملخص','الأولويات','الجرد','فريق العمل','المراجعة','المستندات والصور','','ورقة الجرد','الحركة','الاتفاق','الخرائط','دليل المنتجات الموحد'];
+ const icons=['bars','pin','globe','leaf','view','steps','sprout','team','audit','files7','','forms9','motion11','steps','mapPlan','files7'];
  const primary=desk?(narrow?[4,14,6,12]:[4,14,6,12,0]):(narrow?[4,6,1,0]:[4,1,6,0,7]);
- const secondary=desk?[...(narrow?[0]:[]),7,9,2,3,8,13]:[...(narrow?[7]:[]),2,3,8];
+ const secondary=desk?[...(narrow?[0]:[]),15,7,9,2,3,8,13]:[...(narrow?[7]:[]),2,3,8];
  const activeTab=idx===5?3:desk&&idx===11?6:desk&&idx===1?0:idx;
  const current=secondary.includes(activeTab);
  if(desk)labels[2]='ذكاء السوق';
@@ -3602,7 +3596,7 @@ function startDesk(grant){
  const key=grant.workspaceKey
   ? crypto.subtle.importKey('raw',raw(grant.workspaceKey),'AES-GCM',false,['encrypt','decrypt'])
   : deskKey(grant.noteSecret);
- desk={key,alive:true,uid:grant.uid,workspaceId:grant.workspaceId||grant.uid,storage:makeStore7(grant.uid),files:[],seeds:[],seedError:false};
+ desk={key,alive:true,actor:grant.name||grant.uid,uid:grant.uid,workspaceId:grant.workspaceId||grant.uid,storage:makeStore7(grant.uid),files:[],seeds:[],seedError:false};
  start11(desk);
 }
 const blockId=(id,n)=>id+'_'+n.toString().padStart(3,'0');
@@ -3669,7 +3663,7 @@ function bindDesk7(idx){
  viewHandle=token;
  const active=()=>token.alive&&container.isConnected;
  const ctx={container,d:desk,token,active};
- (idx===13?agreement13(ctx):idx===9?docs7(ctx):idx===11?forms9(ctx):idx===12?movement11(ctx):farmMap(ctx)).catch(()=>{if(active())container.innerHTML='<p role="alert">تعذر فتح القسم. تحقق من الاتصال ثم حاول مجددا.</p>'});
+ (idx===15?productPanel15(ctx):idx===13?agreement13(ctx):idx===9?docs7(ctx):idx===11?forms9(ctx):idx===12?movement11(ctx):farmMap(ctx)).catch(()=>{if(active())container.innerHTML='<p role="alert">تعذر فتح القسم. تحقق من الاتصال ثم حاول مجددا.</p>'});
 }
 
 // The optional fragment opens the proposed example after authentication only.
@@ -3847,6 +3841,7 @@ const farmRoot11=()=>`<div class="inv-home" data-farm-home>
   <button type="button" id="invUnplaced" aria-haspopup="dialog" hidden>${ic('pin')}<span>بانتظار تحديد المزرعة</span><bdi></bdi>${ic('arr')}</button>
   <button type="button" id="invStaged" aria-haspopup="dialog" hidden>${ic('forms9')}<span>بانتظار العد</span><bdi></bdi>${ic('arr')}</button>
   <button type="button" id="invReady" aria-haspopup="dialog" hidden>${ic('mapPlan')}<span>متاح للتوزيع</span><bdi></bdi>${ic('arr')}</button>
+  <button type="button" data-tab="15">${ic('files7')}<span>دليل المنتجات الموحد</span>${ic('arr')}</button>
   <button type="button" id="invHistory" data-count-action="history" aria-haspopup="dialog">${ic('forms9')}<span>سجل الجرد</span>${ic('arr')}</button>
  </div>
  ${daftraPanel11()}
@@ -4432,7 +4427,7 @@ async function syncFarmLinks11(d,farms){
  if(x.guideRevision===revision||x.syncingBeds)return;
  x.syncingBeds=true;
  try{
-  const {service}=await import(new URL('count-desk.js?v=38',deskRoot).href);
+  const {service}=await import(new URL('count-desk.js?v=39',deskRoot).href);
   const active=()=>d.alive&&d===desk&&!expire();
   if(!active())return;
   const {unsynced}=await service({...photoService7(d),...farms,active}).syncBeds();
@@ -4536,7 +4531,7 @@ async function docs7(ctx){
     ...actual11(d,'count').flatMap(c=>c.rows.map(r=>r.name)),
     ...actual11(d,'move').map(m=>m.item?.name)];
    const resync=async()=>{
-    const {service}=await import(new URL('count-desk.js?v=38',deskRoot).href);
+    const {service}=await import(new URL('count-desk.js?v=39',deskRoot).href);
     const manager=service({...api,...await farmContext11(d),active:()=>d.alive&&d===desk&&!expire(),groups:[{rows:catalogue11().items}]});
     return manager.syncPhotos();
    };
@@ -4662,7 +4657,7 @@ function addFile7(ctx,done,preferred,mapSite=''){
    const {readSheets}=await import(new URL('stock-import.js?v=2',deskRoot).href);
    const [sheet]=await readSheets(new Uint8Array(await file.arrayBuffer()),'csv');
    if(!active()||!dlg.open||file!==fileInput.files[0])return;
-   const list=productList7(sheet);
+   const list=productList7(sheet,true);
    if(!list||data.units.length<=5)return;
    productFile=file;products=list;
    const label=document.createElement('label');
@@ -4671,8 +4666,14 @@ function addFile7(ctx,done,preferred,mapSite=''){
    hint.textContent=' · '+list.count.toLocaleString('en-US')+' منتج · معرف المصدر '+list.source+' · دون تغيير الرصيد';
    branch=document.createElement('select');branch.name='productBranch';
    branch.append(new Option('حفظ في المستندات فقط',''));
-   if(data.units.length>6)branch.append(new Option('كل المشاتل · '+data.units.slice(5).map(u=>u.name).join(' و'),'__shops__'));
-   for(const u of data.units.slice(5))branch.append(new Option('فرع '+u.name,u.name));
+   const store=await productStore15();
+   if(!active()||!dlg.open||file!==fileInput.files[0])return;
+   for(const u of data.units.slice(5)){
+    if(store.branchByName(u.name)){
+     try{store.validateList(u.name,list)}catch{continue}
+    }else if(store.branchByName(list.source)||list.source==='الراشدية')continue;
+    branch.append(new Option('فرع '+u.name,u.name));
+   }
    branch.onchange=updateReview;label.append(hint,branch);
    category.parentElement.after(label);category.value='تشغيل';
   }catch{/* A CSV outside the catalogue format is still a normal document. */}
@@ -4690,11 +4691,11 @@ function addFile7(ctx,done,preferred,mapSite=''){
   try{
    const meta={cat:formValue7(form,'category'),info:formValue7(form,'info'),expiry:formValue7(form,'expiry'),title:safeName7(file.name)};
    if(branch?.value){
-    const allShops=branch.value==='__shops__';
-    const names=data.units.slice(5).map(u=>u.name);
-    if(productFile!==file||!products||!(allShops?names.length>1:names.includes(branch.value)))throw Error('catalog');
-    meta.products={...products,...(allShops?{sites:names}:{site:branch.value})};meta.cat='تشغيل';
-    meta.info ||= 'دليل منتجات '+(allShops?names.join(' و'):'فرع '+branch.value)+' · '+products.count.toLocaleString('en-US')+' منتج · معرف المصدر '+products.source;
+    const site=branch.value;
+    if(productFile!==file||!products||!data.units.slice(5).some(u=>u.name===site))throw Error('catalog');
+    const {count,source,version}= (await productStore15()).validateList(site,products);
+    meta.products={count,source,version,site};meta.cat='تشغيل';
+    meta.info ||= 'دليل منتجات فرع '+site+' · '+count.toLocaleString('en-US')+' منتج · معرف المصدر '+source;
    }
    if(mapSite){
     if(!await validSiteImage(file).catch(()=>false)){
@@ -4718,7 +4719,7 @@ function addFile7(ctx,done,preferred,mapSite=''){
     const latest=meta.products;
     const title=(latest.sites||[latest.site]).join(' و');
     const note=sync.unsynced?'حفظ الملف وتعذر تحديث بعض الروابط. افتح روابط الجرد لإعادة المحاولة.':
-     sync.updated?'تم تحديث '+num(sync.updated)+' من روابط الجرد. أعد فتح الرابط لظهور الأصناف.':'القائمة متاحة في روابط الجرد الجديدة.';
+     sync.updated?'تم تحديث '+num(sync.updated)+' من روابط الجرد. أعد فتح الرابط لظهور الأصناف.':'القائمة متاحة في روابط الفرع النشطة والجديدة.';
     const ok=modal7(ctx,'تم ربط المنتجات','<div class="df-content"><strong>'+esc7(title)+' · '+num(latest.count)+' منتج</strong><p>'+esc7(note)+'</p><button type="button" class="df-primary">تم</button></div>','df-dialog');
     ok.querySelector('.df-primary').onclick=()=>ok.close();
    }
@@ -4892,36 +4893,130 @@ function branchDirectory11(source,counts,site){
  }
  return products;
 }
+// Load both private sources for supervisor review. Storage returns only encrypted
+// documents belonging to this manager's workspace. Never put this pair in a link.
+async function sourceSnapshot15(d){
+ await d.stock11.ready;
+ const live=()=>d.alive&&d===desk&&isOpen&&!expire()&&navigator.onLine;
+ if(!live())throw Error('يتطلب تحميل الدليل حساب المشرف واتصالا بالإنترنت.');
+ const [store,files,ok]=await Promise.all([productStore15(),load7(d,'files'),readFarmMeta11(d)]);
+ if(!ok||!live())throw Error('تعذر التحقق من أحدث مستندات الفرع.');
+ const all=data.units.slice(5).map(u=>u.name),sites=Object.create(null),lists=Object.create(null),chosen=Object.create(null);
+ const revisions=entries11(d,'documentMeta');
+ for(const site of all){
+  const key=store.branchByName(site)||site;
+  if(sites[key])throw Error('تكرر اسم المشتل. راجع تعريف الفروع.');
+  sites[key]=site;
+  const file=store.sourceFor(site,files,revisions);
+  if(file)chosen[key]=file;
+ }
+ // Uploaded blocks are immutable. Recheck source IDs and decisions every
+ // time, but avoid downloading and parsing 2 spreadsheets on every click.
+ const cache=d.catalogCache15??=new Map();
+ await Promise.all(Object.entries(chosen).map(async([key,file])=>{
+  const cached=cache.get(key);
+  if(cached?.id===file.id&&cached.rev===file.rev){lists[key]=cached.list;return}
+  const {readSheets}=await import(new URL('stock-import.js?v=2',deskRoot).href);
+  const [sheet]=await readSheets(await bytes7(d,file),'csv');
+  const list=productList7(sheet,true);
+  if(!list||list.count!==file.products.count||list.source!==file.products.source)
+   throw Error('تعذر مطابقة دليل الفرع. راجع ملف المنتجات في المستندات.');
+  lists[key]=store.validateList(sites[key],list);
+  if(live())cache.set(key,{id:file.id,rev:file.rev,list:lists[key]});
+ }));
+ if(!live())throw Error('أعد فتح دليل المنتجات.');
+ const record=d.stock11.records.get(store.recordId);
+ const result=store.directoryData(lists,record);
+ const version=JSON.stringify([result.rev,...store.keys.map(k=>chosen[k]?.id||'')]);
+ return {store,lists,chosen,sites,record,result,version};
+}
 async function branchCatalog11(d,site){
  const available=()=>d.alive&&d===desk&&!expire()&&navigator.onLine&&d.stock11.loaded&&!d.stock11.netError;
  if(!available()||!data.units.slice(5).some(u=>u.name===site))throw Error('تحقق من الفرع والاتصال ثم أعد المحاولة.');
- const [files,ok,countsReady,movesReady]=await Promise.all([load7(d,'files'),readFarmMeta11(d),readFarmMeta11(d,'c_'),readFarmMeta11(d,'m_')]);
- if(!available()||!ok||!countsReady||!movesReady)throw Error('تعذر التحقق من أحدث مستندات الفرع.');
- const file=activeProductList7(site,files,entries11(d,'documentMeta'));
- let list;
- if(file){
-  const {readSheets}=await import(new URL('stock-import.js?v=2',deskRoot).href);
-  const [sheet]=await readSheets(await bytes7(d,file),'csv');
-  list=productList7(sheet,true);
-  if(!list||list.count!==file.products.count||list.source!==file.products.source)
-   throw Error('تعذر مطابقة دليل الفرع. راجع ملف المنتجات في المستندات.');
- }
- if(!available())throw Error('أعد فتح قسم الجرد.');
+ const [snapshot,countsReady,movesReady]=await Promise.all([sourceSnapshot15(d),readFarmMeta11(d,'c_'),readFarmMeta11(d,'m_')]);
+ if(!available()||!countsReady||!movesReady)throw Error('تعذر التحقق من أحدث مستندات الفرع.');
+ const {store,lists,chosen,result}=snapshot,key=store.branchByName(site),list=lists[key||site];
+ if(key&&!list)throw Error('ارفع قائمة '+site+' في دليل المنتجات الموحد أولا.');
  const products=branchDirectory11(list?.products||[],actual11(d,'count'),site);
- const catalogId=await hashStock11([file?.id||'',site,products]);
- // Older balances keep their own identifiers when a replacement file arrives.
- // Keep this check private to the supervisor, outside all field invitations.
+ const catalogId=await hashStock11([chosen[key||site]?.id||'',site,products]);
  const ids=new Set(products.map(p=>p.productId||p.localId));
  const unmatched=(d.stock11.field14?.current(site,today11(),false,false)||[])
   .filter(r=>r.item.retail&&(r.qty||r.held)&&!ids.has(r.item.productId||r.item.localId)).map(r=>r.item);
- return {products,catalogId,source:list?.source||'',unmatched};
+ const replacements=key?store.replacementsFor(result,key):new Map();
+ return {products,catalogId,source:list?.source||'',unmatched,replacements};
 }
-async function syncRetail11(d,site=''){
- const {service}=await import(new URL('count-desk.js?v=38',deskRoot).href);
- await d.stock11.ready;
- const active=()=>d.alive&&d===desk&&!expire()&&navigator.onLine;
- const api=service({...photoService7(d),active,retailSites:data.units.slice(5).map(u=>u.name),branchCatalog:name=>branchCatalog11(d,name)});
- return api.syncRetail(site);
+function syncRetail11(d,site=''){
+ // Keep overlapping login, upload and retry operations in order on this device.
+ const run=async()=>{
+  const {service}=await import(new URL('count-desk.js?v=39',deskRoot).href);
+  await d.stock11.ready;
+  const active=()=>d.alive&&d===desk&&!expire()&&navigator.onLine;
+  const api=service({...photoService7(d),active,retailSites:data.units.slice(5).map(u=>u.name),branchCatalog:name=>branchCatalog11(d,name)});
+  return api.syncRetail(site);
+ };
+ return d.guideQueue15=(d.guideQueue15||Promise.resolve()).then(run,run);
+}
+function checkGuides15(d){
+ const x=d.stock11;
+ if(!x.loaded||x.netError||!x.field14||x.guidesChecked15)return;
+ x.guidesChecked15=true;
+ syncRetail11(d).then(result=>{if(result.unsynced)x.guidesChecked15=false}).catch(()=>{x.guidesChecked15=false});
+}
+async function storeSources15(d,paired,shown,active){
+ const {store,sites,version,chosen,lists}=await sourceSnapshot15(d);
+ if(!active()||shown!==version)throw Error('تغير دليل المنتجات. حدث القائمة ثم أعد المحاولة.');
+ const batch=[],added=[],key=await d.key;
+ for(const kind of store.keys){
+  if(!paired[kind])continue;
+  const site=sites[kind];
+  if(!site)throw Error('تعذر تحديد مشتل '+store.titles[kind]+' في حساب النسيم.');
+  const list=store.validateList(site,paired[kind]);
+  if(chosen[kind]?.products.site===site&&JSON.stringify(lists[kind])===JSON.stringify(list))continue;
+  const file=store.csvFile(kind,list),id=uid7();
+  if(file.size>partSize)throw Error('تجاوز حجم قائمة المشتل الحد المسموح.');
+  const meta={name:file.name,title:file.name,cat:'تشغيل',size:file.size,parts:1,created:new Date().toISOString(),expiry:'',
+   info:'دليل منتجات '+site+' · معرف دفترة '+list.source,products:{site,count:list.count,source:list.source,version:1}};
+  batch.push(await fileBlock7(key,id,file,0),{kind:'files',id,box:await wrap7(key,'files',id,json7(meta))});
+  added.push({...meta,id,rev:1});
+ }
+ if(!active()||expire())throw Error('أعد فتح دليل المنتجات.');
+ // Both catalogues and their encrypted contents are committed atomically.
+ if(batch.length){await d.storage.write(batch);d.files.unshift(...added)}
+ const outcome=await syncRetail11(d).catch(()=>({unsynced:1}));
+ d.stock11.guidesChecked15=!outcome.unsynced;
+ return {message:outcome.unsynced?'حفظت القوائم. تعذر تحديث بعض الروابط، اضغط تحديث روابط الجرد.':
+  'القوائم جاهزة. '+(outcome.updated?'عدد الروابط المحدثة '+num(outcome.updated)+'.':'الروابط النشطة محدثة.')+' تظهر الأصناف عند إعادة فتح الرابط مع الإنترنت.'};
+}
+async function productPanel15(ctx){
+ const {d,container,active}=ctx;
+ const [store,ui]=await Promise.all([productStore15(),import(new URL('product-directory.js?v=1',deskRoot).href)]);
+ if(!active())return;
+ let shown;
+ async function load(){
+  const snapshot=await sourceSnapshot15(d);
+  shown=snapshot.version;return snapshot.result;
+ }
+ async function save(change){
+  const {record,result,version}=await sourceSnapshot15(d);
+  if(!active()||version!==shown)throw Error('تغيرت القوائم أو قرارات الربط. حدث الدليل وراجع الأرقام.');
+  if(change.status==='approved')ui.assertCompatible(result.khayf.find(p=>p.productId===change.khayfId),result.sharai.find(p=>p.productId===change.sharaiId));
+  const next=store.decidePair(result,record,change,d.actor,new Date().toISOString(),uid7());
+  try{
+   const saved=await write11(d,next,result.rev);
+   if(!d.alive)throw Error('lock');
+   d.stock11.records.set(saved.id,saved);
+  }catch(e){throw Error(error7(e))}
+  return load();
+ }
+ const importCatalog=()=>store.importDialog({active,show:(...args)=>modal7(ctx,...args),
+  readSheet:async file=>{
+   const {readSheets}=await import(new URL('stock-import.js?v=2',deskRoot).href);
+   const sheets=await readSheets(new Uint8Array(await file.arrayBuffer()),suffix7(file.name));
+   return productList7(sheets.find(s=>!s.hidden),true);
+  },commit:pair=>storeSources15(d,pair,shown,active)});
+ await ui.mountDirectory(container,{active,load,save,importCatalog,importLabel:'استيراد قوائم دفترة',
+  setupHint:'اختر ملف الدليلين، أو حدد تصدير دفترة لكل مشتل. ترتبط قائمة الراشدية بالشرائع فقط. تتحدث الروابط النشطة بعد الحفظ.',
+  sync:()=>syncRetail11(d)});
 }
 function approvalHistory11(d){
  const history=new Map();
@@ -4936,7 +5031,7 @@ function approvalHistory11(d){
 function attachCountManager11(ctx,farms,s=null,onPending=null){
  if(ctx.manager)return ctx.manager;
  const {d,active,token}=ctx;
- ctx.manager=import(new URL('count-desk.js?v=38',deskRoot).href).then(({mountDesk})=>{
+ ctx.manager=import(new URL('count-desk.js?v=39',deskRoot).href).then(({mountDesk})=>{
   if(!active())return;
   const linksHost=document.createElement('div');
   linksHost.hidden=true;
@@ -6548,6 +6643,7 @@ function start11(d){
     }
    });
    notify11(d);x.field14.sync(true);daily11(d);
+   checkGuides15(d);
   }catch{if(d.alive){x.failed14=true;notify11(d)}}
   finally{x.loading14=false}
  };
@@ -6598,6 +6694,7 @@ async function refresh11(d){
   if(!x.field14)x.setup14?.();
   else if(!x.netError)x.field14.sync(true);
   flush11(d);daily11(d);
+  checkGuides15(d);
  }
 }
 const isDraft11=r=>r.kind==='draft'||r.kind==='paperEntry';

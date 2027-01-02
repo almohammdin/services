@@ -2,7 +2,7 @@ import {pronunciation,spokenForms} from './pronunciation.js?v=1';
 import {languages} from './languages.js?v=1';
 import * as U from './units.js?v=3.7.0';
 import {lookupPlant,referenceNames} from './plant-data.js?v=3';
-import {sizeIcon} from './smart.js?v=4.3.0';
+import {sizeIcon} from './smart.js?v=4.4.0';
 import {productText,suggestProducts} from './product-match.js?v=2';
 
 // Display and search names only. Submission keys always keep the original name.

@@ -1,11 +1,11 @@
 import {languagePicker,languages as langs,preferredLanguage} from './languages.js?v=1';
 import * as U from './units.js?v=3.7.0';
-import {setupSmart,containerPicker,diameterPicker,sizeIcon,canonical} from './smart.js?v=4.3.0';
-import {plantPicker,plantThumb,plantCaption,plantText,initPlants,plantMatches,guideResults,plantBreakdown} from './plants.js?v=4.3.0';
-import {openTask,loadDraft,saveDraft,clearDraft,sendCount,newCount,findReturn} from './transport.js?v=4.3.0';
-import {createTally} from './tally.js?v=4.3.0';
-import {mountRetail} from './retail.js?v=7';
-import {words as tallyWords} from './tally-words.js?v=4.3.0';
+import {setupSmart,containerPicker,diameterPicker,sizeIcon,canonical} from './smart.js?v=4.4.0';
+import {plantPicker,plantThumb,plantCaption,plantText,initPlants,plantMatches,guideResults,plantBreakdown} from './plants.js?v=4.4.0';
+import {openTask,loadDraft,saveDraft,clearDraft,sendCount,newCount,findReturn} from './transport.js?v=4.4.0';
+import {createTally} from './tally.js?v=4.4.0';
+import {mountRetail} from './retail.js?v=8';
+import {words as tallyWords} from './tally-words.js?v=4.4.0';
 // Use only the geometry included with this invitation. Older tasks keep their original keys.
 const nurseryNames=new Map([
  ['المزرعة الرئيسية','الريان المزرعة الرئيسية'],['المزرعة أ','الريان A'],

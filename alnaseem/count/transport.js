@@ -1,4 +1,5 @@
-import {previewFile,as64,from64,taskKey,randomId,seal,unseal,cleanPayload,returnAddress,unpackTask,normalizeBeds,applyRetailGuide} from './format.js?v=4.3.0';
+import {previewFile,as64,from64,taskKey,randomId,seal,unseal,cleanPayload,returnAddress,unpackTask,normalizeBeds,applyRetailGuide,productMatchesRow} from './format.js?v=4.4.0';
+import {acceptsCatalog,branchKey} from './branch-policy.js?v=1';
 const root='projects/alnaseem-nurseries/databases/(default)/documents';
 const endpoint='https://firestore.googleapis.com/v1/'+root;
 const invalid='الرابط غير صالح أو تم إيقافه.',failStore='تعذر حفظ الجرد على الجهاز. لا تغلق الصفحة.';
@@ -48,16 +49,36 @@ async function getGuide(){
   const doc=await remote('/countGuides/'+id,undefined,4800);
   const box=from64(doc.fields.box.bytesValue);
   const guide=await unseal(key,'guide/'+id,box);
-  await local(s=>s.put(box,slot('guide'))).catch(()=>{});
-  return guide;
- }catch(e){
-  if(e.status===404)return null;
-  try{
-   const box=await local(s=>s.get(slot('guide')));
-   if(box)return await unseal(key,'guide/'+id,box);
-  }catch{}
-  return null;
- }
+  return {guide,box,rev:Number(doc.fields.rev?.integerValue)||0};
+ }catch{return null}
+}
+async function cachedGuide(){
+ try{
+  const box=await local(s=>s.get(slot('guide')));
+  if(box)return await unseal(key,'guide/'+id,box);
+ }catch{}
+ return null;
+}
+// Never replace a working offline directory with a malformed refresh, or
+// an older revision returned by a second tab. Keep the original cipher slot.
+async function cacheGuide({box,rev}){
+ let newer=false;
+ await local(s=>{
+  const get=s.get(slot('guideRev'));
+  get.onsuccess=()=>{
+   if(get.result>rev){newer=true;return}
+   s.put(box,slot('guide'));
+   s.put(rev,slot('guideRev'));
+  };
+ }).catch(()=>{});
+ return !newer;
+}
+function upgraded(data,guide){
+ if(!guide)return;
+ try{
+  const copy={...data,products:[...data.products]};
+  if(applyRetailGuide(copy,guide)&&acceptsCatalog(copy.site,copy.products))return copy;
+ }catch{} // A malformed guide cannot invalidate an issued task or a draft.
 }
 // Geometry can refresh without changing the site, a fixed assignment or the
 // set of assignable numbers. Old forms may already contain free-text plots.
@@ -88,13 +109,19 @@ async function getTemplate(){
  let data;
  try{data=unpackTask(await unseal(key,'task/'+id,box))}catch{throw Error(invalid)}
  if(!offline)await local(s=>s.put(box,slot('template')));
+ const update=await hints;
  if(data.retail){
-  if(!data.followUp&&!data.products.length){
-   try{applyRetailGuide(data,await hints)}catch{} // A malformed guide cannot invalidate older drafts.
-  }
-  return {...data,id,offline};
+  const refreshed=upgraded(data,update?.guide);
+  if(refreshed&&await cacheGuide(update))data=refreshed;
+  else data=upgraded(data,await cachedGuide())||data;
+  // Pre-split assignments may contain the other branch's entire catalog.
+  // Hide it even when offline. Never discard a draft or an existing outbox.
+  const blockedRetail=!acceptsCatalog(data.site,data.products)||
+   (!!branchKey(data.site)&&!data.products.some(p=>p.productId));
+  if(blockedRetail)data.products=[];
+  return {...data,id,offline,blockedRetail};
  }
- const guide=await hints;
+ const guide=update&&await cacheGuide(update)?update.guide:await cachedGuide();
  applyBeds(data,guide);
  for(const k of ['plants','photos','sizes','calipers','plantLabels','hiddenPlants'])if(Array.isArray(guide?.[k]))data[k]=guide[k];
  return {...data,id,offline};
@@ -202,6 +229,7 @@ export async function newCount(task){
   };
  });
  if(conflict)throw Error('أعد فتح الرابط لبدء جرد جديد.');
+ if(fresh.retail)for(const k of ['retailV2','upgradedRetail','legacyProducts'])delete task[k];
  Object.assign(task,fresh,{sent:false,pending:false});waiting=false;
 }
 function commit({rid,box}){
@@ -243,17 +271,17 @@ let lastGuide=Date.now(),refreshing=false;
 async function refresh(){
  const task=current;
  if(refreshing||!navigator.onLine||!task||task.pending||task.sent||document.hidden)return;
- if(!task.offline&&Date.now()-lastGuide<60000)return;
+ if(!task.offline&&Date.now()-lastGuide<(task.blockedRetail?15000:60000))return;
  lastGuide=Date.now();refreshing=true;
  try{
   const fresh=await getTemplate();
   if(task!==current||task.pending||task.sent||fresh.offline)return;
   if(task.retail){
-   const upgrade=!task.followUp&&!task.products.length&&fresh.upgradedRetail;
-   if(upgrade){
-    task.products.push(...fresh.products);
-    task.upgradedRetail=true;
-   }
+   // The original assignment must not undo a guide on a network failure.
+   if(task.upgradedRetail&&!fresh.upgradedRetail||task.retailV2&&!fresh.retailV2)return;
+   const keys=['products','legacyProducts','upgradedRetail','retailV2','blockedRetail'];
+   const upgrade=keys.some(k=>JSON.stringify(task[k])!==JSON.stringify(fresh[k]));
+   if(upgrade)for(const k of keys)task[k]=fresh[k];
    if(task.offline||upgrade){
     task.offline=false;
     window.dispatchEvent(new CustomEvent('count-hints'));
@@ -271,6 +299,10 @@ async function refresh(){
 }
 window.addEventListener('online',refresh);
 document.addEventListener('visibilitychange',refresh);
+// A worker may leave the first form open while the supervisor syncs the
+// branch. Recheck foreground retail links without reloading an active editor.
+setInterval(()=>{if(current?.retail&&current.blockedRetail)refresh()},20000);
+setInterval(()=>{if(current?.retail&&!current.blockedRetail)refresh()},180000);
 window.addEventListener('online',sync);
 window.addEventListener('pageshow',sync);
 window.addEventListener('focus',sync);
@@ -278,6 +310,11 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
 setInterval(()=>{if(!document.hidden&&navigator.onLine)sync()},16000);
 export async function sendCount(task,data){
  if(current!==task||task.sent)throw Error('أعد فتح الرابط لبدء جرد جديد.');
+ if(task.retail){
+  const currentProducts=new Map(task.products.map(p=>[p.productId||p.localId,p]));
+  if(task.blockedRetail||data.rows.some(r=>(r.productId||r.localId)&&
+    !productMatchesRow(currentProducts.get(r.productId||r.localId),r)))throw Error('تحقق من بيانات الجرد.');
+ }
  // One receipt per returned request, even across devices and offline retries.
  const payload=cleanPayload(task,data),rid=task.followUp?.responseId||randomId();
  const box=await seal(key,'count/'+id+'/'+rid,payload);

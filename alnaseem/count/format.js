@@ -1,4 +1,4 @@
-import {checkedBatches} from './batches.js?v=4.3.0';
+import {checkedBatches} from './batches.js?v=4.4.0';
 import * as U from './units.js?v=3.7.0';
 // Shared, versioned envelope. The URL fragment holds the task secret, never the
 // manager's workspace key. Only ciphertext and opaque identifiers go to storage.
@@ -71,6 +71,7 @@ export function unpackTask(task){
  if(task.retail===true){
   ensure(task.rows?.length===0&&!task.farmBeds?.length&&!task.followUp?.fixed);
   task.products=retailProducts(task.products);
+  if(task.legacyProducts!=null)task.legacyProducts=mergeLegacyProducts(task.products,task.legacyProducts);
  }else ensure(task.retail==null||task.retail===false);
  const f=task.followUp;
  if(!f)return task;
@@ -127,10 +128,41 @@ export function retailProducts(products){
   return {productId,name,serial,barcode,...(localId?{localId,pot:line(p.pot??'',64)}:{})};
  });
 }
-// Only invitations issued without a directory may adopt the first official
-// directory for their own branch. Do not copy any other fields from the guide.
+// Historical submissions can have the same ID with a different label, code
+// or barcode. Normalize each prior entry, retaining distinct versions only.
+const identityOf=p=>JSON.stringify([p.productId,p.localId||'',p.name,p.serial,p.pot||'',p.barcode||'']);
+export function mergeLegacyProducts(current,...formerLists){
+ const seen=new Set(current.map(identityOf)),old=[];
+ for(const list of formerLists){
+  if(list==null)continue;
+  ensure(Array.isArray(list)&&list.length<=15000);
+  for(const value of list){
+   const [p]=retailProducts([value]),id=identityOf(p);
+   if(!seen.has(id)){seen.add(id);old.push(p)}
+  }
+ }
+ ensure(old.length<=15000);
+ return old;
+}
+export function productMatchesRow(product,row){
+ return !!product&&product.productId===(row.productId||'')&&(product.localId||'')===(row.localId||'')&&
+  product.name===row.name&&product.serial===(row.serial||'')&&(product.pot||'')===(row.pot||'')&&
+  (!product.barcode||product.barcode===row.barcode);
+}
+// An authenticated v2 guide replaces only the directory. The assignment,
+// private return and drafts retain their original fields and quantities.
 export function applyRetailGuide(task,guide){
- if(!task.retail||task.followUp||task.products.length||!guide)return false;
+ if(!task.retail||!guide)return false;
+ if(guide.kind==='retail-v2'){
+  ensure(guide.site===task.site);
+  const products=retailProducts(guide.products);
+  ensure(products.some(p=>p.productId));
+  const legacyProducts=mergeLegacyProducts(products,task.products,task.legacyProducts,guide.legacyProducts);
+  Object.assign(task,{products,legacyProducts,upgradedRetail:true,retailV2:true});
+  return true;
+ }
+ // v1 was an initial directory for empty, non-return assignments only.
+ if(task.followUp||task.products.length||task.retailV2)return false;
  ensure(guide.kind==='retail-v1'&&guide.site===task.site);
  const products=retailProducts(guide.products);
  ensure(products.length&&products.every(p=>p.productId));
@@ -141,6 +173,12 @@ export function applyRetailGuide(task,guide){
 function retailRows(task,items){
  const products=retailProducts(task.products);
  const byId=new Map(products.map(p=>[p.productId||p.localId,p]));
+ const previous=new Map();
+ for(const p of task.legacyProducts||[]){
+  const id=p.productId||p.localId;
+  if(!previous.has(id))previous.set(id,[]);
+  previous.get(id).push(p);
+ }
  const bars=new Map(products.filter(p=>p.barcode).map(p=>[p.barcode,p.productId||p.localId]));
  const seen=new Set(),usedBars=new Set();
  let photos=0;
@@ -148,18 +186,18 @@ function retailRows(task,items){
   const productId=line(row.productId??'',64),localId=line(row.localId??'',64),serial=line(row.serial??'',64);
   const name=line(row.name,productId?160:128,true),id=productId||localId;
   const pot=line(row.pot??'',64),barcode=line(row.barcode??'',64);
-  const product=byId.get(id);
+  let legacy=false;
   if(id){
-   ensure(product&&product.productId===productId&&(product.localId||'')===localId);
-   ensure(name===product.name&&serial===product.serial&&pot===(product.pot||'')&&!row.photo);
-   ensure(!product.barcode||barcode===product.barcode);
+   const normalized={productId,localId,name,serial,pot,barcode};
+   legacy=!productMatchesRow(byId.get(id),normalized);
+   ensure(!row.photo&&(!legacy||previous.get(id)?.some(p=>productMatchesRow(p,normalized))));
   }else ensure(!serial);
   const identity=id?'id:'+id:'new:'+JSON.stringify([name,pot]).toLowerCase();
   ensure(!seen.has(identity));seen.add(identity);
   if(barcode){
    // A manual proposal may predate the directory. Keep it for review even
    // if its barcode now matches a product. Approval still checks duplicates.
-   if(usedBars.has(barcode)||bars.has(barcode)&&bars.get(barcode)!==id&&(id||!task.upgradedRetail))
+   if(usedBars.has(barcode)||!legacy&&bars.has(barcode)&&bars.get(barcode)!==id&&(id||!task.upgradedRetail))
     throw Error('هذا الباركود يخص منتجا آخر. راجع الرقم.');
    usedBars.add(barcode);
   }

@@ -1,8 +1,14 @@
 import {suggestProducts,exactProduct} from './product-match.js?v=2';
-import {plantText,plantMatches,plantReading} from './plants.js?v=4.3.0';
+import {plantText,plantMatches,plantReading} from './plants.js?v=4.4.0';
+import {productMatchesRow} from './format.js?v=4.4.0';
 // Retail invitations carry only the selected branch's product directory.
 // Missing entries are absent from the submitted rows, never inferred as zero.
 const words={
+ waitList:['بانتظار دليل هذا المشتل. محفوظات الجرد باقية على جهازك. اتصل بالإنترنت واطلب من المشرف تحديث الرابط.','Waiting for this branch’s list. Your draft stays on this device. Connect to the internet and ask the supervisor to update the link.','اس شاخ کی فہرست کا انتظار ہے۔ مسودہ محفوظ ہے۔ آن لائن ہو کر نگران سے لنک اپ ڈیٹ کروائیں۔','শাখার তালিকার জন্য অপেক্ষা করুন। খসড়া সুরক্ষিত আছে। অনলাইনে এসে সুপারভাইজারকে লিংক আপডেট করতে বলুন।','የቅርንጫፉን ዝርዝር በመጠበቅ ላይ። ረቂቁ ተቀምጧል። ኢንተርኔት ያገናኙና ኃላፊው ሊንኩን እንዲያዘምን ይጠይቁ።','इस शाखा की सूची की प्रतीक्षा है। ड्राफ्ट सुरक्षित है। इंटरनेट से जुड़ें और सुपरवाइज़र से लिंक अपडेट करवाएँ।','ശാഖയുടെ പട്ടികയ്ക്കായി കാത്തിരിക്കുന്നു. കരട് സുരക്ഷിതമാണ്. ഇന്റർനെറ്റിൽ കണക്റ്റ് ചെയ്ത് ലിങ്ക് പുതുക്കാൻ മേൽനോട്ടക്കാരനോട് ആവശ്യപ്പെടുക.'],
+ oldList:['بنود محفوظة من الدليل السابق','Counts from the previous list','پچھلی فہرست کی گنتی','আগের তালিকার গণনা','ከቀድሞው ዝርዝር የተቆጠሩ','पुरानी सूची में गिने गए सामान','മുൻ പട്ടികയിലെ കണക്കുകൾ'],
+ correctItem:['اختر لكل بند صنفه في هذا المشتل أو اقترحه على المشرف لإكمال الإرسال.','Select each item in this branch or propose it for approval before sending.','بھیجنے کے لیے ہر شے اس شاخ سے چنیں یا منظوری کے لیے تجویز دیں۔','পাঠানোর আগে শাখার তালিকা থেকে প্রতিটি পণ্য বাছুন বা অনুমোদনের জন্য প্রস্তাব করুন।','ከመላክዎ በፊት እያንዳንዱን እቃ ከቅርንጫፉ ይምረጡ ወይም ለማጽደቅ ያቅርቡ።','भेजने से पहले हर सामान को इस शाखा से चुनें या मंज़ूरी के लिए सुझाएँ।','അയയ്ക്കുന്നതിനുമുമ്പ് ശാഖയിൽ നിന്ന് ഓരോ ഇനവും തിരഞ്ഞെടുക്കുക അല്ലെങ്കിൽ അംഗീകാരത്തിന് നിർദേശിക്കുക.'],
+ chooseItem:['تحديد الصنف','Select item','شے منتخب کریں','পণ্য বাছুন','እቃ ይምረጡ','सामान चुनें','ഇനം തിരഞ്ഞെടുക്കുക'],
+ proposeInstead:['اقتراح صنف للمشرف','Propose to supervisor','نگران کو تجویز دیں','সুপারভাইজারকে প্রস্তাব দিন','ለኃላፊው ያቅርቡ','सुपरवाइज़र को सुझाएँ','മേൽനോട്ടക്കാരന് നിർദേശിക്കുക'],
  title:['جرد المشتل','Shop count','دکان کی گنتی','দোকানের গণনা','የሱቅ ቆጠራ','नर्सरी की गिनती','നഴ്സറി കണക്ക്'],
  find:['اسم المنتج أو رقمه أو التسلسلي أو الباركود','Name, product ID, serial or barcode','نام، نمبر، سیریل یا بارکوڈ','নাম, নম্বর, সিরিয়াল বা বারকোড','ስም፣ ቁጥር፣ ተከታታይ ወይም ባርኮድ','नाम, उत्पाद नंबर, सीरियल नंबर या बारकोड','പേര്, ഉൽപ്പന്ന നമ്പർ, സീരിയൽ നമ്പർ അല്ലെങ്കിൽ ബാർകോഡ്'],
  example:['مثلا سدر','e.g. Sidr','مثلا سِدْر','যেমন সিদ্র','ለምሳሌ ሲድር','जैसे सिद्र','ഉദാ. സിദ്ർ'],
@@ -12,7 +18,7 @@ const words={
  unlisted:['إضافة صنف غير موجود في القائمة','Add an item not on the list','فہرست میں شامل نہ ہونے والی شے شامل کریں','তালিকায় নেই এমন পণ্য যোগ করুন','በዝርዝሩ ውስጥ የሌለ እቃ ያክሉ','सूची से बाहर का सामान जोड़ें','പട്ടികയിൽ ഇല്ലാത്ത ഇനം ചേർക്കുക'],
  lookup:['اسم الصنف أو رقمه أو الباركود','Item name, number or barcode','نام یا بارکوڈ','নাম বা বারকোড','ስም ወይም ባርኮድ','नाम, नंबर या बारकोड','പേര്, നമ്പർ, ബാർകോഡ്'],
  product:['اسم الصنف','Product name','مصنوعات کا نام','পণ্যের নাম','የምርት ስም','सामान का नाम','ഇനത്തിന്റെ പേര്'],
- productId:['رقم المنتج','Product ID','پروڈکٹ نمبر','পণ্য নম্বর','የምርት ቁጥር','उत्पाद नंबर','ഉൽപ്പന്ന നമ്പർ'],
+ productId:['رقم دفترة','Daftra ID','دفترہ نمبر','Daftra নম্বর','Daftra ቁጥር','Daftra नंबर','Daftra നമ്പർ'],
  serial:['الرقم التسلسلي','Serial number','سیریل نمبر','সিরিয়াল নম্বর','ተከታታይ ቁጥር','सीरियल नंबर','സീരിയൽ നമ്പർ'],
  zone:['المنطقة','Zone','حصہ','এলাকা','ዞን','क्षेत्र','മേഖല'],
  zoneError:['اكتب اسم المنطقة دون علامة /','Enter the zone without /','حصے میں / نہ لکھیں','এলাকায় / লিখবেন না','ዞን ያለ / ያስገቡ','क्षेत्र का नाम बिना / के लिखें।','മേഖലയുടെ പേരിൽ / ഉപയോഗിക്കരുത്.'],
@@ -65,6 +71,16 @@ const known=r=>r?.productId||r?.localId;
 const key=r=>r.productId?'id:'+r.productId:r.localId?'local:'+r.localId:'added:'+JSON.stringify([fold(r.name),fold(r.pot)]);
 const group=r=>!known(r)?'unknown':r.qty==null?'missing':Number(r.qty)>0?'positive':'zero';
 const groups=['positive','zero','unknown','missing'];
+// A counted item can be absent from the branch now, even when the same
+// numeric ID has since been issued with a different name or serial.
+export function partitionRetail(products,rows){
+ const byId=new Map(products.map(p=>[key(p),p])),active=[],legacy=[];
+ for(const row of rows){
+  const stale=known(row)&&!productMatchesRow(byId.get(key(row)),row);
+  (stale?legacy:active).push(row);
+ }
+ return {active,legacy};
+}
 export function retailStats(products,rows){
  const totals={positive:0,zero:0,unknown:0,units:0};
  for(const r of rows){totals[group(r)]++;totals.units+=Number(r.qty)}
@@ -172,6 +188,8 @@ export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,s
   </div>
  </div>
  <div class="rt-save" role="status"></div>
+ <p class="rt-wait" role="status" hidden data-label="waitList"></p>
+ <details class="rt-legacy" open hidden><summary></summary><p data-label="correctItem"></p><div></div></details>
  <div class="rt-tabs"></div>
  <p class="rt-tip" hidden></p>
  <div class="rt-results" id="rt-results"></div>
@@ -184,6 +202,7 @@ export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,s
  <dialog class="rt-editor" aria-labelledby="rt-title">
   <form autocomplete="off" novalidate>
    <h2 id="rt-title" dir="auto"></h2><p class="rt-ids"></p>
+   <p class="rt-prior" hidden></p>
    <div class="rt-repeat" hidden>
     <div class="rt-current"><span data-label="countedQty"></span><bdi dir="ltr"></bdi></div>
     <div class="rt-modes" role="group">
@@ -261,16 +280,51 @@ export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,s
    .catch(()=>{if(rev===revision)draftState('saveFailed')});
   return saving;
  }
- const all=()=>[...[...rows.values()].reverse(),...products.filter(r=>!rows.has(key(r)))];
+ const partition=()=>partitionRetail(products,rows.values());
+ function all(active=partition().active){
+  const counted=new Set(active.map(key));
+  return [...active.slice().reverse(),...products.filter(r=>!counted.has(key(r)))];
+ }
  const badges=r=>['productId','serial','barcode'].filter(k=>r[k]).map(k=>tr(k)+' \u2066'+r[k]+'\u2069').join(' · ');
  const clearFilter=()=>{mode='all';page=0;search.value=''};
+ const previous=q('.rt-legacy');
+ function reviewPrior(legacy){
+  const blocked=task.blockedRetail;
+  q('.rt-wait').hidden=!blocked;
+  search.disabled=!!blocked;
+  q('.rt-new').hidden=!!blocked;
+  previous.hidden=!legacy.length||!!clean(search.value);
+  previous.querySelector('p').hidden=!!blocked;
+  const holder=previous.querySelector('div');holder.replaceChildren();
+  if(previous.hidden)return;
+  previous.querySelector('summary').textContent=tr('oldList')+' ('+number(legacy.length)+')';
+  for(const row of legacy){
+   const item=node('div'),label=node('div');
+   label.append(node('strong',caption(row)+' · '+number(row.qty)),node('small',badges(row)));
+   item.append(label);
+   if(!blocked){
+    const choose=node('button',tr('chooseItem'));choose.type='button';
+    choose.onclick=()=>{
+     if(sending||editor.open)return;
+     edit(null);
+     replaceProposal=row;
+     f('name').value=row.name;f('pot').value=row.pot||'';qty.value=row.qty;
+     suggest();modeLabels();f('name').focus();f('name').select();
+    };
+    item.append(choose);
+   }
+   holder.append(item);
+  }
+ }
  function draw(){
-  const stats=retailStats(products,rows.values()),tabs=q('.rt-tabs');
+  const {active,legacy}=partition(),stats=retailStats(products,active),tabs=q('.rt-tabs');
+  reviewPrior(legacy);
+  if((legacy.length||task.blockedRetail)&&review.open&&!sending)review.close();
   const query=clean(search.value),looking=!!query;
   // Keep matches next to the search field, without discarding form values.
   q('.rt-details').hidden=looking;
   tabs.hidden=looking||!products.length;
-  q('.rt-tip').hidden=!!products.length;
+  q('.rt-tip').hidden=!!products.length||!!task.blockedRetail;
   q('.rt-location label').textContent=tr(products.length?'begin':'product');
   search.placeholder=tr(products.length?'lookup':'example');
   search.setAttribute('aria-label',tr(products.length?'find':'product'));
@@ -282,7 +336,7 @@ export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,s
    tab.onclick=()=>{mode=id;page=0;search.value='';draw()};
    tabs.append(tab);
   }
-  const source=all().filter(r=>mode==='all'||group(r)===mode);
+  const source=all(active).filter(r=>mode==='all'||group(r)===mode);
   let matched=retailMatches(source,query);
   const tentative=query&&!matched.length;
   if(tentative)matched=suggestProducts(source,query);
@@ -312,8 +366,9 @@ export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,s
   q('.rt-page bdi').textContent=(page+1)+' / '+pages;
   q('.rt-page [data-label=prev]').disabled=page===0;
   q('.rt-page [data-label=next]').disabled=page+1>=pages;
-  q('.rt-send button').disabled=!rows.size;
-  q('.rt-send span').textContent=t('review',number(rows.size))+' · '+tr('units')+' '+number(stats.units);
+  q('.rt-send button').disabled=!rows.size||!!task.blockedRetail;
+  const pendingUnits=legacy.reduce((sum,r)=>sum+Number(r.qty),0);
+  q('.rt-send span').textContent=t('review',number(rows.size))+' · '+tr('units')+' '+number(stats.units+pendingUnits);
  }
  function setPicture(value){
   image=value||'';q('.rt-photo').hidden=!image;
@@ -333,10 +388,12 @@ export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,s
    button.append(node('strong',caption(r)),node('small',badges(r)));
    button.onclick=()=>{
     if(pictureBusy)return;
-    if(rows.has(key(r)))return warn(tr('duplicate')+' '+caption(r));
-    const qty=f('qty').value,barcode=f('barcode').value,prior=editing;
+    const prior=replaceProposal||editing;
+    if(rows.has(key(r))&&rows.get(key(r))!==prior)return warn(tr('duplicate')+' '+caption(r));
+    const qty=f('qty').value,barcode=f('barcode').value;
     editor.close();edit(r);
     replaceProposal=prior;
+    modeLabels();
     f('qty').value=qty;
     if(!r.barcode)f('barcode').value=barcode;
     f('qty').focus();f('qty').select();
@@ -382,16 +439,20 @@ export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,s
  function modeLabels(){
   const add=entryMode==='add',edit=entryMode==='edit',manual=!known(editing);
   const propose=manual&&!editing;
+  const correcting=known(replaceProposal);
+  const prior=q('.rt-prior');
+  prior.hidden=!correcting;
+  prior.textContent=correcting?[tr('oldList'),caption(replaceProposal),badges(replaceProposal),tr('qty')+' '+number(replaceProposal.qty)].join(' · '):'';
   q('.rt-repeat').hidden=!add&&!edit;
   q('.rt-current bdi').textContent=number(editing?.qty);
   q('.rt-modes').setAttribute('aria-label',tr('qty'));
   for(const button of form.querySelectorAll('[data-mode]'))button.setAttribute('aria-pressed',String(button.dataset.mode===entryMode));
   qty.previousElementSibling.textContent=tr(qty.previousElementSibling.dataset.label=add?'moreQty':edit?'newTotal':'qty');
-  submit.textContent=tr(submit.dataset.label=add?'saveAdd':edit?'saveEdit':propose?'suggest':'save');
+  submit.textContent=tr(submit.dataset.label=add?'saveAdd':edit?'saveEdit':propose?(correcting?'proposeInstead':'suggest'):'save');
   submit.classList.toggle('rt-propose',propose);
   q('.rt-out').hidden=manual||add;
   q('.rt-notice').hidden=!manual||add;
-  q('.rt-remove').hidden=!edit;
+  q('.rt-remove').hidden=!edit&&!(correcting&&manual);
   for(const k of ['name','pot','photo'])f(k).parentElement.hidden=!manual||add;
   f('barcode').parentElement.hidden=add||(!manual&&f('barcode').readOnly);
   q('.rt-photo').hidden=add||!image;
@@ -466,6 +527,8 @@ export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,s
  }
  form.onsubmit=e=>{
   e.preventDefault();if(!editor.open||pictureBusy||sending)return;
+  if(task.blockedRetail)return warn(tr('waitList'));
+  if(known(editing)&&!products.some(p=>productMatchesRow(p,editing)))return warn(tr('correctItem'));
   const row=entryMode==='add'?{...editing,qty:digits(qty.value.trim())}:{productId:editing?.productId||'',serial:editing?.serial||'',
    ...(editing?.localId?{localId:editing.localId}:{}),
    name:known(editing)?editing.name:clean(f('name').value),pot:known(editing)?editing.pot||'':clean(f('pot').value),
@@ -485,6 +548,8 @@ export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,s
   if(history.error)return warn(tr(history.error),qty);
   row.qty=String(history[history.length-1].total);
   if(rows.size>=1500&&editing?.qty==null&&!replaceProposal)return warn(t('tooMany',number(1500)));
+  const previousRow=rows.get(key(row));
+  if(previousRow&&previousRow!==editing&&previousRow!==replaceProposal)return warn(tr('correctItem'));
   const match=all().find(r=>r!==editing&&r!==replaceProposal&&(key(r)===key(row)||
    (row.barcode&&r.barcode&&r.barcode.toLowerCase()===row.barcode.toLowerCase())));
   if(match)return warn(tr('duplicate')+' '+caption(match),f(match.barcode&&row.barcode===match.barcode?'barcode':'name'));
@@ -495,7 +560,8 @@ export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,s
  };
  function forget(row){rows.delete(key(row));histories.delete(key(row))}
  q('.rt-remove').onclick=()=>{
-  if(editing&&!pictureBusy&&confirm(t('deleteQuestion'))){forget(editing);finishEdit()}
+  const row=replaceProposal||editing;
+  if(row&&!pictureBusy&&confirm(caption(row)+' · '+number(row.qty)+'\n'+t('deleteQuestion'))){forget(row);finishEdit()}
  };
  q('[data-label=dropPhoto]').onclick=()=>setPicture('');
  q('.rt-editor [data-label=back]').onclick=()=>editor.close();
@@ -521,6 +587,10 @@ export function mountRetail({task,t,locale,today,clean,digits,number,saveDraft,s
  for(const el of [worker,date,bed])el.oninput=()=>{alert.hidden=true;store()};
  q('.rt-send button').onclick=()=>{
   if(sending)return;
+  if(partition().legacy.length){
+   clearFilter();draw();previous.open=true;previous.scrollIntoView({block:'center'});
+   previous.querySelector('button')?.focus({preventScroll:true});return;
+  }
   if(!clean(worker.value))return warn(t('yourName'),worker);
   if(bed.value.includes('/'))return warn(tr('zoneError'),bed);
   if(!date.value||date.value>today()||!date.validity.valid)return warn(t('enterDate'),date);

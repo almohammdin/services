@@ -4,8 +4,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 const source=readFileSync(new URL('../app.js',import.meta.url),'utf8');
-const {parse,pick}=runInNewContext(source.slice(source.indexOf('function productList7('),source.indexOf('function siteMapSlot('))+
- ';({parse:productList7,pick:activeProductList7})');
+import {sourceFor as pick} from '../product-store.js';
+const {parse}=runInNewContext(source.slice(source.indexOf('function productList7('),source.indexOf('function siteMapSlot('))+
+ ';({parse:productList7})');
 const row=(...items)=>({items:items.map((value,i)=>[i,value])});
 const head=row('الرقم التسلسلي','رقم المنتج','الاسم','الرقم التعريفي للفرع');
 const entry=(code,id,site='المصدر')=>row(code,id,'اسم تجريبي',site);
