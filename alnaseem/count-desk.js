@@ -1,7 +1,7 @@
 import {randomId,taskKey,seal,unseal,line,normalizeRow,cleanPayload,returnAddress,unpackTask,normalizeBeds,retailProducts,applyRetailGuide,mergeLegacyProducts} from './count/format.js?v=4.5.0';
 import {productText,exactProduct} from './count/product-match.js?v=1';
 import {acceptsCatalog,acceptsSource,branchKey} from './count/branch-policy.js?v=1';
-import {mount} from './count-manager.js?v=36';
+import {mount} from './count-manager.js?v=37';
 import {inviteUrl} from './count-invite.js?v=3';
 const invalid='تحقق من بيانات الجرد.';
 function assert(ok,msg=invalid){if(!ok)throw Error(msg)}

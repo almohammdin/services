@@ -901,6 +901,7 @@ export function mount({host,active,modal,sites=[],farmSites=[],retailSites=[],br
   const totals=list=>report?number(list.reduce((n,row)=>n+Number(row.qty),0))+' وحدة':U.totalLabel(list);
   const proposed=rows.flatMap((row,index)=>row.proposal===true?[{row,index}]:[]);
   const decisions=canReview?{}:r.decisions||{};
+  const additions=r.retail&&r.state==='approved'?proposed.filter(({index})=>decisions[index]==='accept').length:0;
   const qty=(item,n)=>iso(number(n))+(U.area(item)&&n!=null?' م²':'');
   const box=show(pending(r)?'مراجعة طلب الجرد':'تفاصيل طلب الجرد',`<div class="cm-summary">${info(r)}</div>
    ${r.invalid?'<p class="cm-warn">تعذر التحقق من بيانات الطلب. لا يمكن اعتماده.</p>':
@@ -908,11 +909,20 @@ export function mount({host,active,modal,sites=[],farmSites=[],retailSites=[],br
    ${hasBatches?'<details class="cm-batches"><summary class="cm-note">تفاصيل الرصات ('+number(r.batches.length)+')</summary><div class="cm-list"></div></details>':''}
    ${feedback?'<div class="cm-warn"><strong>ملاحظة المدير '+(feedback.kind==='edit'?'للتعديل':'للتأكيد')+'</strong><p>'+safe(feedback.note)+'</p></div>':''}
    ${r.returned?.url?'<button type="button" class="cm-copy-return">'+icons.copy+'نسخ رابط المراجعة الخاص بالمرسل</button><div class="cm-status" role="status"></div>':''}
+   ${additions?'<div class="cm-actions"><button type="button" class="cm-additions d7-primary">تحميل صورة الأصناف المضافة ('+number(additions)+')</button></div>':''}
    ${proposalPanel(proposed,canReview,decisions)}
    ${report?'<div class="cm-corrections" hidden></div>':''}
    <div class="cm-impact" role="status"></div>
    <div class="cm-rows"></div>${alertBox}
    ${pending(r)?'<div class="cm-foot cm-actions">'+(canReview?'<button type="button" class="d7-primary cm-approve" disabled>'+(r.batch?'اعتماد الدفعة':'اعتماد الجرد')+'</button>':'')+(canReturn?'<button type="button" class="cm-return">إرجاع للمرسل</button>':'')+'<button type="button" class="cm-danger cm-reject">رفض الطلب</button></div>':''}`,true);
+  if(additions)box.querySelector('.cm-additions').onclick=async e=>{
+   const button=e.currentTarget;button.disabled=true;
+   try{
+    const {saveAdditions}=await import('./count-additions.js?v=1');
+    if(live(box))await saveAdditions(r,()=>live(box));
+   }catch{setMessage(box,'تعذر تجهيز صورة الأصناف. أعد فتح الطلب مع اتصال بالإنترنت.')}
+   finally{button.disabled=false}
+  };
   if(r.returned?.url)box.querySelector('.cm-copy-return').onclick=e=>shareInvite(e.currentTarget,r.returned.url,heading({...r,review:true}),box.querySelector('.cm-status'));
   if(hasBatches){
    const details=box.querySelector('.cm-batches'),list=details.querySelector('.cm-list');

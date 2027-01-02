@@ -14,7 +14,7 @@ if(q('#report')){
    clearTimeout(timeout);finish(e.data.pass,e.data.message);
    if(e.data.pass)card.querySelector('details').open=false;
   });
-  frame.src='branch-frame.html?v=2';
+  frame.src='branch-frame.html?v=3';
   card.querySelector('section').append(frame);
   // Keep the responsive layout measurable while testing.
   card.querySelector('details').open=true;
@@ -98,11 +98,20 @@ async function run(check){
  const decision=data.decisions[0];
  check(decision?.status==='approved'&&decision.khayfId===k.productId&&decision.sharaiId===s.productId&&q('.pd-approved')?.textContent.includes('TEST-001'),'اعتماد الربط');
  check(fits(),'ملاءمة العرض '+innerWidth+'px');
+ const {drawReport,approvedAdditions}=await import('../count-additions.js?v=1');
+ const testRows=Array.from({length:16},(_,i)=>({name:'نبات تجريبي '+i,proposal:true}));
+ const localItems=testRows.map((r,i)=>({...r,localId:i.toString(16).padStart(32,'0')}));
+ const request={state:'approved',retail:true,site:'فرع تجريبي',date:first.date,rows:testRows,
+  decisions:{localItems,...Object.fromEntries(testRows.map((r,i)=>[i,'accept']))}};
+ const reportItems=approvedAdditions(request);
+ const canvas=await drawReport(request,reportItems);
+ check(reportItems.length===16&&reportItems.every((r,i)=>r.id===localItems[i].localId&&r.name===testRows[i].name)
+  &&canvas.height>2000&&!!(await new Promise(resolve=>canvas.toBlob(resolve))),'صورة 16 صنفا تجريبيا بمعرفاتها');
 }
 
 // Use the real manager review path with an isolated encrypted inbox per outcome.
 async function verifyApprovals(check,product,first,last,empty){
- const {service}=await import('../count-desk.js?v=40');
+ const {service}=await import('../count-desk.js?v=41');
  const {randomId,taskKey,seal}=await import('../count/format.js?v=4.5.0');
  const {site}=first;
  for(const end of [last,empty]){
